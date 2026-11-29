@@ -69,6 +69,7 @@ The web player's lyrics button now sits with the player's action buttons on ever
 ### Removed (8.5.0)
 
 * Images in `public/images` that are not served any more by the site
+* The last of the unused legacy OAuth 1.0 classes (`src/Module/Util/OAuth`)
 
 ### Fixed (8.5.0)
 
