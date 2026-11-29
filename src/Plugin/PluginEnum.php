@@ -37,7 +37,6 @@ final class PluginEnum
         'bitly' => AmpacheBitly::class,
         'bluesky' => AmpacheBluesky::class,
         'catalogfavorites' => AmpacheCatalogFavorites::class,
-        'chartlyrics' => Ampachechartlyrics::class,
         'deezer' => AmpacheDeezer::class,
         'discogs' => AmpacheDiscogs::class,
         'facebook' => AmpacheFacebook::class,
