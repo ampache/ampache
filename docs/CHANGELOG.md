@@ -72,6 +72,7 @@ The web player's lyrics button now sits with the player's action buttons on ever
 * The last of the unused legacy OAuth 1.0 classes (`src/Module/Util/OAuth`)
 * `public/upnp/find.php`, an unauthenticated SSDP debug page that showed PHP errors
 * The `ChartLyrics` lyrics plugin; its API is gone and the domain only serves a default nginx page
+* The Flash and Aurora.js code of the web player's jPlayer fork; it has only used HTML5 since the 8.0 preference removal
 
 ### Fixed (8.5.0)
 
