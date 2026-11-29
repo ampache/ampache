@@ -35,7 +35,6 @@ use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
-use SimpleXMLElement;
 
 final readonly class Slideshow implements SlideshowInterface
 {
@@ -46,7 +45,7 @@ final readonly class Slideshow implements SlideshowInterface
     ) {}
 
     /**
-     * @return array<int, array{title: SimpleXMLElement|string, url: string}>
+     * @return array<int, array{title: string, url: string}>
      */
     public function getCurrentSlideshow(User $user): array
     {
@@ -61,7 +60,7 @@ final readonly class Slideshow implements SlideshowInterface
     }
 
     /**
-     * @return array<int, array{title: SimpleXMLElement|string, url: string}>
+     * @return array<int, array{title: string, url: string}>
      */
     private function getImages(Song $song, User $user): array
     {
