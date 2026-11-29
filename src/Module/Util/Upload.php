@@ -312,21 +312,24 @@ class Upload
     {
         $username ??= Core::get_global('user')?->username;
 
-        $rootdir  = "";
-        $pathname = realpath($catalog->get_path());
-        if ($pathname) {
-            $rootdir = $pathname;
-            if (AmpConfig::get('upload_subdir')) {
-                if (in_array($username, [null, '', '0'], true)) {
-                    return null;
-                }
+        // an empty root would resolve to the working directory (the web root) and an upload would land there
+        $rootdir = realpath($catalog->get_path());
+        if ($rootdir === false) {
+            debug_event(self::class, 'Upload catalog path `' . $catalog->get_path() . "` doesn't exist.", 1);
 
-                $rootdir .= DIRECTORY_SEPARATOR . $username;
-                if (!Core::is_readable($rootdir)) {
-                    debug_event(self::class, 'Target user directory `' . $rootdir . "` doesn't exist. Creating it...", 5);
-                    if (!mkdir($rootdir, 0775)) {
-                        return null;
-                    }
+            return null;
+        }
+
+        if (AmpConfig::get('upload_subdir')) {
+            if (in_array($username, [null, '', '0'], true)) {
+                return null;
+            }
+
+            $rootdir .= DIRECTORY_SEPARATOR . $username;
+            if (!Core::is_readable($rootdir)) {
+                debug_event(self::class, 'Target user directory `' . $rootdir . "` doesn't exist. Creating it...", 5);
+                if (!mkdir($rootdir, 0775)) {
+                    return null;
                 }
             }
         }

@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Util;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Module\Catalog\Catalog_local;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -94,6 +95,27 @@ class UploadTest extends TestCase
     public function testCleanFilenameKeepsOnlyTheName(string $given, string $expected): void
     {
         self::assertSame($expected, Upload::clean_filename($given));
+    }
+
+    /**
+     * realpath('') is the working directory, so an empty root sent uploads and the upload browser to the web root.
+     */
+    public function testGetRootRefusesACatalogWhosePathIsMissing(): void
+    {
+        $catalog = $this->createMock(Catalog_local::class);
+        $catalog->method('get_path')->willReturn(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ampache-upload-missing-' . bin2hex(random_bytes(8)));
+
+        self::assertNull(Upload::get_root($catalog, 'admin'));
+    }
+
+    public function testGetRootReturnsTheResolvedCatalogPath(): void
+    {
+        $catalog = $this->createMock(Catalog_local::class);
+        $catalog->method('get_path')->willReturn(sys_get_temp_dir());
+
+        AmpConfig::set('upload_subdir', false, true);
+
+        self::assertSame(realpath(sys_get_temp_dir()), Upload::get_root($catalog, 'admin'));
     }
 
     /**
