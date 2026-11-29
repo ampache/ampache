@@ -34,7 +34,6 @@ use Ampache\Repository\Model\Collection;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final readonly class DeleteCollectionAction implements ApplicationActionInterface
 {
@@ -60,7 +59,7 @@ final readonly class DeleteCollectionAction implements ApplicationActionInterfac
                     $this->collectionRepository->delete($collection->getId());
 
                     return $this->responseFactory
-                        ->createResponse(RFC7231::FOUND)
+                        ->createResponse(302)
                         ->withHeader(
                             'Location',
                             sprintf('%s/browse.php?action=collection', $this->configContainer->getWebPath())

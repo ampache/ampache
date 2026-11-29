@@ -38,7 +38,6 @@ use Gettext\Translations;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final readonly class ShowAction implements ApplicationActionInterface
 {
@@ -58,7 +57,7 @@ final readonly class ShowAction implements ApplicationActionInterface
         $configfile = __DIR__ . '/../../../../config/ampache.cfg.php';
         if (!file_exists($configfile)) {
             return $this->responseFactory
-                ->createResponse(RFC7231::FOUND)
+                ->createResponse(302)
                 ->withHeader(
                     'Location',
                     '/install.php'

@@ -35,7 +35,6 @@ use Ampache\Repository\PlaylistFolderRepositoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 /**
  * Marks a folder -- the current user's own or one shared with them -- as hidden in their own root
@@ -72,7 +71,7 @@ final readonly class HideAction implements ApplicationActionInterface
         $this->playlistFolderRepository->hide($user->getId(), $folderId);
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader('Location', $this->configContainer->getWebPath() . '/browse.php?action=playlist_folder');
     }
 }
