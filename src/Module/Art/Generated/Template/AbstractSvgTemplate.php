@@ -55,7 +55,10 @@ abstract class AbstractSvgTemplate implements TemplateInterface
             $body .= $this->chrome($recipe, $accent, $face);
         }
 
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%"'
+        // an <img> without width/height (the lightbox) sizes itself from these, and a percentage gives it nothing
+        $size = ($edge > 0) ? (string) $edge : '100%';
+
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="' . $size . '" height="' . $size . '"'
             . ' preserveAspectRatio="xMidYMid slice" role="img" aria-label="' . $this->esc($recipe->name) . '">'
             . '<rect width="100" height="100" fill="' . $ground . '"/>'
             . $body
