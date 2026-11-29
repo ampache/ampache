@@ -70,6 +70,7 @@ The web player's lyrics button now sits with the player's action buttons on ever
 
 * Images in `public/images` that are not served any more by the site
 * The last of the unused legacy OAuth 1.0 classes (`src/Module/Util/OAuth`)
+* `public/upnp/find.php`, an unauthenticated SSDP debug page that showed PHP errors
 
 ### Fixed (8.5.0)
 
