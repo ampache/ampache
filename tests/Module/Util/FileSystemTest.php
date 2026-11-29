@@ -57,6 +57,15 @@ class FileSystemTest extends TestCase
         $this->real($fs, $this->root . '/base_evil');
     }
 
+    public function testCreateAcceptsAnAccentedName(): void
+    {
+        // the French default for a new folder is `Nouveau répertoire`, refused by the old a-z whitelist
+        $fs = new FileSystem($this->root . '/base');
+
+        self::assertSame(['id' => 'Nouveau répertoire'], $fs->create('/', 'Nouveau répertoire', true));
+        self::assertDirectoryExists($this->root . '/base/Nouveau répertoire');
+    }
+
     public function testCreateRejectsADotOnlyName(): void
     {
         // a name of `..` would otherwise pass the charset check below and reach mkdir()/file_put_contents();
@@ -67,6 +76,28 @@ class FileSystemTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage('Invalid name');
         $fs->create('/', '..', true);
+    }
+
+    public function testCreateRejectsAPathSeparator(): void
+    {
+        $fs = new FileSystem($this->root . '/base');
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Invalid name');
+        $fs->create('/', 'sub/../../escape', true);
+    }
+
+    public function testListShowsFoldersWithAccentsAndPunctuation(): void
+    {
+        mkdir($this->root . "/base/Guns N' Roses");
+        mkdir($this->root . '/base/Simon & Garfunkel');
+        mkdir($this->root . '/base/Café Tacvba');
+        $fs = new FileSystem($this->root . '/base');
+
+        self::assertSame(
+            ['Café Tacvba', "Guns N' Roses", 'Simon & Garfunkel'],
+            array_column($fs->lst('/'), 'title')
+        );
     }
 
     public function testRenameRejectsADotOnlyName(): void
@@ -97,7 +128,11 @@ class FileSystemTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['/base/sub', '/base', '/base_evil', ''] as $dir) {
+        foreach (glob($this->root . '/base/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            @rmdir($dir);
+        }
+
+        foreach (['/base', '/base_evil', ''] as $dir) {
             @rmdir($this->root . $dir);
         }
     }
