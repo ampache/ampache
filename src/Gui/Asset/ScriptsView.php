@@ -48,7 +48,7 @@ final class ScriptsView extends AbstractView
         ['/lib/components/jscroll/jquery.jscroll.min.js', false],
         ['/lib/components/jquery-qrcode/jquery.qrcode.min.js', true],
         ['/lib/components/filepond/filepond.min.js', false],
-        ['/lib/components/jquery-contextmenu/jquery.contextMenu.js', false],
+        ['/lib/components/jquery-contextmenu/jquery.contextMenu.min.js', false],
     ];
 
     public function __construct(
