@@ -690,7 +690,8 @@ function show_parent_search(string $name, string $key, int $object_id, string $o
     );
     echo sprintf('<input type="hidden" id="%s" name="%s" value="%d">' . "\n", $key, $name, $object_id);
     echo sprintf('<input type="hidden" id="%s_name" name="%s_name" value="" disabled="disabled">' . "\n", $key, $name);
-    echo sprintf('<script>parentSearch("%s");</script>' . "\n", $key);
+    // the bundle is a deferred module: on a full page load it runs after this, but before DOMContentLoaded
+    echo sprintf('<script>window.parentSearch ? parentSearch("%1$s") : document.addEventListener("DOMContentLoaded", () => parentSearch("%1$s"));</script>' . "\n", $key);
 }
 
 /**
