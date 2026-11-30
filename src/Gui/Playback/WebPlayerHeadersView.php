@@ -66,6 +66,14 @@ final class WebPlayerHeadersView extends AbstractView
     }
 
     /**
+     * A file under public/ with its cache-busting token already appended.
+     */
+    public function getAssetUrl(string $path): string
+    {
+        return $this->webPath . $path . '?v=' . Ui::asset_version($path);
+    }
+
+    /**
      * @throws JsonException
      */
     public function getBroadcastAddressJs(): string

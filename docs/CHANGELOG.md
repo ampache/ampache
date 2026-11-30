@@ -56,6 +56,8 @@ The web player's lyrics button now sits with the player's action buttons on ever
 
 ### Changed (8.5.0)
 
+* CSS and JS urls carry their file's mtime (`?v=`), and `.htaccess.dist` and the example web server configs let browsers keep them a year instead of revalidating them on every page
+* `.htaccess.dist` sets `FileETag None`: with gzip on, Apache's ETag never matched and every revalidation downloaded the whole file
 * Deleting an album and updating a single catalog folder from the CLI do less work, and no longer run a global garbage collection
 * The `musicbrainz` art source now gathers album covers from the Cover Art Archive, by release or release group MBID
 * Clicking art opens it full size in a native dialog; the unmaintained prettyPhoto library is gone

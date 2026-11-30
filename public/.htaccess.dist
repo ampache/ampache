@@ -51,6 +51,18 @@
     RewriteRule ^image\.php$ /image.php?action=show_user_avatar&%{QUERY_STRING} [R=302,L]
 </IfModule>
 
+# Browser cache. A css or js url carrying its file's mtime (?v=), or a vite build file named after its content
+# hash, never changes: browsers keep it a year instead of asking again on every page. The Subsonic api's own
+# ?v= is never a css or js file.
+<IfModule mod_headers.c>
+    <If "%{REQUEST_URI} =~ m#\.(css|js)$# && (%{QUERY_STRING} =~ /(^|&)v=/ || %{REQUEST_URI} =~ m#/dist/assets/#)">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+</IfModule>
+# mod_deflate appends -gzip to a file's ETag and never matches it again, so every revalidation downloaded the
+# whole file. Last-Modified alone revalidates correctly.
+FileETag None
+
 # The same file protection without mod_rewrite, so a missing module cannot expose ampache.cfg.php.
 # This matches on the file name alone, so the directory rules above are still what covers config/ and src/.
 

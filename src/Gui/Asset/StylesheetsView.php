@@ -33,8 +33,8 @@ use Override;
 /**
  * The stylesheet links every page carries.
  *
- * Theme css is cache-busted by file mtime so an edit loads immediately, falling back to the app version
- * when the file cannot be stat'd.
+ * Each url carries its file's mtime (`?v=`), so an edit loads immediately and the web server can let
+ * browsers keep the file for a year.
  */
 final class StylesheetsView extends AbstractView
 {
@@ -53,14 +53,14 @@ final class StylesheetsView extends AbstractView
 
     public function getBaseUrl(): string
     {
-        return $this->webPath . '/templates/base.css?v=' . $this->getBust(__DIR__ . '/../../../public/templates/base.css');
+        return $this->webPath . '/templates/base.css?v=' . Ui::asset_version('/templates/base.css');
     }
 
     public function getColourUrl(): string
     {
         $file = $this->getThemeColor() . '.css';
 
-        return $this->webPath . $this->getThemePath() . '/' . $file . '?v=' . $this->getBust($this->getThemeFsPath() . '/' . $file);
+        return $this->webPath . $this->getThemePath() . '/' . $file . '?v=' . Ui::asset_version($this->getThemePath() . '/' . $file);
     }
 
     public function getCustomStyle(): string
@@ -73,7 +73,7 @@ final class StylesheetsView extends AbstractView
 
     public function getCustomUrl(): string
     {
-        return $this->webPath . '/templates/custom.css';
+        return $this->webPath . '/templates/custom.css?v=' . Ui::asset_version('/templates/custom.css');
     }
 
     /**
@@ -83,7 +83,7 @@ final class StylesheetsView extends AbstractView
     {
         $libraries = [];
         foreach (self::LIBRARIES as $path) {
-            $libraries[] = $this->webPath . $path;
+            $libraries[] = $this->webPath . $path . '?v=' . Ui::asset_version($path);
         }
 
         return $libraries;
@@ -91,12 +91,12 @@ final class StylesheetsView extends AbstractView
 
     public function getPrintUrl(): string
     {
-        return $this->webPath . '/templates/print.css';
+        return $this->webPath . '/templates/print.css?v=' . Ui::asset_version('/templates/print.css');
     }
 
     public function getRtlUrl(): string
     {
-        return $this->webPath . $this->getThemePath() . '/rtl.css';
+        return $this->webPath . $this->getThemePath() . '/rtl.css?v=' . Ui::asset_version($this->getThemePath() . '/rtl.css');
     }
 
     /**
@@ -119,7 +119,7 @@ final class StylesheetsView extends AbstractView
             $media = (string) ($entry[1] ?? 'screen');
             $url   = $this->webPath . $this->getThemePath() . '/' . $file;
             if (str_ends_with($file, '.css')) {
-                $url .= '?v=' . $this->getBust($this->getThemeFsPath() . '/' . $file);
+                $url .= '?v=' . Ui::asset_version($this->getThemePath() . '/' . $file);
             }
 
             $sheets[] = ['url' => $url, 'media' => $media];
@@ -143,11 +143,6 @@ final class StylesheetsView extends AbstractView
     protected function templateFile(): string
     {
         return $this->findTemplate('asset/stylesheets.phtml');
-    }
-
-    private function getBust(string $path): string
-    {
-        return (is_file($path)) ? (string) filemtime($path) : (string) AmpConfig::get('version');
     }
 
     private function getThemeColor(): string
