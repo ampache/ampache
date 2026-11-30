@@ -55,7 +55,6 @@ use Ampache\Repository\Model\Video;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final readonly class ExternalShareAction implements ApplicationActionInterface
 {
@@ -159,7 +158,7 @@ final readonly class ExternalShareAction implements ApplicationActionInterface
         $plugin->load($user);
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader(
                 'Location',
                 $plugin->_plugin->external_share($url, $text)

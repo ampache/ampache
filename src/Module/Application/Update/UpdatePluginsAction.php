@@ -35,7 +35,6 @@ use Ampache\Module\System\Plugin\Plugin;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final readonly class UpdatePluginsAction implements ApplicationActionInterface
 {
@@ -55,7 +54,7 @@ final readonly class UpdatePluginsAction implements ApplicationActionInterface
         Plugin::update_all();
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader(
                 'Location',
                 $this->configContainer->getWebPath()

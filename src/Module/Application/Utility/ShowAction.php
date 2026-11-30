@@ -30,7 +30,6 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 /**
  * This is a little bit of a special file, it takes the
@@ -71,7 +70,7 @@ final readonly class ShowAction implements ApplicationActionInterface
             $response = $response->withHeader(
                 'Location',
                 $target
-            )->withStatus(RFC7231::FOUND);
+            )->withStatus(302);
         } else {
             // an empty body makes the hidden iframe a quirks-mode document, so answer with the smallest valid one
             $response->getBody()->write(

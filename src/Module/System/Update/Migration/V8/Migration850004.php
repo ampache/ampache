@@ -23,41 +23,21 @@ declare(strict_types=1);
  *
  */
 
-namespace Ampache\Module\Util\OAuth;
+namespace Ampache\Module\System\Update\Migration\V8;
 
-use Stringable;
+use Ampache\Module\System\Update\Migration\AbstractMigration;
 
 /**
- * Class OAuthToken
+ * Remove the stored version of the ChartLyrics plugin, whose api no longer exists.
  */
-class OAuthToken implements Stringable
+final class Migration850004 extends AbstractMigration
 {
-    /**
-     * key = the token
-     * secret = the token secret
-     */
-    public function __construct(
-        public string $key,
-        public string $secret,
-    ) {}
+    protected array $changelog = [
+        'Remove the `Plugin_chartlyrics` version row; the plugin it described has been deleted',
+    ];
 
-    /**
-     * generates the basic string serialization of a token that a server
-     * would respond to request_token and access_token calls with
-     */
-    public function to_string(): string
+    public function migrate(): void
     {
-        $encodedKey    = OAuthUtil::urlencode_rfc3986($this->key);
-        $encodedSecret = OAuthUtil::urlencode_rfc3986($this->secret);
-
-        return "oauth_token=" . (is_string($encodedKey) ? $encodedKey : '') . "&oauth_token_secret=" . (is_string($encodedSecret) ? $encodedSecret : '');
-    }
-
-    /**
-     * __toString
-     */
-    public function __toString(): string
-    {
-        return $this->to_string();
+        $this->updateDatabase("DELETE FROM `update_info` WHERE `key` = 'Plugin_chartlyrics';");
     }
 }

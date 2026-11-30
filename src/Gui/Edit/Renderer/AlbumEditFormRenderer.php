@@ -116,7 +116,7 @@ final class AlbumEditFormRenderer extends AbstractEditFormRenderer
 
     public function getGenres(): string
     {
-        return Tag::get_display(Tag::get_top_tags('album', $this->getAlbumId(), 0));
+        return Tag::get_display(Tag::get_top_tags('album', $this->getTaggedAlbumId(), 0));
     }
 
     public function getMbid(): string
@@ -131,7 +131,7 @@ final class AlbumEditFormRenderer extends AbstractEditFormRenderer
 
     public function getMoods(): string
     {
-        return Mood::get_display(Mood::get_top_moods('album', $this->getAlbumId(), 0));
+        return Mood::get_display(Mood::get_top_moods('album', $this->getTaggedAlbumId(), 0));
     }
 
     public function getName(): string
@@ -218,5 +218,15 @@ final class AlbumEditFormRenderer extends AbstractEditFormRenderer
         $item = $this->getContext()->item;
 
         return $item;
+    }
+
+    /**
+     * Genres and moods live on the album, not the disk, so a disk's form reads (and then saves back) the album's.
+     */
+    private function getTaggedAlbumId(): int
+    {
+        $item = $this->getItem();
+
+        return ($item instanceof AlbumDisk) ? $item->album_id : $item->getId();
     }
 }

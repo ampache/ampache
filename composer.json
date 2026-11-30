@@ -79,7 +79,6 @@
         "rmccue/requests": "^2.0",
         "rsd/seafile-php-sdk": "dev-master",
         "sabre/dav": "^4",
-        "shrikeh/teapot": "^2.3",
         "slim/slim": "^4.12"
     },
     "require-dev": {

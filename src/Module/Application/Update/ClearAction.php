@@ -35,7 +35,6 @@ use Ampache\Module\System\AutoUpdate;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final readonly class ClearAction implements ApplicationActionInterface
 {
@@ -57,7 +56,7 @@ final readonly class ClearAction implements ApplicationActionInterface
         }
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader(
                 'Location',
                 $this->configContainer->getWebPath()

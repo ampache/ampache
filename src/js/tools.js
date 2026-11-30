@@ -143,7 +143,7 @@ export function showPlaylistDialog(e, item_type, item_ids, item_groups) {
 
     $(parent.editDialogId).dialog({
         modal: false,
-        dialogClass: "playlistdialogstyle",
+        classes: { "ui-dialog": "ui-corner-all playlistdialogstyle" },
         resizable: false,
         draggable: false,
         width: 300,
@@ -264,7 +264,7 @@ export function showBroadcastsDialog(e) {
 
     $(parent.editDialogId).dialog({
         modal: false,
-        dialogClass: "broadcastsdialogstyle",
+        classes: { "ui-dialog": "ui-corner-all broadcastsdialogstyle" },
         resizable: false,
         draggable: false,
         width: 150,
@@ -325,7 +325,7 @@ export function showShareDialog(e, object_type, object_id) {
 
     $(parent.editDialogId).dialog({
         modal: false,
-        dialogClass: "sharedialogstyle",
+        classes: { "ui-dialog": "ui-corner-all sharedialogstyle" },
         resizable: false,
         draggable: false,
         width: 200,
@@ -492,7 +492,7 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
         $(parent.editDialogId).dialog({
             title: edit_title,
             modal: true,
-            dialogClass: "editdialogstyle",
+            classes: { "ui-dialog": "ui-corner-all editdialogstyle" },
             resizable: false,
             width: Math.min(666, $(window).width() - 20),
             autoOpen: false,
