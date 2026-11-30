@@ -118,6 +118,16 @@ class Ui implements UiInterface
     }
 
     /**
+     * A public/ path with its file's mtime appended, so the web server can let browsers keep it a year.
+     */
+    public static function asset_url(string $path): string
+    {
+        $realpath = __DIR__ . '/../../../public' . $path;
+
+        return $path . '?v=' . ((is_file($realpath)) ? (string) filemtime($realpath) : (string) AmpConfig::get('version'));
+    }
+
+    /**
      * check_iconv
      *
      * Checks to see whether iconv is available.
@@ -202,18 +212,6 @@ class Ui implements UiInterface
         }
 
         return self::$_template_cache[$cacheKey] = __DIR__ . '/../../../templates/' . $template;
-    }
-
-    /**
-     * A cache-busting token for a theme asset: its mtime, falling back to the app version.
-     *
-     * The `public/` base lives here with the other path literals, so the structure transform sees it.
-     */
-    public static function find_template_version(string $template): string
-    {
-        $realpath = __DIR__ . '/../../../public' . self::find_template($template, true);
-
-        return (is_file($realpath)) ? (string) filemtime($realpath) : (string) AmpConfig::get('version');
     }
 
     /**

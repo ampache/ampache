@@ -45,7 +45,7 @@ $t_ampache = T_('Ampache'); ?>
             <div id="header">
                 <a href="<?php echo $this->e($this->getWebPath()); ?>"><h1 id="logo"><img src="<?php echo $this->e(Ui::get_logo_url()); ?>" title="<?php echo $t_ampache; ?>" alt="<?php echo $t_ampache; ?>"></h1></a>
             </div>
-            <script src="<?php echo $this->e($this->getWebPath()); ?>/lib/components/jquery/jquery.min.js"></script>
+            <script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/components/jquery/jquery.min.js')); ?>"></script>
             <div id="content">
                 <div id="guts">
 <?php echo $this->raw($this->getConfirmation()); ?>

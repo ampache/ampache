@@ -66,6 +66,15 @@ class WebPlayerHeadersViewTest extends MockeryTestCase
         $this->assertFalse($this->subject()->isEmbedded(), 'callers that never pass it keep the pre-existing behavior');
     }
 
+    public function testLibraryUrlsCarryTheirFileVersion(): void
+    {
+        // an unversioned url misses the year-long cache the web server gives versioned ones
+        $html = $this->render(embedded: false);
+
+        $this->assertMatchesRegularExpression('#/lib/components/jquery/jquery\.min\.js\?v=\w#', $html);
+        $this->assertDoesNotMatchRegularExpression('#/lib/[^"?]+\.(js|css)"#', $html);
+    }
+
     public function testNotEmbeddedKeepsJqueryUiAndTheStylesheetBundle(): void
     {
         $html = $this->render(embedded: false);
@@ -77,7 +86,7 @@ class WebPlayerHeadersViewTest extends MockeryTestCase
 
     protected function setUp(): void
     {
-        foreach (['theme_path', 'theme_css_base', 'theme_color', 'cookie_secure', 'webplayer_debug', 'song_page_title', 'lang'] as $key) {
+        foreach (['theme_path', 'theme_css_base', 'theme_color', 'cookie_secure', 'webplayer_debug', 'song_page_title', 'lang', 'version'] as $key) {
             $this->config[$key] = AmpConfig::get($key);
         }
 
@@ -88,6 +97,8 @@ class WebPlayerHeadersViewTest extends MockeryTestCase
         AmpConfig::set('webplayer_debug', false, true);
         AmpConfig::set('song_page_title', false, true);
         AmpConfig::set('lang', 'en_US', true);
+        // the token when a file is not there to stat, as in a checkout without its npm build
+        AmpConfig::set('version', '8.5.0', true);
     }
 
     protected function tearDown(): void
