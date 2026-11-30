@@ -104,7 +104,7 @@ final class WebPlayerHeadersView extends AbstractView
      */
     public function getCssUrl(string $file): string
     {
-        return $this->webPath . Ui::find_template($file, true) . '?v=' . Ui::find_template_version($file);
+        return $this->webPath . Ui::asset_url(Ui::find_template($file, true));
     }
 
     /**

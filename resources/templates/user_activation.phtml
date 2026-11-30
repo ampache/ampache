@@ -46,7 +46,7 @@ $t_ampache = T_('Ampache'); ?>
                 <a href="<?php echo $this->e($this->getWebPath()); ?>"><h1 id="logo"><img src="<?php echo $this->e(Ui::get_logo_url()); ?>" title="<?php echo $t_ampache; ?>" alt="<?php echo $t_ampache; ?>"></h1></a>
                 <span><?php echo T_('Registration Validation'); ?>.</span>
             </div>
-            <script src="<?php echo $this->e($this->getWebPath()); ?>/lib/components/jquery/jquery.min.js"></script>
+            <script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/components/jquery/jquery.min.js')); ?>"></script>
             <div>
 <?php if ($this->isActivated()) { ?>
 <h3><?php echo T_('User Activated'); ?></h3>

@@ -159,7 +159,8 @@ class Folder extends database_object implements
         $path          = '';
         $user          = null;
         $addition_time = time();
-        $update_time   = is_dir($data['path_name']) ? (filemtime($data['path_name']) ?: time()) : time();
+        $mtime         = is_dir($data['path_name']) ? filemtime($data['path_name']) : false;
+        $update_time   = ($mtime !== false && $mtime > 0 && $mtime <= 4294967295) ? $mtime : time();
 
         // Build the folder paths
         if ($parent) {
@@ -630,7 +631,8 @@ class Folder extends database_object implements
         $this->parent  = isset($data['parent'])
             ? (int) $data['parent']
             : $this->parent;
-        $this->update_time = filemtime($data['path_name'] ?? $this->path_name) ?: null;
+        $mtime             = filemtime($data['path_name'] ?? $this->path_name);
+        $this->update_time = ($mtime !== false && $mtime > 0 && $mtime <= 4294967295) ? $mtime : null;
 
         self::getFolderRepository()->persist($this);
 
