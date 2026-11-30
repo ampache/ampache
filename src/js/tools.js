@@ -175,7 +175,8 @@ export function showPlaylistDialog(e, item_type, item_ids, item_groups) {
     });
 
     $("#playlistdialog").dialog("open");
-    closeplaylist = 0;
+    // opened from a handler delegated to document, this click never reaches the close handler just bound
+    closeplaylist = (e && e.delegateTarget === document) ? 1 : 0;
 }
 
 // append_item takes one type per call, so a selection spanning types is sent group by group. The first call
@@ -355,7 +356,8 @@ export function showShareDialog(e, object_type, object_id) {
     });
 
     $("#sharedialog").dialog("open");
-    closeshare = 0;
+    // opened from a handler delegated to document, this click never reaches the close handler just bound
+    closeshare = (e && e.delegateTarget === document) ? 1 : 0;
 }
 
 export function handleShareAction(url) {
@@ -402,8 +404,6 @@ if (navigator.share) {
 // The advanced share is the dialog the row icons open, reached from the share line without inline script
 $(document).on("click", "a[data-share-dialog]", function (event) {
     showShareDialog(event, this.getAttribute("data-share-dialog"), this.getAttribute("data-share-id"));
-    // this click is already on document, it never reaches the outside-click handler the dialog just bound
-    closeshare = 1;
 });
 
 /***************************************************/
