@@ -13,10 +13,11 @@ The web player's lyrics button now sits with the player's action buttons on ever
 ### Added (8.5.0)
 
 * Translations 2026-11-21
-* Database 850002
+* Database 850003
   * New `rotate_apikey_on_password_change` preference to reissue a user's api key and stream token when their password changes
   * New `song_data`.`lyrics_source` column (`file`, `plugin` or `user`); existing lyrics are marked `file`
   * `show_lyrics` is on by default; users who already have their own setting keep it
+  * Remove the stored version of the deleted `ChartLyrics` plugin
 * Config version 104
   * New `art_order_TYPE` key (e.g. `art_order_album`, `art_order_artist`) to override `art_order` per object type
   * New `TYPE_art_min_width`, `TYPE_art_max_width`, `TYPE_art_min_height`, `TYPE_art_max_height` keys to override the `album_art_*` size bounds per object type

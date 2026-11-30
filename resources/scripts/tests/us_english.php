@@ -222,7 +222,7 @@ foreach (new RecursiveIteratorIterator($filter) as $file) {
                 continue;
             }
 
-            $relative = ltrim(str_replace($root, '', $path), '/');
+            $relative = ltrim(str_replace('\\', '/', str_replace($root, '', $path)), '/');
             if (isset($allowlist[$relative . ':' . ($lineNumber + 1)])) {
                 continue;
             }
