@@ -66,9 +66,9 @@ Ui::show_box_top(T_('Upload')); ?>
     </button>
 </div>
 
-<link rel="stylesheet" href="<?php echo $this->e($this->getWebPath()); ?>/lib/components/wunderbaum/wunderbaum.css" type="text/css" media="screen">
-<link rel="stylesheet" href="<?php echo $this->e($this->getWebPath()); ?>/templates/file-upload.css" type="text/css" media="screen">
-<script src="<?php echo $this->e($this->getWebPath()); ?>/lib/components/wunderbaum/wunderbaum.umd.min.js"></script>
+<link rel="stylesheet" href="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/components/wunderbaum/wunderbaum.css')); ?>" type="text/css" media="screen">
+<link rel="stylesheet" href="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/templates/file-upload.css')); ?>" type="text/css" media="screen">
+<script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/components/wunderbaum/wunderbaum.umd.min.js')); ?>"></script>
 
 <script>
 (function() {

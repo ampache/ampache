@@ -32,7 +32,7 @@ use Ampache\Module\Util\Ui;
 $operator             = $this->getLogicOperator();
 $primaryGroupOperator = $this->getPrimaryGroupOperator();
 $webPath              = $this->getWebPath(); ?>
-<script src="<?php echo $this->e($webPath); ?>/lib/javascript/search.js"></script>
+<script src="<?php echo $this->e($webPath . Ui::asset_url('/lib/javascript/search.js')); ?>"></script>
 <script src="<?php echo $this->e($webPath); ?>/lib/javascript/search-data.php?type=<?php echo $this->e($this->getCurrentType()); ?>"></script>
 <?php Ui::show_box_top(T_('Rules') . '...', 'box box_rules'); ?>
 <div class="search-rules">
