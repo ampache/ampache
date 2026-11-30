@@ -402,6 +402,8 @@ if (navigator.share) {
 // The advanced share is the dialog the row icons open, reached from the share line without inline script
 $(document).on("click", "a[data-share-dialog]", function (event) {
     showShareDialog(event, this.getAttribute("data-share-dialog"), this.getAttribute("data-share-id"));
+    // this click is already on document, it never reaches the outside-click handler the dialog just bound
+    closeshare = 1;
 });
 
 /***************************************************/
