@@ -66,6 +66,8 @@ The web player's lyrics button now sits with the player's action buttons on ever
   * Falls back to the artist's own art, their albums' covers, and the song's own art (`show_song_art`) when no plugin has anything to show
   * The button shows whenever `slideshow_time` is set, not only when the Flickr plugin is configured
   * Fades between images instead of using the rhinoslider carousel; the unmaintained library is gone
+* jQuery 3.8 and jQuery UI 1.14, the maintained releases (3.5 and 1.13 before)
+* `public/lib/components` gets only the files the site serves, minified, instead of whole npm packages (about 12 MB down to 1 MB)
 * Bitrates are shown in kbps of 1000, not 1024, in the web UI, exports, DAAP and Subsonic
 * Pressing Enter in an edit dialog saves it instead of reloading the page
 * Opening the lyrics page as an editor no longer stores the first plugin result; the editor picks which result to keep
@@ -90,6 +92,7 @@ The web player's lyrics button now sits with the player's action buttons on ever
 * `public/upnp/find.php`, an unauthenticated SSDP debug page that showed PHP errors
 * The `ChartLyrics` lyrics plugin; its API is gone and the domain only serves a default nginx page
 * The Flash and Aurora.js code of the web player's jPlayer fork; it has only used HTML5 since the 8.0 preference removal
+* The `shrikeh/teapot` dependency; the four HTTP status codes it named are plain numbers now
 
 ### Fixed (8.5.0)
 
@@ -98,6 +101,12 @@ The web player's lyrics button now sits with the player's action buttons on ever
   * A browse that searches or names its items (text filters, `user_rating`, an artist's albums) still shows them, so a low rated item can be found to change
   * Random songs also skip a song you rated at or below `rating_browse_minimum_stars`, not only its album and artist
 * Saving your own account made a full name the admin had set public private again
+* Flickr slideshow images used the retired `farm*.static.flickr.com` address, and their titles were empty
+* Editing an album disc showed its album's genres and moods empty, so saving the dialog cleared them
+* The web player's failure notification and tab title showed accented letters as html entities (`&eacute;`)
+* Upload
+  * A folder with an accented name or punctuation could not be created, renamed or opened
+  * Creating a folder failed unless it was an English "New folder" at the top of the tree: `.htaccess.dist` blocked the others
 * Queries for the Upload browse page (`stats.php?action=upload`) loads faster
 * The lyrics page showed songs from catalogs the user can't access
 * Song pages had no lyrics link unless `show_lyrics` was enabled
