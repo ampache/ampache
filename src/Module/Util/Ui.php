@@ -122,7 +122,7 @@ class Ui implements UiInterface
      */
     public static function asset_url(string $path): string
     {
-        $realpath = __DIR__ . '/../../../public' . $path;
+        $realpath = __DIR__ . '/../../..' . $path;
 
         return $path . '?v=' . ((is_file($realpath)) ? (string) filemtime($realpath) : (string) AmpConfig::get('version'));
     }
