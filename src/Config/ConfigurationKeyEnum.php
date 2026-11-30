@@ -202,6 +202,7 @@ final class ConfigurationKeyEnum
     public const string RADIO                                  = 'live_stream';
     public const string RATE_LIMIT                             = 'rate_limit';
     public const string RATING_FILE_TAG_USER                   = 'rating_file_tag_user';
+    public const string RATING_SKIP_MINIMUM_STARS              = 'rating_skip_minimum_stars';
     public const string RATINGS                                = 'ratings';
     public const string RAW_WEB_PATH                           = 'raw_web_path';
     public const string REFRESH_LIMIT                          = 'refresh_limit';

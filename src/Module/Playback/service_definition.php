@@ -29,5 +29,6 @@ use function DI\autowire;
 
 return [
     StreamProxyInterface::class => autowire(StreamProxy::class),
+    LowRatedSongFilterInterface::class => autowire(LowRatedSongFilter::class),
     PlaylistUrlResolverInterface::class => autowire(PlaylistUrlResolver::class),
 ];

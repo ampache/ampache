@@ -6,7 +6,7 @@
 ; This value is used to detect if this config file is up to date
 ; this is compared against a constant called CONFIG_VERSION
 ; that is located in src/Config/Init/InitializationHandlerConfig.php
-config_version = 104
+config_version = 105
 
 ; Defines the default timezone used by the date functions
 ; Uses the same strings as the default date.timezone (https://php.net/date.timezone)
@@ -590,18 +590,6 @@ default_auth_level = "guest"
 ; POSSIBLE VALUES: false true
 ; DEFAULT: "true"
 ratings = "true"
-
-; Enable filtering on browse pages for artists and albums.
-; If you enable this setting the get_random and browse pages
-; will remove artists and albums that are <= to that rating
-; DEFAULT: "false"
-;rating_browse_filter = "true"
-
-; Set the rating that will be filtered
-; e.g. 2 will filter 1 and 2 star albums and artists
-; this setting must be set for the filter to work
-; DEFAULT: null
-;rating_browse_minimum_stars = 1
 
 ; By default Ampache assigns the rating set in files tags to
 ; the system user (-1). If you would like ALL file tags to be

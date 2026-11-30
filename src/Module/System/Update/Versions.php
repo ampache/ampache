@@ -423,6 +423,7 @@ use Ampache\Module\System\Update\Migration\V8\Migration850001;
 use Ampache\Module\System\Update\Migration\V8\Migration850002;
 use Ampache\Module\System\Update\Migration\V8\Migration850003;
 use Ampache\Module\System\Update\Migration\V8\Migration850004;
+use Ampache\Module\System\Update\Migration\V8\Migration850005;
 use Generator;
 
 /**
@@ -430,7 +431,7 @@ use Generator;
  */
 final class Versions
 {
-    public const int MAXIMUM_UPDATABLE_VERSION = 850004; // AMPACHE_VERSION (db_version)
+    public const int MAXIMUM_UPDATABLE_VERSION = 850005; // AMPACHE_VERSION (db_version)
 
     /** @var array<int, class-string<MigrationInterface>> List of available migrations */
     private static array $versions = [
@@ -832,6 +833,7 @@ final class Versions
         850002 => Migration850002::class,
         850003 => Migration850003::class,
         850004 => Migration850004::class,
+        850005 => Migration850005::class,
     ];
 
     /**
