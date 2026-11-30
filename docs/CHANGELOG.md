@@ -13,6 +13,8 @@ The web player's lyrics button now sits with the player's action buttons on ever
 ### Added (8.5.0)
 
 * Translations 2026-11-21
+* Database 850006
+  * Art stored with a bare mime such as `PNG` gets its real one from the image, so it can be embedded in file tags again (#3152)
 * Database 850005
   * `rating_browse_filter` and `rating_browse_minimum_stars` are now user preferences instead of config keys
   * New `rating_skip_minimum_stars` preference to skip songs rated that many stars or fewer when you play an album; 0 is off
