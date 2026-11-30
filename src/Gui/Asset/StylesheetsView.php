@@ -53,7 +53,7 @@ final class StylesheetsView extends AbstractView
 
     public function getBaseUrl(): string
     {
-        return $this->webPath . Ui::asset_url('/client/templates/base.css');
+        return $this->webPath . Ui::asset_url('/templates/base.css');
     }
 
     public function getColourUrl(): string
@@ -73,7 +73,7 @@ final class StylesheetsView extends AbstractView
 
     public function getCustomUrl(): string
     {
-        return $this->webPath . Ui::asset_url('/client/templates/custom.css');
+        return $this->webPath . Ui::asset_url('/templates/custom.css');
     }
 
     /**
@@ -91,7 +91,7 @@ final class StylesheetsView extends AbstractView
 
     public function getPrintUrl(): string
     {
-        return $this->webPath . Ui::asset_url('/client/templates/print.css');
+        return $this->webPath . Ui::asset_url('/templates/print.css');
     }
 
     public function getRtlUrl(): string
