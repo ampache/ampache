@@ -45,7 +45,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\LoggerInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 abstract readonly class AbstractShowAction implements ApplicationActionInterface
 {
@@ -96,7 +95,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
                 );
 
                 return $response->withStatus(
-                    RFC7231::FORBIDDEN,
+                    403,
                     'Access denied: No valid session found'
                 );
             }
@@ -177,7 +176,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
 
             if ($itemConfig === null) {
                 return $response->withStatus(
-                    RFC7231::NOT_FOUND,
+                    404,
                     'Bad Request: Invalid URL'
                 );
             }

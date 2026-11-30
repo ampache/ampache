@@ -37,7 +37,6 @@ use Ampache\Repository\Model\ModelFactoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final class SelectArtAction extends AbstractArtAction
 {
@@ -109,7 +108,7 @@ final class SelectArtAction extends AbstractArtAction
         $art->insert($image, $mime);
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader(
                 'Location',
                 $burl

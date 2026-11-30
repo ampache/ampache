@@ -34,7 +34,6 @@ use Ampache\Repository\PlaylistFolderRepositoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 /**
  * Reverses a previous hide(), clearing the `*` marker a shared folder carries in the current user's root
@@ -65,7 +64,7 @@ final readonly class UnhideAction implements ApplicationActionInterface
         $this->playlistFolderRepository->unhide($user->getId(), $folderId);
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader('Location', $this->configContainer->getWebPath('/client') . '/browse.php?action=playlist_folder');
     }
 }

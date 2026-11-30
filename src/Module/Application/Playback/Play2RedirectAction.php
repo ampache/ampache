@@ -31,7 +31,6 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 /**
  * The `play2` action was a preference gated alternative to PlayAction and has been merged into it and removed.
@@ -52,7 +51,7 @@ final readonly class Play2RedirectAction implements ApplicationActionInterface
         $params['action'] = PlayAction::REQUEST_KEY;
 
         return $this->responseFactory
-            ->createResponse(RFC7231::MOVED_PERMANENTLY)
+            ->createResponse(301)
             ->withHeader(
                 'Location',
                 $this->configContainer->getWebPath('/client') . '/play/index.php?' . http_build_query($params)

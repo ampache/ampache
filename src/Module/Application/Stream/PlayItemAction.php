@@ -29,6 +29,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Playback\LowRatedSongFilterInterface;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\System\Core;
 use Ampache\Repository\Model\container_item;
@@ -50,6 +51,7 @@ final class PlayItemAction extends AbstractStreamAction
         private readonly LibraryItemLoaderInterface $libraryItemLoader,
         private readonly Stats $stats,
         private readonly BrowseFactoryInterface $browseFactory,
+        private readonly LowRatedSongFilterInterface $lowRatedSongFilter,
     ) {
         parent::__construct($logger, $configContainer);
     }
@@ -131,6 +133,15 @@ final class PlayItemAction extends AbstractStreamAction
                     $this->stats->insert($objectType->value, (int) $object_id, $user->getId(), $client, [], 'stream', time());
                 }
             }
+        }
+
+        $skipBelow = $this->lowRatedSongFilter->thresholdFrom($this->configContainer->get(ConfigurationKeyEnum::RATING_SKIP_MINIMUM_STARS));
+        if (
+            $user instanceof User
+            && $skipBelow !== null
+            && in_array($objectType, [LibraryItemEnum::ALBUM, LibraryItemEnum::ALBUM_DISK], true)
+        ) {
+            $mediaIds = $this->lowRatedSongFilter->filter($mediaIds, $user->getId(), $skipBelow);
         }
 
         return $this->stream(

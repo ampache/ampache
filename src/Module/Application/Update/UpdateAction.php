@@ -43,7 +43,6 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final readonly class UpdateAction implements ApplicationActionInterface
 {
@@ -68,7 +67,7 @@ final readonly class UpdateAction implements ApplicationActionInterface
         } catch (QueryFailedException) {
             // there is no readable update_info to update from, so send them somewhere that explains what is missing
             return $this->responseFactory
-                ->createResponse(RFC7231::FOUND)
+                ->createResponse(302)
                 ->withHeader('Location', $this->configContainer->getWebPath('/client') . '/test.php');
         }
 
@@ -99,7 +98,7 @@ final readonly class UpdateAction implements ApplicationActionInterface
             }
 
             return $this->responseFactory
-                ->createResponse(RFC7231::FOUND)
+                ->createResponse(302)
                 ->withHeader('Location', $target);
         }
 

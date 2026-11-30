@@ -27,6 +27,7 @@ namespace Ampache\Module\Application\Stream;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Playback\LowRatedSongFilterInterface;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\User\Activity\UserActivityPosterInterface;
 use Ampache\Repository\AlbumRepositoryInterface;
@@ -108,6 +109,7 @@ class StreamItemActionTest extends TestCase
                 $this->createMock(VideoRepositoryInterface::class),
                 $this->createMock(LoggerInterface::class),
             ),
+            $this->createMock(LowRatedSongFilterInterface::class),
         );
 
         $gatekeeper = $this->createMock(GuiGatekeeperInterface::class);

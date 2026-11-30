@@ -41,7 +41,6 @@ use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 /**
  * Creates a new shout for an item
@@ -96,7 +95,7 @@ final readonly class AddShoutAction implements ApplicationActionInterface
         );
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader(
                 'Location',
                 sprintf(

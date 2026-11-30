@@ -50,7 +50,6 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final readonly class DefaultAction implements ApplicationActionInterface
 {
@@ -81,7 +80,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
 
             if ($auth) {
                 return $this->responseFactory
-                    ->createResponse(RFC7231::FOUND)
+                    ->createResponse(302)
                     ->withHeader(
                         'Location',
                         $this->configContainer->getWebPath('/client')
@@ -326,7 +325,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
             $miniPath = sprintf('%s/m/', $web_path);
             if (Preference::get_by_user($user->getId(), 'mini_player')) {
                 return $this->responseFactory
-                    ->createResponse(RFC7231::FOUND)
+                    ->createResponse(302)
                     ->withHeader(
                         'Location',
                         $miniPath
@@ -351,7 +350,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
                 && !str_contains($referrer, 'admin')
             ) {
                 return $this->responseFactory
-                    ->createResponse(RFC7231::FOUND)
+                    ->createResponse(302)
                     ->withHeader(
                         'Location',
                         $referrer
@@ -359,7 +358,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
             } // if we've got a referrer
 
             return $this->responseFactory
-                ->createResponse(RFC7231::FOUND)
+                ->createResponse(302)
                 ->withHeader(
                     'Location',
                     sprintf('%s/index.php', $this->configContainer->getWebPath('/client'))

@@ -32,7 +32,6 @@ use Nyholm\Psr7\Response;
 use Override;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 class ShowActionTest extends MockeryTestCase
 {
@@ -65,7 +64,7 @@ class ShowActionTest extends MockeryTestCase
             $this->mock(GuiGatekeeperInterface::class)
         );
 
-        $this->assertSame(RFC7231::FOUND, $result->getStatusCode());
+        $this->assertSame(302, $result->getStatusCode());
         $this->assertSame('some-target', $result->getHeaderLine('Location'));
         $this->assertArrayNotHasKey('target', $_SESSION['iframe']);
     }
