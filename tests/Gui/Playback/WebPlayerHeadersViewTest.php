@@ -68,7 +68,7 @@ class WebPlayerHeadersViewTest extends MockeryTestCase
 
     public function testLibraryUrlsCarryTheirFileVersion(): void
     {
-        // the web server lets browsers keep a versioned css or js url for a year, an unversioned one would go stale
+        // an unversioned url misses the year-long cache the web server gives versioned ones
         $html = $this->render(embedded: false);
 
         $this->assertMatchesRegularExpression('#/lib/components/jquery/jquery\.min\.js\?v=\w#', $html);

@@ -118,15 +118,13 @@ class Ui implements UiInterface
     }
 
     /**
-     * A cache-busting token for a file under public/: its mtime, falling back to the app version.
-     *
-     * The `public/` base lives here with the other path literals, so the structure transform sees it.
+     * A public/ path with its file's mtime appended, so the web server can let browsers keep it a year.
      */
-    public static function asset_version(string $path): string
+    public static function asset_url(string $path): string
     {
         $realpath = __DIR__ . '/../../../public' . $path;
 
-        return (is_file($realpath)) ? (string) filemtime($realpath) : (string) AmpConfig::get('version');
+        return $path . '?v=' . ((is_file($realpath)) ? (string) filemtime($realpath) : (string) AmpConfig::get('version'));
     }
 
     /**
@@ -214,14 +212,6 @@ class Ui implements UiInterface
         }
 
         return self::$_template_cache[$cacheKey] = __DIR__ . '/../../../public/templates/' . $template;
-    }
-
-    /**
-     * A cache-busting token for a theme asset: its mtime, falling back to the app version.
-     */
-    public static function find_template_version(string $template): string
-    {
-        return self::asset_version(self::find_template($template, true));
     }
 
     /**

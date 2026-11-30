@@ -94,7 +94,7 @@ final class ScriptsView extends AbstractView
     {
         $libraries = [];
         foreach (self::LIBRARIES as [$path, $defer]) {
-            $libraries[] = ['url' => $this->webPath . $path . '?v=' . Ui::asset_version($path), 'defer' => $defer];
+            $libraries[] = ['url' => $this->webPath . Ui::asset_url($path), 'defer' => $defer];
         }
 
         return $libraries;

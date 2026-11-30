@@ -53,14 +53,14 @@ final class StylesheetsView extends AbstractView
 
     public function getBaseUrl(): string
     {
-        return $this->webPath . '/templates/base.css?v=' . Ui::asset_version('/templates/base.css');
+        return $this->webPath . Ui::asset_url('/templates/base.css');
     }
 
     public function getColourUrl(): string
     {
         $file = $this->getThemeColor() . '.css';
 
-        return $this->webPath . $this->getThemePath() . '/' . $file . '?v=' . Ui::asset_version($this->getThemePath() . '/' . $file);
+        return $this->webPath . Ui::asset_url($this->getThemePath() . '/' . $file);
     }
 
     public function getCustomStyle(): string
@@ -73,7 +73,7 @@ final class StylesheetsView extends AbstractView
 
     public function getCustomUrl(): string
     {
-        return $this->webPath . '/templates/custom.css?v=' . Ui::asset_version('/templates/custom.css');
+        return $this->webPath . Ui::asset_url('/templates/custom.css');
     }
 
     /**
@@ -83,7 +83,7 @@ final class StylesheetsView extends AbstractView
     {
         $libraries = [];
         foreach (self::LIBRARIES as $path) {
-            $libraries[] = $this->webPath . $path . '?v=' . Ui::asset_version($path);
+            $libraries[] = $this->webPath . Ui::asset_url($path);
         }
 
         return $libraries;
@@ -91,12 +91,12 @@ final class StylesheetsView extends AbstractView
 
     public function getPrintUrl(): string
     {
-        return $this->webPath . '/templates/print.css?v=' . Ui::asset_version('/templates/print.css');
+        return $this->webPath . Ui::asset_url('/templates/print.css');
     }
 
     public function getRtlUrl(): string
     {
-        return $this->webPath . $this->getThemePath() . '/rtl.css?v=' . Ui::asset_version($this->getThemePath() . '/rtl.css');
+        return $this->webPath . Ui::asset_url($this->getThemePath() . '/rtl.css');
     }
 
     /**
@@ -117,10 +117,8 @@ final class StylesheetsView extends AbstractView
         foreach ((array) $base as $entry) {
             $file  = (string) $entry[0];
             $media = (string) ($entry[1] ?? 'screen');
-            $url   = $this->webPath . $this->getThemePath() . '/' . $file;
-            if (str_ends_with($file, '.css')) {
-                $url .= '?v=' . Ui::asset_version($this->getThemePath() . '/' . $file);
-            }
+            $path  = $this->getThemePath() . '/' . $file;
+            $url   = $this->webPath . ((str_ends_with($file, '.css')) ? Ui::asset_url($path) : $path);
 
             $sheets[] = ['url' => $url, 'media' => $media];
         }
