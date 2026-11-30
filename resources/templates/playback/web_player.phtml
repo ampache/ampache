@@ -539,9 +539,6 @@ $labels = $this->getLabels(); ?>
                         && !$this->isShare()
                     ) {
                         if ($this->isIframed()) {
-                            if ($this->isSociable()) {
-                                echo "if (currenttype === 'song') { ajaxPut(jsAjaxUrl + '?page=' + currenttype + '&action=shouts&object_type=' + currenttype + '&object_id=' + currentjpitem.attr('data-media_id'), 'shouts_data'); }";
-                            }
                             // random/democratic placeholders have no type or id of their own, so the buttons are left for the resolved song
                             echo "if (typeof actiontype !== 'undefined') { ajaxPut(jsAjaxUrl + '?action=action_buttons&object_type=' + actiontype + '&object_id=' + currentjpitem.attr('data-media_id')); }";
                             echo "var titleobj = (typeof actiontype !== 'undefined') ? '<a href=\"javascript:NavigateTo(\'" . $this->e($this->getWebPath()) . "/' + currenttype + '.php?action=show_' + currenttype + '&' + currentobject + '=' + currentjpitem.attr('data-media_id') + '\');\" title=\"' + titleText + '\">' + titleText + '</a>' : titleText;";
@@ -795,7 +792,6 @@ if (!$this->isVideo()) {
     </div>
     <?php }
     } ?>
-<div id="shouts_data"></div>
 <div class="jp-area<?php echo $this->e($this->getAreaClass()); ?>">
     <div id="jp_container_1" class="<?php echo $this->e($this->getContainerClass()); ?>">
         <div class="jp-type-playlist">
