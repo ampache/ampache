@@ -59,9 +59,11 @@
         Header set Cache-Control "public, max-age=31536000, immutable"
     </If>
 </IfModule>
-# mod_deflate appends -gzip to a file's ETag and never matches it again, so every revalidation downloaded the
-# whole file. Last-Modified alone revalidates correctly.
-FileETag None
+# mod_deflate appends -gzip to a compressed file's ETag and never matches it again, so every revalidation
+# downloaded the whole file: give the ETag back without it.
+<IfModule mod_headers.c>
+    RequestHeader edit* "If-None-Match" "-gzip\"" "\""
+</IfModule>
 
 # The same file protection without mod_rewrite, so a missing module cannot expose ampache.cfg.php.
 # This matches on the file name alone, so the directory rules above are still what covers config/ and src/.
