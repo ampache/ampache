@@ -1387,27 +1387,23 @@ abstract class Catalog extends database_object
      */
     public static function get_uploads_sql(string $type, int $user_id = 0): string
     {
-        $sql = '';
         if ($type === 'album') {
-            $where_sql = ($user_id > 0)
-                ? "WHERE `artist`.`user` = '" . $user_id . "' OR `song`.`user_upload` = '" . $user_id . "'"
-                : 'WHERE `artist`.`user` IS NOT NULL OR `song`.`user_upload` IS NOT NULL';
-        } else {
-            $column = ($type === 'song')
-                ? 'user_upload'
-                : 'user';
-            $where_sql = ($user_id > 0)
-                ? sprintf("WHERE `%s`.`%s` = '", $type, $column) . $user_id . "'"
-                : sprintf('WHERE `%s`.`%s` IS NOT NULL', $type, $column);
+            $artist_where = ($user_id > 0) ? "= '" . $user_id . "'" : 'IS NOT NULL';
+
+            return 'SELECT `album`.`id` AS `id` FROM `album` WHERE `album`.`album_artist` IN (SELECT `artist`.`id` FROM `artist` WHERE `artist`.`user` ' . $artist_where . ') OR `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`user_upload` ' . $artist_where . ')';
         }
 
-        //debug_event(self::class, 'get_uploads_sql ' . $sql, 5);
+        $column = ($type === 'song')
+            ? 'user_upload'
+            : 'user';
+        $where_sql = ($user_id > 0)
+            ? sprintf("WHERE `%s`.`%s` = '", $type, $column) . $user_id . "'"
+            : sprintf('WHERE `%s`.`%s` IS NOT NULL', $type, $column);
 
         return match ($type) {
             'song' => 'SELECT `song`.`id` AS `id` FROM `song` ' . $where_sql,
-            'album' => 'SELECT DISTINCT `album`.`id` AS `id` FROM `album` LEFT JOIN `artist` on `album`.`album_artist` = `artist`.`id` LEFT JOIN `song` on `album`.`id` = `song`.`album` ' . $where_sql,
-            'artist' => 'SELECT DISTINCT `id` FROM `artist` ' . $where_sql,
-            default => $sql,
+            'artist' => 'SELECT `id` FROM `artist` ' . $where_sql,
+            default => '',
         };
     }
 
