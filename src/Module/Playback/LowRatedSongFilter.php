@@ -27,6 +27,7 @@ namespace Ampache\Module\Playback;
 
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Override;
 
 final readonly class LowRatedSongFilter implements LowRatedSongFilterInterface
 {
@@ -36,7 +37,7 @@ final readonly class LowRatedSongFilter implements LowRatedSongFilterInterface
         private DatabaseConnectionInterface $connection,
     ) {}
 
-    #[\Override]
+    #[Override]
     public function filter(array $medias, int $userId, int $maxStars): array
     {
         if ($userId < 1) {
@@ -75,7 +76,7 @@ final readonly class LowRatedSongFilter implements LowRatedSongFilterInterface
         return $kept === [] ? $medias : $kept;
     }
 
-    #[\Override]
+    #[Override]
     public function thresholdFrom(mixed $setting): ?int
     {
         if (!is_string($setting) && !is_int($setting)) {

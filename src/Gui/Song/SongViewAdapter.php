@@ -372,7 +372,7 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
             note: $this->getPlayNote(),
             links: $this->getExternalLinks(),
             share: (ShareLineView::isOfferedTo($this->gatekeeper->getUser()))
-                ? new ShareLineView('song', $this->song->getId(), $this->song->get_link(), $this->configContainer->getWebPath(), $this->canShare())->render()
+                ? new ShareLineView('song', $this->song->getId(), $this->song->get_link(), $this->configContainer->getWebPath('/client'), $this->canShare())->render()
                 : '',
             primaryAction: $this->getPrimaryHeaderAction(),
             actions: $this->getHeaderActions(),

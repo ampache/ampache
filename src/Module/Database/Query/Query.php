@@ -1156,7 +1156,7 @@ class Query
             && !$this->is_static_content()
             && array_filter(
                 array_intersect_key($this->_state['filter'], array_flip($this->_get_rating_filter_exempt($type))),
-                static fn(mixed $value): bool => $value !== '' && $value !== null && $value !== []
+                static fn(mixed $value): bool => !in_array($value, ['', null, []], true)
             ) === []
         ) {
             $rating_sql = RatingFilter::condition($type, $this->user_id);
