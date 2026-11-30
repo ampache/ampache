@@ -40,7 +40,7 @@ final class Migration850005 extends AbstractMigration
 
     public function migrate(): void
     {
-        $this->updatePreferences('rating_browse_filter', 'Hide low rated albums and artists from random, search and stats', '0', AccessLevelEnum::USER->value, 'boolean', 'interface', 'library');
+        $this->updatePreferences('rating_browse_filter', 'Hide low rated albums and artists from browse, random picks and stats', '0', AccessLevelEnum::USER->value, 'boolean', 'interface', 'library');
         $this->updatePreferences('rating_browse_minimum_stars', 'Hide albums and artists rated this many stars or fewer', '1', AccessLevelEnum::USER->value, 'integer', 'interface', 'library');
         $this->updatePreferences('rating_skip_minimum_stars', 'Skip songs rated this many stars or fewer when playing an album (0 is off)', '0', AccessLevelEnum::USER->value, 'integer', 'playlist');
     }

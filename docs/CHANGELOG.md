@@ -91,6 +91,10 @@ The web player's lyrics button now sits with the player's action buttons on ever
 
 ### Fixed (8.5.0)
 
+* Rating filter
+  * The album, album disc and artist browses hide what you rated at or below `rating_browse_minimum_stars`, as `rating_browse_filter` always said
+  * A browse that searches or names its items (text filters, `user_rating`, an artist's albums) still shows them, so a low rated item can be found to change
+  * Random songs also skip a song you rated at or below `rating_browse_minimum_stars`, not only its album and artist
 * Saving your own account made a full name the admin had set public private again
 * The lyrics page showed songs from catalogs the user can't access
 * Song pages had no lyrics link unless `show_lyrics` was enabled
