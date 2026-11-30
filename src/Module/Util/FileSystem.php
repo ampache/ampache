@@ -85,7 +85,7 @@ class FileSystem
     {
         $dir = $this->path($fs_id);
         debug_event('fs.ajax', 'create ' . $fs_id . ' ' . $name, 5);
-        if (preg_match('([^ a-zа-я-_0-9.]+)ui', $name) || !strlen($name) || preg_match('/^\.+$/', $name)) {
+        if (!$this->isValidName($name)) {
             throw new Exception('Invalid name: ' . $name);
         }
 
@@ -166,8 +166,7 @@ class FileSystem
                 continue;
             }
 
-            $tmp = preg_match('([^ a-zа-я-_0-9.()\[\]]+)ui', $item);
-            if ($tmp === false || $tmp === 1) {
+            if (!$this->isValidName($item)) {
                 continue;
             }
 
@@ -270,7 +269,7 @@ class FileSystem
             throw new Exception('Cannot rename root');
         }
 
-        if (preg_match('([^ a-zа-я-_0-9.]+)ui', $name) || !strlen($name) || preg_match('/^\.+$/', $name)) {
+        if (!$this->isValidName($name)) {
             throw new Exception('Invalid name: ' . $name);
         }
 
@@ -322,6 +321,17 @@ class FileSystem
         return strlen($path) !== 0
             ? $path
             : '/';
+    }
+
+    /**
+     * One path segment: no separator, no control character and not only dots. Accents, apostrophes and the
+     * like are real album and artist names; the tree shows titles as text, so they need no further filtering.
+     */
+    protected function isValidName(string $name): bool
+    {
+        return $name !== ''
+            && preg_match('/^\.+$/', $name) !== 1
+            && preg_match('/[\/\\\\\x00-\x1f\x7f]/', $name) !== 1;
     }
 
     /**

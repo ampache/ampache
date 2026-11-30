@@ -30,7 +30,6 @@ use Ampache\Module\System\Core;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\User;
 use Override;
-use SimpleXMLElement;
 use WpOrg\Requests\Requests;
 
 class Ampacheflickr extends AmpachePlugin implements PluginGatherArtsInterface
@@ -51,7 +50,7 @@ class Ampacheflickr extends AmpachePlugin implements PluginGatherArtsInterface
     public string $name = 'Flickr';
 
     #[Override]
-    public string $url = 'http://www.flickr.com';
+    public string $url = 'https://www.flickr.com';
 
     #[Override]
     public string $version = '000001';
@@ -102,7 +101,7 @@ class Ampacheflickr extends AmpachePlugin implements PluginGatherArtsInterface
     }
 
     /**
-     * @return array<int, array{title: SimpleXMLElement, url: string}>
+     * @return array<int, array{title: string, url: string}>
      */
     public function get_photos(string $search, string $category = 'concert'): array
     {
@@ -115,8 +114,8 @@ class Ampacheflickr extends AmpachePlugin implements PluginGatherArtsInterface
             if ($xml && $xml->photos) {
                 foreach ($xml->photos->photo as $photo) {
                     $photos[] = [
-                        'title' => $photo->title,
-                        'url' => "http://farm" . $photo['farm'] . ".static.flickr.com/" . $photo['server'] . '/' . $photo['id'] . "_" . $photo['secret'] . "_m.jpg",
+                        'title' => (string) $photo['title'],
+                        'url' => 'https://live.staticflickr.com/' . $photo['server'] . '/' . $photo['id'] . '_' . $photo['secret'] . '_m.jpg',
                     ];
                 }
             }

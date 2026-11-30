@@ -55,6 +55,9 @@ $rootdir = ($catalog instanceof Catalog_local)
     : null;
 
 if ($rootdir === null) {
+    header(Core::get_server('SERVER_PROTOCOL') . ' 500 Server Error');
+    echo 'Upload catalog folder not found';
+
     return false;
 }
 

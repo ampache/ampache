@@ -28,6 +28,7 @@ namespace Ampache\Module\Database\Query;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\RandomIdSamplerInterface;
+use Ampache\Module\Database\Search\RatingFilter;
 use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\Playback\Stream_Url;
@@ -126,6 +127,13 @@ class Random
                 : "AND $song_filter ";
         }
 
+        $song_rating = RatingFilter::condition('song', $user_id);
+        if ($song_rating !== '') {
+            $where_sql .= ($where_sql === "")
+                ? "WHERE $song_rating "
+                : "AND $song_rating ";
+        }
+
         $sql .= sprintf('%s ORDER BY RAND() LIMIT %d', $where_sql, $limit);
         $db_results = Dba::read($sql);
 
@@ -191,6 +199,13 @@ class Random
                 : "AND $song_filter ";
         }
 
+        $song_rating = RatingFilter::condition('song', $user_id);
+        if ($song_rating !== '') {
+            $where_sql .= ($where_sql === "")
+                ? "WHERE $song_rating "
+                : "AND $song_rating ";
+        }
+
         $sql .= sprintf('%s ORDER BY RAND() LIMIT %d', $where_sql, $limit);
         $db_results = Dba::read($sql);
 
@@ -234,7 +249,11 @@ class Random
             $where_sql .= sprintf(" AND `song`.`album` NOT IN (SELECT `object_id` FROM `rating` WHERE `rating`.`object_type` = 'album' AND `rating`.`rating` <=%d AND `rating`.`user` = %d)", $rating_filter, $user_id);
         }
 
-        $where_sql = WithdrawnFilter::appendCondition(rtrim($where_sql), 'song', null, $user_id);
+        $where_sql   = WithdrawnFilter::appendCondition(rtrim($where_sql), 'song', null, $user_id);
+        $song_rating = RatingFilter::condition('song', $user_id);
+        if ($song_rating !== '') {
+            $where_sql .= ' AND ' . $song_rating;
+        }
 
         return self::getRandomIdSampler()->sample('song', 'id', $where_sql, [], $limit);
     }
@@ -469,6 +488,11 @@ class Random
         $song_filter = WithdrawnFilter::conditionFor('song', null, $user_id);
         if ($song_filter !== '') {
             $where_sql .= $song_filter . ' AND ';
+        }
+
+        $song_rating = RatingFilter::condition('song', $user_id);
+        if ($song_rating !== '') {
+            $where_sql .= $song_rating . ' AND ';
         }
 
         $results    = [];

@@ -578,7 +578,7 @@ if ($this->showSongPageTitle()) {
     echo "if (obj.artist !== null) mediaTitle += ' - ' + obj.artist;\n";
     // the player owns the tab title while it plays; the flag tells client side navigation to leave it alone
     echo "var titleOwner = window.parent || window;\n";
-    echo "titleOwner.AmpacheNowPlayingTitle = mediaTitle + ' | " . $this->raw($this->jsText($this->getSiteTitle())) . "';\n";
+    echo "titleOwner.AmpacheNowPlayingTitle = mediaTitle + ' | ' + " . $this->raw($this->jsString($this->getSiteTitle())) . ";\n";
     echo "titleOwner.document.title = titleOwner.AmpacheNowPlayingTitle;";
 } ?>
                     }
@@ -653,7 +653,7 @@ if ($this->showSongPageTitle()) {
         $(document).on("click", ".jp-stop", function () {
             var titleOwner = window.parent || window;
             titleOwner.AmpacheNowPlayingTitle = null;
-            titleOwner.document.title = titleOwner.AmpachePageTitle || '<?php echo $this->raw($this->jsText($this->getSiteTitle())); ?>';
+            titleOwner.document.title = titleOwner.AmpachePageTitle || <?php echo $this->raw($this->jsString($this->getSiteTitle())); ?>;
         });
 <?php } ?>
         $("#jquery_jplayer_1").bind($.jPlayer.event.timeupdate, correctPlayerTimeline);
@@ -684,7 +684,7 @@ if ($this->showSongPageTitle()) {
             // a random/democratic pick that matched nothing streams a 404; nothing else ever reports that to the user
             cancelNowPlayingRetry();
             $("#jp_container_1").find('.jp-seek-bar').css('width', '100%');
-            displayNotification('<?php echo $this->raw($this->jsText(T_('Playback failed'))); ?>', 8000);
+            displayNotification(<?php echo $this->raw($this->jsString(T_('Playback failed'))); ?>, 8000);
         });
 
         $("#jquery_jplayer_1").bind($.jPlayer.event.pause, function (event) {

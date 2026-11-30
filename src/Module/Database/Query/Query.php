@@ -30,6 +30,7 @@ use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Database\Search\RatingFilter;
 use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
@@ -51,6 +52,24 @@ class Query
     public const array MATCH_MODES = ['starts_with', 'like'];
 
     private const int MAX_REGEX_FILTER_LENGTH = 100;
+    /**
+     * Browse filters that search for, or name, items; the hide-low-rated setting leaves these browses alone
+     *
+     * @var list<string>
+     */
+    private const array RATING_FILTER_EXEMPT = [
+        'alpha_match',
+        'exact_match',
+        'id',
+        'like',
+        'not_like',
+        'not_starts_with',
+        'regex_match',
+        'regex_not_match',
+        'starts_with',
+        'user_flag',
+        'user_rating',
+    ];
 
     private const array SORT_ORDER = [
         'active' => 'ASC',
@@ -1131,6 +1150,23 @@ class Query
             }
         }
 
+        // a browse that searches or names its items must still reach a low rated one, or it could never be un-rated
+        if (
+            in_array($type, ['album', 'album_disk', 'artist'], true)
+            && !$this->is_static_content()
+            && array_filter(
+                array_intersect_key($this->_state['filter'], array_flip($this->_get_rating_filter_exempt($type))),
+                static fn(mixed $value): bool => !in_array($value, ['', null, []], true)
+            ) === []
+        ) {
+            $rating_sql = RatingFilter::condition($type, $this->user_id);
+            if ($rating_sql !== '') {
+                $sql .= ($sql === "WHERE")
+                    ? ' ' . $rating_sql . ' AND '
+                    : $rating_sql . ' AND ';
+            }
+        }
+
         // a withdrawn item leaves every browse here, so no caller forgets it the way `album_songs` did
         if (
             in_array($type, ['album', 'album_disk', 'artist', 'song'], true)
@@ -1232,6 +1268,20 @@ class Query
         }
 
         return ' LIMIT ' . $start . ', ' . $offset;
+    }
+
+    /**
+     * The filters that exempt a browse of this type from the hide-low-rated setting
+     *
+     * An album browse naming an artist is that artist's page; on the artist browse the same keys only pick the list mode.
+     *
+     * @return list<string>
+     */
+    private function _get_rating_filter_exempt(string $type): array
+    {
+        return ($type === 'artist')
+            ? self::RATING_FILTER_EXEMPT
+            : [...self::RATING_FILTER_EXEMPT, 'album_artist', 'artist', 'song_artist'];
     }
 
     /**

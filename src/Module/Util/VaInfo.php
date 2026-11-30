@@ -1124,6 +1124,8 @@ final class VaInfo implements VaInfoInterface
         * This hasn't been tested on Windows and there is evidence that
         * metaflac.exe behaves differently.
         */
+        $workFile   = $this->filename;
+        $writeError = false;
         if ($extension !== 'mp3') {
             if (php_uname('s') === 'Linux') {
                 /**
@@ -1143,13 +1145,32 @@ final class VaInfo implements VaInfoInterface
                 }
             }
 
+            // growing a file, their tools rename a copy over it, which deletes one streamed from a cifs share
+            $workFile = tempnam(sys_get_temp_dir(), 'ampache-tags-');
+            if ($workFile === false || !copy($this->filename, $workFile)) {
+                $this->logger->error(
+                    sprintf('Writing Tags: no local copy of %s, tags not written', $this->filename),
+                    [LegacyLogger::CONTEXT_TYPE => self::class]
+                );
+
+                return;
+            }
+
+            $tagWriter->filename = $workFile;
             if (GETID3_OS_ISWINDOWS) {
-                $command = 'metaflac.exe --remove --block-type=PICTURE ' . escapeshellarg($this->filename);
+                $command = 'metaflac.exe --remove --block-type=PICTURE ' . escapeshellarg($workFile) . ' 2>&1';
             } else {
-                $command = 'metaflac --remove --block-type=PICTURE ' . escapeshellarg($this->filename);
+                $command = 'metaflac --remove --block-type=PICTURE ' . escapeshellarg($workFile) . ' 2>&1';
             }
 
             $commandError = shell_exec($command);
+            if (!empty($commandError)) {
+                $writeError = true;
+                $this->logger->error(
+                    'Error Writing Tags: ' . $commandError,
+                    [LegacyLogger::CONTEXT_TYPE => self::class]
+                );
+            }
         }
 
         if ($tagWriter->WriteTags()) {
@@ -1162,10 +1183,23 @@ final class VaInfo implements VaInfoInterface
         }
 
         foreach ($tagWriter->errors as $message) {
+            $writeError = true;
             $this->logger->error(
                 'Error Writing Tags: ' . $message,
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
+        }
+
+        if ($workFile !== $this->filename) {
+            // copied back over the original in place; if that fails, the tagged file stays in temp
+            if ($writeError || copy($workFile, $this->filename)) {
+                unlink($workFile);
+            } else {
+                $this->logger->error(
+                    sprintf('Writing Tags: %s not copied back, the tagged file is %s', $this->filename, $workFile),
+                    [LegacyLogger::CONTEXT_TYPE => self::class]
+                );
+            }
         }
     }
 

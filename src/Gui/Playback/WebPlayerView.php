@@ -219,6 +219,16 @@ final class WebPlayerView extends AbstractView
     }
 
     /**
+     * Plain text as a javascript string literal, quotes included, for text that is never parsed as html.
+     *
+     * @throws JsonException
+     */
+    public function jsString(string $text): string
+    {
+        return json_encode($text, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+    }
+
+    /**
      * Text that ends up inside html which is itself inside a single-quoted javascript string.
      *
      * Both escapes are needed and in this order; `addslashes()` alone left the markup unescaped.

@@ -40,7 +40,6 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 class UpdateActionTest extends MockeryTestCase
 {
@@ -88,7 +87,7 @@ class UpdateActionTest extends MockeryTestCase
             ->andReturn($webPath);
 
         $this->responseFactory->shouldReceive('createResponse')
-            ->with(RFC7231::FOUND)
+            ->with(302)
             ->once()
             ->andReturn($response);
 

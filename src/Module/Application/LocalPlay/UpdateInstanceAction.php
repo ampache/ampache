@@ -35,7 +35,6 @@ use Ampache\Module\Playback\Localplay\LocalPlay;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final class UpdateInstanceAction extends AbstractLocalPlayAction
 {
@@ -65,7 +64,7 @@ final class UpdateInstanceAction extends AbstractLocalPlayAction
         $localplay->update_instance((int) $_REQUEST['instance'], $_POST);
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader(
                 'Location',
                 sprintf('%s/localplay.php?action=show_instances', $this->configContainer->getWebPath())
