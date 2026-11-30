@@ -25,19 +25,22 @@ declare(strict_types=1);
 
 namespace Ampache\Module\System\Update\Migration\V8;
 
+use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 
 /**
- * Remove the stored version of the ChartLyrics plugin, whose api no longer exists.
+ * Add share_access_level, who gets share and share_text (the sentence posted with the link)
  */
 final class Migration850003 extends AbstractMigration
 {
     protected array $changelog = [
-        'Remove the `Plugin_chartlyrics` version row; the plugin it described has been deleted',
+        'Add `share_access_level` to choose who gets the share line, guests included',
+        'Add `share_text`, the sentence posted with a shared link',
     ];
 
     public function migrate(): void
     {
-        $this->updateDatabase("DELETE FROM `update_info` WHERE `key` = 'Plugin_chartlyrics';");
+        $this->updatePreferences('share_access_level', 'Share Access Level', AccessLevelEnum::USER->value, AccessLevelEnum::ADMIN->value, 'special', 'system', 'share');
+        $this->updatePreferences('share_text', 'Share text posted with the link', '', AccessLevelEnum::ADMIN->value, 'string', 'system', 'share');
     }
 }
