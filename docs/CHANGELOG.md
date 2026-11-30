@@ -13,6 +13,9 @@ The web player's lyrics button now sits with the player's action buttons on ever
 ### Added (8.5.0)
 
 * Translations 2026-11-21
+* Database 850005
+  * `rating_browse_filter` and `rating_browse_minimum_stars` are now user preferences instead of config keys
+  * New `rating_skip_minimum_stars` preference to skip songs rated that many stars or fewer when you play an album; 0 is off
 * Database 850004
   * New `rotate_apikey_on_password_change` preference to reissue a user's api key and stream token when their password changes
   * New `song_data`.`lyrics_source` column (`file`, `plugin` or `user`); existing lyrics are marked `file`
@@ -20,6 +23,8 @@ The web player's lyrics button now sits with the player's action buttons on ever
   * New `share_line_access_level` preference, the lowest access level offered the share line (default User)
   * New `share_text` preference, the sentence posted with a shared link
   * Remove the stored version of the deleted `ChartLyrics` plugin
+* Config version 105
+  * Removed `rating_browse_filter` and `rating_browse_minimum_stars`; they are user preferences now
 * Config version 104
   * New `art_order_TYPE` key (e.g. `art_order_album`, `art_order_artist`) to override `art_order` per object type
   * New `TYPE_art_min_width`, `TYPE_art_max_width`, `TYPE_art_min_height`, `TYPE_art_max_height` keys to override the `album_art_*` size bounds per object type
