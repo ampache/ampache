@@ -150,7 +150,7 @@ final class StylesheetsView extends AbstractView
 
     private function getThemeFsPath(): string
     {
-        return __DIR__ . '/../../../public' . $this->getThemePath();
+        return __DIR__ . '/../../../public/client' . $this->getThemePath();
     }
 
     private function getThemePath(): string
