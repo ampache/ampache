@@ -30,21 +30,15 @@ use Ampache\Module\Api\Ajax;
 use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
-use Ampache\Module\Shout\ShoutRendererInterface;
 use Ampache\Module\System\Core;
 use Ampache\Module\Util\RequestParserInterface;
-use Ampache\Repository\Model\LibraryItemEnum;
-use Ampache\Repository\Model\Shoutbox;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
-use Ampache\Repository\ShoutRepositoryInterface;
 
 final readonly class SongAjaxHandler implements AjaxHandlerInterface
 {
     public function __construct(
         private RequestParserInterface $requestParser,
-        private ShoutRepositoryInterface $shoutRepository,
-        private ShoutRendererInterface $shoutRenderer,
     ) {}
 
     public function handle(User $user): void
@@ -87,34 +81,6 @@ final readonly class SongAjaxHandler implements AjaxHandlerInterface
 
                 $results['lyrics_panel_body'] = new LyricsLinesView($song->getId(), $text)->render();
                 break;
-            case 'shouts':
-                ob_start();
-                // tryFrom keeps an unknown object_type out of the uncaught ValueError path that would 500 the request
-                $type   = LibraryItemEnum::tryFrom(Core::get_request('object_type'));
-                $songid = (int) filter_input(INPUT_GET, 'object_id', FILTER_SANITIZE_NUMBER_INT);
-                if ($type === null) {
-                    debug_event('song.ajax', 'shouts: unknown object_type {' . Core::get_request('object_type') . '}', 3);
-                }
-
-                if ($type === LibraryItemEnum::SONG && $songid > 0) {
-                    $media  = new Song($songid);
-                    $shouts = $this->shoutRepository->getBy($type, $songid);
-                    echo "<script>\r\n";
-                    echo "shouts = {};\r\n";
-
-                    /** @var Shoutbox $shout */
-                    foreach ($shouts as $shout) {
-                        $key  = $shout->getOffset();
-                        $time = $media->time;
-                        echo "if (typeof shouts['" . $key . "'] === 'undefined') { shouts['" . $key . "'] = new Array(); }\r\n";
-                        echo "shouts['" . $key . "'].push('" . addslashes($this->shoutRenderer->render($shout, false)) . "');\r\n";
-                        echo "$('.waveform-shouts').append('<div class=\'waveform-shout-marker\' style=\'left: " . ((($key / $time) * 400) - 1) . "px;\'></div>');\r\n";
-                    }
-
-                    echo "</script>\r\n";
-                }
-
-                $results['shouts_data'] = ob_get_clean();
         } // switch on action;
 
         // We always do this

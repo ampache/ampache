@@ -2064,15 +2064,6 @@ div.box.box_rules {
     opacity: 0.25;
 }
 
-/* Only `left` (the shout's position along the waveform) is genuinely per-marker; everything else is fixed. */
-.waveform-shout-marker {
-    position: absolute;
-    width: 3px;
-    height: 3px;
-    background-color: #2E2EFE;
-    top: 15px;
-}
-
 .no-border {
     border: 0;
 }

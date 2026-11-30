@@ -28,6 +28,7 @@ namespace Ampache\Gui\Asset;
 use Ampache\Gui\View\AbstractView;
 use Ampache\Module\Util\AjaxUriRetrieverInterface;
 use Ampache\Module\Util\EnvironmentInterface;
+use Ampache\Module\Util\Ui;
 use Exception;
 use Idleberg\ViteManifest\Manifest;
 use Override;
@@ -93,7 +94,7 @@ final class ScriptsView extends AbstractView
     {
         $libraries = [];
         foreach (self::LIBRARIES as [$path, $defer]) {
-            $libraries[] = ['url' => $this->webPath . $path, 'defer' => $defer];
+            $libraries[] = ['url' => $this->webPath . Ui::asset_url($path), 'defer' => $defer];
         }
 
         return $libraries;
