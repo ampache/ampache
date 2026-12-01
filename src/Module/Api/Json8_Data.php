@@ -1241,7 +1241,8 @@ final class Json8_Data
         $md5         = md5(serialize($objects));
         $JSON        = $this->collections_array($objects, $user);
 
-        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "collection" => $JSON] : $JSON;
+        // a single collection is still keyed, but carries no list metadata
+        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "collection" => $JSON] : ["collection" => $JSON];
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
     }
@@ -2404,7 +2405,8 @@ final class Json8_Data
                 "playlist_folder" => $JSON
             ];
         } else {
-            $output = $JSON[0] ?? [];
+            // a single folder is still keyed, but carries no list metadata
+            $output = ["playlist_folder" => $JSON];
         }
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';

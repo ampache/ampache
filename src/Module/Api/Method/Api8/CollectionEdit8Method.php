@@ -208,7 +208,7 @@ final class CollectionEdit8Method implements MethodInterface
         );
 
         $response->getBody()->write(
-            $output->collections($apiVersion, [$collection->getId()], $user, $input['auth'])
+            $output->collections($apiVersion, [$collection->getId()], $user, $input['auth'], false)
         );
 
         return $response;

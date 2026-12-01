@@ -79,7 +79,7 @@ final class PlaylistFolder8Method implements MethodInterface
         $folder = $this->loadFolderOrRoot($input, $user);
 
         $response->getBody()->write(
-            $output->playlistFolders($apiVersion, [$folder], $user)
+            $output->playlistFolders($apiVersion, [$folder], $user, false)
         );
 
         return $response;

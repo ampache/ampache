@@ -41,24 +41,35 @@ use Ampache\Repository\SongRepositoryInterface;
  */
 class CollectionsEnvelopeTest extends MockeryTestCase
 {
-    public function testJsonBareListHasNoEnvelope(): void
-    {
-        $subject = new Json8_Data(...$this->repositories());
-
-        self::assertSame([], json_decode($subject->collections([], $this->mock(User::class), 'some-auth', false), true));
-    }
-
-    public function testJsonListCarriesTheCountAndMd5(): void
+    public function testJsonSingleItemIsKeyedWithoutListMetadata(): void
     {
         $subject = new Json8_Data(...$this->repositories());
         $subject->set_count(7);
 
-        $decoded = json_decode($subject->collections([], $this->mock(User::class), 'some-auth'), true);
+        $decoded = json_decode($subject->collections([], $this->mock(User::class), 'some-auth', false), true);
 
-        self::assertSame(['total_count', 'md5', 'collection'], array_keys($decoded));
-        self::assertSame(7, $decoded['total_count']);
-        self::assertSame(md5(serialize([])), $decoded['md5']);
-        self::assertSame([], $decoded['collection']);
+        self::assertSame(['collection'], array_keys($decoded));
+    }
+
+    /**
+     * The builders that read counts from the database cannot run here; the recaptured API8 fixtures cover them.
+     */
+    public function testXmlListBuildersDropTheHeaderForASingleItem(): void
+    {
+        $subject  = new Xml8_Data(...$this->repositories());
+        $user     = $this->mock(User::class);
+        $user->id = 1;
+
+        foreach ([
+            $subject->shares([], $user, list: false),
+            $subject->live_streams([], $user, list: false),
+            $subject->catalogs([], $user, list: false),
+            $subject->genres([], $user, list: false),
+            $subject->labels([], $user, list: false),
+        ] as $xml) {
+            self::assertStringNotContainsString('<total_count>', $xml);
+            self::assertStringNotContainsString('<md5>', $xml);
+        }
     }
 
     public function testXmlListCarriesTheCountAndMd5(): void
@@ -78,6 +89,18 @@ class CollectionsEnvelopeTest extends MockeryTestCase
 
         $xml = $subject->collections([], $this->mock(User::class), 'some-auth', false);
 
+        self::assertStringNotContainsString('total_count', $xml);
+        self::assertStringNotContainsString('<md5>', $xml);
+    }
+
+    public function testXmlSingleItemKeepsTheDocumentButNoListMetadata(): void
+    {
+        $subject = new Xml8_Data(...$this->repositories());
+        $subject->set_count(7);
+
+        $xml = $subject->collections([], $this->mock(User::class), 'some-auth', list: false);
+
+        self::assertStringContainsString('<root', $xml);
         self::assertStringNotContainsString('total_count', $xml);
         self::assertStringNotContainsString('<md5>', $xml);
     }

@@ -79,7 +79,7 @@ final class Collection8Method implements MethodInterface
         $collection = $this->loadCollection($input, $user);
 
         $response->getBody()->write(
-            $output->collections($apiVersion, [$collection->getId()], $user, $input['auth'])
+            $output->collections($apiVersion, [$collection->getId()], $user, $input['auth'], false)
         );
 
         return $response;

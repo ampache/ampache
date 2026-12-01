@@ -4013,6 +4013,10 @@
               1
             ],
             "type": "integer"
+          },
+          "date": {
+            "type": "integer",
+            "description": "UNIX timestamp to record for the flag"
           }
         },
         "required": [
@@ -4422,6 +4426,10 @@
           "tracks": {
             "type": "string",
             "description": "Comma-separated playlist track numbers matched to items"
+          },
+          "sort": {
+            "type": "string",
+            "description": "Sort key or key,order pair. Example: name or name,ASC."
           }
         },
         "additionalProperties": true
@@ -4641,6 +4649,10 @@
           },
           "subcategory": {
             "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "description": "access level required to change the value (default 100)"
           }
         },
         "required": [
@@ -5255,6 +5267,14 @@
           },
           "collaborate": {
             "type": "string"
+          },
+          "items": {
+            "type": "string",
+            "description": "comma separated `object_type:object_id` pairs to put in order"
+          },
+          "tracks": {
+            "type": "string",
+            "description": "comma separated track numbers matched to `items` in order"
           }
         },
         "additionalProperties": true
@@ -5268,6 +5288,10 @@
           "object_type": {
             "type": "string",
             "description": "Type of the object"
+          },
+          "track": {
+            "type": "integer",
+            "description": "position of the member to remove"
           }
         },
         "additionalProperties": true
@@ -5832,6 +5856,38 @@
           "art"
         ],
         "additionalProperties": true
+      },
+      "CollectionResponse": {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionObject"
+            }
+          }
+        },
+        "required": [
+          "collection"
+        ],
+        "additionalProperties": true,
+        "description": "A single item, as a one-element list under `collection`. Other types return a single object; this becomes one in API9."
+      },
+      "PlaylistFolderResponse": {
+        "type": "object",
+        "properties": {
+          "playlist_folder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistFolderObject"
+            }
+          }
+        },
+        "required": [
+          "playlist_folder"
+        ],
+        "additionalProperties": true,
+        "description": "A single item, as a one-element list under `playlist_folder`. Other types return a single object; this becomes one in API9."
       }
     },
     "responses": {
@@ -6969,6 +7025,19 @@
               "type": "string"
             },
             "description": "widthxheight, e.g. 640x480"
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "summary": "Get art image (binary)",
@@ -7112,6 +7181,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -7956,6 +8034,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -8218,6 +8309,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -9739,6 +9839,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -9985,6 +10098,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -13192,7 +13314,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionsResponse"
+                  "$ref": "#/components/schemas/CollectionResponse"
                 }
               }
             },
@@ -13297,7 +13419,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionsResponse"
+                  "$ref": "#/components/schemas/CollectionResponse"
                 }
               }
             },
@@ -13371,6 +13493,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "comma separated `object_type:object_id` pairs to put in order",
+            "in": "query",
+            "name": "items",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "comma separated track numbers matched to `items` in order",
+            "in": "query",
+            "name": "tracks",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13378,7 +13518,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionsResponse"
+                  "$ref": "#/components/schemas/CollectionResponse"
                 }
               }
             },
@@ -13451,6 +13591,15 @@
               "type": "string"
             },
             "description": "Type of the object"
+          },
+          {
+            "description": "position of the member to remove",
+            "in": "query",
+            "name": "track",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -18427,6 +18576,18 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "enum": [
+                "albums",
+                "songs"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -18893,6 +19054,14 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "in": "query",
+            "name": "exact",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -21121,7 +21290,15 @@
           "Now Playing"
         ],
         "operationId": "nowPlayingMe",
-        "description": "Get what is currently being played by all users."
+        "description": "Get what is currently being played by all users.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ]
       }
     },
     "/me/playlists": {
@@ -21576,7 +21753,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFoldersResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderResponse"
                 }
               }
             },
@@ -21683,7 +21860,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFoldersResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderResponse"
                 }
               }
             },
@@ -21776,7 +21953,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFoldersResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderResponse"
                 }
               }
             },
@@ -22102,6 +22279,19 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "description": "include the songs in each playlist",
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -22696,6 +22886,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
           }
         ],
         "responses": {
@@ -22895,6 +23088,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -22979,6 +23185,19 @@
           {
             "in": "query",
             "name": "stats",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "download as a zip when the object is a container and zipping is enabled (API8 only)",
+            "in": "query",
+            "name": "zip",
             "required": false,
             "schema": {
               "enum": [
@@ -23081,6 +23300,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -80468,6 +80696,15 @@
               ],
               "type": "integer"
             }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -81067,6 +81304,14 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "in": "query",
+            "name": "exact",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -81817,6 +82062,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -81960,6 +82218,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -83909,6 +84176,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "access level required to change the value (default 100)",
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "type": "integer"
             }
           }
         ],
@@ -90047,6 +90323,19 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "description": "include the songs in each smartlist",
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -90327,6 +90616,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -90411,6 +90713,19 @@
           {
             "in": "query",
             "name": "stats",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "download as a zip when the object is a container and zipping is enabled (API8 only)",
+            "in": "query",
+            "name": "zip",
             "required": false,
             "schema": {
               "enum": [
@@ -90513,6 +90828,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -93465,6 +93789,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -94051,6 +94388,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -98921,6 +99267,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
