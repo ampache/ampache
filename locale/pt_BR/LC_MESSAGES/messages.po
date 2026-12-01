@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-11-05 14:14+1000\n"
+"POT-Creation-Date: 2026-11-30 14:59+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: lachlan <lachlan.00@gmail.com>, 2026\n"
 "Language-Team: Portuguese (Brazil) (https://app.transifex.com/ampache/teams/40984/pt_BR/)\n"
@@ -338,6 +338,9 @@ msgstr "Editar artista"
 
 msgid "Albums"
 msgstr "Álbuns "
+
+msgid "Playlists"
+msgstr "Playlists"
 
 msgid "Top Tracks"
 msgstr "Trilhas Top"
@@ -809,6 +812,9 @@ msgstr "Comentário"
 msgid "Label"
 msgstr "Rótulo"
 
+msgid "Lyrics"
+msgstr "Letra"
+
 msgid "Music License"
 msgstr "Licença da música"
 
@@ -1133,9 +1139,6 @@ msgstr "Link externo"
 
 msgid "Top Rated"
 msgstr "Melhores avaliados"
-
-msgid "Playlists"
-msgstr "Playlists"
 
 msgid "Importing a Playlist from a File"
 msgstr "Importando playlist a partir de um arquivo"
@@ -2076,8 +2079,26 @@ msgstr "Editar Stream ao Vivo"
 msgid "Song Lyrics"
 msgstr ""
 
+msgid "Get Lyrics"
+msgstr ""
+
+msgid "Song Edit"
+msgstr "Editar Música"
+
+msgid "Clear"
+msgstr ""
+
+msgid "User set"
+msgstr ""
+
 msgid "Show more"
 msgstr "Ver mais"
+
+msgid "Plugins"
+msgstr ""
+
+msgid "No lyrics found."
+msgstr "Nenhuma letra encontrada."
 
 msgid "Primary"
 msgstr "Primário"
@@ -2158,6 +2179,15 @@ msgstr "Playlist aleatória"
 msgid "No items"
 msgstr "Nenhum item"
 
+msgid "Link copied"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Advanced Share"
+msgstr "Compartilhamento avançado"
+
 msgid "This player is no longer available"
 msgstr ""
 
@@ -2169,11 +2199,11 @@ msgstr ""
 msgid "Log out"
 msgstr "Sair"
 
-msgid "Show Lyrics"
-msgstr "Mostrar letra"
-
 msgid "Playback failed"
 msgstr ""
+
+msgid "Show Lyrics"
+msgstr "Mostrar letra"
 
 msgid "Add All to playlist"
 msgstr "Adicionar todos à playlist"
@@ -2337,9 +2367,6 @@ msgid "Filter"
 msgstr ""
 
 msgid "Filter by name, description or key"
-msgstr ""
-
-msgid "Clear"
 msgstr ""
 
 msgid "Differs from default"
@@ -3390,8 +3417,8 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Adds a lyrics link to the web player control bar. The lyrics page itself "
-"stays reachable either way."
+"Adds a lyrics button to the web player, opening a panel that follows the "
+"playing song. The lyrics page itself stays reachable either way."
 msgstr ""
 
 msgid ""
@@ -3454,8 +3481,8 @@ msgstr ""
 
 msgid ""
 "Seconds of inactivity before the web player fades into a full-screen artist "
-"slideshow. 0 turns it off, and it needs the Flickr plugin key to have "
-"anything to show."
+"slideshow. 0 turns it off. Uses the Flickr plugin key if set, otherwise the "
+"artist and album art already in the catalog."
 msgstr ""
 
 msgid ""
@@ -3851,8 +3878,21 @@ msgid ""
 msgstr ""
 
 msgid ""
+"Lowest access level shown sharing links on song, album and artist pages, "
+"Disabled hides it. Set it to Guest to let visitors of an instance without "
+"logins share too."
+msgstr ""
+
+msgid ""
 "Days a new share link stays valid, used when the person creating it picks no"
 " date. 0 creates links that never expire."
+msgstr ""
+
+msgid ""
+"The sentence posted with a shared link, using any of {title}, {artist}, "
+"{album}, {site}, {tags} (as hashtags), {user} and {license} in any order. A "
+"part in [brackets] is left out when one of its variables is empty, as in "
+"{title}[ by {artist}]. Empty keeps the built-in sentences."
 msgstr ""
 
 msgid ""
@@ -4180,11 +4220,11 @@ msgstr "Acesso negado"
 msgid "Localplay Controller Not Defined"
 msgstr "Controlador do player local não definido"
 
-msgid "No lyrics found."
-msgstr "Nenhuma letra encontrada."
+msgid "These lyrics were set by hand and will be lost. Clear them?"
+msgstr ""
 
-msgid "Song Edit"
-msgstr "Editar Música"
+msgid "Clear the stored lyrics?"
+msgstr ""
 
 #, php-format
 msgid "Track %d"
@@ -4225,9 +4265,6 @@ msgstr ""
 
 msgid "Last Updated"
 msgstr "Última atualização"
-
-msgid "Lyrics"
-msgstr "Letra"
 
 msgid "Licensing"
 msgstr "Licenciamento"
@@ -5151,6 +5188,31 @@ msgstr "Erro ao criar compartilhamento"
 msgid "Share has been deleted"
 msgstr "Compartilhamento excluído"
 
+#. HINT: %1 video title, %3 site name
+#, php-format
+msgid "I'm watching %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 playlist name, %3 site name
+#, php-format
+msgid "I'm listening to the playlist %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 artist, or a song or album without one, %3 site name
+#, php-format
+msgid "I'm listening to %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 album title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to the album %1$s by %2$s on %3$s"
+msgstr ""
+
+#. HINT: %1 song title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to %1$s by %2$s on %3$s"
+msgstr ""
+
 msgid "The Share will be deleted and no longer accessible to others"
 msgstr ""
 "O Compartilhamento será excluído e não estará mais acessível para outras "
@@ -5803,9 +5865,6 @@ msgid "List plugins, catalog types and localplay controllers"
 msgstr ""
 
 msgid "List all pluggable modules and their installed state"
-msgstr ""
-
-msgid "Plugins"
 msgstr ""
 
 msgid "Users List"
@@ -6752,9 +6811,6 @@ msgstr "Playlist criada \"%s\""
 msgid "Ampache podcast subscriptions"
 msgstr "Inscrições de podcasts Ampache"
 
-msgid "Advanced Share"
-msgstr "Compartilhamento avançado"
-
 msgid "Temporary direct link"
 msgstr "Link direto temporário"
 
@@ -7117,9 +7173,6 @@ msgstr "Plugin de ordem CSS"
 msgid "Catalog favorites media row display"
 msgstr "Exibir linha com mídias favoritas do catálogo"
 
-msgid "Get lyrics from ChartLyrics"
-msgstr "Obter letras de ChartLyrics"
-
 msgid "Song preview from Deezer"
 msgstr ""
 
@@ -7431,14 +7484,20 @@ msgstr "Histórico do controle de tempo de Stream (dias)"
 msgid "Stream control maximal time per IP (minutes)"
 msgstr ""
 
+msgid "Telegram share"
+msgstr ""
+
 msgid "TheAudioDb metadata integration"
 msgstr "Integração de metadados do AudioDb"
 
 msgid "TheAudioDb API key"
 msgstr "Chave API do AudioDb"
 
-msgid "Twitter share"
-msgstr "Compartilhar no Twitter"
+msgid "X (Twitter) share"
+msgstr ""
+
+msgid "WhatsApp share"
+msgstr ""
 
 msgid "URL shorteners on shared links with YOURLS"
 msgstr "Encurtadores de URL em links compartilhados com YOURLS"
@@ -7473,9 +7532,6 @@ msgstr "Catálogo é inválido"
 msgid "URL is invalid, must be mms://, https:// or http://"
 msgstr "URL inválida, deve ser mms://, https:// ou http://"
 
-msgid "User set"
-msgstr ""
-
 msgid "Share Edit"
 msgstr "Editar Compartilhamento"
 
@@ -7484,9 +7540,6 @@ msgstr "MusicBrainzID da faixa"
 
 msgid "User avatar"
 msgstr "Avatar do usuário"
-
-msgid "Username is required"
-msgstr "O nome do usuário é obrigatório"
 
 msgid "Afar"
 msgstr "Longe"
@@ -8680,12 +8733,32 @@ msgid "Download Rate Limit"
 msgstr ""
 
 #: Ampache preference description
+msgid "Hide low rated albums and artists from browse, random picks and stats"
+msgstr ""
+
+#: Ampache preference description
+msgid "Hide albums and artists rated this many stars or fewer"
+msgstr ""
+
+#: Ampache preference description
 msgid "Always show the rightbar"
+msgstr ""
+
+#: Ampache preference description
+msgid "Rotate the api key and stream token when the account password changes"
 msgstr ""
 
 #: Ampache preference description
 msgid "Share links default expiration days (0=never)"
 msgstr "Compartilhar dias de expiração padrão de links (0 = nunca)"
+
+#: Ampache preference description
+msgid "Share Access Level"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share text posted with the link"
+msgstr ""
 
 #: Ampache preference description
 msgid "Allow Share"
@@ -8816,6 +8889,11 @@ msgstr ""
 #: Ampache preference description
 msgid "Website Title"
 msgstr "Título do Website"
+
+#: Ampache preference description
+msgid ""
+"Skip songs rated this many stars or fewer when playing an album (0 is off)"
+msgstr ""
 
 #: Ampache preference description
 msgid "Artist slideshow inactivity time"
@@ -9006,6 +9084,10 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Query"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Security"
 msgstr ""
 
 #: Ampache preference subcategory
