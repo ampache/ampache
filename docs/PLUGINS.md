@@ -1,5 +1,25 @@
 # Ampache Plugins
 
+## Scrobble to Sonosphere
+
+Ampache's ListenBrainz plugin can send played songs to Sonosphere using its
+[ListenBrainz-compatible API](https://sonosphere.fm/developers).
+
+1. Install **ListenBrainz** in **Admin → Manage Plugins**.
+2. In [Sonosphere → Settings → Applications](https://sonosphere.fm/settings/applications),
+   copy your ListenBrainz user token.
+3. In your Ampache plugin preferences, paste it into **ListenBrainz User Token**
+   and set **ListenBrainz API URL** to `https://sonosphere.fm`. Ampache adds
+   `/1/submit-listens` automatically.
+4. Save your preferences, play a song long enough for Ampache to count it as
+   played, and check your recent listens on Sonosphere.
+
+These settings send this plugin's submissions to Sonosphere. To also send them
+to ListenBrainz, use [Sonosphere's ListenBrainz relay](https://sonosphere.fm/developers)
+and enter the relay URL without its trailing `/1/` as the **ListenBrainz API URL**.
+
+## Writing plugins
+
 Plugins are single PHP classes in `src/Plugin`, one file per plugin, in the `Ampache\Plugin`
 namespace. The class name must be prefixed with `Ampache`, e.g. `AmpacheDummy` in
 `src/Plugin/AmpacheDummy.php`.
