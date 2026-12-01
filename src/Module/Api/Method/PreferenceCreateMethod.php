@@ -89,14 +89,6 @@ final class PreferenceCreateMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        foreach (['filter', 'type', 'default', 'category'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
-                throw new RequestParamMissingException(
-                    sprintf('Bad Request: %s', $parameter)
-                );
-            }
-        }
-
         if (
             !$this->privilegeChecker->check(
                 AccessTypeEnum::INTERFACE,
@@ -107,6 +99,14 @@ final class PreferenceCreateMethod implements MethodInterface
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
             );
+        }
+
+        foreach (['filter', 'type', 'default', 'category'] as $parameter) {
+            if (!array_key_exists($parameter, $input)) {
+                throw new RequestParamMissingException(
+                    sprintf('Bad Request: %s', $parameter)
+                );
+            }
         }
 
         $prefName = (string) $input['filter'];

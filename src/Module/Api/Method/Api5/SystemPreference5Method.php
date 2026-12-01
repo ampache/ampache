@@ -77,12 +77,6 @@ final class SystemPreference5Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
-            throw new RequestParamMissingException(
-                sprintf('Bad Request: %s', 'filter')
-            );
-        }
-
         if (
             !$this->privilegeChecker->check(
                 AccessTypeEnum::INTERFACE,
@@ -92,6 +86,12 @@ final class SystemPreference5Method implements MethodInterface
         ) {
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
+            );
+        }
+
+        if (!array_key_exists('filter', $input)) {
+            throw new RequestParamMissingException(
+                sprintf('Bad Request: %s', 'filter')
             );
         }
 

@@ -92,14 +92,6 @@ final class PreferenceCreate5Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        foreach (['filter', 'type', 'default', 'category'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
-                throw new RequestParamMissingException(
-                    sprintf('Bad Request: %s', $parameter)
-                );
-            }
-        }
-
         if (
             !$this->privilegeChecker->check(
                 AccessTypeEnum::INTERFACE,
@@ -110,6 +102,14 @@ final class PreferenceCreate5Method implements MethodInterface
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
             );
+        }
+
+        foreach (['filter', 'type', 'default', 'category'] as $parameter) {
+            if (!array_key_exists($parameter, $input)) {
+                throw new RequestParamMissingException(
+                    sprintf('Bad Request: %s', $parameter)
+                );
+            }
         }
 
         $pref_name = (string) $input['filter'];

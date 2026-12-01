@@ -7,11 +7,40 @@
 * ALL
   * `advanced_search`: song `other_user` rule gains operators `7` (has rated 4 stars or more), `8` (3 or more) and `9` (2 or more)
   * Playlist browses (`playlists`, `cond`) accept an `artist` filter
+* `playlist_folder_items` (API8)
+  * The `playlist_folder` now includes `type` and `hidden`, as `playlist_folders` does
 * `get_lyrics` (API8)
   * New `force` parameter searches the lyric plugins even when lyrics are stored; the stored lyrics are not replaced
 
+### Changed (850000)
+
+* `collections` (API8)
+  * The response now includes `total_count` and `md5`, like the other lists
+* ALL (API8)
+  * An XML response for a single item (`album`, `artist`, `song`, `playlist`, `license`, `share` and the rest) no longer includes `total_count` and `md5`; only lists do
+* `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)
+  * The response no longer includes `total_count` and `md5`
+* `collection`, `collection_create`, `collection_edit`, `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)
+  * A single item is still a one-element list under `collection` or `playlist_folder`, unlike the other types; it becomes a single object in **API9**
+* `preference_create`, `preference_edit`, `preference_delete`, `system_preference`, `update_podcast`, `podcast_update`, `podcast_episode_delete`, `localplay` (API6 and API8)
+  * A caller without the required access level is refused before parameters are validated or the object is looked up
+* `catalog_action`, `localplay`, `preference_create`, `preference_edit`, `system_preference`, `update_art`, `update_artist_info` (API5)
+  * A caller without the required access level is refused before parameters are validated or the object is looked up
+
 ### Fixed (850000)
 
+* `podcast_episodes` (API6 and API8)
+  * An unknown `filter` answers not found (`4704`) instead of `Bad Request: filter`
+* ALL
+  * A negative `limit` or `offset` is ignored; a negative `limit` used to drop items from the end of the list
+* `stats` (API6 and API8)
+  * A negative `limit` for `album_disk` answered `Generic error`
+* REST
+  * `licenses/{license_id}` returned an empty list and `licenses/{license_id}/songs` answered not found
+  * `songs/playlist-generate` was read as the song with that id and answered not found
+* `democratic`, `stats` (API3)
+  * `democratic` `vote` and `devote`, and `stats` `newest`, `highest`, `frequent`, `recent` and `random` errors
+* `share_create` (API4) errors
 * `handshake`, `ping` (API4, API5, API6, API8)
   * `podcasts` and `podcast_episodes` counts are updated when a podcast or episode is deleted
 * `download` (API8)

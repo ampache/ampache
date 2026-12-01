@@ -117,7 +117,7 @@ final class UserCreateMethod implements MethodInterface
         $email              = urldecode((string) $input['email']);
         $password           = (string) $input['password'];
         $disable            = make_bool($input['disable'] ?? false);
-        $catalogFilterGroup = $input['group'] ?? 0;
+        $catalogFilterGroup = (int) ($input['group'] ?? 0);
 
         $userId = User::create(
             $username,

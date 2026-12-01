@@ -505,8 +505,9 @@ final class JsonOutput implements ApiOutputInterface
         int $apiVersion,
         array $folders,
         User $user,
+        bool $asObject = true,
     ): string {
-        return $this->json8Data->playlist_folders($folders, $user);
+        return $this->json8Data->playlist_folders($folders, $user, $asObject);
     }
 
     /**

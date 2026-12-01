@@ -94,6 +94,18 @@ final class PodcastEpisodeDeleteMethod implements MethodInterface
             );
         }
 
+        if (
+            !$this->privilegeChecker->check(
+                AccessTypeEnum::INTERFACE,
+                AccessLevelEnum::MANAGER,
+                $user->getId()
+            )
+        ) {
+            throw new AccessFailedException(
+                sprintf('Require: %s', AccessLevelEnum::MANAGER->value)
+            );
+        }
+
         if (!array_key_exists('filter', $input)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
@@ -106,18 +118,6 @@ final class PodcastEpisodeDeleteMethod implements MethodInterface
         if ($episode->isNew()) {
             throw new ResultEmptyException(
                 (string) $objectId
-            );
-        }
-
-        if (
-            !$this->privilegeChecker->check(
-                AccessTypeEnum::INTERFACE,
-                AccessLevelEnum::MANAGER,
-                $user->getId()
-            )
-        ) {
-            throw new AccessFailedException(
-                sprintf('Require: %s', AccessLevelEnum::MANAGER->value)
             );
         }
 

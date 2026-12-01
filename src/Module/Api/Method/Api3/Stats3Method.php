@@ -73,8 +73,8 @@ final class Stats3Method implements MethodInterface
         int $apiVersion,
     ): ResponseInterface {
         $type     = $input['type'];
-        $offset   = $input['offset'] ?? 0;
-        $limit    = $input['limit'] ?? 0;
+        $offset   = (int) ($input['offset'] ?? 0);
+        $limit    = (int) ($input['limit'] ?? 0);
         $username = $input['username'] ?? '';
         $viewer   = $user;
         // override your user if you're looking at others

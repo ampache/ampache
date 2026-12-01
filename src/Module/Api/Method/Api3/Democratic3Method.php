@@ -70,7 +70,7 @@ final class Democratic3Method implements MethodInterface
 
         switch ($input['method']) {
             case 'vote':
-                $media = new Song($input['oid'] ?? 0);
+                $media = new Song((int) ($input['oid'] ?? 0));
                 if ($media->isNew()) {
                     echo Xml3_Data::error(400, 'Media Object Invalid or Not Specified');
                     break;
@@ -92,7 +92,7 @@ final class Democratic3Method implements MethodInterface
                 echo Api::keyed_array($results);
                 break;
             case 'devote':
-                $media = new Song($input['oid'] ?? 0);
+                $media = new Song((int) ($input['oid'] ?? 0));
                 if ($media->isNew()) {
                     echo Xml3_Data::error(400, 'Media Object Invalid or Not Specified');
                 }

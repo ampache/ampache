@@ -148,7 +148,7 @@ final class PlaylistFolderEdit8Method implements MethodInterface
         $updated = $this->playlistFolderRepository->findById($folder->getId());
 
         $response->getBody()->write(
-            $output->playlistFolders($apiVersion, ($updated === null) ? [] : [$updated], $user)
+            $output->playlistFolders($apiVersion, ($updated === null) ? [] : [$updated], $user, false)
         );
 
         return $response;
