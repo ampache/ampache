@@ -29,6 +29,8 @@ use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Podcast\PodcastSyncerInterface;
 use Ampache\Repository\Model\User;
@@ -68,6 +70,12 @@ class PodcastUpdateMethodTest extends MockeryTestCase
         $response   = $this->mock(ResponseInterface::class);
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
+
+        $user->shouldReceive('getId')->withNoArgs()->once()->andReturn(42);
+        $this->privilegeChecker->shouldReceive('check')
+            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER, 42)
+            ->once()
+            ->andReturnTrue();
 
         // the missing-filter guard lives in update_podcast, so reaching it proves the call was forwarded
         $this->expectException(RequestParamMissingException::class);

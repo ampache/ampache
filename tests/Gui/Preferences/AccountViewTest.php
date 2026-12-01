@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Gui\Preferences;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Gui\Admin\UserEditView;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Repository\Model\User;
 use DI\Container;
@@ -43,6 +44,27 @@ class AccountViewTest extends TestCase
 
         $this->assertStringNotContainsString('form_validation', $html);
         $this->assertStringNotContainsString('type="submit"', $html);
+    }
+
+    public function testCredentialsHaveWhitespaceFreeElementsOnBothAccountPages(): void
+    {
+        $user              = $this->client();
+        $user->apikey      = 'api<&key';
+        $user->streamtoken = 'stream<&token';
+        $user->rsstoken    = 'rss<&token';
+
+        foreach ([
+            new AccountView($user, '/amp', false),
+            new UserEditView($user, '/amp/admin', true),
+        ] as $view) {
+            $html = $view->render();
+
+            $this->assertStringContainsString('<span>api&lt;&amp;key</span>', $html);
+            $this->assertStringContainsString('<span>stream&lt;&amp;token</span>', $html);
+            $this->assertStringContainsString('<span>rss&lt;&amp;token</span>', $html);
+            $this->assertStringContainsString('id="apikey_qrcode"', $html);
+            $this->assertStringContainsString('text: "api\\u003C\\u0026key"', $html);
+        }
     }
 
     public function testTheAccountValuesAreEscapedOnTheirWayOut(): void
