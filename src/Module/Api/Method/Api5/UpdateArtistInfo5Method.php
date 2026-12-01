@@ -82,12 +82,6 @@ final class UpdateArtistInfo5Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('id', $input)) {
-            throw new RequestParamMissingException(
-                sprintf('Bad Request: %s', 'id')
-            );
-        }
-
         if (
             !$this->privilegeChecker->check(
                 AccessTypeEnum::INTERFACE,
@@ -97,6 +91,12 @@ final class UpdateArtistInfo5Method implements MethodInterface
         ) {
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::MANAGER->value)
+            );
+        }
+
+        if (!array_key_exists('id', $input)) {
+            throw new RequestParamMissingException(
+                sprintf('Bad Request: %s', 'id')
             );
         }
 

@@ -1237,9 +1237,12 @@ final class Json8_Data
     public function collections(array $objects, User $user, string $auth, bool $object = true): string
     {
         unset($auth);
-        $JSON = $this->collections_array($objects, $user);
+        $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
+        $JSON        = $this->collections_array($objects, $user);
 
-        $output = ($object) ? ["collection" => $JSON] : $JSON;
+        // a single collection is still keyed, but carries no list metadata
+        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "collection" => $JSON] : ["collection" => $JSON];
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
     }
@@ -2361,11 +2364,16 @@ final class Json8_Data
         $this->count = $this->count ?: count($items);
         $items       = array_values(Api::filter_objects($items, $this->count, $this->offset, $this->limit));
 
+        $folderId  = $folder?->getId() ?? PlaylistFolder::ROOT;
+        $hiddenIds = array_map(static fn(PlaylistFolder $hidden): int => $hidden->getId(), $this->playlistFolderRepository->getHiddenFolders($user->getId()));
+
         $JSON = [
-            "id" => (string) ($folder?->getId() ?? PlaylistFolder::ROOT),
+            "id" => (string) $folderId,
             "name" => $folder?->getName() ?? '',
             "parent" => (string) ($folder?->getParentId() ?? PlaylistFolder::ROOT),
             "sort_order" => $folder?->getSortOrder() ?? 0,
+            "type" => $folder?->getType() ?? 'private',
+            "hidden" => in_array($folderId, $hiddenIds, true),
             "items" => count($items),
             "contents" => $this->playlist_folder_contents($items, $user, $auth),
         ];
@@ -2397,7 +2405,8 @@ final class Json8_Data
                 "playlist_folder" => $JSON
             ];
         } else {
-            $output = $JSON[0] ?? [];
+            // a single folder is still keyed, but carries no list metadata
+            $output = ["playlist_folder" => $JSON];
         }
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
@@ -2902,7 +2911,8 @@ final class Json8_Data
      */
     public function set_limit(int|string $limit): bool
     {
-        if (!$limit) {
+        // a negative limit would slice from the end of the list, so it counts as no limit
+        if (!$limit || (is_numeric($limit) && (int) $limit < 0)) {
             return false;
         }
 
@@ -2920,7 +2930,7 @@ final class Json8_Data
      */
     public function set_offset(int|string $offset): void
     {
-        $this->offset = (int) $offset;
+        $this->offset = max(0, (int) $offset);
     }
 
     /**

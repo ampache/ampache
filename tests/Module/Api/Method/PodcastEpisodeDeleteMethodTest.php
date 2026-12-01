@@ -72,6 +72,29 @@ class PodcastEpisodeDeleteMethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleChecksAccessBeforeTheFilter(int $apiVersion): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+
+        $this->mockPodcastEnabled();
+        $this->mockAccess($user, false);
+
+        $this->expectException(AccessFailedException::class);
+
+        $this->subject->handle(
+            $gatekeeper,
+            $response,
+            $output,
+            ['api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsErrorIfRemovalFails(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
@@ -137,7 +160,6 @@ class PodcastEpisodeDeleteMethodTest extends MockeryTestCase
         $objectId = 666;
 
         $this->mockPodcastEnabled();
-        $this->mockEpisode($episode, $objectId, false);
         $this->mockAccess($user, false);
 
         $this->expectException(AccessFailedException::class);
@@ -191,6 +213,7 @@ class PodcastEpisodeDeleteMethodTest extends MockeryTestCase
         $objectId = 666;
 
         $this->mockPodcastEnabled();
+        $this->mockAccess($user, true);
         $this->mockEpisode($episode, $objectId, true);
 
         $this->expectException(ResultEmptyException::class);
@@ -215,6 +238,7 @@ class PodcastEpisodeDeleteMethodTest extends MockeryTestCase
         $user       = $this->mock(User::class);
 
         $this->mockPodcastEnabled();
+        $this->mockAccess($user, true);
 
         $this->expectException(RequestParamMissingException::class);
         $this->expectExceptionMessage(sprintf(T_('Bad Request: %s'), 'filter'));

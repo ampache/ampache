@@ -1000,7 +1000,8 @@ class Json4_Data
      */
     public function set_limit(int|string $limit): bool
     {
-        if (!$limit) {
+        // a negative limit would slice from the end of the list, so it counts as no limit
+        if (!$limit || (is_numeric($limit) && (int) $limit < 0)) {
             return false;
         }
 
@@ -1018,7 +1019,7 @@ class Json4_Data
      */
     public function set_offset(int|string $offset): void
     {
-        $this->offset = (int) $offset;
+        $this->offset = max(0, (int) $offset);
     }
 
     /**

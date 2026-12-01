@@ -43,6 +43,12 @@ interface ApiHandlerInterface
         bool $hasFilter,
     ): string;
 
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function normalizeRestInput(array $input, string $path): array;
+
     public function normalizeType(
         string $type,
     ): string;

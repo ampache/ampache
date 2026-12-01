@@ -118,8 +118,8 @@ final class StatsMethod implements MethodInterface
         }
 
         $type   = (string) $input['type'];
-        $offset = (int) ($input['offset'] ?? 0);
-        $limit  = (int) ($input['limit'] ?? 0);
+        $offset = max(0, (int) ($input['offset'] ?? 0));
+        $limit  = max(0, (int) ($input['limit'] ?? 0));
         if ($limit === 0) {
             $limit = $this->configContainer->getInt(ConfigurationKeyEnum::POPULAR_THRESHOLD);
         }

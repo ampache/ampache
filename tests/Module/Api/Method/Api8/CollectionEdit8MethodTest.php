@@ -66,7 +66,7 @@ class CollectionEdit8MethodTest extends MockeryTestCase
             ->once();
 
         $output->shouldReceive('collections')
-            ->with(8, [5], $user, 'some-auth')
+            ->with(8, [5], $user, 'some-auth', false)
             ->once()
             ->andReturn('result');
         $response->shouldReceive('getBody')->andReturn($stream);

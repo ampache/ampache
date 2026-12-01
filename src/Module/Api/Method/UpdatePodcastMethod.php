@@ -88,14 +88,6 @@ final class UpdatePodcastMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        // the rest route passes the podcast as `id`
-        $filter = $input['filter'] ?? $input['id'] ?? null;
-        if ($filter === null) {
-            throw new RequestParamMissingException(
-                sprintf('Bad Request: %s', 'filter')
-            );
-        }
-
         if (
             !$this->privilegeChecker->check(
                 AccessTypeEnum::INTERFACE,
@@ -105,6 +97,14 @@ final class UpdatePodcastMethod implements MethodInterface
         ) {
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::CONTENT_MANAGER->value)
+            );
+        }
+
+        // the rest route passes the podcast as `id`
+        $filter = $input['filter'] ?? $input['id'] ?? null;
+        if ($filter === null) {
+            throw new RequestParamMissingException(
+                sprintf('Bad Request: %s', 'filter')
             );
         }
 

@@ -93,12 +93,6 @@ final class Localplay5Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('command', $input)) {
-            throw new RequestParamMissingException(
-                sprintf('Bad Request: %s', 'command')
-            );
-        }
-
         // localplay is actually meant to be behind permissions
         $level = AccessLevelEnum::from(
             (int) ($this->configContainer->get(ConfigurationKeyEnum::LOCALPLAY_LEVEL) ?? AccessLevelEnum::ADMIN->value)
@@ -107,6 +101,12 @@ final class Localplay5Method implements MethodInterface
         if (!$this->privilegeChecker->check(AccessTypeEnum::LOCALPLAY, $level, $user->id)) {
             throw new AccessFailedException(
                 sprintf('Require: %s', $level->value)
+            );
+        }
+
+        if (!array_key_exists('command', $input)) {
+            throw new RequestParamMissingException(
+                sprintf('Bad Request: %s', 'command')
             );
         }
 

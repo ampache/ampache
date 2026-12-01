@@ -62,6 +62,25 @@ class PreferenceDeleteMethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleChecksAccessBeforeTheFilter(int $apiVersion): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+
+        $user->shouldReceive('getId')->withNoArgs()->once()->andReturn(42);
+        $this->privilegeChecker->shouldReceive('check')
+            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, 42)
+            ->once()
+            ->andReturn(false);
+
+        $this->expectException(AccessFailedException::class);
+
+        $this->subject->handle($gatekeeper, $response, $output, ['api_format' => 'json', 'auth' => 'some-auth'], $user, $apiVersion);
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleThrowsIfAccessDenied(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
@@ -99,6 +118,12 @@ class PreferenceDeleteMethodTest extends MockeryTestCase
         $response   = $this->mock(ResponseInterface::class);
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
+
+        $user->shouldReceive('getId')->withNoArgs()->once()->andReturn(42);
+        $this->privilegeChecker->shouldReceive('check')
+            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, 42)
+            ->once()
+            ->andReturn(true);
 
         $this->expectException(RequestParamMissingException::class);
         $this->expectExceptionMessage(sprintf(T_('Bad Request: %s'), 'filter'));

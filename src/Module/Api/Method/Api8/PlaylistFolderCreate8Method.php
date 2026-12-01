@@ -122,7 +122,7 @@ final class PlaylistFolderCreate8Method implements MethodInterface
         $folder = $this->playlistFolderRepository->findById($folderId);
 
         $response->getBody()->write(
-            $output->playlistFolders($apiVersion, ($folder === null) ? [] : [$folder], $user)
+            $output->playlistFolders($apiVersion, ($folder === null) ? [] : [$folder], $user, false)
         );
 
         return $response;
