@@ -34,6 +34,7 @@ use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\User;
 use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\PodcastRepositoryInterface;
 use Generator;
@@ -71,11 +72,13 @@ final readonly class PodcastDeleter implements PodcastDeleterInterface
             }
         };
 
-        $this->deleteEpisode($episodeIterable($podcast));
+        $this->removeEpisodes($episodeIterable($podcast));
 
         $this->podcastRepository->delete($podcast);
 
         Catalog::count_table(CountableTableEnum::PODCAST);
+        Catalog::count_table(CountableTableEnum::PODCAST_EPISODE);
+        User::update_counts();
     }
 
     /**
@@ -84,6 +87,17 @@ final readonly class PodcastDeleter implements PodcastDeleterInterface
      * @param iterable<Podcast_Episode> $episodes
      */
     public function deleteEpisode(iterable $episodes): void
+    {
+        $this->removeEpisodes($episodes);
+
+        Catalog::count_table(CountableTableEnum::PODCAST_EPISODE);
+        User::update_counts();
+    }
+
+    /**
+     * @param iterable<Podcast_Episode> $episodes
+     */
+    private function removeEpisodes(iterable $episodes): void
     {
         foreach ($episodes as $episode) {
             $this->logger->debug(
@@ -108,7 +122,5 @@ final readonly class PodcastDeleter implements PodcastDeleterInterface
                 $this->podcastEpisodeRepository->deleteEpisode($episode);
             }
         }
-
-        Catalog::count_table(CountableTableEnum::PODCAST_EPISODE);
     }
 }

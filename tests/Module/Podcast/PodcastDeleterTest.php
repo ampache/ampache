@@ -25,11 +25,13 @@ namespace Ampache\Module\Podcast;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Catalog\CatalogCounterInterface;
+use Ampache\Module\Catalog\CountableTableEnum;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\PodcastRepositoryInterface;
+use Ampache\Repository\UserRepositoryInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -37,12 +39,14 @@ use Psr\Log\LoggerInterface;
 
 class PodcastDeleterTest extends TestCase
 {
+    private CatalogCounterInterface&MockObject $catalogCounter;
     private ConfigContainerInterface&MockObject $config;
     private LoggerInterface&MockObject $logger;
     private ModelFactoryInterface&MockObject $modelFactory;
     private PodcastEpisodeRepositoryInterface&MockObject $podcastEpisodeRepository;
     private PodcastRepositoryInterface&MockObject $podcastRepository;
     private PodcastDeleter $subject;
+    private UserRepositoryInterface&MockObject $userRepository;
 
     public function testDeleteEpisodeDoesNotTouchDiskWhenFeatureDisabled(): void
     {
@@ -62,6 +66,45 @@ class PodcastDeleterTest extends TestCase
             ->with($episode);
 
         $this->subject->deleteEpisode([$episode]);
+    }
+
+    public function testDeleteEpisodeRefreshesTheEpisodeAndUserCounts(): void
+    {
+        $episode = $this->createMock(Podcast_Episode::class);
+        $episode->method('getId')->willReturn(42);
+        $episode->file = null;
+
+        $this->catalogCounter->expects(static::once())
+            ->method('count')
+            ->with(CountableTableEnum::PODCAST_EPISODE);
+        $this->userRepository->expects(static::once())->method('getAllIds')->willReturn([]);
+
+        $this->subject->deleteEpisode([$episode]);
+    }
+
+    public function testDeleteRefreshesBothCountsAndUserCountsOnce(): void
+    {
+        $podcast = $this->createMock(Podcast::class);
+        $podcast->method('getId')->willReturn(21);
+
+        $this->podcastEpisodeRepository->method('getEpisodes')->willReturn([]);
+
+        $counted = [];
+        $this->catalogCounter->expects(static::exactly(2))
+            ->method('count')
+            ->willReturnCallback(function (CountableTableEnum $table) use (&$counted): int {
+                $counted[] = $table;
+
+                return 0;
+            });
+        $this->userRepository->expects(static::once())->method('getAllIds')->willReturn([]);
+
+        $this->subject->delete($podcast);
+
+        static::assertEqualsCanonicalizing(
+            [CountableTableEnum::PODCAST, CountableTableEnum::PODCAST_EPISODE],
+            $counted
+        );
     }
 
     public function testDeleteRemovesPodcastAndItsEpisodes(): void
@@ -112,11 +155,15 @@ class PodcastDeleterTest extends TestCase
         $this->logger                    = $this->createMock(LoggerInterface::class);
 
         // Catalog::count_table() reaches the counter through the `global $dic` bridge
-        $catalogCounter = $this->createMock(CatalogCounterInterface::class);
+        $this->catalogCounter = $this->createMock(CatalogCounterInterface::class);
+        $this->userRepository = $this->createMock(UserRepositoryInterface::class);
+        $catalogCounter       = $this->catalogCounter;
+        $userRepository       = $this->userRepository;
 
         $globalDic = $this->createMock(ContainerInterface::class);
         $globalDic->method('get')->willReturnCallback(fn(string $id): object => match ($id) {
             CatalogCounterInterface::class => $catalogCounter,
+            UserRepositoryInterface::class => $userRepository,
             default => $this->createMock(LoggerInterface::class),
         });
         $GLOBALS['dic'] = $globalDic;
