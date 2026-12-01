@@ -9,7 +9,7 @@
 
 ### Fixed (7.10.6)
 
-* Podcast and podcast episode counts in the handshake and `ping` stayed stale after a podcast was added, synced or deleted
+* Adding, syncing or deleting a podcast or episode now updates the podcast totals, including each user's own totals
 * IP-based access control (`access_control`) could be bypassed by sending a spoofed `X-Forwarded-For` header; it is now only trusted from a configured `trusted_proxies` peer
 * Subsonic/OpenSubsonic `scrobble` without a `submission` parameter is a finished stream, not a now playing notification; it was never scrobbled to Last.fm/ListenBrainz (#4544)
 * A song's `title`/`artist` tag could inject HTML into the jPlayer playlist, running script for anyone who viewed it
