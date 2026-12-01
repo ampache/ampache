@@ -14,6 +14,12 @@
 
 ### Fixed (850000)
 
+* ALL
+  * A negative `limit` or `offset` is ignored; a negative `limit` used to drop items from the end of the list
+* `stats` (API6 and API8)
+  * A negative `limit` for `album_disk` answered `Generic error`
+* REST
+  * `licenses/{license_id}` returned an empty list and `licenses/{license_id}/songs` answered not found
 * `democratic`, `stats` (API3)
   * `democratic` `vote` and `devote`, and `stats` `newest`, `highest`, `frequent`, `recent` and `random` errors
 * `share_create` (API4) errors
