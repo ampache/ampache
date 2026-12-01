@@ -29,6 +29,7 @@ public/client/dist/
 public/client/lib/components
 public/client/lib/javascript/custom.js
 public/client/templates/custom.css
+public/client/.htaccess
 public/newclient
 public/core
 public/develop
@@ -59,4 +60,3 @@ web.config
 *.v11.suo
 *~
 .npmrc
-/public/lib
