@@ -372,6 +372,10 @@ class Preference extends database_object
         'transcode_bitrate_api' => ['0', 'Transcode bitrate - API (overrides default)', AccessLevelEnum::USER->value, 'integer', 'streaming', 'transcoding'],
         'cron_cache_live_count' => ['0', 'Add live plays to the cached count for accurate stats (Require: Cron Cache)', AccessLevelEnum::ADMIN->value, 'boolean', 'system', 'catalog'],
         'httpq_active' => ['0', 'HTTPQ Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'httpq'],
+        'mpd_active' => ['0', 'MPD Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'mpd'],
+        'upnp_active' => ['0', 'UPnP Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'upnp'],
+        'vlc_active' => ['0', 'VLC Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'vlc'],
+        'xbmc_active' => ['0', 'XBMC Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'xbmc'],
         'embed_player' => ['0', 'Allow an embedded player when a link to this server is posted on another site', AccessLevelEnum::ADMIN->value, 'boolean', 'options', 'feature'],
     ];
     /**
@@ -643,6 +647,7 @@ class Preference extends database_object
         'max_bit_rate',
         'min_bit_rate',
         'mini_player',
+        'mpd_active',
         'musicbrainz_server',
         'musicbrainz_throttle',
         'notify_email',
@@ -727,12 +732,15 @@ class Preference extends database_object
         'upload_script',
         'upload_subdir',
         'upload_user_artist',
+        'upnp_active',
         'upnp_backend',
         'use_original_year',
+        'vlc_active',
         'webdav_backend',
         'webplayer_confirmclose',
         'webplayer_pausetabs',
         'webplayer_removeplayed',
+        'xbmc_active',
     ];
     protected const string DB_TABLENAME = 'preference';
 
@@ -1312,6 +1320,19 @@ class Preference extends database_object
     }
 
     /**
+     * Creates a shipped preference an older install is missing and returns its id
+     */
+    private static function restore_missing(string $name): ?int
+    {
+        $row = self::DEFAULTS[$name] ?? null;
+        if ($row === null || !self::getPreferenceRepository()->insertPreference($name, $row[1], $row[0], $row[2], $row[3], $row[4], $row[5])) {
+            return null;
+        }
+
+        return self::id_from_name($name);
+    }
+
+    /**
      * rebuild_all_preferences
      * This rebuilds the user preferences for all installed users, called by the plugin functions
      */
@@ -1732,7 +1753,7 @@ class Preference extends database_object
         $access100 = Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN);
         // First prepare
         if (!is_numeric($preference)) {
-            $pref_id = self::id_from_name($preference);
+            $pref_id = self::id_from_name($preference) ?: self::restore_missing($preference);
             $name    = $preference;
         } else {
             $pref_id = (int) $preference;
