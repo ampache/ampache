@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-11-05 14:14+1000\n"
+"POT-Creation-Date: 2026-11-30 14:59+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -339,6 +339,9 @@ msgstr "Redigera artist"
 
 msgid "Albums"
 msgstr "Album"
+
+msgid "Playlists"
+msgstr "Spellistor"
 
 msgid "Top Tracks"
 msgstr "Toppspår"
@@ -810,6 +813,9 @@ msgstr "Kommentar"
 msgid "Label"
 msgstr "Etikett"
 
+msgid "Lyrics"
+msgstr "Text"
+
 msgid "Music License"
 msgstr "Licens för musik"
 
@@ -1133,9 +1139,6 @@ msgstr "Extern länk"
 
 msgid "Top Rated"
 msgstr "Topprankade"
-
-msgid "Playlists"
-msgstr "Spellistor"
 
 msgid "Importing a Playlist from a File"
 msgstr "Importerar en spellista från en fil"
@@ -2088,8 +2091,26 @@ msgstr "Redigera direktström"
 msgid "Song Lyrics"
 msgstr "Låttexter"
 
+msgid "Get Lyrics"
+msgstr ""
+
+msgid "Song Edit"
+msgstr "Låtredigering"
+
+msgid "Clear"
+msgstr ""
+
+msgid "User set"
+msgstr "Användarangiven"
+
 msgid "Show more"
 msgstr "Visa mer"
+
+msgid "Plugins"
+msgstr "Insticksprogram"
+
+msgid "No lyrics found."
+msgstr "Ingen text hittades."
 
 msgid "Primary"
 msgstr "Primär"
@@ -2170,6 +2191,15 @@ msgstr "Slumpmässig spellista"
 msgid "No items"
 msgstr "Inga objekt"
 
+msgid "Link copied"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Advanced Share"
+msgstr "Avancerad delning"
+
 msgid "This player is no longer available"
 msgstr ""
 
@@ -2181,11 +2211,11 @@ msgstr ""
 msgid "Log out"
 msgstr "Logga ut"
 
-msgid "Show Lyrics"
-msgstr "Visa låttexter"
-
 msgid "Playback failed"
 msgstr ""
+
+msgid "Show Lyrics"
+msgstr "Visa låttexter"
 
 msgid "Add All to playlist"
 msgstr "Lägg till alla i spellistan"
@@ -2353,9 +2383,6 @@ msgid "Filter"
 msgstr ""
 
 msgid "Filter by name, description or key"
-msgstr ""
-
-msgid "Clear"
 msgstr ""
 
 msgid "Differs from default"
@@ -3406,8 +3433,8 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Adds a lyrics link to the web player control bar. The lyrics page itself "
-"stays reachable either way."
+"Adds a lyrics button to the web player, opening a panel that follows the "
+"playing song. The lyrics page itself stays reachable either way."
 msgstr ""
 
 msgid ""
@@ -3470,8 +3497,8 @@ msgstr ""
 
 msgid ""
 "Seconds of inactivity before the web player fades into a full-screen artist "
-"slideshow. 0 turns it off, and it needs the Flickr plugin key to have "
-"anything to show."
+"slideshow. 0 turns it off. Uses the Flickr plugin key if set, otherwise the "
+"artist and album art already in the catalog."
 msgstr ""
 
 msgid ""
@@ -3867,8 +3894,21 @@ msgid ""
 msgstr ""
 
 msgid ""
+"Lowest access level shown sharing links on song, album and artist pages, "
+"Disabled hides it. Set it to Guest to let visitors of an instance without "
+"logins share too."
+msgstr ""
+
+msgid ""
 "Days a new share link stays valid, used when the person creating it picks no"
 " date. 0 creates links that never expire."
+msgstr ""
+
+msgid ""
+"The sentence posted with a shared link, using any of {title}, {artist}, "
+"{album}, {site}, {tags} (as hashtags), {user} and {license} in any order. A "
+"part in [brackets] is left out when one of its variables is empty, as in "
+"{title}[ by {artist}]. Empty keeps the built-in sentences."
 msgstr ""
 
 msgid ""
@@ -4194,11 +4234,11 @@ msgstr "Åtkomst nekad"
 msgid "Localplay Controller Not Defined"
 msgstr "Kontroller för lokal uppspelning är inte definierad"
 
-msgid "No lyrics found."
-msgstr "Ingen text hittades."
+msgid "These lyrics were set by hand and will be lost. Clear them?"
+msgstr ""
 
-msgid "Song Edit"
-msgstr "Låtredigering"
+msgid "Clear the stored lyrics?"
+msgstr ""
 
 #, php-format
 msgid "Track %d"
@@ -4239,9 +4279,6 @@ msgstr "ISRC"
 
 msgid "Last Updated"
 msgstr "Senast uppdaterad"
-
-msgid "Lyrics"
-msgstr "Text"
 
 msgid "Licensing"
 msgstr "Licensiering"
@@ -5169,6 +5206,31 @@ msgstr "Misslyckades med att skapa andel"
 msgid "Share has been deleted"
 msgstr "Delning har tagits bort"
 
+#. HINT: %1 video title, %3 site name
+#, php-format
+msgid "I'm watching %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 playlist name, %3 site name
+#, php-format
+msgid "I'm listening to the playlist %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 artist, or a song or album without one, %3 site name
+#, php-format
+msgid "I'm listening to %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 album title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to the album %1$s by %2$s on %3$s"
+msgstr ""
+
+#. HINT: %1 song title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to %1$s by %2$s on %3$s"
+msgstr ""
+
 msgid "The Share will be deleted and no longer accessible to others"
 msgstr "Aktien kommer att raderas och inte längre vara tillgänglig för andra"
 
@@ -5816,9 +5878,6 @@ msgstr ""
 
 msgid "List all pluggable modules and their installed state"
 msgstr "Lista alla insticksbara moduler och deras installationsstatus"
-
-msgid "Plugins"
-msgstr "Insticksprogram"
 
 msgid "Users List"
 msgstr "Användarlista"
@@ -6772,9 +6831,6 @@ msgstr "Spellista skapad \"%s\""
 msgid "Ampache podcast subscriptions"
 msgstr "Ampache podcast-prenumerationer"
 
-msgid "Advanced Share"
-msgstr "Avancerad delning"
-
 msgid "Temporary direct link"
 msgstr "Temporär direktlänk"
 
@@ -7143,9 +7199,6 @@ msgstr "CSS-ordning för tillägg"
 msgid "Catalog favorites media row display"
 msgstr "Katalog favoriter media rad display"
 
-msgid "Get lyrics from ChartLyrics"
-msgstr "Hämta låttexter från ChartLyrics"
-
 msgid "Song preview from Deezer"
 msgstr "Låtförhandsvisning från Deezer"
 
@@ -7450,14 +7503,20 @@ msgstr "Tidshistorik för strömkontroll (dagar)"
 msgid "Stream control maximal time per IP (minutes)"
 msgstr ""
 
+msgid "Telegram share"
+msgstr ""
+
 msgid "TheAudioDb metadata integration"
 msgstr "Integration av metadata i TheAudioDb"
 
 msgid "TheAudioDb API key"
 msgstr "TheAudioDb API-nyckel"
 
-msgid "Twitter share"
-msgstr "Twitter-andel"
+msgid "X (Twitter) share"
+msgstr ""
+
+msgid "WhatsApp share"
+msgstr ""
 
 msgid "URL shorteners on shared links with YOURLS"
 msgstr "URL-förkortare på delade länkar med YOURLS"
@@ -7492,9 +7551,6 @@ msgstr "Katalogen är ogiltig"
 msgid "URL is invalid, must be mms://, https:// or http://"
 msgstr "URL är ogiltig, måste vara mms://, https:// eller http://"
 
-msgid "User set"
-msgstr "Användarangiven"
-
 msgid "Share Edit"
 msgstr "Redigera delning"
 
@@ -7503,9 +7559,6 @@ msgstr "Spåra MusikBrainzID"
 
 msgid "User avatar"
 msgstr "Användaravatar"
-
-msgid "Username is required"
-msgstr "Användarnamn krävs"
 
 msgid "Afar"
 msgstr "Afar"
@@ -8701,12 +8754,32 @@ msgid "Download Rate Limit"
 msgstr "Hastighetsgräns för hämtning"
 
 #: Ampache preference description
+msgid "Hide low rated albums and artists from browse, random picks and stats"
+msgstr ""
+
+#: Ampache preference description
+msgid "Hide albums and artists rated this many stars or fewer"
+msgstr ""
+
+#: Ampache preference description
 msgid "Always show the rightbar"
+msgstr ""
+
+#: Ampache preference description
+msgid "Rotate the api key and stream token when the account password changes"
 msgstr ""
 
 #: Ampache preference description
 msgid "Share links default expiration days (0=never)"
 msgstr "Standardutgångsdagar för delningslänkar (0=aldrig)"
+
+#: Ampache preference description
+msgid "Share Access Level"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share text posted with the link"
+msgstr ""
 
 #: Ampache preference description
 msgid "Allow Share"
@@ -8837,6 +8910,11 @@ msgstr "Webbplatsbeskrivning – visas när en länk till servern delas"
 #: Ampache preference description
 msgid "Website Title"
 msgstr "Webbplatsens titel"
+
+#: Ampache preference description
+msgid ""
+"Skip songs rated this many stars or fewer when playing an album (0 is off)"
+msgstr ""
 
 #: Ampache preference description
 msgid "Artist slideshow inactivity time"
@@ -9029,6 +9107,10 @@ msgstr "Integritet"
 #: Ampache preference subcategory
 msgid "Query"
 msgstr "Fråga"
+
+#: Ampache preference subcategory
+msgid "Security"
+msgstr ""
 
 #: Ampache preference subcategory
 msgid "Sidebar"
