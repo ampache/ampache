@@ -5,6 +5,7 @@
 .vscode/
 .buildpath
 .env
+.htaccess
 .maintenance
 .pc
 .php-cs-fixer.cache
@@ -62,4 +63,3 @@ web.config
 *.v11.suo
 *~
 .npmrc
-/public
