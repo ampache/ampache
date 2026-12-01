@@ -80,7 +80,7 @@ final class DatabaseAuthenticator implements AuthenticatorInterface
             $results = Dba::read($sub_sql, [$username]);
             $row     = Dba::fetch_assoc($results);
             $api_key = $row['apikey'] ?? '';
-            if ($password == $api_key) {
+            if ($api_key !== '' && hash_equals((string)$api_key, $password)) {
                 return [
                     'success' => true,
                     'type' => 'mysql',

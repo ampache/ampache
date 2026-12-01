@@ -27,6 +27,10 @@
 * A link could delete a catalog filter without the admin confirming it
 * ListenBrainz could be pointed at the server itself or a cloud metadata address; a LAN server is still allowed
 * Subsonic and OpenSubsonic: a crafted JSONP `callback` could run script in the browser
+* Any user could delete, start or stop another user's broadcast
+* An empty api key matched an empty password, and api key comparisons weren't constant-time
+* LAN clients with `transcode` set to `always` were given a flac url for an mp3 stream
+* Artist pages queried MusicBrainz even when the MusicBrainz plugin wasn't installed
 
 ## Ampache 7.10.5
 
