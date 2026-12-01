@@ -98,6 +98,8 @@ The web player's lyrics button now sits with the player's action buttons on ever
 
 ### Fixed (8.5.0)
 
+* Updating a preference that is missing from an older install now creates it from its shipped default
+* Picking a Localplay instance without `mpd_active`
 * Deleting a podcast or episode now updates the podcast totals, including each user's own totals
 * Rating filter
   * The album, album disc and artist browses hide what you rated at or below `rating_browse_minimum_stars`, as `rating_browse_filter` always said
