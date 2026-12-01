@@ -1862,9 +1862,11 @@ This returns every collection you own, plus every public collection on the serve
 
 Returns a `collection` list.
 
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
+| Field       | Type                                          | Nullable | Optional | Notes                                       |
+|-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
+| total_count | integer                                       |    NO    |    NO    |                                             |
+| md5         | string                                        |    NO    |    NO    |                                             |
+| collection  | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
 
 Each `collection` entry ([CollectionObject](#collections)):
 
@@ -1906,9 +1908,11 @@ Return a collection by UID, without its contents.
 
 Returns a `collection` list.
 
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
+| Field       | Type                                          | Nullable | Optional | Notes                                       |
+|-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
+| total_count | integer                                       |    NO    |    NO    |                                             |
+| md5         | string                                        |    NO    |    NO    |                                             |
+| collection  | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
 
 Each `collection` entry ([CollectionObject](#collections)):
 
@@ -2003,9 +2007,11 @@ Leave `object_type` out for a mixed collection, or set it to pin the collection 
 
 Returns a `collection` list.
 
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
+| Field       | Type                                          | Nullable | Optional | Notes                                       |
+|-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
+| total_count | integer                                       |    NO    |    NO    |                                             |
+| md5         | string                                        |    NO    |    NO    |                                             |
+| collection  | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
 
 Each `collection` entry ([CollectionObject](#collections)):
 
@@ -2068,9 +2074,11 @@ The two lists must name the same number of entries or the call is refused. Pairs
 
 Returns a `collection` list.
 
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
+| Field       | Type                                          | Nullable | Optional | Notes                                       |
+|-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
+| total_count | integer                                       |    NO    |    NO    |                                             |
+| md5         | string                                        |    NO    |    NO    |                                             |
+| collection  | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
 
 Each `collection` entry ([CollectionObject](#collections)):
 

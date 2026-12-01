@@ -73,8 +73,8 @@ TYPES: dict[str, dict[str, str]] = {
     "catalog": {"builder": "catalogs_array", "object": "CatalogObject", "list": "CatalogsResponse", "key": "catalog"},
     # a folder as a standalone object, for a caller listing folders rather than walking into one
     "folder": {"builder": "folders_array", "object": "FolderObject", "list": "FoldersResponse", "key": "folder"},
-    # collections answer with a bare {collection: [...]} envelope; the contents live on a separate endpoint
-    "collection": {"builder": "collections_array", "object": "CollectionObject", "list": "CollectionsResponse", "key": "collection", "envelope": "bare"},
+    # collections use the same list envelope as the other types; the contents live on a separate endpoint
+    "collection": {"builder": "collections_array", "object": "CollectionObject", "list": "CollectionsResponse", "key": "collection"},
     # a playlist folder is a node of the per-user tree; its contents live on a separate endpoint
     "playlist_folder": {"builder": "playlist_folders_array", "object": "PlaylistFolderObject", "list": "PlaylistFoldersResponse", "key": "playlist_folder"},
     "license": {"builder": "licenses_array", "object": "LicenseObject", "list": "LicensesResponse", "key": "license"},

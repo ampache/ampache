@@ -14,6 +14,8 @@
 
 ### Changed (850000)
 
+* `collections`, `collection`, `collection_create`, `collection_edit` (API8)
+  * The response now includes `total_count` and `md5`, like the other lists
 * `preference_create`, `preference_edit`, `preference_delete`, `system_preference`, `update_podcast`, `podcast_update`, `podcast_episode_delete`, `localplay` (API6 and API8)
   * A caller without the required access level is refused before parameters are validated or the object is looked up
 * `catalog_action`, `localplay`, `preference_create`, `preference_edit`, `system_preference`, `update_art`, `update_artist_info` (API5)

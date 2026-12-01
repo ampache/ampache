@@ -1237,9 +1237,11 @@ final class Json8_Data
     public function collections(array $objects, User $user, string $auth, bool $object = true): string
     {
         unset($auth);
-        $JSON = $this->collections_array($objects, $user);
+        $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
+        $JSON        = $this->collections_array($objects, $user);
 
-        $output = ($object) ? ["collection" => $JSON] : $JSON;
+        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "collection" => $JSON] : $JSON;
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
     }

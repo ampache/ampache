@@ -590,11 +590,12 @@ final class Xml8_Data
     {
         unset($auth);
         $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
         $placements = $this->playlistFolderRepository->getPlacementMap($user);
 
-        $string = '';
+        $string = ($full_xml) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
         foreach ($objects as $collectionId) {
             $collection = new Collection((int) $collectionId);
             if ($collection->isNew() || !$collection->isVisible($user)) {
