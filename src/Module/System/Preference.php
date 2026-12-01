@@ -1320,19 +1320,6 @@ class Preference extends database_object
     }
 
     /**
-     * Creates a shipped preference an older install is missing and returns its id
-     */
-    private static function restore_missing(string $name): ?int
-    {
-        $row = self::DEFAULTS[$name] ?? null;
-        if ($row === null || !self::getPreferenceRepository()->insertPreference($name, $row[1], $row[0], $row[2], $row[3], $row[4], $row[5])) {
-            return null;
-        }
-
-        return self::id_from_name($name);
-    }
-
-    /**
      * rebuild_all_preferences
      * This rebuilds the user preferences for all installed users, called by the plugin functions
      */
@@ -1868,5 +1855,18 @@ class Preference extends database_object
         global $dic;
 
         return $dic->get(PreferenceRepositoryInterface::class);
+    }
+
+    /**
+     * Creates a shipped preference an older install is missing and returns its id
+     */
+    private static function restore_missing(string $name): ?int
+    {
+        $row = self::DEFAULTS[$name] ?? null;
+        if ($row === null || !self::getPreferenceRepository()->insertPreference($name, $row[1], $row[0], $row[2], $row[3], $row[4], $row[5])) {
+            return null;
+        }
+
+        return self::id_from_name($name);
     }
 }
