@@ -14,7 +14,9 @@
 
 ### Changed (850000)
 
-* `preference_create`, `preference_edit`, `preference_delete`, `system_preference`, `update_podcast`, `podcast_update`, `podcast_episode_delete` (API6 and API8)
+* `preference_create`, `preference_edit`, `preference_delete`, `system_preference`, `update_podcast`, `podcast_update`, `podcast_episode_delete`, `localplay` (API6 and API8)
+  * A caller without the required access level is refused before parameters are validated or the object is looked up
+* `catalog_action`, `localplay`, `preference_create`, `preference_edit`, `system_preference`, `update_art`, `update_artist_info` (API5)
   * A caller without the required access level is refused before parameters are validated or the object is looked up
 
 ### Fixed (850000)
@@ -25,6 +27,7 @@
   * A negative `limit` for `album_disk` answered `Generic error`
 * REST
   * `licenses/{license_id}` returned an empty list and `licenses/{license_id}/songs` answered not found
+  * `songs/playlist-generate` was read as the song with that id and answered not found
 * `democratic`, `stats` (API3)
   * `democratic` `vote` and `devote`, and `stats` `newest`, `highest`, `frequent`, `recent` and `random` errors
 * `share_create` (API4) errors
