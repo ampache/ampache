@@ -36,6 +36,7 @@ use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\Model\Art;
 use Ampache\Repository\Model\Catalog;
 use Ampache\Repository\Model\Podcast;
+use Ampache\Repository\Model\User;
 use Ampache\Repository\PodcastRepositoryInterface;
 use Psr\Log\LoggerInterface;
 
@@ -135,11 +136,14 @@ final class PodcastCreator implements PodcastCreatorInterface
         }
 
         Catalog::update_map($catalog->getId(), 'podcast', $podcast->getId());
-        Catalog::count_table('user');
+        Catalog::count_table('podcast');
 
         if ($feed['episodes']) {
             $this->podcastSyncer->addEpisodes($podcast, $feed['episodes']);
         }
+
+        // a full add touches every user's cached totals, not just the server-wide count
+        User::update_counts();
 
         return $podcast;
     }
