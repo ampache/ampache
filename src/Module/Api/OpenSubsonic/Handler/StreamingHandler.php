@@ -32,10 +32,15 @@ use Ampache\Module\Api\OpenSubsonic_Json_Data;
 use Ampache\Module\Api\OpenSubsonic_Transcode;
 use Ampache\Module\Api\OpenSubsonic_Xml_Data;
 use Ampache\Module\Art\Art;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Module\Playback\Stream_Playlist;
+use Ampache\Module\Playback\StreamProxyInterface;
 use Ampache\Module\System\Core;
+use Ampache\Repository\Model\Album;
+use Ampache\Repository\Model\Folder;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
@@ -49,13 +54,14 @@ final class StreamingHandler implements StreamingHandlerInterface
         private readonly OpenSubsonicResponseHandlerInterface $responseHandler,
         private readonly OpenSubsonic_Json_Data $openSubsonicJsonData,
         private readonly OpenSubsonic_Xml_Data $openSubsonicXmlData,
+        private readonly StreamProxyInterface $streamProxy,
     ) {}
 
     /**
      * download
      *
      * Downloads a given media file.
-     * https://opensubsonic.netlify.app/docs/endpoints/download/
+     * https://opensubsonic.github.io/docs/endpoints/download/
      * @param array<string, mixed> $input
      */
     public function download(array $input, User $user): void
@@ -66,7 +72,7 @@ final class StreamingHandler implements StreamingHandlerInterface
         }
 
         $object = OpenSubsonic_Api::getAmpacheObject($sub_id);
-        if (($object instanceof Song || $object instanceof Podcast_Episode) === false) {
+        if (($object instanceof Song || $object instanceof Podcast_Episode || $object instanceof Video) === false) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;
@@ -82,7 +88,7 @@ final class StreamingHandler implements StreamingHandlerInterface
      * getAvatar
      *
      * Returns the avatar (personal image) for a user.
-     * https://opensubsonic.netlify.app/docs/endpoints/getavatar/
+     * https://opensubsonic.github.io/docs/endpoints/getavatar/
      * @param array<string, mixed> $input
      */
     public function getavatar(array $input, User $user): void
@@ -119,19 +125,23 @@ final class StreamingHandler implements StreamingHandlerInterface
      * getCaptions
      *
      * Returns captions (subtitles) for a video.
-     * https://opensubsonic.netlify.app/docs/endpoints/getcaptions/
+     * https://opensubsonic.github.io/docs/endpoints/getcaptions/
      * @param array<string, mixed> $input
      */
     public function getcaptions(array $input, User $user): void
     {
-        unset($user);
         $sub_id = $this->responseHandler->checkParameter($input, 'id', __FUNCTION__);
         if ($sub_id === false) {
             return;
         }
 
         $video = OpenSubsonic_Api::getAmpacheObject($sub_id);
-        if (!$video instanceof Video || $video->isNew()) {
+        // a catalog-filtered video is refused like an id that was never there, so nothing says it exists
+        if (
+            !$video instanceof Video
+            || $video->isNew()
+            || !Catalog::has_cached_access($video->getCatalogId(), $user->getId())
+        ) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;
@@ -173,7 +183,7 @@ final class StreamingHandler implements StreamingHandlerInterface
      * getCoverArt
      *
      * Returns a cover art image.
-     * https://opensubsonic.netlify.app/docs/endpoints/getcoverart/
+     * https://opensubsonic.github.io/docs/endpoints/getcoverart/
      * @param array<string, mixed> $input
      */
     public function getcoverart(array $input, User $user): void
@@ -199,15 +209,65 @@ final class StreamingHandler implements StreamingHandlerInterface
 
         $art = null;
         if (($object_type == 'song')) {
+            $song = new Song($object_id);
+            if ($song->isNew() || !Catalog::has_cached_access($song->getCatalogId(), $user->getId())) {
+                $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+                return;
+            }
+
             if (AmpConfig::get('show_song_art', false) && Art::has_db($object_id, 'song')) {
                 $art = new Art($object_id, 'song');
             } else {
                 // in most cases the song doesn't have a picture, but the album does
-                $song = new Song($object_id);
-                $art  = new Art($song->album, 'album');
+                $art = new Art($song->album, 'album');
             }
-        } elseif ($object_type == 'artist' || $object_type == 'album' || $object_type == 'podcast' || $object_type == 'playlist') {
+        } elseif ($object_type == 'artist') {
+            if (!Catalog::has_access_to_artist($object_id, $user->getId())) {
+                $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+                return;
+            }
+
             $art = new Art($object_id, $object_type);
+        } elseif ($object_type == 'album') {
+            $album = new Album($object_id);
+            if ($album->isNew() || !Catalog::has_cached_access($album->getCatalogId(), $user->getId())) {
+                $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+                return;
+            }
+
+            $art = new Art($object_id, $object_type);
+        } elseif ($object_type == 'podcast') {
+            $podcast = new Podcast($object_id);
+            if ($podcast->isNew() || !Catalog::has_cached_access($podcast->getCatalogId(), $user->getId())) {
+                $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+                return;
+            }
+
+            $art = new Art($object_id, $object_type);
+        } elseif ($object_type == 'playlist') {
+            $art = new Art($object_id, $object_type);
+        } elseif ($object_type == 'folder') {
+            $folder = new Folder($object_id);
+            if ($folder->isNew() || !Catalog::has_cached_access($folder->getCatalogId(), $user->getId())) {
+                $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+                return;
+            }
+
+            if (Art::has_db($object_id, 'folder')) {
+                $art = new Art($object_id, 'folder');
+            } else {
+                // a folder browse lists albums as folders, so one without art of its own shows the album of the first track below it
+                $medias = $folder->get_medias('song');
+                if ($medias !== []) {
+                    $song = new Song($medias[0]['object_id']);
+                    $art  = new Art($song->album, 'album');
+                }
+            }
         } elseif ($object_type == 'search') {
             $playlist  = new Search($object_id, 'song', $user);
             $listitems = $playlist->get_items();
@@ -256,7 +316,7 @@ final class StreamingHandler implements StreamingHandlerInterface
      * getLyrics
      *
      * Searches for and returns lyrics for a given song.
-     * https://opensubsonic.netlify.app/docs/endpoints/getlyrics/
+     * https://opensubsonic.github.io/docs/endpoints/getlyrics/
      * @param array<string, mixed> $input
      */
     public function getlyrics(array $input, User $user): void
@@ -310,18 +370,22 @@ final class StreamingHandler implements StreamingHandlerInterface
      * getLyricsBySongId
      *
      * Add support for synchronized lyrics, multiple languages, and retrieval by song ID
-     * https://opensubsonic.netlify.app/docs/endpoints/getlyricsbysongid/
+     * https://opensubsonic.github.io/docs/endpoints/getlyricsbysongid/
      * @param array<string, mixed> $input
      */
     public function getlyricsbysongid(array $input, User $user): void
     {
-        unset($user);
         $sub_id = $this->responseHandler->checkParameter($input, 'id', __FUNCTION__);
         if ($sub_id === false) {
             return;
         }
         $song = OpenSubsonic_Api::getAmpacheObject($sub_id);
-        if (!$song instanceof Song || $song->isNew()) {
+        if (
+            !$song instanceof Song
+            || $song->isNew()
+            || !$song->enabled
+            || !Catalog::has_cached_access($song->getCatalogId(), $user->getId())
+        ) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;
@@ -349,7 +413,7 @@ final class StreamingHandler implements StreamingHandlerInterface
      *
      * OpenSubsonic extension `transcoding`. Reports whether a client can play a media item as it stands, and what it
      * would be given instead. POST only, because the client capabilities arrive as a JSON body.
-     * https://opensubsonic.netlify.app/docs/endpoints/gettranscodedecision/
+     * https://opensubsonic.github.io/docs/endpoints/gettranscodedecision/
      * @param array<string, mixed> $input
      */
     public function getTranscodeDecision(array $input, User $user): void
@@ -390,7 +454,7 @@ final class StreamingHandler implements StreamingHandlerInterface
      *
      * OpenSubsonic extension `transcoding`. Streams a media item using the settings getTranscodeDecision resolved,
      * carried in the opaque `transcodeParams` token.
-     * https://opensubsonic.netlify.app/docs/endpoints/gettranscodestream/
+     * https://opensubsonic.github.io/docs/endpoints/gettranscodestream/
      * @param array<string, mixed> $input
      */
     public function getTranscodeStream(array $input, User $user): void
@@ -441,7 +505,7 @@ final class StreamingHandler implements StreamingHandlerInterface
      * hls
      *
      * Creates an HLS (HTTP Live Streaming) playlist used for streaming video or audio.
-     * https://opensubsonic.netlify.app/docs/endpoints/hls/
+     * https://opensubsonic.github.io/docs/endpoints/hls/
      * @param array<string, mixed> $input
      */
     public function hls(array $input, User $user): void
@@ -494,7 +558,7 @@ final class StreamingHandler implements StreamingHandlerInterface
      * stream
      *
      * Streams a given media file.
-     * https://opensubsonic.netlify.app/docs/endpoints/stream/
+     * https://opensubsonic.github.io/docs/endpoints/stream/
      * @param array<string, mixed> $input
      */
     public function stream(array $input, User $user): void
@@ -505,7 +569,7 @@ final class StreamingHandler implements StreamingHandlerInterface
         }
 
         $object = OpenSubsonic_Api::getAmpacheObject($sub_id);
-        if (($object instanceof Song || $object instanceof Podcast_Episode) === false) {
+        if (($object instanceof Song || $object instanceof Podcast_Episode || $object instanceof Video) === false) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;
@@ -531,7 +595,7 @@ final class StreamingHandler implements StreamingHandlerInterface
             $params .= '&frame=' . $timeOffset;
         }
 
-        // No scrobble for streams using open subsonic https://opensubsonic.netlify.app/docs/endpoints/stream/
+        // No scrobble for streams using open subsonic https://opensubsonic.github.io/docs/endpoints/stream/
         $params .= '&cache=1';
 
         $this->follow_stream($object->play_url($params, 'api', function_exists('curl_version'), $user->id, $user->streamtoken));
@@ -548,15 +612,6 @@ final class StreamingHandler implements StreamingHandlerInterface
             // We use the curl `writefunction` and `headerfunction` callbacks
             // to write the fetched data back to the open stream from the
             // client.
-            $headers    = apache_request_headers();
-            $reqheaders = [];
-            if (isset($headers['User-Agent'])) {
-                $reqheaders[] = "User-Agent: " . $headers['User-Agent'];
-            }
-            if (isset($headers['Range'])) {
-                $reqheaders[] = "Range: " . $headers['Range'];
-            }
-            $reqheaders[] = "X-Forwarded-For: " . Core::get_user_ip();
             // Curl support, we stream transparently to avoid redirect. Redirect can fail on few clients
             debug_event(self::class, 'Stream proxy: ' . $url, 5);
             $curl = curl_init($url);
@@ -565,7 +620,7 @@ final class StreamingHandler implements StreamingHandlerInterface
                     $curl,
                     [
                         CURLOPT_FAILONERROR => true,
-                        CURLOPT_HTTPHEADER => $reqheaders,
+                        CURLOPT_HTTPHEADER => $this->streamProxy->getRequestHeaders(),
                         CURLOPT_HEADER => false,
                         CURLOPT_RETURNTRANSFER => false,
                         CURLOPT_FOLLOWLOCATION => true,

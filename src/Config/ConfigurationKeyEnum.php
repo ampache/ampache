@@ -202,6 +202,7 @@ final class ConfigurationKeyEnum
     public const string RADIO                                  = 'live_stream';
     public const string RATE_LIMIT                             = 'rate_limit';
     public const string RATING_FILE_TAG_USER                   = 'rating_file_tag_user';
+    public const string RATING_SKIP_MINIMUM_STARS              = 'rating_skip_minimum_stars';
     public const string RATINGS                                = 'ratings';
     public const string RAW_WEB_PATH                           = 'raw_web_path';
     public const string REFRESH_LIMIT                          = 'refresh_limit';
@@ -215,7 +216,9 @@ final class ConfigurationKeyEnum
     public const string SECRET_KEY                             = 'secret_key';
     public const string SESSION_NAME                           = 'session_name';
     public const string SHARE                                  = 'share';
+    public const string SHARE_ACCESS_LEVEL                     = 'share_access_level';
     public const string SHARE_EXPIRE                           = 'share_expire';
+    public const string SHARE_TEXT                             = 'share_text';
     public const string SHOW_COLLECTION                        = 'show_collection';
     public const string SHOW_DONATE                            = 'show_donate';
     public const string SHOW_FOLDER                            = 'show_folder';
@@ -250,6 +253,7 @@ final class ConfigurationKeyEnum
     public const string TRACK_USER_IP                          = 'track_user_ip';
     public const string TRANSCODE                              = 'transcode';
     public const string TRANSCODE_BITRATE                      = 'transcode_bitrate';
+    public const string TRUSTED_PROXIES                        = 'trusted_proxies';
     public const string UI_FIXED                               = 'ui_fixed';
     public const string UNIQUE_PLAYLIST                        = 'unique_playlist';
     public const string UPLOAD_ACCESS_LEVEL                    = 'upload_access_level';

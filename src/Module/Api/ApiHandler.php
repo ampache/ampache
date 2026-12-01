@@ -644,6 +644,7 @@ final class ApiHandler implements ApiHandlerInterface
                 'collections' => 'collection',
                 'genres' => 'genre',
                 'labels' => 'label',
+                'licenses' => 'license',
                 'live_streams' => 'live_stream',
                 'playlists' => 'playlist',
                 'playlist_folders' => 'playlist_folder',
@@ -736,6 +737,24 @@ final class ApiHandler implements ApiHandlerInterface
     }
 
     /**
+     * `songs/playlist-generate` is the generator, not a song with that id, and only the request path tells them apart
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public function normalizeRestInput(array $input, string $path): array
+    {
+        if (($input['action'] ?? '') === 'songs' && str_ends_with(rtrim($path, '/'), '/songs/playlist-generate')) {
+            $input['action'] = 'playlist_generate';
+            if (($input['filter'] ?? '') === 'playlist-generate') {
+                unset($input['filter']);
+            }
+        }
+
+        return $input;
+    }
+
+    /**
      * REST type handling
      */
     public function normalizeType(string $type): string
@@ -751,6 +770,7 @@ final class ApiHandler implements ApiHandlerInterface
             'collections' => 'collection',
             'genres', 'tags' => 'genre',
             'labels' => 'label',
+            'licenses' => 'license',
             'live_streams' => 'live_stream',
             'playlists' => 'playlist',
             'playlist_folders' => 'playlist_folder',

@@ -66,7 +66,7 @@ final class XmlOutput implements ApiOutputInterface
         bool $encode = true,
         bool $asObject = true,
     ): string {
-        return $this->xml8Data->album_disks($albumDisks, $include, $user, $auth, $encode);
+        return $this->xml8Data->album_disks($albumDisks, $include, $user, $auth, $encode, list: $asObject);
     }
 
     /**
@@ -91,7 +91,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->albums($albums, $include, $user, $auth, $encode),
             5 => $this->xml5Data->albums($albums, $include, $user, $auth, $encode),
             6 => $this->xml6Data->albums($albums, $include, $user, $auth, $encode),
-            8 => $this->xml8Data->albums($albums, $include, $user, $auth, $encode),
+            8 => $this->xml8Data->albums($albums, $include, $user, $auth, $encode, list: $asObject),
         };
     }
 
@@ -109,7 +109,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->artists($artists, $include, $user, $auth),
             5 => $this->xml5Data->artists($artists, $include, $user, $auth),
             6 => $this->xml6Data->artists($artists, $include, $user, $auth),
-            8 => $this->xml8Data->artists($artists, $include, $user, $auth),
+            8 => $this->xml8Data->artists($artists, $include, $user, $auth, list: $asObject),
         };
     }
 
@@ -162,7 +162,7 @@ final class XmlOutput implements ApiOutputInterface
             // the version 5 builder only ever took integer ids
             5 => $this->xml5Data->catalogs(array_map(intval(...), $catalogs), $user),
             6 => $this->xml6Data->catalogs($catalogs, $user),
-            8 => $this->xml8Data->catalogs($catalogs, $user),
+            8 => $this->xml8Data->catalogs($catalogs, $user, list: $asObject),
         };
     }
 
@@ -196,9 +196,7 @@ final class XmlOutput implements ApiOutputInterface
         string $auth,
         bool $asObject = true,
     ): string {
-        unset($asObject);
-
-        return $this->xml8Data->collections($objects, $user, $auth);
+        return $this->xml8Data->collections($objects, $user, $auth, list: $asObject);
     }
 
     /**
@@ -318,7 +316,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->tags($genres),
             5 => $this->xml5Data->genres($genres, $user),
             6 => $this->xml6Data->genres($genres, $user),
-            8 => $this->xml8Data->genres($genres, $user),
+            8 => $this->xml8Data->genres($genres, $user, list: $asObject),
         };
     }
 
@@ -385,7 +383,7 @@ final class XmlOutput implements ApiOutputInterface
         return match ($apiVersion) {
             5 => $this->xml5Data->labels($labels, $user),
             6 => $this->xml6Data->labels($labels, $user),
-            8 => $this->xml8Data->labels($labels, $user),
+            8 => $this->xml8Data->labels($labels, $user, list: $asObject),
         };
     }
 
@@ -401,7 +399,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->licenses($licenses),
             5 => $this->xml5Data->licenses($licenses, $user),
             6 => $this->xml6Data->licenses($licenses, $user),
-            8 => $this->xml8Data->licenses($licenses, $user),
+            8 => $this->xml8Data->licenses($licenses, $user, list: $asObject),
         };
     }
 
@@ -429,7 +427,7 @@ final class XmlOutput implements ApiOutputInterface
         return match ($apiVersion) {
             5 => $this->xml5Data->live_streams($liveStreams, $user),
             6 => $this->xml6Data->live_streams($liveStreams, $user),
-            8 => $this->xml8Data->live_streams($liveStreams, $user),
+            8 => $this->xml8Data->live_streams($liveStreams, $user, list: $asObject),
         };
     }
 
@@ -512,8 +510,9 @@ final class XmlOutput implements ApiOutputInterface
         int $apiVersion,
         array $folders,
         User $user,
+        bool $asObject = true,
     ): string {
-        return $this->xml8Data->playlist_folders($folders, $user);
+        return $this->xml8Data->playlist_folders($folders, $user, list: $asObject);
     }
 
     /**
@@ -529,7 +528,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->playlists($playlists, $user, $auth),
             5 => $this->xml5Data->playlists($playlists, $user, $auth),
             6 => $this->xml6Data->playlists($playlists, $user, $auth, $songs),
-            8 => $this->xml8Data->playlists($playlists, $user, $auth, $songs),
+            8 => $this->xml8Data->playlists($playlists, $user, $auth, $songs, list: $asObject),
         };
     }
 
@@ -543,7 +542,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->podcast_episodes($result, $user, $auth),
             5 => $this->xml5Data->podcast_episodes($result, $user, $auth),
             6 => $this->xml6Data->podcast_episodes($result, $user, $auth),
-            8 => $this->xml8Data->podcast_episodes($result, $user, $auth),
+            8 => $this->xml8Data->podcast_episodes($result, $user, $auth, list: $asObject),
         };
     }
 
@@ -559,7 +558,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->podcasts($podcasts, $user, $auth, $episodes),
             5 => $this->xml5Data->podcasts($podcasts, $user, $auth, $episodes),
             6 => $this->xml6Data->podcasts($podcasts, $user, $auth, $episodes),
-            8 => $this->xml8Data->podcasts($podcasts, $user, $auth, $episodes),
+            8 => $this->xml8Data->podcasts($podcasts, $user, $auth, $episodes, list: $asObject),
         };
     }
 
@@ -691,7 +690,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->shares($shares, $user),
             5 => $this->xml5Data->shares($shares, $user),
             6 => $this->xml6Data->shares($shares, $user),
-            8 => $this->xml8Data->shares($shares, $user),
+            8 => $this->xml8Data->shares($shares, $user, list: $asObject),
         };
     }
 
@@ -730,7 +729,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->songs($songs, $user, $auth),
             5 => $this->xml5Data->songs($songs, $user, $auth),
             6 => $this->xml6Data->songs($songs, $user, $auth),
-            8 => $this->xml8Data->songs($songs, $user, $auth),
+            8 => $this->xml8Data->songs($songs, $user, $auth, list: $asObject),
         };
     }
 
@@ -847,7 +846,7 @@ final class XmlOutput implements ApiOutputInterface
             4 => $this->xml4Data->videos($videos, $user, $auth),
             5 => $this->xml5Data->videos($videos, $user, $auth),
             6 => $this->xml6Data->videos($videos, $user, $auth),
-            8 => $this->xml8Data->videos($videos, $user, $auth),
+            8 => $this->xml8Data->videos($videos, $user, $auth, list: $asObject),
         };
     }
 

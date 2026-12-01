@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Gui\Partial\ExternalLinksView;
 use Ampache\Gui\Partial\HeaderChip;
 use Ampache\Gui\Partial\ObjectHeaderView;
+use Ampache\Gui\Partial\ShareLineView;
 use Ampache\Gui\View\AbstractView;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Catalog\Catalog;
@@ -77,10 +78,7 @@ final class ArtistPageView extends AbstractView
 
     public function getArt(): string
     {
-        ob_start();
-        Art::display('artist', $this->getArtistId(), $this->getFullname(), ['width' => 384, 'height' => 384], null, true, false);
-
-        return (string) ob_get_clean();
+        return Art::render('artist', $this->getArtistId(), $this->getFullname(), ['width' => 384, 'height' => 384], null, true, false);
     }
 
     public function getArtistId(): int
@@ -141,6 +139,9 @@ final class ArtistPageView extends AbstractView
                 ? sprintf(nT_('Played %d time', 'Played %d times', $this->getPlayedTimes()), $this->getPlayedTimes())
                 : '',
             links: $this->getExternalLinks()->render(),
+            share: (ShareLineView::isOfferedTo($this->currentUser))
+                ? new ShareLineView('artist', $this->getArtistId(), $this->artist->get_link(), $this->webPath, $this->mayUse)->render()
+                : '',
             notice: ($this->artist->isEnabled()) ? '' : T_('Disabled'),
         );
     }
@@ -300,6 +301,14 @@ final class ArtistPageView extends AbstractView
     public function showPlayedTimes(): bool
     {
         return (bool) AmpConfig::get('show_played_times');
+    }
+
+    /**
+     * The tab lists the playlists holding a song credited to this artist, as song or album artist
+     */
+    public function showPlaylistsTab(): bool
+    {
+        return true;
     }
 
     public function showRatings(): bool

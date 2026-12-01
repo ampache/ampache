@@ -3590,6 +3590,7 @@
           },
           {
             "type": "array",
+            "items": {},
             "maxItems": 0
           }
         ]
@@ -3630,7 +3631,11 @@
         "required": [
           "total_count",
           "md5"
-        ]
+        ],
+        "additionalProperties": {
+          "type": "array",
+          "items": {}
+        }
       },
       "SearchRuleObject": {
         "type": "object",
@@ -3652,10 +3657,20 @@
                   "type": "string"
                 },
                 {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  }
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
                 }
               ]
             }
@@ -3998,6 +4013,10 @@
               1
             ],
             "type": "integer"
+          },
+          "date": {
+            "type": "integer",
+            "description": "UNIX timestamp to record for the flag"
           }
         },
         "required": [
@@ -4407,6 +4426,10 @@
           "tracks": {
             "type": "string",
             "description": "Comma-separated playlist track numbers matched to items"
+          },
+          "sort": {
+            "type": "string",
+            "description": "Sort key or key,order pair. Example: name or name,ASC."
           }
         },
         "additionalProperties": true
@@ -4626,6 +4649,10 @@
           },
           "subcategory": {
             "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "description": "access level required to change the value (default 100)"
           }
         },
         "required": [
@@ -5093,6 +5120,12 @@
       "CollectionsResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "collection": {
             "type": "array",
             "items": {
@@ -5101,6 +5134,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "collection"
         ],
         "additionalProperties": true
@@ -5232,6 +5267,14 @@
           },
           "collaborate": {
             "type": "string"
+          },
+          "items": {
+            "type": "string",
+            "description": "comma separated `object_type:object_id` pairs to put in order"
+          },
+          "tracks": {
+            "type": "string",
+            "description": "comma separated track numbers matched to `items` in order"
           }
         },
         "additionalProperties": true
@@ -5245,6 +5288,10 @@
           "object_type": {
             "type": "string",
             "description": "Type of the object"
+          },
+          "track": {
+            "type": "integer",
+            "description": "position of the member to remove"
           }
         },
         "additionalProperties": true
@@ -5791,6 +5838,56 @@
           "folder"
         ],
         "additionalProperties": true
+      },
+      "UpdateArtResponse": {
+        "type": "object",
+        "description": "The success message plus the url of the art that was gathered.",
+        "properties": {
+          "success": {
+            "type": "string"
+          },
+          "art": {
+            "type": "string",
+            "description": "url of the gathered art, served by image.php"
+          }
+        },
+        "required": [
+          "success",
+          "art"
+        ],
+        "additionalProperties": true
+      },
+      "CollectionResponse": {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionObject"
+            }
+          }
+        },
+        "required": [
+          "collection"
+        ],
+        "additionalProperties": true,
+        "description": "A single item, as a one-element list under `collection`. Other types return a single object; this becomes one in API9."
+      },
+      "PlaylistFolderResponse": {
+        "type": "object",
+        "properties": {
+          "playlist_folder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaylistFolderObject"
+            }
+          }
+        },
+        "required": [
+          "playlist_folder"
+        ],
+        "additionalProperties": true,
+        "description": "A single item, as a one-element list under `playlist_folder`. Other types return a single object; this becomes one in API9."
       }
     },
     "responses": {
@@ -6928,6 +7025,19 @@
               "type": "string"
             },
             "description": "widthxheight, e.g. 640x480"
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "summary": "Get art image (binary)",
@@ -7071,6 +7181,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -7915,6 +8034,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -8177,6 +8309,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -8813,7 +8954,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UpdateArtResponse"
                 },
                 "examples": {
                   "success": {
@@ -9698,6 +9839,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -9944,6 +10098,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -10498,7 +10661,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UpdateArtResponse"
                 },
                 "examples": {
                   "success": {
@@ -13151,7 +13314,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionsResponse"
+                  "$ref": "#/components/schemas/CollectionResponse"
                 }
               }
             },
@@ -13256,7 +13419,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionsResponse"
+                  "$ref": "#/components/schemas/CollectionResponse"
                 }
               }
             },
@@ -13330,6 +13493,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "comma separated `object_type:object_id` pairs to put in order",
+            "in": "query",
+            "name": "items",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "comma separated track numbers matched to `items` in order",
+            "in": "query",
+            "name": "tracks",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13337,7 +13518,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionsResponse"
+                  "$ref": "#/components/schemas/CollectionResponse"
                 }
               }
             },
@@ -13410,6 +13591,15 @@
               "type": "string"
             },
             "description": "Type of the object"
+          },
+          {
+            "description": "position of the member to remove",
+            "in": "query",
+            "name": "track",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -14685,7 +14875,7 @@
         "tags": [
           "Browsing, Indexes and Lists"
         ],
-        "operationId": "foldersFoldersGet",
+        "operationId": "foldersFoldersGetByFolderId",
         "description": "Return children of a parent folder object by ID **Ampache 8.0.0+**"
       }
     },
@@ -18386,6 +18576,18 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "enum": [
+                "albums",
+                "songs"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -18852,6 +19054,14 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "in": "query",
+            "name": "exact",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -19649,7 +19859,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/LiveStreamObject"
                 },
                 "examples": {
                   "live_stream": {
@@ -21080,7 +21290,15 @@
           "Now Playing"
         ],
         "operationId": "nowPlayingMe",
-        "description": "Get what is currently being played by all users."
+        "description": "Get what is currently being played by all users.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ]
       }
     },
     "/me/playlists": {
@@ -21535,7 +21753,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFoldersResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderResponse"
                 }
               }
             },
@@ -21642,7 +21860,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFoldersResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderResponse"
                 }
               }
             },
@@ -21735,7 +21953,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFoldersResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderResponse"
                 }
               }
             },
@@ -22061,6 +22279,19 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "description": "include the songs in each playlist",
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -22655,6 +22886,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
           }
         ],
         "responses": {
@@ -22854,6 +23088,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -22938,6 +23185,19 @@
           {
             "in": "query",
             "name": "stats",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "download as a zip when the object is a container and zipping is enabled (API8 only)",
+            "in": "query",
+            "name": "zip",
             "required": false,
             "schema": {
               "enum": [
@@ -23040,6 +23300,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -80427,6 +80696,15 @@
               ],
               "type": "integer"
             }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -81026,6 +81304,14 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "in": "query",
+            "name": "exact",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -81776,6 +82062,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -81919,6 +82218,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -83869,6 +84177,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "access level required to change the value (default 100)",
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -83876,1369 +84193,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/PreferenceObject"
                 },
                 "examples": {
-                  "user_preferences": {
-                    "summary": "user preferences",
+                  "preference_create": {
+                    "summary": "preference create",
                     "value": {
-                      "preference": [
-                        {
-                          "id": 123,
-                          "name": "show_donate",
-                          "level": 25,
-                          "description": "Show donate button in footer",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": null,
-                          "has_access": true
-                        },
-                        {
-                          "id": 140,
-                          "name": "notify_email",
-                          "level": 25,
-                          "description": "Allow E-mail notifications",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": null,
-                          "has_access": true
-                        },
-                        {
-                          "id": 110,
-                          "name": "demo_clear_sessions",
-                          "level": 25,
-                          "description": "Democratic - Clear votes for expired user sessions",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "playlist",
-                          "subcategory": null,
-                          "has_access": true
-                        },
-                        {
-                          "id": 101,
-                          "name": "stream_beautiful_url",
-                          "level": 100,
-                          "description": "Enable URL Rewriting",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "streaming",
-                          "subcategory": null,
-                          "has_access": true
-                        },
-                        {
-                          "id": 31,
-                          "name": "lang",
-                          "level": 100,
-                          "description": "Language",
-                          "value": "en_US",
-                          "type": "special",
-                          "category": "interface",
-                          "subcategory": null,
-                          "has_access": true,
-                          "values": [
-                            "en_US",
-                            "ar_SA",
-                            "ca_ES",
-                            "cs_CZ",
-                            "da_DK",
-                            "de_CH",
-                            "de_DE",
-                            "el_GR",
-                            "en_AU",
-                            "en_GB",
-                            "es_ES",
-                            "fa_IR",
-                            "fi_FI",
-                            "fr_BE",
-                            "fr_FR",
-                            "gl_ES",
-                            "he_IL",
-                            "hi_IN",
-                            "hu_HU",
-                            "id_ID",
-                            "it_IT",
-                            "ja_JP",
-                            "ko_KR",
-                            "nb_NO",
-                            "nl_NL",
-                            "no_NO",
-                            "pl_PL",
-                            "pt_BR",
-                            "ro_RO",
-                            "ru_RU",
-                            "sv_SE",
-                            "tr_TR",
-                            "uk_UA",
-                            "vi_VN",
-                            "zh-Hant",
-                            "zh_CN",
-                            "zh_SG",
-                            "zh_TW"
-                          ]
-                        },
-                        {
-                          "id": 157,
-                          "name": "unique_playlist",
-                          "level": 25,
-                          "description": "Only add unique items to playlists",
-                          "value": "",
-                          "type": "boolean",
-                          "category": "playlist",
-                          "subcategory": null,
-                          "has_access": true
-                        },
-                        {
-                          "id": 183,
-                          "name": "bookmark_latest",
-                          "level": 25,
-                          "description": "Only keep the latest media bookmark",
-                          "value": "",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": null,
-                          "has_access": true
-                        },
-                        {
-                          "id": 32,
-                          "name": "playlist_type",
-                          "level": 100,
-                          "description": "Playlist Type",
-                          "value": "m3u",
-                          "type": "special",
-                          "category": "playlist",
-                          "subcategory": null,
-                          "has_access": true,
-                          "values": [
-                            "simple_m3u",
-                            "pls",
-                            "asx",
-                            "ram",
-                            "xspf",
-                            "m3u"
-                          ]
-                        },
-                        {
-                          "id": 222,
-                          "name": "show_playlist_media_parent",
-                          "level": 25,
-                          "description": "Show Artist column on playlist media rows",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "playlist",
-                          "subcategory": null,
-                          "has_access": true
-                        },
-                        {
-                          "id": 111,
-                          "name": "show_donate",
-                          "level": 25,
-                          "description": "Show donate button in footer",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": null,
-                          "has_access": true
-                        },
-                        {
-                          "id": 211,
-                          "name": "extended_playlist_links",
-                          "level": 25,
-                          "description": "Show extended links for playlist media",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "playlist",
-                          "subcategory": null,
-                          "has_access": true
-                        },
-                        {
-                          "id": 165,
-                          "name": "api_enable_3",
-                          "level": 25,
-                          "description": "Allow Ampache API3 responses",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 166,
-                          "name": "api_enable_4",
-                          "level": 25,
-                          "description": "Allow Ampache API4 responses",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 167,
-                          "name": "api_enable_5",
-                          "level": 25,
-                          "description": "Allow Ampache API5 responses",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 176,
-                          "name": "api_enable_6",
-                          "level": 25,
-                          "description": "Allow Ampache API6 responses",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 226,
-                          "name": "api_enable_8",
-                          "level": 25,
-                          "description": "Allow Ampache API8 responses",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 223,
-                          "name": "subsonic_legacy",
-                          "level": 25,
-                          "description": "Enable legacy Subsonic API responses for compatibility issues",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 168,
-                          "name": "api_force_version",
-                          "level": 25,
-                          "description": "Force a specific API response no matter what version you send",
-                          "value": "0",
-                          "type": "special",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true,
-                          "values": [
-                            0,
-                            3,
-                            4,
-                            5,
-                            6
-                          ]
-                        },
-                        {
-                          "id": 224,
-                          "name": "subsonic_force_album_artist",
-                          "level": 25,
-                          "description": "Force Album Artist for Subsonic API responses",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 204,
-                          "name": "api_always_download",
-                          "level": 25,
-                          "description": "Force API streams to download. (Enable scrobble in your client to record stats)",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 164,
-                          "name": "subsonic_always_download",
-                          "level": 25,
-                          "description": "Force Subsonic streams to download. (Enable scrobble in your client to record stats)",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 170,
-                          "name": "api_hidden_playlists",
-                          "level": 25,
-                          "description": "Hide playlists in Subsonic and API clients that start with this string",
-                          "value": "",
-                          "type": "string",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 171,
-                          "name": "api_hide_dupe_searches",
-                          "level": 25,
-                          "description": "Hide smartlists that match playlist names in Subsonic and API clients",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 225,
-                          "name": "subsonic_single_user_data",
-                          "level": 25,
-                          "description": "Use single user data for Subsonic API responses",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "api",
-                          "has_access": true
-                        },
-                        {
-                          "id": 153,
-                          "name": "libitem_browse_alpha",
-                          "level": 75,
-                          "description": "Alphabet browsing by default for following library items (album,artist,...)",
-                          "value": "",
-                          "type": "string",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 161,
-                          "name": "use_original_year",
-                          "level": 25,
-                          "description": "Browse by Original Year for albums (falls back to Year)",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 163,
-                          "name": "hide_genres",
-                          "level": 25,
-                          "description": "Hide the Genre column in browse table rows",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 162,
-                          "name": "hide_single_artist",
-                          "level": 25,
-                          "description": "Hide the Song Artist column for Albums with one Artist",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 84,
-                          "name": "show_played_times",
-                          "level": 25,
-                          "description": "Show # played",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 154,
-                          "name": "show_skipped_times",
-                          "level": 25,
-                          "description": "Show # skipped",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 179,
-                          "name": "show_original_year",
-                          "level": 25,
-                          "description": "Show Album original year on links (if available)",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 178,
-                          "name": "show_subtitle",
-                          "level": 25,
-                          "description": "Show Album subtitle on links (if available)",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 149,
-                          "name": "browse_filter",
-                          "level": 25,
-                          "description": "Show filter box on browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 160,
-                          "name": "show_license",
-                          "level": 25,
-                          "description": "Show License",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 169,
-                          "name": "show_playlist_username",
-                          "level": 25,
-                          "description": "Show playlist owner username in titles",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "browse",
-                          "has_access": true
-                        },
-                        {
-                          "id": 214,
-                          "name": "browse_album_grid_view",
-                          "level": 25,
-                          "description": "Force Grid View on Album browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "cookies",
-                          "has_access": true
-                        },
-                        {
-                          "id": 215,
-                          "name": "browse_album_disk_grid_view",
-                          "level": 25,
-                          "description": "Force Grid View on Album Disk browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "cookies",
-                          "has_access": true
-                        },
-                        {
-                          "id": 216,
-                          "name": "browse_artist_grid_view",
-                          "level": 25,
-                          "description": "Force Grid View on Artist browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "cookies",
-                          "has_access": true
-                        },
-                        {
-                          "id": 218,
-                          "name": "browse_playlist_grid_view",
-                          "level": 25,
-                          "description": "Force Grid View on Playlist browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "cookies",
-                          "has_access": true
-                        },
-                        {
-                          "id": 220,
-                          "name": "browse_podcast_grid_view",
-                          "level": 25,
-                          "description": "Force Grid View on Podcast browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "cookies",
-                          "has_access": true
-                        },
-                        {
-                          "id": 221,
-                          "name": "browse_podcast_episode_grid_view",
-                          "level": 25,
-                          "description": "Force Grid View on Podcast Episode browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "cookies",
-                          "has_access": true
-                        },
-                        {
-                          "id": 217,
-                          "name": "browse_live_stream_grid_view",
-                          "level": 25,
-                          "description": "Force Grid View on Radio Station browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "cookies",
-                          "has_access": true
-                        },
-                        {
-                          "id": 213,
-                          "name": "browse_song_grid_view",
-                          "level": 25,
-                          "description": "Force Grid View on Song browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "cookies",
-                          "has_access": true
-                        },
-                        {
-                          "id": 219,
-                          "name": "browse_video_grid_view",
-                          "level": 25,
-                          "description": "Force Grid View on Video browse",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "cookies",
-                          "has_access": true
-                        },
-                        {
-                          "id": 151,
-                          "name": "custom_blankalbum",
-                          "level": 75,
-                          "description": "Custom blank album default image",
-                          "value": "",
-                          "type": "string",
-                          "category": "interface",
-                          "subcategory": "custom",
-                          "has_access": true
-                        },
-                        {
-                          "id": 155,
-                          "name": "custom_datetime",
-                          "level": 25,
-                          "description": "Custom datetime",
-                          "value": "",
-                          "type": "string",
-                          "category": "interface",
-                          "subcategory": "custom",
-                          "has_access": true
-                        },
-                        {
-                          "id": 182,
-                          "name": "custom_timezone",
-                          "level": 25,
-                          "description": "Custom timezone (Override PHP date.timezone)",
-                          "value": "",
-                          "type": "string",
-                          "category": "interface",
-                          "subcategory": "custom",
-                          "has_access": true
-                        },
-                        {
-                          "id": 129,
-                          "name": "custom_logo",
-                          "level": 25,
-                          "description": "Custom URL - Logo",
-                          "value": "",
-                          "type": "string",
-                          "category": "interface",
-                          "subcategory": "custom",
-                          "has_access": true
-                        },
-                        {
-                          "id": 196,
-                          "name": "custom_logo_user",
-                          "level": 25,
-                          "description": "Custom URL - Use your avatar for header logo",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "custom",
-                          "has_access": true
-                        },
-                        {
-                          "id": 22,
-                          "name": "site_title",
-                          "level": 100,
-                          "description": "Website Title",
-                          "value": "Ampache :: For the Love of Music",
-                          "type": "string",
-                          "category": "interface",
-                          "subcategory": "custom",
-                          "has_access": true
-                        },
-                        {
-                          "id": 45,
-                          "name": "allow_democratic_playback",
-                          "level": 100,
-                          "description": "Allow Democratic Play",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "feature",
-                          "has_access": true
-                        },
-                        {
-                          "id": 1,
-                          "name": "download",
-                          "level": 100,
-                          "description": "Allow Downloads",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "feature",
-                          "has_access": true
-                        },
-                        {
-                          "id": 102,
-                          "name": "share",
-                          "level": 100,
-                          "description": "Allow Share",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "feature",
-                          "has_access": true
-                        },
-                        {
-                          "id": 44,
-                          "name": "allow_stream_playback",
-                          "level": 100,
-                          "description": "Allow Streaming",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "feature",
-                          "has_access": true
-                        },
-                        {
-                          "id": 121,
-                          "name": "allow_video",
-                          "level": 75,
-                          "description": "Allow Video Features",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "feature",
-                          "has_access": true
-                        },
-                        {
-                          "id": 82,
-                          "name": "now_playing_per_user",
-                          "level": 50,
-                          "description": "Now Playing filtered per user",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "home",
-                          "has_access": true
-                        },
-                        {
-                          "id": 158,
-                          "name": "of_the_moment",
-                          "level": 25,
-                          "description": "Set the amount of items Album/Video of the Moment will display",
-                          "value": "",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "home",
-                          "has_access": true
-                        },
-                        {
-                          "id": 125,
-                          "name": "home_moment_albums",
-                          "level": 25,
-                          "description": "Show Albums of the Moment",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "home",
-                          "has_access": true
-                        },
-                        {
-                          "id": 186,
-                          "name": "home_recently_played_all",
-                          "level": 25,
-                          "description": "Show all media types in Recently Played",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "home",
-                          "has_access": true
-                        },
-                        {
-                          "id": 128,
-                          "name": "home_now_playing",
-                          "level": 25,
-                          "description": "Show Now Playing",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "home",
-                          "has_access": true
-                        },
-                        {
-                          "id": 127,
-                          "name": "home_recently_played",
-                          "level": 25,
-                          "description": "Show Recently Played",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "home",
-                          "has_access": true
-                        },
-                        {
-                          "id": 126,
-                          "name": "home_moment_videos",
-                          "level": 25,
-                          "description": "Show Videos of the Moment",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "home",
-                          "has_access": true
-                        },
-                        {
-                          "id": 197,
-                          "name": "index_dashboard_form",
-                          "level": 25,
-                          "description": "Use Dashboard links for the index page header",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "home",
-                          "has_access": true
-                        },
-                        {
-                          "id": 83,
-                          "name": "album_sort",
-                          "level": 25,
-                          "description": "Album - Default sort",
-                          "value": "0",
-                          "type": "string",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 108,
-                          "name": "album_group",
-                          "level": 25,
-                          "description": "Album - Group multiple disks",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 122,
-                          "name": "album_release_type",
-                          "level": 25,
-                          "description": "Album - Group per release type",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 130,
-                          "name": "album_release_type_sort",
-                          "level": 25,
-                          "description": "Album - Group per release type sort",
-                          "value": "album,ep,live,single",
-                          "type": "string",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 146,
-                          "name": "libitem_contextmenu",
-                          "level": 0,
-                          "description": "Library item context menu",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 209,
-                          "name": "external_links_bandcamp",
-                          "level": 25,
-                          "description": "Show Bandcamp search icon on library items",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 212,
-                          "name": "external_links_discogs",
-                          "level": 25,
-                          "description": "Show Discogs search icon on library items",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 206,
-                          "name": "external_links_duckduckgo",
-                          "level": 25,
-                          "description": "Show DuckDuckGo search icon on library items",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 205,
-                          "name": "external_links_google",
-                          "level": 25,
-                          "description": "Show Google search icon on library items",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 208,
-                          "name": "external_links_lastfm",
-                          "level": 25,
-                          "description": "Show Last.fm search icon on library items",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 210,
-                          "name": "external_links_musicbrainz",
-                          "level": 25,
-                          "description": "Show MusicBrainz search icon on library items",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 207,
-                          "name": "external_links_wikipedia",
-                          "level": 25,
-                          "description": "Show Wikipedia search icon on library items",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "library",
-                          "has_access": true
-                        },
-                        {
-                          "id": 46,
-                          "name": "allow_localplay_playback",
-                          "level": 100,
-                          "description": "Allow Localplay Play",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "options",
-                          "subcategory": "localplay",
-                          "has_access": true
-                        },
-                        {
-                          "id": 40,
-                          "name": "localplay_level",
-                          "level": 100,
-                          "description": "Localplay Access",
-                          "value": "100",
-                          "type": "special",
-                          "category": "options",
-                          "subcategory": "localplay",
-                          "has_access": true,
-                          "values": [
-                            "0",
-                            "5",
-                            "25",
-                            "50",
-                            "75",
-                            "100"
-                          ]
-                        },
-                        {
-                          "id": 41,
-                          "name": "localplay_controller",
-                          "level": 100,
-                          "description": "Localplay Type",
-                          "value": "mpd",
-                          "type": "special",
-                          "category": "options",
-                          "subcategory": "localplay",
-                          "has_access": true,
-                          "values": [
-                            "httpq",
-                            "mpd",
-                            "upnp",
-                            "vlc",
-                            "xbmc"
-                          ]
-                        },
-                        {
-                          "id": 131,
-                          "name": "browser_notify",
-                          "level": 25,
-                          "description": "Web Player browser notifications",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "notification",
-                          "has_access": true
-                        },
-                        {
-                          "id": 132,
-                          "name": "browser_notify_timeout",
-                          "level": 25,
-                          "description": "Web Player browser notifications timeout (seconds)",
-                          "value": "10",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "notification",
-                          "has_access": true
-                        },
-                        {
-                          "id": 104,
-                          "name": "slideshow_time",
-                          "level": 25,
-                          "description": "Artist slideshow inactivity time",
-                          "value": "0",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "player",
-                          "has_access": true
-                        },
-                        {
-                          "id": 100,
-                          "name": "webplayer_pausetabs",
-                          "level": 25,
-                          "description": "Auto-pause between tabs",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "player",
-                          "has_access": true
-                        },
-                        {
-                          "id": 105,
-                          "name": "broadcast_by_default",
-                          "level": 25,
-                          "description": "Broadcast web player by default",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "streaming",
-                          "subcategory": "player",
-                          "has_access": true
-                        },
-                        {
-                          "id": 99,
-                          "name": "webplayer_confirmclose",
-                          "level": 25,
-                          "description": "Confirmation when closing current playing window",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "player",
-                          "has_access": true
-                        },
-                        {
-                          "id": 124,
-                          "name": "direct_play_limit",
-                          "level": 25,
-                          "description": "Limit direct play to maximum media count",
-                          "value": "500",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "player",
-                          "has_access": true
-                        },
-                        {
-                          "id": 175,
-                          "name": "webplayer_removeplayed",
-                          "level": 25,
-                          "description": "Remove tracks before the current playlist item in the webplayer when played",
-                          "value": "0",
-                          "type": "special",
-                          "category": "streaming",
-                          "subcategory": "player",
-                          "has_access": true,
-                          "values": [
-                            "0",
-                            "1",
-                            "2",
-                            "3",
-                            "5",
-                            "10",
-                            "999"
-                          ]
-                        },
-                        {
-                          "id": 85,
-                          "name": "song_page_title",
-                          "level": 25,
-                          "description": "Show current song in Web Player page title",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "player",
-                          "has_access": true
-                        },
-                        {
-                          "id": 69,
-                          "name": "show_lyrics",
-                          "level": 0,
-                          "description": "Show lyrics",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "player",
-                          "has_access": true
-                        },
-                        {
-                          "id": 187,
-                          "name": "show_wrapped",
-                          "level": 25,
-                          "description": "Enable access to your personal \"Spotify Wrapped\" from your user page",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "privacy",
-                          "has_access": true
-                        },
-                        {
-                          "id": 90,
-                          "name": "allow_personal_info_now",
-                          "level": 25,
-                          "description": "Share Now Playing information",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "privacy",
-                          "has_access": true
-                        },
-                        {
-                          "id": 91,
-                          "name": "allow_personal_info_recent",
-                          "level": 25,
-                          "description": "Share Recently Played information",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "privacy",
-                          "has_access": true
-                        },
-                        {
-                          "id": 92,
-                          "name": "allow_personal_info_time",
-                          "level": 25,
-                          "description": "Share Recently Played information - Allow access to streaming date/time",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "privacy",
-                          "has_access": true
-                        },
-                        {
-                          "id": 51,
-                          "name": "offset_limit",
-                          "level": 5,
-                          "description": "Offset Limit",
-                          "value": "50",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "query",
-                          "has_access": true
-                        },
-                        {
-                          "id": 4,
-                          "name": "popular_threshold",
-                          "level": 25,
-                          "description": "Popular Threshold",
-                          "value": "10",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "query",
-                          "has_access": true
-                        },
-                        {
-                          "id": 47,
-                          "name": "stats_threshold",
-                          "level": 75,
-                          "description": "Statistics Day Threshold",
-                          "value": "7",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "query",
-                          "has_access": true
-                        },
-                        {
-                          "id": 198,
-                          "name": "sidebar_order_browse",
-                          "level": 25,
-                          "description": "Custom CSS Order - Browse",
-                          "value": "10",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 199,
-                          "name": "sidebar_order_dashboard",
-                          "level": 25,
-                          "description": "Custom CSS Order - Dashboard",
-                          "value": "15",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 203,
-                          "name": "sidebar_order_information",
-                          "level": 25,
-                          "description": "Custom CSS Order - Information",
-                          "value": "60",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 201,
-                          "name": "sidebar_order_playlist",
-                          "level": 25,
-                          "description": "Custom CSS Order - Playlist",
-                          "value": "30",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 202,
-                          "name": "sidebar_order_search",
-                          "level": 25,
-                          "description": "Custom CSS Order - Search",
-                          "value": "40",
-                          "type": "integer",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 188,
-                          "name": "sidebar_hide_switcher",
-                          "level": 25,
-                          "description": "Hide sidebar switcher arrows",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 189,
-                          "name": "sidebar_hide_browse",
-                          "level": 25,
-                          "description": "Hide the Browse menu in the sidebar",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 190,
-                          "name": "sidebar_hide_dashboard",
-                          "level": 25,
-                          "description": "Hide the Dashboard menu in the sidebar",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 194,
-                          "name": "sidebar_hide_information",
-                          "level": 25,
-                          "description": "Hide the Information menu in the sidebar",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 193,
-                          "name": "sidebar_hide_playlist",
-                          "level": 25,
-                          "description": "Hide the Playlist menu in the sidebar",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 192,
-                          "name": "sidebar_hide_search",
-                          "level": 25,
-                          "description": "Hide the Search menu in the sidebar",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 191,
-                          "name": "sidebar_hide_video",
-                          "level": 25,
-                          "description": "Hide the Video menu in the sidebar",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 150,
-                          "name": "sidebar_light",
-                          "level": 25,
-                          "description": "Light sidebar by default",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 172,
-                          "name": "show_album_artist",
-                          "level": 25,
-                          "description": "Show 'Album Artists' link in the main sidebar",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 173,
-                          "name": "show_artist",
-                          "level": 25,
-                          "description": "Show 'Artists' link in the main sidebar",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 227,
-                          "name": "show_folder",
-                          "level": 25,
-                          "description": "Show 'Folders' link in the main sidebar",
-                          "value": "1",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "sidebar",
-                          "has_access": true
-                        },
-                        {
-                          "id": 94,
-                          "name": "ui_fixed",
-                          "level": 25,
-                          "description": "Fix header position on compatible themes",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "theme",
-                          "has_access": true
-                        },
-                        {
-                          "id": 109,
-                          "name": "topmenu",
-                          "level": 25,
-                          "description": "Top menu",
-                          "value": "0",
-                          "type": "boolean",
-                          "category": "interface",
-                          "subcategory": "theme",
-                          "has_access": true
-                        },
-                        {
-                          "id": 55,
-                          "name": "transcode",
-                          "level": 25,
-                          "description": "Allow Transcoding",
-                          "value": "default",
-                          "type": "string",
-                          "category": "streaming",
-                          "subcategory": "transcoding",
-                          "has_access": true
-                        },
-                        {
-                          "id": 52,
-                          "name": "rate_limit",
-                          "level": 100,
-                          "description": "Rate Limit",
-                          "value": "8192",
-                          "type": "integer",
-                          "category": "streaming",
-                          "subcategory": "transcoding",
-                          "has_access": true
-                        },
-                        {
-                          "id": 19,
-                          "name": "transcode_bitrate",
-                          "level": 25,
-                          "description": "Transcode Bitrate",
-                          "value": "32",
-                          "type": "string",
-                          "category": "streaming",
-                          "subcategory": "transcoding",
-                          "has_access": true
-                        }
-                      ]
+                      "id": "264",
+                      "name": "temp_pref_json",
+                      "level": 100,
+                      "description": "",
+                      "value": "0",
+                      "type": "boolean",
+                      "category": "interface",
+                      "subcategory": ""
                     }
                   }
                 }
@@ -85459,7 +84427,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/PreferenceObject"
                 },
                 "examples": {
                   "user_preference": {
@@ -91355,6 +90323,19 @@
           },
           {
             "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "description": "include the songs in each smartlist",
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -91635,6 +90616,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -91719,6 +90713,19 @@
           {
             "in": "query",
             "name": "stats",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "download as a zip when the object is a container and zipping is enabled (API8 only)",
+            "in": "query",
+            "name": "zip",
             "required": false,
             "schema": {
               "enum": [
@@ -91821,6 +90828,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }
@@ -92967,315 +91983,83 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SongsResponse"
+                  "$ref": "#/components/schemas/SongObject"
                 },
                 "examples": {
                   "url_to_song": {
                     "summary": "url to song",
                     "value": {
-                      "total_count": 75,
-                      "md5": "c776c28ee7bb4e7f46fd3bbfbf34c5ff",
-                      "song": [
+                      "id": "104",
+                      "title": "The Infernal Serpent",
+                      "name": "The Infernal Serpent",
+                      "artist": {
+                        "id": "16",
+                        "name": "CARNÚN",
+                        "prefix": "",
+                        "basename": "CARNÚN"
+                      },
+                      "artists": [
                         {
-                          "id": "115",
-                          "title": "Are we going Crazy",
-                          "name": "Are we going Crazy",
-                          "artist": {
-                            "id": "27",
-                            "name": "Chi.Otic",
-                            "prefix": null,
-                            "basename": "Chi.Otic"
-                          },
-                          "artists": [
-                            {
-                              "id": "27",
-                              "name": "Chi.Otic",
-                              "prefix": null,
-                              "basename": "Chi.Otic"
-                            }
-                          ],
-                          "album": {
-                            "id": "12",
-                            "name": "Buried in Nausea",
-                            "prefix": null,
-                            "basename": "Buried in Nausea"
-                          },
-                          "albumartist": {
-                            "id": "19",
-                            "name": "Various Artists",
-                            "prefix": null,
-                            "basename": "Various Artists"
-                          },
-                          "disk": 1,
-                          "disksubtitle": null,
-                          "track": 7,
-                          "filename": "/mnt/files-music/ampache-test/music/Various Artists/Buried In Nausea/07Chi.otic-AreWeGoingCrazy.wma",
-                          "genre": [],
-                          "playlisttrack": 1,
-                          "time": 433,
-                          "year": 2012,
-                          "format": "wma",
-                          "stream_format": "mp3",
-                          "bitrate": 32582,
-                          "stream_bitrate": 32000,
-                          "rate": 44100,
-                          "mode": "cbr",
-                          "mime": "audio/x-ms-wma",
-                          "stream_mime": "audio/mpeg",
-                          "url": "https://music.com.au/play/index.php?ssid=cfj3f237d563f479f5223k23189dbb34&type=song&oid=115&uid=4&transcode_to=mp3&bitrate=32000&player=api&name=Chi.Otic%20-%20Are%20we%20going%20Crazy.mp3",
-                          "size": 1776580,
-                          "mbid": null,
-                          "art": "https://music.com.au/image.php?object_id=12&object_type=album&id=66&name=art.jpg",
-                          "has_art": true,
-                          "flag": false,
-                          "rating": null,
-                          "averagerating": null,
-                          "playcount": 0,
-                          "catalog": "1",
-                          "composer": null,
-                          "channels": 1,
-                          "comment": null,
-                          "license": null,
-                          "publisher": null,
-                          "language": null,
-                          "lyrics": null,
-                          "replaygain_album_gain": null,
-                          "replaygain_album_peak": null,
-                          "replaygain_track_gain": null,
-                          "replaygain_track_peak": null,
-                          "r128_album_gain": null,
-                          "r128_track_gain": null
-                        },
-                        {
-                          "id": "107",
-                          "title": "Arrest Me",
-                          "name": "Arrest Me",
-                          "artist": {
-                            "id": "20",
-                            "name": "R/B",
-                            "prefix": null,
-                            "basename": "R/B"
-                          },
-                          "artists": [
-                            {
-                              "id": "20",
-                              "name": "R/B",
-                              "prefix": null,
-                              "basename": "R/B"
-                            }
-                          ],
-                          "album": {
-                            "id": "12",
-                            "name": "Buried in Nausea",
-                            "prefix": null,
-                            "basename": "Buried in Nausea"
-                          },
-                          "albumartist": {
-                            "id": "19",
-                            "name": "Various Artists",
-                            "prefix": null,
-                            "basename": "Various Artists"
-                          },
-                          "disk": 1,
-                          "disksubtitle": null,
-                          "track": 9,
-                          "filename": "/mnt/files-music/ampache-test/music/Various Artists/Buried In Nausea/09R_b-ArrestMe.m4a",
-                          "genre": [
-                            {
-                              "id": "7",
-                              "name": "Punk"
-                            }
-                          ],
-                          "playlisttrack": 2,
-                          "time": 96,
-                          "year": 2012,
-                          "format": "m4a",
-                          "stream_format": "mp3",
-                          "bitrate": 252864,
-                          "stream_bitrate": 32000,
-                          "rate": 44100,
-                          "mode": "vbr",
-                          "mime": "audio/mp4",
-                          "stream_mime": "audio/mpeg",
-                          "url": "https://music.com.au/play/index.php?ssid=cfj3f237d563f479f5223k23189dbb34&type=song&oid=107&uid=4&transcode_to=mp3&bitrate=32000&player=api&name=R-B%20-%20Arrest%20Me.mp3",
-                          "size": 3091727,
-                          "mbid": null,
-                          "art": "https://music.com.au/image.php?object_id=12&object_type=album&id=66&name=art.jpg",
-                          "has_art": true,
-                          "flag": false,
-                          "rating": null,
-                          "averagerating": null,
-                          "playcount": 0,
-                          "catalog": "1",
-                          "composer": null,
-                          "channels": 2,
-                          "comment": null,
-                          "license": null,
-                          "publisher": null,
-                          "language": null,
-                          "lyrics": null,
-                          "replaygain_album_gain": null,
-                          "replaygain_album_peak": null,
-                          "replaygain_track_gain": -1.35,
-                          "replaygain_track_peak": 0.881,
-                          "r128_album_gain": null,
-                          "r128_track_gain": null
-                        },
-                        {
-                          "id": "118",
-                          "title": "As Pure as Possible",
-                          "name": "As Pure as Possible",
-                          "artist": {
-                            "id": "36",
-                            "name": "Comfort Fit",
-                            "prefix": null,
-                            "basename": "Comfort Fit"
-                          },
-                          "artists": [
-                            {
-                              "id": "36",
-                              "name": "Comfort Fit",
-                              "prefix": null,
-                              "basename": "Comfort Fit"
-                            }
-                          ],
-                          "album": {
-                            "id": "21",
-                            "name": "Forget and Remember",
-                            "prefix": null,
-                            "basename": "Forget and Remember"
-                          },
-                          "albumartist": {
-                            "id": "36",
-                            "name": "Comfort Fit",
-                            "prefix": null,
-                            "basename": "Comfort Fit"
-                          },
-                          "disk": 1,
-                          "disksubtitle": null,
-                          "track": 9,
-                          "filename": "/mnt/files-music/ampache-test/upload/user/Comfort Fit/Forget And Remember/9 - As Pure as Possible.mp3",
-                          "genre": [
-                            {
-                              "id": "8",
-                              "name": "Hip-Hop"
-                            }
-                          ],
-                          "playlisttrack": 3,
-                          "time": 128,
-                          "year": 2005,
-                          "format": "mp3",
-                          "stream_format": "mp3",
-                          "bitrate": 234690,
-                          "stream_bitrate": 32000,
-                          "rate": 44100,
-                          "mode": "vbr",
-                          "mime": "audio/mpeg",
-                          "stream_mime": "audio/mpeg",
-                          "url": "https://music.com.au/play/index.php?ssid=cfj3f237d563f479f5223k23189dbb34&type=song&oid=118&uid=4&transcode_to=mp3&bitrate=32000&player=api&name=Comfort%20Fit%20-%20As%20Pure%20as%20Possible.mp3",
-                          "size": 3789410,
-                          "mbid": "7a3d740d-5546-4900-88af-b97b42c3344e",
-                          "art": "https://music.com.au/image.php?object_id=21&object_type=album&id=435&name=art.jpg",
-                          "has_art": true,
-                          "flag": false,
-                          "rating": null,
-                          "averagerating": null,
-                          "playcount": 0,
-                          "catalog": "4",
-                          "composer": null,
-                          "channels": 2,
-                          "comment": "URL: http://freemusicarchive.org/music/Comfort_Fit/Forget_And_Remember/tdrlp02-09-comfort_fit-as_pure_as_possible\r\nComments: http://freemusicarchive.org/\r\nCurator: WFMU\r\nCopyright: Attribution-Noncommercial-No Derivative Works 3.0 Germany: http://creativecommons.org/licenses/by-nc-nd/3.0/de/",
-                          "license": null,
-                          "publisher": "Tokyo Dawn Records",
-                          "language": null,
-                          "lyrics": null,
-                          "replaygain_album_gain": null,
-                          "replaygain_album_peak": null,
-                          "replaygain_track_gain": null,
-                          "replaygain_track_peak": null,
-                          "r128_album_gain": null,
-                          "r128_track_gain": null
-                        },
-                        {
-                          "id": "85",
-                          "title": "Beq Ultra Fat",
-                          "name": "Beq Ultra Fat",
-                          "artist": {
-                            "id": "14",
-                            "name": "Nofi/found.",
-                            "prefix": null,
-                            "basename": "Nofi/found."
-                          },
-                          "artists": [
-                            {
-                              "id": "14",
-                              "name": "Nofi/found.",
-                              "prefix": null,
-                              "basename": "Nofi/found."
-                            }
-                          ],
-                          "album": {
-                            "id": "8",
-                            "name": "Nofi Devices",
-                            "prefix": null,
-                            "basename": "Nofi Devices"
-                          },
-                          "albumartist": {
-                            "id": "14",
-                            "name": "Nofi/found.",
-                            "prefix": null,
-                            "basename": "Nofi/found."
-                          },
-                          "disk": 1,
-                          "disksubtitle": null,
-                          "track": 4,
-                          "filename": "/mnt/files-music/ampache-test/music/Nofi_found/Nofi Devices LP/04_Beq_Ultra_Fat.mp3",
-                          "genre": [
-                            {
-                              "id": "5",
-                              "name": "Electronica"
-                            },
-                            {
-                              "id": "6",
-                              "name": "Dance"
-                            }
-                          ],
-                          "playlisttrack": 4,
-                          "time": 413,
-                          "year": 0,
-                          "format": "mp3",
-                          "stream_format": "mp3",
-                          "bitrate": 192000,
-                          "stream_bitrate": 32000,
-                          "rate": 44100,
-                          "mode": "cbr",
-                          "mime": "audio/mpeg",
-                          "stream_mime": "audio/mpeg",
-                          "url": "https://music.com.au/play/index.php?ssid=cfj3f237d563f479f5223k23189dbb34&type=song&oid=85&uid=4&transcode_to=mp3&bitrate=32000&player=api&name=Nofi-found.%20-%20Beq%20Ultra%20Fat.mp3",
-                          "size": 9935896,
-                          "mbid": null,
-                          "art": "https://music.com.au/image.php?object_id=8&object_type=album&id=450&name=art.jpg",
-                          "has_art": true,
-                          "flag": false,
-                          "rating": null,
-                          "averagerating": null,
-                          "playcount": 0,
-                          "catalog": "1",
-                          "composer": "Jeffrey Melton",
-                          "channels": 2,
-                          "comment": "8A114B0B+332232+11+150+3703+28283+76364+107382+132131+156082+177051+217892+239975+285087",
-                          "license": null,
-                          "publisher": "archive.org",
-                          "language": null,
-                          "lyrics": null,
-                          "replaygain_album_gain": null,
-                          "replaygain_album_peak": null,
-                          "replaygain_track_gain": 0.94,
-                          "replaygain_track_peak": 0.989,
-                          "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "id": "16",
+                          "name": "CARNÚN",
+                          "prefix": "",
+                          "basename": "CARNÚN"
                         }
-                      ]
+                      ],
+                      "album": {
+                        "id": "10",
+                        "name": "CARNÚN - MALKUTH (Demo 1996)",
+                        "prefix": null,
+                        "basename": "CARNÚN - MALKUTH (Demo 1996)"
+                      },
+                      "albumartist": {
+                        "id": "16",
+                        "name": "CARNÚN",
+                        "prefix": "",
+                        "basename": "CARNÚN"
+                      },
+                      "disk": 1,
+                      "disksubtitle": null,
+                      "bpm": null,
+                      "track": 4,
+                      "filename": "/mnt/files-music/ampache-test/music/Carnún/Malkuth (Demo1996)/04TheInfernalSerpent.ogg",
+                      "genre": [],
+                      "mood": [],
+                      "playlisttrack": 1,
+                      "time": 404,
+                      "year": 1996,
+                      "format": "ogg",
+                      "stream_format": "mp3",
+                      "bitrate": 100053,
+                      "stream_bitrate": 32000,
+                      "rate": 44100,
+                      "mode": "vbr",
+                      "mime": "application/ogg",
+                      "stream_mime": "audio/mpeg",
+                      "url": "https://music.com.au/play/index.php?ssid=cfj3f237d563f479f5223k23189dbb34&type=song&oid=104&uid=4&transcode_to=mp3&bitrate=32000&player=api&name=CARN-N%20-%20The%20Infernal%20Serpent.mp3",
+                      "size": 5066698,
+                      "mbid": null,
+                      "art": "https://music.com.au/image.php?object_id=10&object_type=album&id=63&name=art.jpg",
+                      "has_art": true,
+                      "flag": true,
+                      "rating": 5,
+                      "averagerating": 4.5,
+                      "playcount": 1,
+                      "last_played": "2025-07-01T03:19:18+00:00",
+                      "catalog": "1",
+                      "composer": null,
+                      "channels": 2,
+                      "comment": "Visit http://irish-metal.bandcamp.com;http://archive.org/details/Carnn_-_Malkuth_Demo1996",
+                      "license": null,
+                      "publisher": "archive.org",
+                      "language": null,
+                      "lyrics": null,
+                      "replaygain_album_gain": null,
+                      "replaygain_album_peak": null,
+                      "replaygain_track_gain": -11.26,
+                      "replaygain_track_peak": 1,
+                      "r128_album_gain": null,
+                      "r128_track_gain": null
                     }
                   }
                 }
@@ -95005,6 +93789,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "return the default art when the object has none",
+            "in": "query",
+            "name": "fallback",
+            "required": false,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -95593,6 +94390,15 @@
               ],
               "type": "integer"
             }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -95793,6 +94599,19 @@
             "in": "query",
             "name": "plugins",
             "required": true,
+            "schema": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Search the plugins even when the database has lyrics if 1 (default 0); stored lyrics are not replaced",
+            "in": "query",
+            "name": "force",
+            "required": false,
             "schema": {
               "enum": [
                 0,
@@ -100448,6 +99267,15 @@
                 0,
                 1
               ],
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UNIX timestamp to record for the flag",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
               "type": "integer"
             }
           }

@@ -138,6 +138,19 @@ class SvgTemplateTest extends TestCase
         $this->assertSame($template->render($recipe, 300), $template->render($recipe, 300));
     }
 
+    /**
+     * The lightbox shows the tile in an <img> with no width or height, which collapses to nothing when the
+     * svg only says 100%.
+     */
+    public function testTheTileDeclaresItsSizeInPixels(): void
+    {
+        $parsed = simplexml_load_string(new DarkTemplate()->render($this->recipe('Jingle Bells'), 400));
+
+        $this->assertNotFalse($parsed);
+        $this->assertSame('400', (string) $parsed['width']);
+        $this->assertSame('400', (string) $parsed['height']);
+    }
+
     public function testTheTwoTemplatesDrawDifferentGrounds(): void
     {
         $recipe = $this->recipe('Night Cartography');

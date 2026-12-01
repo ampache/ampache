@@ -29,7 +29,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
-use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
@@ -285,41 +285,6 @@ class PodcastEpisodesMethodTest extends TestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
-    public function testHandleThrowsIfPodcastIsNew(int $apiVersion): void
-    {
-        $podcastId = 666;
-
-        static::expectException(RequestParamMissingException::class);
-        static::expectExceptionMessage('Bad Request: filter');
-
-        $this->configContainer->expects(static::once())
-            ->method('get')
-            ->with(ConfigurationKeyEnum::PODCAST)
-            ->willReturn('1');
-
-        $this->podcastRepository->expects(static::once())
-            ->method('findById')
-            ->with($podcastId)
-            ->willReturn(null);
-
-        self::assertSame(
-            $this->response,
-            $this->subject->handle(
-                $this->gatekeeper,
-                $this->response,
-                $this->output,
-                [
-                    'filter' => (string) $podcastId,
-                    'auth' => 'string',
-                    'api_format' => 'xml'
-                ],
-                $this->user,
-                $apiVersion
-            )
-        );
-    }
-
-    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleThrowsIfPodcastsDisabled(int $apiVersion): void
     {
         $podcastId = 666;
@@ -351,6 +316,41 @@ class PodcastEpisodesMethodTest extends TestCase
                 'system'
             )
             ->willReturn($result);
+
+        self::assertSame(
+            $this->response,
+            $this->subject->handle(
+                $this->gatekeeper,
+                $this->response,
+                $this->output,
+                [
+                    'filter' => (string) $podcastId,
+                    'auth' => 'string',
+                    'api_format' => 'xml'
+                ],
+                $this->user,
+                $apiVersion
+            )
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleThrowsNotFoundIfPodcastDoesNotExist(int $apiVersion): void
+    {
+        $podcastId = 666;
+
+        static::expectException(ResultEmptyException::class);
+        static::expectExceptionMessage((string) $podcastId);
+
+        $this->configContainer->expects(static::once())
+            ->method('get')
+            ->with(ConfigurationKeyEnum::PODCAST)
+            ->willReturn('1');
+
+        $this->podcastRepository->expects(static::once())
+            ->method('findById')
+            ->with($podcastId)
+            ->willReturn(null);
 
         self::assertSame(
             $this->response,

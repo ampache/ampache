@@ -1,5 +1,165 @@
 # CHANGELOG
 
+## Ampache 8.5.0
+
+Lyrics have been reworked: they can be edited, chosen from each plugin's result, cleared and followed line by line.
+
+Timed lyrics are read from a `.lrc` file beside the song, and lyrics a user sets are never replaced by a rescan.
+
+The web player's lyrics button now sits with the player's action buttons on every screen size and opens a panel that follows the playing song.
+
+**NOTE**: `X-Forwarded-For` is only trusted from a reverse proxy listed in the new `trusted_proxies` config key; set it if Ampache sits behind one.
+
+### Added (8.5.0)
+
+* Translations 2026-12-01
+* Database 850006
+  * Art stored with a bare mime such as `PNG` gets its real one from the image, so it can be embedded in file tags again (#3152)
+* Database 850005
+  * `rating_browse_filter` and `rating_browse_minimum_stars` are now user preferences instead of config keys
+  * New `rating_skip_minimum_stars` preference to skip songs rated that many stars or fewer when you play an album; 0 is off
+* Database 850004
+  * New `rotate_apikey_on_password_change` preference to reissue a user's api key and stream token when their password changes
+  * New `song_data`.`lyrics_source` column (`file`, `plugin` or `user`); existing lyrics are marked `file`
+  * `show_lyrics` is on by default; users who already have their own setting keep it
+  * New `share_line_access_level` preference, the lowest access level offered the share line (default User)
+  * New `share_text` preference, the sentence posted with a shared link
+  * Remove the stored version of the deleted `ChartLyrics` plugin
+* Config version 105
+  * Removed `rating_browse_filter` and `rating_browse_minimum_stars`; they are user preferences now
+* Config version 104
+  * New `art_order_TYPE` key (e.g. `art_order_album`, `art_order_artist`) to override `art_order` per object type
+  * New `TYPE_art_min_width`, `TYPE_art_max_width`, `TYPE_art_min_height`, `TYPE_art_max_height` keys to override the `album_art_*` size bounds per object type
+  * New `art_min_width`, `art_max_width`, `art_min_height`, `art_max_height` keys, the preferred spelling of `album_art_*` now that the bounds apply to every art type; `album_art_*` still works
+  * New `trusted_proxies` key listing reverse proxy IPs/CIDR ranges allowed to set `X-Forwarded-For`
+* Search
+  * Song `other_user` rule gains "has rated 4/3/2 stars or more" operators
+* Browse
+  * Artist pages gain a Playlists tab listing playlists that hold the artist's songs
+  * New `artist` filter on the playlist browse
+* The song license is read from an mp3's `WCOP` frame or `license` TXXX tag
+* Sharing
+  * Song, album and artist pages gain a Share line: copy link, one icon per share plugin, and the share dialog for an account
+  * The sentence posted with the link can be written by the admin in `share_text`, with `{title}`, `{artist}`, `{album}`, `{site}`, `{tags}` (as hashtags), `{user}` and `{license}` in any order; a part in `[brackets]` is left out when one of its variables is empty. With logins the networks get that sentence too, instead of the bare item name
+  * Set `share_line_access_level` to Guest and visitors share too; without logins (`use_auth = false`) the networks get the page's own link instead of a share url
+  * Where the browser has a share sheet (phones, https), the Share label opens it
+  * New WhatsApp and Telegram share plugins; each network is its own plugin, install only the ones you want
+  * Share icons are svg, the Twitter plugin shows the X logo and opens x.com directly
+* Lyrics
+  * Timed (LRC) lyrics show line by line, highlighting the current line of the song in the web player
+  * Editors can edit, clear or re-search lyrics from the lyrics page, and choose between plugin results
+  * The song edit dialog gains a Lyrics field
+  * Lyrics are read from a `.lrc` file beside the song with the same name; a verify picks up a new or edited one
+  * Timed lyrics win: embedded timed lyrics, then the `.lrc` file, then embedded plain lyrics
+  * The web player's lyrics button sits with its action buttons and opens a lyrics panel that follows the playing song and can go full screen
+  * The button is grayed out for a song with no stored lyrics, and opens the lyrics page instead
+  * Timed lyrics follow an LRC `[offset:]`, and a line goes dark at the end an Enhanced LRC line states
+  * Lyrics a user edits or picks are marked User set and are never replaced by a rescan
+
+### Changed (8.5.0)
+
+* CSS and JS urls carry their file's mtime (`?v=`), and `.htaccess.dist` and the example web server configs let browsers keep them a year instead of revalidating them on every page
+* With gzip on, Apache never matched a compressed file's ETag, so every revalidation downloaded the whole file; `.htaccess.dist` now strips the `-gzip` (or brotli's `-br`) it adds
+* Deleting an album and updating a single catalog folder from the CLI do less work, and no longer run a global garbage collection
+* The `musicbrainz` art source now gathers album covers from the Cover Art Archive, by release or release group MBID
+* Clicking art opens it full size in a native dialog; the unmaintained prettyPhoto library is gone
+* Graph date pickers use the browser's own date input; jquery-datetimepicker is gone
+* Slideshow
+  * Falls back to the artist's own art, their albums' covers, and the song's own art (`show_song_art`) when no plugin has anything to show
+  * The button shows whenever `slideshow_time` is set, not only when the Flickr plugin is configured
+  * Fades between images instead of using the rhinoslider carousel; the unmaintained library is gone
+* jQuery 3.8 and jQuery UI 1.14, the maintained releases (3.5 and 1.13 before)
+* `public/lib/components` gets only the files the site serves, minified, instead of whole npm packages (about 12 MB down to 1 MB)
+* Bitrates are shown in kbps of 1000, not 1024, in the web UI, exports, DAAP and Subsonic
+* Pressing Enter in an edit dialog saves it instead of reloading the page
+* Opening the lyrics page as an editor no longer stores the first plugin result; the editor picks which result to keep
+* A rescan of a file without lyrics no longer clears lyrics found by a plugin
+* The `community` preference preset turns `show_lyrics` on
+* Lyrics read from tags are stored as plain lines, so the next full verify rewrites each song's lyrics once
+* Last.fm similar song lookups send the track title as well as the artist
+* Subsonic
+  * OpenSubsonic implementation audited against the published specification on 2026-11-13; the audited build is committed as `docs/openapi-opensubsonic.json`
+  * Apply weighting to search result order
+  * OpenSubsonic artist responses include the user's rating when available
+  * OpenSubsonic artist indexes include `sortName` when a prefix is present
+  * Advertise `songLyrics` version 2 for enhanced lyrics
+  * Folders use the cover of their album when they have one
+  * Structured lyrics carry an LRC file's `[offset:]` as `offset`
+  * Enhanced lyrics carry `end` on a line and its cues when the Enhanced LRC line states one with a closing time tag
+
+### Removed (8.5.0)
+
+* Images in `public/images` that are not served any more by the site
+* The last of the unused legacy OAuth 1.0 classes (`src/Module/Util/OAuth`)
+* `public/upnp/find.php`, an unauthenticated SSDP debug page that showed PHP errors
+* The `ChartLyrics` lyrics plugin; its API is gone and the domain only serves a default nginx page
+* The Flash and Aurora.js code of the web player's jPlayer fork; it has only used HTML5 since the 8.0 preference removal
+* The `shrikeh/teapot` dependency; the four HTTP status codes it named are plain numbers now
+
+### Fixed (8.5.0)
+
+* Updating a preference that is missing from an older install now creates it from its shipped default
+* Picking a Localplay instance without `mpd_active`
+* Deleting a podcast or episode now updates the podcast totals, including each user's own totals
+* Rating filter
+  * The album, album disc and artist browses hide what you rated at or below `rating_browse_minimum_stars`, as `rating_browse_filter` always said
+  * A browse that searches or names its items (text filters, `user_rating`, an artist's albums) still shows them, so a low rated item can be found to change
+  * Random songs also skip a song you rated at or below `rating_browse_minimum_stars`, not only its album and artist
+* Saving your own account made a full name the admin had set public private again
+* The add to playlist dialog opened from the multiselect bar only closed on the second click outside it
+* Flickr slideshow images used the retired `farm*.static.flickr.com` address, and their titles were empty
+* Editing an album disc showed its album's genres and moods empty, so saving the dialog cleared them
+* The web player's failure notification and tab title showed accented letters as html entities (`&eacute;`)
+* Upload
+  * A folder with an accented name or punctuation could not be created, renamed or opened
+  * Creating a folder failed unless it was an English "New folder" at the top of the tree: `.htaccess.dist` blocked the others
+* Queries for the Upload browse page (`stats.php?action=upload`) loads faster
+* The lyrics page showed songs from catalogs the user can't access
+* Song pages had no lyrics link unless `show_lyrics` was enabled
+* A scan dropped the word timings from embedded enhanced (word-timed) LRC lyrics
+* Edit dialog text areas didn't fill their column
+* An action icon with no size of its own, like MusicBrainz, disappeared when the action list showed icons only
+* A playlist or search the user can't see could be downloaded through the batch download page
+* Any user could delete, start or stop another user's broadcast
+* The installer saved a database password containing characters such as `&`, `$` or `\` differently from how it was typed
+* An infinite scroll list reopened at the last batch it loaded instead of the top
+* Searching song metadata wrapped the value in quotes, so text values never matched
+* LAN clients with `transcode` set to `always` were given a flac url for an mp3 stream
+* Artist pages queried MusicBrainz even when the MusicBrainz plugin wasn't installed
+* A catalog path with a trailing slash left every folder without a parent
+* Tag writer
+  * Custom metadata edited in Ampache was replaced by the file's old value
+  * Writing tags to an mp3 with no existing ID3v2 tags wrote broken values
+  * Ratings were written on a different scale from the one they are read back on, so a rating changed after a rescan
+  * Tag case changed the order tags were compared in, so an unchanged file showed as different
+* Subsonic
+  * Videos could not be streamed or downloaded
+  * An HTTP/2 client's lowercase `range` header was ignored, breaking seeking
+  * DSub stopped on a folder without a single artist; an empty artist info is returned instead
+  * OpenSubsonic synced lyrics returned LRC header tags such as `[ar:]` and `[ti:]` as lyric lines
+  * A crafted JSONP `callback` could run script in the browser
+* A user's api key logged them into the web UI and Subsonic password auth as if it were their account password
+* IP-based access control (`access_control`) could be bypassed by sending a spoofed `X-Forwarded-For` header; it is now only trusted from a configured `trusted_proxies` peer
+* Democratic
+  * Removing a row as an admin refreshes the playlist
+  * Votes were cleared for users who were still logged in, or who had `demo_clear_sessions` off
+  * Only a voter's own `demo_clear_sessions` preference decides whether their votes are cleared
+  * Notifications showed `displayNotification is not defined` in the stream frame
+* Web player random play now works for users browsing by `album_disk` (`album_group` off)
+* `.htaccess.dist` denied `config/*.json`, so a web client installed under the `client` structure (e.g. Ample) couldn't load its own runtime settings
+* Possible duplicate folder inserts
+* `cleanup:art` could refuse to run, or silently run with nothing to do, because its config check used inverted width/height logic
+* Another user's private playlist or smartlist
+  * Could be streamed by id through `stream.php`
+  * Could be copied into, or played through, your own collection
+* Another user's private collection could be added to your play queue or a playlist
+* Another session's play queue could be streamed by id
+* A crafted private message browse filter listed other users' messages
+* A crafted catalog browse filter could inject SQL
+* A crafted smartlist or filter name could run script in its save or delete confirmation
+* A link could delete a catalog filter without the admin confirming it
+* ListenBrainz could be pointed at the server itself or a cloud metadata address; a LAN server is still allowed
+
 ## Ampache 8.4.0
 
 **NOTE**: Apache + php-fpm buffers catalog progress by default; see `docs/examples/apache-site.conf` for the fix.
@@ -1805,11 +1965,11 @@ While this fully implements new features it does not include all the new data fi
   * Add `subsonic_legacy` preference. (Turn off to enable the new OpenSubsonic classes)
 * Subsonic
   * Implemented all OpenSubsonic [api extentions](https://ampache.org/api/subsonic/#opensubsonic-api-extension)
-  * Add [API Key Authentication](https://opensubsonic.netlify.app/docs/extensions/apikeyauth/)
-  * Add [getPodcastEpisode](https://opensubsonic.netlify.app/docs/extensions/getpodcastepisode/) method
-  * Add [songLyrics](https://opensubsonic.netlify.app/docs/extensions/songlyrics/) support
-  * Add [Index based Queue](https://opensubsonic.netlify.app/docs/extensions/indexbasedqueue/)
-  * Expanded [subsonic-response error](https://opensubsonic.netlify.app/docs/responses/error/)
+  * Add [API Key Authentication](https://opensubsonic.github.io/docs/extensions/apikeyauth/)
+  * Add [getPodcastEpisode](https://opensubsonic.github.io/docs/extensions/getpodcastepisode/) method
+  * Add [songLyrics](https://opensubsonic.github.io/docs/extensions/songlyrics/) support
+  * Add [Index based Queue](https://opensubsonic.github.io/docs/extensions/indexbasedqueue/)
+  * Expanded [subsonic-response error](https://opensubsonic.github.io/docs/responses/error/)
 
 ### Changed (7.6.0)
 

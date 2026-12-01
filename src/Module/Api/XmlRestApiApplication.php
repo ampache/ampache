@@ -69,7 +69,8 @@ final class XmlRestApiApplication implements ApiApplicationInterface
 
         $request = $this->serverRequestCreator->fromGlobals();
         $method  = strtoupper($request->getMethod());
-        $input   = $request->getQueryParams();
+        $input   = $this->apiHandler->normalizeRestInput($request->getQueryParams(), $request->getUri()->getPath());
+        $request = $request->withQueryParams($input);
 
         // normalize input types (REST paths)
         $type = (!empty($input['type']))

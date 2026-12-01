@@ -39,7 +39,6 @@ use Override;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 class WriteConfigActionTest extends MockeryTestCase
 {
@@ -115,7 +114,7 @@ class WriteConfigActionTest extends MockeryTestCase
             );
 
         $this->responseFactory->shouldReceive('createResponse')
-            ->with(RFC7231::FOUND)
+            ->with(302)
             ->once()
             ->andReturn($response);
 
@@ -164,7 +163,7 @@ class WriteConfigActionTest extends MockeryTestCase
             ->andReturnTrue();
 
         $this->responseFactory->shouldReceive('createResponse')
-            ->with(RFC7231::FOUND)
+            ->with(302)
             ->once()
             ->andReturn($response);
 

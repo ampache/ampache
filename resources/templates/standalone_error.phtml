@@ -41,7 +41,7 @@ $redirectUrl = $this->getRedirectUrl(); ?>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title><?php echo $this->e($this->getTitle()); ?></title>
         <?php Ui::show_custom_style(); ?>
-        <link rel="stylesheet" href="<?php echo $this->e($this->getWebPath()); ?>/lib/components/bootstrap/css/bootstrap.min.css">
+        <link rel="stylesheet" href="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/components/bootstrap/css/bootstrap.min.css')); ?>">
         <link rel="stylesheet" href="<?php echo $this->e($this->getWebPath()); ?>/templates/install.css" type="text/css" media="screen">
     </head>
     <body>

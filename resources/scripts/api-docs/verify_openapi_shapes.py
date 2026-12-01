@@ -55,7 +55,8 @@ PARAM_TYPE = {
     "label_id": "label", "live_stream_id": "live_stream", "podcast_id": "podcast",
     "episode_id": "podcast_episode", "playlist_id": "playlist", "smartlist_id": "smartlist",
     "catalog_id": "catalog", "license_id": "license", "share_id": "share",
-    "bookmark_id": "bookmark", "user_id": "user",
+    "bookmark_id": "bookmark", "user_id": "user", "album_disk_id": "album_disk", "collection_id": "collection",
+    "video_id": "video", "playlist_folder_id": "playlist_folder",
 }
 
 # placeholders that name an object type rather than an id, so no lookup is needed
@@ -82,7 +83,8 @@ TYPE_DISCOVERY = {
     "playlist": ("playlists", "playlist"), "smartlist": ("smartlists", "playlist"),
     "catalog": ("catalogs", "catalog"), "license": ("licenses", "license"),
     "share": ("shares", "share"), "bookmark": ("bookmarks", "bookmark"),
-    "user": ("users", "user"),
+    "user": ("users", "user"), "album_disk": ("album_disks", "album_disk"), "collection": ("collections", "collection"),
+    "video": ("videos", "video"), "playlist_folder": ("playlist_folders", "playlist_folder"),
 }
 
 
@@ -102,7 +104,9 @@ def load_env(path: Path) -> dict[str, str]:
             cfg[key.strip()] = val.strip()
     # Real environment variables win.
     for key in ("AMPACHE_HOST", "AMPACHE_USER", "AMPACHE_PASSWORD", "AMPACHE_APIKEY",
-                "AMPACHE_API_VERSION", "AMPACHE_VERIFY_SSL"):
+                "AMPACHE_API_VERSION", "AMPACHE_VERIFY_SSL",
+                *(f"AMPACHE_LEVEL_{level}_{field}" for level in ("GUEST", "USER", "CONTENT_MANAGER", "MANAGER")
+                  for field in ("NAME", "PASSWORD", "APIKEY"))):
         if os.environ.get(key):
             cfg[key] = os.environ[key]
     return cfg
@@ -246,8 +250,16 @@ class Discoverer:
         val: str | None = None
         if source:
             action, key = source
+            params = {"limit": "1"}
+            if obj_type == "album_disk":
+                # disks are only listed for an album
+                album = self.id_for("album")
+                if album is None:
+                    self.cache[obj_type] = None
+                    return None
+                params["filter"] = album
             try:
-                data = json.loads(self.client.call(action, {"limit": "1"}))
+                data = json.loads(self.client.call(action, params))
                 items = data.get(key) if isinstance(data, dict) else None
                 if isinstance(items, list) and items and isinstance(items[0], dict):
                     val = str(items[0].get("id"))

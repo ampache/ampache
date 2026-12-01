@@ -36,7 +36,6 @@ use Ampache\Module\System\InstallationHelperInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final readonly class WriteConfigAction implements ApplicationActionInterface
 {
@@ -58,14 +57,14 @@ final readonly class WriteConfigAction implements ApplicationActionInterface
         }
 
         if ($this->installationHelper->write_config(__DIR__ . '/../../../../../config/ampache.cfg.php')) {
-            return $this->responseFactory->createResponse(RFC7231::FOUND)
+            return $this->responseFactory->createResponse(302)
                 ->withHeader(
                     'Location',
                     sprintf('%s/index.php', $this->configContainer->getWebPath())
                 );
         }
 
-        return $this->responseFactory->createResponse(RFC7231::FOUND)
+        return $this->responseFactory->createResponse(302)
             ->withHeader(
                 'Location',
                 sprintf('%s/error.php?permission=%s', $this->configContainer->getWebPath(), rawurlencode('config/ampache.cfg.php'))

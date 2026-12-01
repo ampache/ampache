@@ -381,6 +381,7 @@ interface ApiOutputInterface
         int $apiVersion,
         array $folders,
         User $user,
+        bool $asObject = true,
     ): string;
 
     /**

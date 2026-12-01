@@ -1387,27 +1387,23 @@ abstract class Catalog extends database_object
      */
     public static function get_uploads_sql(string $type, int $user_id = 0): string
     {
-        $sql = '';
         if ($type === 'album') {
-            $where_sql = ($user_id > 0)
-                ? "WHERE `artist`.`user` = '" . $user_id . "' OR `song`.`user_upload` = '" . $user_id . "'"
-                : 'WHERE `artist`.`user` IS NOT NULL OR `song`.`user_upload` IS NOT NULL';
-        } else {
-            $column = ($type === 'song')
-                ? 'user_upload'
-                : 'user';
-            $where_sql = ($user_id > 0)
-                ? sprintf("WHERE `%s`.`%s` = '", $type, $column) . $user_id . "'"
-                : sprintf('WHERE `%s`.`%s` IS NOT NULL', $type, $column);
+            $artist_where = ($user_id > 0) ? "= '" . $user_id . "'" : 'IS NOT NULL';
+
+            return 'SELECT `album`.`id` AS `id` FROM `album` WHERE `album`.`album_artist` IN (SELECT `artist`.`id` FROM `artist` WHERE `artist`.`user` ' . $artist_where . ') OR `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`user_upload` ' . $artist_where . ')';
         }
 
-        //debug_event(self::class, 'get_uploads_sql ' . $sql, 5);
+        $column = ($type === 'song')
+            ? 'user_upload'
+            : 'user';
+        $where_sql = ($user_id > 0)
+            ? sprintf("WHERE `%s`.`%s` = '", $type, $column) . $user_id . "'"
+            : sprintf('WHERE `%s`.`%s` IS NOT NULL', $type, $column);
 
         return match ($type) {
             'song' => 'SELECT `song`.`id` AS `id` FROM `song` ' . $where_sql,
-            'album' => 'SELECT DISTINCT `album`.`id` AS `id` FROM `album` LEFT JOIN `artist` on `album`.`album_artist` = `artist`.`id` LEFT JOIN `song` on `album`.`id` = `song`.`album` ' . $where_sql,
-            'artist' => 'SELECT DISTINCT `id` FROM `artist` ' . $where_sql,
-            default => $sql,
+            'artist' => 'SELECT `id` FROM `artist` ' . $where_sql,
+            default => '',
         };
     }
 
@@ -1653,6 +1649,35 @@ abstract class Catalog extends database_object
         }
 
         return self::getCatalogFilterRepository()->hasAccess($catalog_id, $user_id);
+    }
+
+    /**
+     * has_access_to_artist
+     *
+     * An artist has no catalog column of its own, so this checks catalog_map instead of a single id
+     */
+    public static function has_access_to_artist(int $artist_id, int $user_id): bool
+    {
+        if (!AmpConfig::get('catalog_filter')) {
+            return true;
+        }
+
+        // an artist carries no catalog column, so check against the catalogs the user is already allowed
+        return self::getArtistRepository()->inCatalogs($artist_id, User::get_user_catalogs($user_id));
+    }
+
+    /**
+     * has_cached_access
+     *
+     * Same check as has_access(), cached per user so checking several objects costs one query, not one each
+     */
+    public static function has_cached_access(?int $catalog_id, int $user_id): bool
+    {
+        if ($catalog_id === null || !AmpConfig::get('catalog_filter')) {
+            return true;
+        }
+
+        return in_array($catalog_id, User::get_user_catalogs($user_id), true);
     }
 
     public static function has_children(string $name, ?int $catalog_id = 0, ?int $parent_id = null): bool
@@ -2282,6 +2307,7 @@ abstract class Catalog extends database_object
      *     change?: bool,
      *     element?: array<string, string>,
      *     maps?: bool,
+     *     has_garbage?: bool,
      *     error?: bool
      * }
      */
@@ -2370,6 +2396,7 @@ abstract class Catalog extends database_object
      * @return array{
      *     object_id: int,
      *     change: bool,
+     *     has_garbage: bool,
      * }
      */
     public static function update_single_item(string $type, int $object_id, bool $api = false, bool $multi_object = false): array
@@ -2404,7 +2431,8 @@ abstract class Catalog extends database_object
 
                 return [
                     'object_id' => $object_id,
-                    'change' => true
+                    'change' => true,
+                    'has_garbage' => true,
                 ];
             case 'video':
                 $video = new Video($object_id);
@@ -2412,7 +2440,8 @@ abstract class Catalog extends database_object
 
                 return [
                     'object_id' => $object_id,
-                    'change' => true
+                    'change' => true,
+                    'has_garbage' => true,
                 ];
         }
 
@@ -2423,11 +2452,8 @@ abstract class Catalog extends database_object
             echo "<tbody>\n";
         }
 
-        $album   = false;
-        $artist  = false;
-        $tags    = false;
-        $maps    = false;
-        $changed = false;
+        $has_garbage = false;
+        $changed     = false;
         foreach ($songs as $song_id) {
             $diff = false;
             $song = new Song($song_id);
@@ -2436,12 +2462,9 @@ abstract class Catalog extends database_object
             } else {
                 $info = self::update_media_from_tags($song);
 
-                $changed = $changed || ($info['change'] ?? false);
-                $diff    = array_key_exists('element', $info) && $info['element'] !== [];
-                $album   = ($album) || ($diff && array_key_exists('album', $info['element']));
-                $artist  = ($artist) || ($diff && array_key_exists('artist', $info['element']));
-                $tags    = ($tags) || ($diff && array_key_exists('tags', $info['element']));
-                $maps    = ($maps) || ($diff && array_key_exists('maps', $info));
+                $changed     = $changed || ($info['change'] ?? false);
+                $diff        = array_key_exists('element', $info) && $info['element'] !== [];
+                $has_garbage = $has_garbage || ($info['has_garbage'] ?? false);
             }
 
             // don't echo useless info when using api
@@ -2475,9 +2498,7 @@ abstract class Catalog extends database_object
         $artists = [];
 
         if ($libitem instanceof Album) {
-            if (
-                $artist || $album || $tags || $maps
-            ) {
+            if ($has_garbage) {
                 // update the album artists
                 foreach ($albumRepository->getArtistMap($libitem, 'album') as $albumArtist_id) {
                     $artists[] = $albumArtist_id;
@@ -2499,12 +2520,12 @@ abstract class Catalog extends database_object
             Tag::update_tag_list(implode(',', $tags), 'artist', $libitem->id, true, from_file_tags: true);
             // update incorrect counts for album_disk
             if ($libitem->album_count > 0 && $libitem->album_disk_count === 0) {
-                $maps = true;
+                $has_garbage = true;
             }
         }
 
         if ($type !== 'song') {
-            if ($album || $artist || $maps) {
+            if ($has_garbage) {
                 // make sure all the counts are up to date for each artist after changes
                 foreach ($artists as $artistId) {
                     Artist::update_artist_count($artistId);
@@ -2520,7 +2541,8 @@ abstract class Catalog extends database_object
 
         return [
             'object_id' => $return_id,
-            'change' => ($changed || $album || $artist || $maps || $tags),
+            'change' => ($changed || $has_garbage),
+            'has_garbage' => $has_garbage,
         ];
     }
 
@@ -2530,6 +2552,7 @@ abstract class Catalog extends database_object
      *     change: bool,
      *     element: array<string, string>,
      *     maps?: bool,
+     *     has_garbage: bool,
      *     error?: bool
      * }
      */
@@ -2589,6 +2612,9 @@ abstract class Catalog extends database_object
                 $info['change'] = true;
             }
         }
+
+        // a video has no album/artist mapping of its own, so any change is treated as needing a mapping/garbage pass
+        $info['has_garbage'] = $info['change'];
 
         return $info;
     }
@@ -2695,6 +2721,7 @@ abstract class Catalog extends database_object
      *     change: bool,
      *     element: array<string, string>,
      *     maps?: bool,
+     *     has_garbage: bool,
      *     error?: bool
      * }
      */
@@ -3204,17 +3231,13 @@ abstract class Catalog extends database_object
             $info['change'] = true;
         }
 
-        if (
-            self::updateAlbumTags($song->album)
-            || $map_change
-            || (
-                $info['change'] && (
-                    array_key_exists('album', $info['element'])
-                    || array_key_exists('artist', $info['element'])
-                    || array_key_exists('tags', $info['element'])
-                )
-            )
-        ) {
+        $info['has_garbage'] = $map_change
+            || array_key_exists('album', $info['element'])
+            || array_key_exists('artist', $info['element'])
+            || array_key_exists('tags', $info['element']);
+
+        if ($info['has_garbage']) {
+            self::updateAlbumTags($song->album);
             self::updateArtistTags($song->album, $song->id);
         }
 
@@ -3499,6 +3522,7 @@ abstract class Catalog extends database_object
      * @return array{
      *     change: bool,
      *     element: array<string, string>,
+     *     has_garbage: bool,
      * }
      */
     private static function _update_podcast_episode_from_tags(array $results, Podcast_Episode $podcast_episode): array
@@ -3513,6 +3537,8 @@ abstract class Catalog extends database_object
         $array            = [];
         $array['change']  = true;
         $array['element'] = [];
+        // a podcast episode has no field-level diff, so every update is treated as needing a mapping/garbage pass
+        $array['has_garbage'] = true;
 
         $array['element']['podcast_episode'] = '';
 

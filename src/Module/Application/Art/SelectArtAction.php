@@ -37,7 +37,6 @@ use Ampache\Repository\Model\ModelFactoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 final class SelectArtAction extends AbstractArtAction
 {
@@ -90,7 +89,7 @@ final class SelectArtAction extends AbstractArtAction
         $image      = Art::get_from_source($_SESSION['form']['images'][$image_id], $art_type);
         $dimensions = Core::image_dimensions($image);
         $mime       = $_SESSION['form']['images'][$image_id]['mime'];
-        if (!Art::check_dimensions($dimensions)) {
+        if (!Art::check_dimensions($dimensions, $art_type)) {
             $this->ui->showHeader();
 
             $this->ui->showContinue(
@@ -109,7 +108,7 @@ final class SelectArtAction extends AbstractArtAction
         $art->insert($image, $mime);
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader(
                 'Location',
                 $burl

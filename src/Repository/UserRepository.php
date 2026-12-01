@@ -792,6 +792,10 @@ final readonly class UserRepository implements UserRepositoryInterface
      */
     public function idByEmail(string $email): int
     {
+        if ($email === '') {
+            return 0;
+        }
+
         $userId = $this->connection->fetchOne(
             'SELECT `id` FROM `user` WHERE `email` = ?',
             [$email]

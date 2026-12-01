@@ -46,5 +46,5 @@ $ajaxUriRetriever = $this->getAjaxUriRetriever(); ?>
 <script>console.warn("No vite manifest file was found")</script>
 <?php } ?>
 <?php if ($this->hasCustomScript()) { ?>
-<script src="<?php echo $this->e($webPath); ?>/lib/javascript/custom.js" defer></script>
+<script src="<?php echo $this->e($webPath . Ui::asset_url('/lib/javascript/custom.js')); ?>" defer></script>
 <?php } ?>

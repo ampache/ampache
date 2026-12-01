@@ -73,8 +73,8 @@ TYPES: dict[str, dict[str, str]] = {
     "catalog": {"builder": "catalogs_array", "object": "CatalogObject", "list": "CatalogsResponse", "key": "catalog"},
     # a folder as a standalone object, for a caller listing folders rather than walking into one
     "folder": {"builder": "folders_array", "object": "FolderObject", "list": "FoldersResponse", "key": "folder"},
-    # collections answer with a bare {collection: [...]} envelope; the contents live on a separate endpoint
-    "collection": {"builder": "collections_array", "object": "CollectionObject", "list": "CollectionsResponse", "key": "collection", "envelope": "bare"},
+    # collections use the same list envelope as the other types; the contents live on a separate endpoint
+    "collection": {"builder": "collections_array", "object": "CollectionObject", "list": "CollectionsResponse", "key": "collection"},
     # a playlist folder is a node of the per-user tree; its contents live on a separate endpoint
     "playlist_folder": {"builder": "playlist_folders_array", "object": "PlaylistFolderObject", "list": "PlaylistFoldersResponse", "key": "playlist_folder"},
     "license": {"builder": "licenses_array", "object": "LicenseObject", "list": "LicensesResponse", "key": "license"},
@@ -318,11 +318,11 @@ WIRING: dict[str, str] = {
     "catalog": "CatalogObject",
     # Collections (the single-collection read answers with the same list envelope as the list read)
     "collections": "CollectionsResponse",
-    "collection": "CollectionsResponse",
+    "collection": "CollectionResponse",
     "collection_items": "CollectionItemsResponse",
     # the single-folder read answers with the same list envelope as the tree read
     "playlist_folders": "PlaylistFoldersResponse",
-    "playlist_folder": "PlaylistFoldersResponse",
+    "playlist_folder": "PlaylistFolderResponse",
     "playlist_folder_items": "PlaylistFolderItemsResponse",
     # Licenses
     "licenses": "LicensesResponse",
@@ -366,7 +366,7 @@ WIRING: dict[str, str] = {
     "get_external_metadata": "ExternalMetadataResponse",
     "playlist_hash": "PlaylistHashResponse",
     # These reuse an existing shape rather than defining their own
-    "url_to_song": "SongsResponse",
+    "url_to_song": "SongObject",
     "system_update": "SuccessResponse",
     # Polymorphic
     "index": "IndexResponse",
@@ -495,6 +495,11 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     # the bookmark writers all call `bookmarks(..., $object: false)`, i.e. one flat object
     ("put", "bookmark_create"): "BookmarkObject",
     ("patch", "bookmark_edit"): "BookmarkObject",
+    # these writers echo the object back through `$object: false` / objectArray() instead of a success message
+    ("patch", "live_stream_edit"): "LiveStreamObject",
+    ("put", "preference_create"): "PreferenceObject",
+    ("patch", "preference_edit"): "PreferenceObject",
+    ("post", "update_art"): "UpdateArtResponse",
     # the create endpoints answer with the object they just made (`$object: false`)
     ("post", "share_create"): "ShareObject",
     ("put", "share_create"): "ShareObject",
@@ -502,12 +507,12 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     ("put", "playlist_create"): "PlaylistObject",
     ("put", "podcast_create"): "PodcastObject",
     ("put", "catalog_create"): "CatalogObject",
-    # both collection writers echo the collection back through the list envelope rather than a bare object
-    ("put", "collection_create"): "CollectionsResponse",
-    ("patch", "collection_edit"): "CollectionsResponse",
-    # both playlist folder writers echo the folder back through the list envelope
-    ("put", "playlist_folder_create"): "PlaylistFoldersResponse",
-    ("patch", "playlist_folder_edit"): "PlaylistFoldersResponse",
+    # both collection writers echo the collection back, keyed like the list but without its metadata
+    ("put", "collection_create"): "CollectionResponse",
+    ("patch", "collection_edit"): "CollectionResponse",
+    # both playlist folder writers echo the folder back, keyed like the list but without its metadata
+    ("put", "playlist_folder_create"): "PlaylistFolderResponse",
+    ("patch", "playlist_folder_edit"): "PlaylistFolderResponse",
     ("post", "register"): "SuccessResponse",
     ("post", "player"): "NowPlayingResponse",
     ("post", "localplay"): "LocalplayResponse",
@@ -543,10 +548,8 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "lost_password",
     ),
     "patch": (
-        "live_stream_edit",
         "playlist_edit",
         "podcast_edit",
-        "preference_edit",
         "share_edit",
         "user_edit",
     ),
@@ -563,7 +566,6 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "record_play",
         "scrobble",
         "toggle_follow",
-        "update_art",
         "update_artist_info",
         "update_from_tags",
         "update_podcast",
@@ -572,7 +574,6 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
     "put": (
         "collection_add",
         "playlist_folder_add",
-        "preference_create",
         "user_create",
     ),
 }
@@ -787,6 +788,7 @@ class ShapeParser:
 
     def parse_generic(self) -> dict:
         self.expect("<")
+        key_is_array_key = self.peek() == "array-key"
         first = self.parse_type()
         second = None
         if self.peek() == ",":
@@ -797,6 +799,9 @@ class ShapeParser:
             return {"type": "array", "items": first}
         if first.get("type") == "integer":
             return {"type": "array", "items": second}
+        if key_is_array_key:
+            # a PHP array keyed 0..n-1 serialises as a JSON list, so an `array-key` map can arrive as either
+            return {"oneOf": [{"type": "object", "additionalProperties": second}, {"type": "array", "items": second}]}
         return {"type": "object", "additionalProperties": second}
 
 
@@ -937,6 +942,17 @@ MANUAL_SCHEMAS: dict[str, dict] = {
         "required": ["sort_order", "object_type"],
         "additionalProperties": {"type": "object"},
     },
+    # AbstractUpdateArtMethod passes the art url as the success message's extra field
+    "UpdateArtResponse": {
+        "type": "object",
+        "description": "The success message plus the url of the art that was gathered.",
+        "properties": {
+            "success": {"type": "string"},
+            "art": {"type": "string", "description": "url of the gathered art, served by image.php"},
+        },
+        "required": ["success", "art"],
+        "additionalProperties": True,
+    },
     "IndexReferenceObject": {
         "type": "object",
         "properties": {"id": {"type": "string"}, "type": {"type": "string"}},
@@ -1047,7 +1063,7 @@ MANUAL_SCHEMAS: dict[str, dict] = {
     "_PluginMap": {
         "oneOf": [
             {"type": "object", "additionalProperties": {}},
-            {"type": "array", "maxItems": 0},
+            {"type": "array", "items": {}, "maxItems": 0},
         ],
     },
     "LyricsResponse": {
@@ -1081,6 +1097,7 @@ MANUAL_SCHEMAS: dict[str, dict] = {
         "description": "The standard empty envelope, with an empty list keyed by the requested type.",
         "properties": {"total_count": {"type": "integer"}, "md5": {"type": "string"}},
         "required": ["total_count", "md5"],
+        "additionalProperties": {"type": "array", "items": {}},
     },
     "ExternalMetadataResponse": {
         "description": (
@@ -1214,6 +1231,11 @@ def build_schemas(sources: dict[str, dict[str, str]]) -> dict[str, dict]:
             schemas[cfg["list"]] = build_list_response(
                 cfg["key"], cfg["object"], cfg.get("envelope", "standard")
             )
+    # a single collection or folder is keyed like its list but carries no total_count or md5
+    schemas["CollectionResponse"] = build_list_response("collection", "CollectionObject", "bare")
+    schemas["PlaylistFolderResponse"] = build_list_response("playlist_folder", "PlaylistFolderObject", "bare")
+    for single, key in (("CollectionResponse", "collection"), ("PlaylistFolderResponse", "playlist_folder")):
+        schemas[single]["description"] = f"A single item, as a one-element list under `{key}`. Other types return a single object; this becomes one in API9."
     schemas.update(build_deleted_schemas(docblocks))
 
     # Api::server_details() marks every field optional because `ping` shares it: an unauthenticated
@@ -1576,7 +1598,7 @@ def apply_operation_ids(spec: dict) -> list[str]:
     id is `camelCase(action)` plus any path segment that adds meaning the action does not already
     carry, so `album_songs` -> `albumSongs` and `/catalogs/{id}/clean` -> `catalogActionClean`. The
     23 actions that map to several operations are disambiguated by those extra segments; the handful
-    that still collide fall back to the full path and then the http method.
+    that still collide fall back to the full path, then the http method, then the path parameters.
     """
     actions: dict[tuple[str, str], str] = {}
     for path, method, rpc in mapping_operations(spec):
@@ -1613,6 +1635,13 @@ def apply_operation_ids(spec: dict) -> list[str]:
     for (method, path), value in list(ids.items()):
         if value in clashing:
             ids[(method, path)] = value + method.capitalize()
+
+    # routes that differ only by a path parameter, like /folders and /folders/{folder_id}, still collide here
+    clashing = {v for v, n in Counter(ids.values()).items() if n > 1}
+    for (method, path), value in list(ids.items()):
+        params = [w for s in path.strip("/").split("/") if s.startswith("{") for w in _id_words(s.strip("{}"))]
+        if value in clashing and params:
+            ids[(method, path)] = value + "By" + "".join(w.capitalize() for w in params)
 
     applied: list[str] = []
     for path, operations in spec["paths"].items():

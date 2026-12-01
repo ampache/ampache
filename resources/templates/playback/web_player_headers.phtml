@@ -26,6 +26,7 @@ declare(strict_types=1);
 // playback/web_player_headers.phtml -- rendered by Ampache\Gui\Playback\WebPlayerHeadersView
 
 use Ampache\Gui\Asset\StylesheetsView;
+use Ampache\Module\Util\Ui;
 
 /** @var Ampache\Gui\Playback\WebPlayerHeadersView $this */
 
@@ -35,8 +36,8 @@ if ($this->isIframed()) { ?>
     <link rel="stylesheet" href="<?php echo $this->e($this->getCssUrl('jplayer.midnight.black.css')); ?>" type="text/css">
 <?php } ?>
 <?php if (!$this->isIframed()) { ?>
-    <script src="<?php echo $this->e($this->getWebPath()); ?>/lib/components/jquery/jquery.min.js"></script>
-    <script src="<?php echo $this->e($this->getWebPath()); ?>/lib/components/js-cookie/js.cookie.js"></script>
+    <script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/components/jquery/jquery.min.js')); ?>"></script>
+    <script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/components/js-cookie/js.cookie.js')); ?>"></script>
     <script>
         var jsAjaxServer = <?php echo $this->raw($this->getAjaxServerUriJs()); ?>;
         var jsAjaxUrl = <?php echo $this->raw($this->getAjaxUriJs()); ?>;
@@ -49,16 +50,16 @@ if ($this->isIframed()) { ?>
     <?php // a framed player is served into a stranger's page, where the site's own styling has nothing to do
     if (!$this->isEmbedded()) { ?>
         <link rel="stylesheet" href="<?php echo $this->e($this->getCssUrl('jquery-editdialog.css')); ?>" type="text/css" media="screen">
-        <link rel="stylesheet" href="<?php echo $this->e($this->getWebPath()); ?>/lib/modules/jquery-ui-ampache/jquery-ui.min.css" type="text/css" media="screen">
-        <script src="<?php echo $this->e($this->getWebPath()); ?>/lib/components/jquery-ui/jquery-ui.min.js"></script>
+        <link rel="stylesheet" href="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/modules/jquery-ui-ampache/jquery-ui.min.css')); ?>" type="text/css" media="screen">
+        <script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/components/jquery-ui/jquery-ui.min.js')); ?>"></script>
         <?php echo $this->raw((new StylesheetsView($this->getWebPath()))->render());
     }
 } ?>
 <script>
     window.jpDebug = <?php echo ($this->showDebug()) ? 'true' : 'false'; ?>;
 </script>
-<script src="<?php echo $this->e($this->getWebPath()); ?>/lib/modules/jplayer/jquery.jplayer.min.js"></script>
-<script src="<?php echo $this->e($this->getWebPath()); ?>/lib/modules/jplayer/jplayer.playlist.min.js"></script>
+<script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/modules/jplayer/jquery.jplayer.min.js')); ?>"></script>
+<script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/modules/jplayer/jplayer.playlist.min.js')); ?>"></script>
 
 <script>
     var jplaylist = new Array();
@@ -86,6 +87,7 @@ if ($this->isIframed()) { ?>
         jpmedia['r128_track_gain'] = media['r128_track_gain'];
         jpmedia['r128_album_gain'] = media['r128_album_gain'];
         jpmedia['duration'] = media['duration'];
+        jpmedia['has_lyrics'] = media['has_lyrics'];
         jpmedia['remote'] = media['remote'];
 
         if (media['remote'] && !sessionHasRemoteMedia) {

@@ -88,14 +88,6 @@ final class UpdateArt5Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        foreach (['type', 'id'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
-                throw new RequestParamMissingException(
-                    sprintf('Bad Request: %s', $parameter)
-                );
-            }
-        }
-
         if (
             !$this->privilegeChecker->check(
                 AccessTypeEnum::INTERFACE,
@@ -106,6 +98,14 @@ final class UpdateArt5Method implements MethodInterface
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::MANAGER->value)
             );
+        }
+
+        foreach (['type', 'id'] as $parameter) {
+            if (!array_key_exists($parameter, $input)) {
+                throw new RequestParamMissingException(
+                    sprintf('Bad Request: %s', $parameter)
+                );
+            }
         }
 
         $type      = (string) $input['type'];

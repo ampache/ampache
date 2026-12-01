@@ -29,7 +29,6 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
-use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
@@ -75,7 +74,7 @@ final class PodcastEpisodesMethod implements MethodInterface
      *     api_format: string,
      *     auth: string,
      * } $input
-     * @throws RequestParamMissingException|ResultEmptyException
+     * @throws ResultEmptyException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -101,16 +100,8 @@ final class PodcastEpisodesMethod implements MethodInterface
 
         $podcastId = (int) ($input['filter'] ?? 0);
         $podcast   = $this->podcastRepository->findById($podcastId);
-        if (isset($input['filter'])) {
-            if ($podcast === null) {
-                throw new RequestParamMissingException(
-                    sprintf('Bad Request: %s', 'filter')
-                );
-            }
-
-            if ($podcast->isNew()) {
-                throw new ResultEmptyException((string) $podcastId);
-            }
+        if (isset($input['filter']) && ($podcast === null || $podcast->isNew())) {
+            throw new ResultEmptyException((string) $podcastId);
         }
 
         $browse = $this->browseFactory->create(null, false);

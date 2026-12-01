@@ -467,11 +467,31 @@ msgid "Download Rate Limit"
 msgstr ""
 
 #: Ampache preference description
+msgid "Hide low rated albums and artists from browse, random picks and stats"
+msgstr ""
+
+#: Ampache preference description
+msgid "Hide albums and artists rated this many stars or fewer"
+msgstr ""
+
+#: Ampache preference description
 msgid "Always show the rightbar"
 msgstr ""
 
 #: Ampache preference description
+msgid "Rotate the api key and stream token when the account password changes"
+msgstr ""
+
+#: Ampache preference description
 msgid "Share links default expiration days (0=never)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share Access Level"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share text posted with the link"
 msgstr ""
 
 #: Ampache preference description
@@ -600,6 +620,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Website Title"
+msgstr ""
+
+#: Ampache preference description
+msgid "Skip songs rated this many stars or fewer when playing an album (0 is off)"
 msgstr ""
 
 #: Ampache preference description
@@ -784,6 +808,10 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Query"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Security"
 msgstr ""
 
 #: Ampache preference subcategory

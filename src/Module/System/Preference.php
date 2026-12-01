@@ -129,8 +129,6 @@ class Preference extends database_object
         'prevent_multiple_logins',
         'public_images',
         'quarantine',
-        'rating_browse_filter',
-        'rating_browse_minimum_stars',
         'ratingmatch_flags',
         'ratingmatch_write_tags',
         'ratings',
@@ -204,7 +202,7 @@ class Preference extends database_object
         'rate_limit' => ['8192', 'Download Rate Limit', AccessLevelEnum::ADMIN->value, 'integer', 'streaming', 'transcoding'],
         'playlist_method' => ['default', 'Playlist Method', AccessLevelEnum::DEFAULT->value, 'string', 'playlist', null],
         'transcode' => ['default', 'Allow Transcoding', AccessLevelEnum::USER->value, 'string', 'streaming', 'transcoding'],
-        'show_lyrics' => ['0', 'Show lyrics', AccessLevelEnum::DEFAULT->value, 'boolean', 'interface', 'player'],
+        'show_lyrics' => ['1', 'Show lyrics', AccessLevelEnum::DEFAULT->value, 'boolean', 'interface', 'player'],
         'lastfm_grant_link' => ['', 'Last.FM Grant URL', AccessLevelEnum::USER->value, 'string', 'plugins', 'last.fm'],
         'lastfm_challenge' => ['', 'Last.FM Submit Challenge', AccessLevelEnum::USER->value, 'string', 'internal', 'last.fm'],
         'now_playing_per_user' => ['1', 'Now Playing filtered per user', AccessLevelEnum::CONTENT_MANAGER->value, 'boolean', 'interface', 'home'],
@@ -232,6 +230,8 @@ class Preference extends database_object
         'stream_beautiful_url' => ['0', 'Enable URL Rewriting', AccessLevelEnum::ADMIN->value, 'boolean', 'system', 'backend'],
         'share' => ['0', 'Allow Share', AccessLevelEnum::ADMIN->value, 'boolean', 'options', 'feature'],
         'share_expire' => ['7', 'Share links default expiration days (0=never)', AccessLevelEnum::ADMIN->value, 'integer', 'system', 'share'],
+        'share_access_level' => ['25', 'Share Access Level', AccessLevelEnum::ADMIN->value, 'special', 'system', 'share'],
+        'share_text' => ['', 'Share text posted with the link', AccessLevelEnum::ADMIN->value, 'string', 'system', 'share'],
         'slideshow_time' => ['0', 'Artist slideshow inactivity time', AccessLevelEnum::USER->value, 'integer', 'interface', 'player'],
         'broadcast_by_default' => ['0', 'Broadcast web player by default', AccessLevelEnum::USER->value, 'boolean', 'streaming', 'player'],
         'broadcast_private' => ['1', 'Require a session to listen to my broadcasts', AccessLevelEnum::USER->value, 'boolean', 'streaming', 'player'],
@@ -285,6 +285,9 @@ class Preference extends database_object
         'custom_datetime' => ['', 'Custom datetime', AccessLevelEnum::USER->value, 'string', 'interface', 'custom'],
         'cron_cache' => ['0', 'Cache computed SQL data (eg. media hits stats) using a cron', AccessLevelEnum::ADMIN->value, 'boolean', 'system', 'catalog'],
         'unique_playlist' => ['0', 'Only add unique items to playlists', AccessLevelEnum::USER->value, 'boolean', 'playlist', null],
+        'rating_browse_filter' => ['0', 'Hide low rated albums and artists from browse, random picks and stats', AccessLevelEnum::USER->value, 'boolean', 'interface', 'library'],
+        'rating_browse_minimum_stars' => ['1', 'Hide albums and artists rated this many stars or fewer', AccessLevelEnum::USER->value, 'integer', 'interface', 'library'],
+        'rating_skip_minimum_stars' => ['0', 'Skip songs rated this many stars or fewer when playing an album (0 is off)', AccessLevelEnum::USER->value, 'integer', 'playlist', null],
         'of_the_moment' => ['6', 'Set the amount of items Album/Video of the Moment will display', AccessLevelEnum::USER->value, 'integer', 'interface', 'home'],
         'custom_login_background' => ['', 'Custom URL - Login page background', AccessLevelEnum::ADMIN->value, 'string', 'system', 'branding'],
         'show_license' => ['1', 'Show License', AccessLevelEnum::USER->value, 'boolean', 'interface', 'browse'],
@@ -324,6 +327,7 @@ class Preference extends database_object
         'sidebar_hide_playlist' => ['0', 'Hide the Playlist menu in the sidebar', AccessLevelEnum::USER->value, 'boolean', 'interface', 'sidebar'],
         'sidebar_hide_information' => ['0', 'Hide the Information menu in the sidebar', AccessLevelEnum::USER->value, 'boolean', 'interface', 'sidebar'],
         'rightbar_always_show' => ['0', 'Always show the rightbar', AccessLevelEnum::USER->value, 'boolean', 'interface', 'sidebar'],
+        'rotate_apikey_on_password_change' => ['0', 'Rotate the api key and stream token when the account password changes', AccessLevelEnum::ADMIN->value, 'boolean', 'system', 'security'],
         'custom_logo_user' => ['0', 'Custom URL - Use your avatar for header logo', AccessLevelEnum::USER->value, 'boolean', 'interface', 'custom'],
         'index_dashboard_form' => ['0', 'Use Dashboard links for the index page header', AccessLevelEnum::USER->value, 'boolean', 'interface', 'home'],
         'sidebar_order_browse' => ['10', 'Custom CSS Order - Browse', AccessLevelEnum::USER->value, 'integer', 'interface', 'sidebar'],
@@ -368,6 +372,10 @@ class Preference extends database_object
         'transcode_bitrate_api' => ['0', 'Transcode bitrate - API (overrides default)', AccessLevelEnum::USER->value, 'integer', 'streaming', 'transcoding'],
         'cron_cache_live_count' => ['0', 'Add live plays to the cached count for accurate stats (Require: Cron Cache)', AccessLevelEnum::ADMIN->value, 'boolean', 'system', 'catalog'],
         'httpq_active' => ['0', 'HTTPQ Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'httpq'],
+        'mpd_active' => ['0', 'MPD Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'mpd'],
+        'upnp_active' => ['0', 'UPnP Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'upnp'],
+        'vlc_active' => ['0', 'VLC Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'vlc'],
+        'xbmc_active' => ['0', 'XBMC Active Instance', AccessLevelEnum::USER->value, 'integer', 'internal', 'xbmc'],
         'embed_player' => ['0', 'Allow an embedded player when a link to this server is posted on another site', AccessLevelEnum::ADMIN->value, 'boolean', 'options', 'feature'],
     ];
     /**
@@ -464,15 +472,15 @@ class Preference extends database_object
     public const array PRESETS = [
         'minimalist' => [
             '-1' => ['upload_catalog'],
-            '' => ['api_hidden_playlists', 'autoupdate_lastcheck', 'autoupdate_lastversion_new', 'autoupdate_lastversion', 'custom_blankalbum', 'custom_datetime', 'custom_favicon', 'custom_login_background', 'custom_login_logo', 'custom_logo', 'custom_text_footer', 'custom_timezone', 'daap_pass', 'disabled_custom_metadata_fields_input', 'disabled_custom_metadata_fields', 'lastfm_challenge', 'lastfm_grant_link', 'libitem_browse_alpha', 'site_description', 'upload_script'],
+            '' => ['api_hidden_playlists', 'autoupdate_lastcheck', 'autoupdate_lastversion_new', 'autoupdate_lastversion', 'custom_blankalbum', 'custom_datetime', 'custom_favicon', 'custom_login_background', 'custom_login_logo', 'custom_logo', 'custom_text_footer', 'custom_timezone', 'daap_pass', 'disabled_custom_metadata_fields_input', 'disabled_custom_metadata_fields', 'lastfm_challenge', 'lastfm_grant_link', 'libitem_browse_alpha', 'share_text', 'site_description', 'upload_script'],
             '0.8' => ['jp_volume'],
-            '0' => ['album_sort', 'allow_upload', 'allow_video', 'api_force_version', 'api_hide_dupe_searches', 'bookmark_latest', 'broadcast_by_default', 'browse_filter', 'catalog_check_duplicate', 'cron_cache', 'custom_logo_user', 'daap_backend', 'demo_clear_sessions', 'demo_use_search', 'direct_play_limit', 'download', 'force_http_play', 'geolocation', 'hide_genres', 'hide_single_artist', 'home_moment_videos', 'httpq_active', 'index_dashboard_form', 'lock_songs', 'mpd_active', 'notify_email', 'perpetual_api_session', 'share', 'embed_player', 'show_album_artist', 'show_composer', 'show_lyrics', 'show_played_times', 'show_playlist_media_parent', 'show_playlist_username', 'show_skipped_times', 'show_wrapped', 'sidebar_hide_browse', 'sidebar_hide_dashboard', 'sidebar_hide_information', 'sidebar_hide_playlist', 'sidebar_hide_search', 'sidebar_hide_switcher', 'sidebar_hide_video', 'sidebar_light', 'slideshow_time', 'stream_beautiful_url', 'subsonic_always_download', 'topmenu', 'ui_fixed', 'unique_playlist', 'upload_catalog_pattern', 'upload_user_artist', 'upnp_backend', 'use_original_year', 'webdav_backend', 'webplayer_confirmclose', 'webplayer_removeplayed', 'api_always_download'],
-            '1' => ['album_group', 'album_release_type', 'broadcast_private', 'allow_democratic_playback', 'allow_localplay_playback', 'allow_personal_info_now', 'allow_personal_info_recent', 'allow_personal_info_time', 'allow_stream_playback', 'api_enable_3', 'api_enable_4', 'api_enable_5', 'api_enable_6', 'autoupdate', 'browser_notify', 'hide_moods', 'home_moment_albums', 'home_now_playing', 'home_recently_played_all', 'home_recently_played', 'libitem_contextmenu', 'now_playing_per_user', 'podcast_new_download', 'show_artist', 'show_collection', 'show_donate', 'show_folder', 'show_header_login', 'show_license', 'show_mood', 'show_original_year', 'show_subtitle', 'song_page_title', 'subsonic_backend', 'upload_allow_edit', 'upload_allow_remove', 'upload_subdir', 'webplayer_pausetabs'],
+            '0' => ['rating_browse_filter', 'rating_skip_minimum_stars', 'album_sort', 'allow_upload', 'allow_video', 'api_force_version', 'api_hide_dupe_searches', 'bookmark_latest', 'broadcast_by_default', 'browse_filter', 'catalog_check_duplicate', 'cron_cache', 'custom_logo_user', 'daap_backend', 'demo_clear_sessions', 'demo_use_search', 'direct_play_limit', 'download', 'force_http_play', 'geolocation', 'hide_genres', 'hide_single_artist', 'home_moment_videos', 'httpq_active', 'index_dashboard_form', 'lock_songs', 'mpd_active', 'notify_email', 'perpetual_api_session', 'share', 'embed_player', 'show_album_artist', 'show_composer', 'show_lyrics', 'show_played_times', 'show_playlist_media_parent', 'show_playlist_username', 'show_skipped_times', 'show_wrapped', 'sidebar_hide_browse', 'sidebar_hide_dashboard', 'sidebar_hide_information', 'sidebar_hide_playlist', 'sidebar_hide_search', 'sidebar_hide_switcher', 'sidebar_hide_video', 'sidebar_light', 'slideshow_time', 'stream_beautiful_url', 'subsonic_always_download', 'topmenu', 'ui_fixed', 'unique_playlist', 'upload_catalog_pattern', 'upload_user_artist', 'upnp_backend', 'use_original_year', 'webdav_backend', 'webplayer_confirmclose', 'webplayer_removeplayed', 'api_always_download'],
+            '1' => ['rating_browse_minimum_stars', 'album_group', 'album_release_type', 'broadcast_private', 'allow_democratic_playback', 'allow_localplay_playback', 'allow_personal_info_now', 'allow_personal_info_recent', 'allow_personal_info_time', 'allow_stream_playback', 'api_enable_3', 'api_enable_4', 'api_enable_5', 'api_enable_6', 'autoupdate', 'browser_notify', 'hide_moods', 'home_moment_albums', 'home_now_playing', 'home_recently_played_all', 'home_recently_played', 'libitem_contextmenu', 'now_playing_per_user', 'podcast_new_download', 'show_artist', 'show_collection', 'show_donate', 'show_folder', 'show_header_login', 'show_license', 'show_mood', 'show_original_year', 'show_subtitle', 'song_page_title', 'subsonic_backend', 'upload_allow_edit', 'upload_allow_remove', 'upload_subdir', 'webplayer_pausetabs'],
             '10' => ['browser_notify_timeout', 'podcast_keep', 'popular_threshold', 'sidebar_order_browse'],
             '100' => ['localplay_level'],
             '128000' => ['transcode_bitrate'],
             '15' => ['sidebar_order_dashboard'],
-            '25' => ['upload_access_level'],
+            '25' => ['share_access_level', 'upload_access_level'],
             '30' => ['sidebar_order_playlist'],
             '40' => ['sidebar_order_search'],
             '50' => ['offset_limit'],
@@ -492,15 +500,15 @@ class Preference extends database_object
         ],
         'community' => [
             '-1' => ['upload_catalog'],
-            '' => ['api_hidden_playlists', 'autoupdate_lastcheck', 'autoupdate_lastversion_new', 'autoupdate_lastversion', 'custom_blankalbum', 'custom_datetime', 'custom_favicon', 'custom_login_background', 'custom_login_logo', 'custom_logo', 'custom_text_footer', 'custom_timezone', 'daap_pass', 'disabled_custom_metadata_fields_input', 'disabled_custom_metadata_fields', 'lastfm_challenge', 'lastfm_grant_link', 'libitem_browse_alpha', 'site_description', 'upload_script'],
+            '' => ['api_hidden_playlists', 'autoupdate_lastcheck', 'autoupdate_lastversion_new', 'autoupdate_lastversion', 'custom_blankalbum', 'custom_datetime', 'custom_favicon', 'custom_login_background', 'custom_login_logo', 'custom_logo', 'custom_text_footer', 'custom_timezone', 'daap_pass', 'disabled_custom_metadata_fields_input', 'disabled_custom_metadata_fields', 'lastfm_challenge', 'lastfm_grant_link', 'libitem_browse_alpha', 'share_text', 'site_description', 'upload_script'],
             '0.8' => ['jp_volume'],
-            '0' => ['album_sort', 'allow_upload', 'allow_video', 'api_force_version', 'api_hide_dupe_searches', 'bookmark_latest', 'broadcast_by_default', 'browse_filter', 'catalog_check_duplicate', 'cron_cache', 'custom_logo_user', 'daap_backend', 'demo_clear_sessions', 'demo_use_search', 'direct_play_limit', 'download', 'force_http_play', 'geolocation', 'hide_genres', 'hide_single_artist', 'home_moment_videos', 'home_now_playing', 'home_recently_played_all', 'home_recently_played', 'httpq_active', 'index_dashboard_form', 'lock_songs', 'mpd_active', 'notify_email', 'perpetual_api_session', 'show_album_artist', 'show_composer', 'show_lyrics', 'show_played_times', 'show_playlist_media_parent', 'show_playlist_username', 'show_skipped_times', 'show_wrapped', 'sidebar_hide_browse', 'sidebar_hide_dashboard', 'sidebar_hide_information', 'sidebar_hide_playlist', 'sidebar_hide_search', 'sidebar_hide_switcher', 'sidebar_hide_video', 'sidebar_light', 'slideshow_time', 'stream_beautiful_url', 'subsonic_always_download', 'topmenu', 'ui_fixed', 'unique_playlist', 'upload_catalog_pattern', 'upload_user_artist', 'upnp_backend', 'use_original_year', 'webdav_backend', 'webplayer_confirmclose', 'webplayer_removeplayed', 'api_always_download'],
-            '1' => ['album_group', 'album_release_type', 'broadcast_private', 'allow_democratic_playback', 'allow_localplay_playback', 'allow_personal_info_now', 'allow_personal_info_recent', 'allow_personal_info_time', 'allow_stream_playback', 'api_enable_3', 'api_enable_4', 'api_enable_5', 'api_enable_6', 'autoupdate', 'browser_notify', 'hide_moods', 'home_moment_albums', 'libitem_contextmenu', 'now_playing_per_user', 'podcast_new_download', 'share', 'embed_player', 'show_artist', 'show_collection', 'show_donate', 'show_folder', 'show_header_login', 'show_license', 'show_mood', 'show_original_year', 'show_subtitle', 'song_page_title', 'subsonic_backend', 'upload_allow_edit', 'upload_allow_remove', 'upload_subdir', 'webplayer_pausetabs'],
+            '0' => ['rating_browse_filter', 'rating_skip_minimum_stars', 'album_sort', 'allow_upload', 'allow_video', 'api_force_version', 'api_hide_dupe_searches', 'bookmark_latest', 'broadcast_by_default', 'browse_filter', 'catalog_check_duplicate', 'cron_cache', 'custom_logo_user', 'daap_backend', 'demo_clear_sessions', 'demo_use_search', 'direct_play_limit', 'download', 'force_http_play', 'geolocation', 'hide_genres', 'hide_single_artist', 'home_moment_videos', 'home_now_playing', 'home_recently_played_all', 'home_recently_played', 'httpq_active', 'index_dashboard_form', 'lock_songs', 'mpd_active', 'notify_email', 'perpetual_api_session', 'show_album_artist', 'show_composer', 'show_played_times', 'show_playlist_media_parent', 'show_playlist_username', 'show_skipped_times', 'show_wrapped', 'sidebar_hide_browse', 'sidebar_hide_dashboard', 'sidebar_hide_information', 'sidebar_hide_playlist', 'sidebar_hide_search', 'sidebar_hide_switcher', 'sidebar_hide_video', 'sidebar_light', 'slideshow_time', 'stream_beautiful_url', 'subsonic_always_download', 'topmenu', 'ui_fixed', 'unique_playlist', 'upload_catalog_pattern', 'upload_user_artist', 'upnp_backend', 'use_original_year', 'webdav_backend', 'webplayer_confirmclose', 'webplayer_removeplayed', 'api_always_download'],
+            '1' => ['rating_browse_minimum_stars', 'album_group', 'album_release_type', 'broadcast_private', 'allow_democratic_playback', 'allow_localplay_playback', 'allow_personal_info_now', 'allow_personal_info_recent', 'allow_personal_info_time', 'allow_stream_playback', 'api_enable_3', 'api_enable_4', 'api_enable_5', 'api_enable_6', 'autoupdate', 'browser_notify', 'hide_moods', 'home_moment_albums', 'libitem_contextmenu', 'now_playing_per_user', 'podcast_new_download', 'share', 'embed_player', 'show_artist', 'show_collection', 'show_donate', 'show_folder', 'show_header_login', 'show_license', 'show_lyrics', 'show_mood', 'show_original_year', 'show_subtitle', 'song_page_title', 'subsonic_backend', 'upload_allow_edit', 'upload_allow_remove', 'upload_subdir', 'webplayer_pausetabs'],
             '10' => ['browser_notify_timeout', 'podcast_keep', 'popular_threshold', 'sidebar_order_browse'],
             '100' => ['localplay_level'],
             '128000' => ['transcode_bitrate'],
             '15' => ['sidebar_order_dashboard'],
-            '25' => ['upload_access_level'],
+            '25' => ['share_access_level', 'upload_access_level'],
             '30' => ['sidebar_order_playlist'],
             '40' => ['sidebar_order_search'],
             '50' => ['offset_limit'],
@@ -639,6 +647,7 @@ class Preference extends database_object
         'max_bit_rate',
         'min_bit_rate',
         'mini_player',
+        'mpd_active',
         'musicbrainz_server',
         'musicbrainz_throttle',
         'notify_email',
@@ -656,8 +665,13 @@ class Preference extends database_object
         'popular_threshold',
         'quickconnect_enable',
         'rate_limit',
+        'rating_browse_filter',
+        'rating_browse_minimum_stars',
         'rightbar_always_show',
+        'rotate_apikey_on_password_change',
         'share_expire',
+        'share_access_level',
+        'share_text',
         'share',
         'show_album_artist',
         'show_artist',
@@ -691,6 +705,7 @@ class Preference extends database_object
         'sidebar_order_search',
         'site_description',
         'site_title',
+        'rating_skip_minimum_stars',
         'slideshow_time',
         'song_page_title',
         'stats_threshold',
@@ -717,12 +732,15 @@ class Preference extends database_object
         'upload_script',
         'upload_subdir',
         'upload_user_artist',
+        'upnp_active',
         'upnp_backend',
         'use_original_year',
+        'vlc_active',
         'webdav_backend',
         'webplayer_confirmclose',
         'webplayer_pausetabs',
         'webplayer_removeplayed',
+        'xbmc_active',
     ];
     protected const string DB_TABLENAME = 'preference';
 
@@ -1034,7 +1052,7 @@ class Preference extends database_object
                 '4',
                 '5',
             ],
-            'localplay_level', 'upload_access_level' => [
+            'localplay_level', 'share_access_level', 'upload_access_level' => [
                 '0',
                 '5',
                 '25',
@@ -1596,6 +1614,8 @@ class Preference extends database_object
             'popular_threshold' => 'Popular Threshold',
             'quickconnect_enable' => 'Enable QuickConnect service',
             'rate_limit' => 'Download Rate Limit',
+            'rating_browse_filter' => 'Hide low rated albums and artists from browse, random picks and stats',
+            'rating_browse_minimum_stars' => 'Hide albums and artists rated this many stars or fewer',
             'ratingmatch_flag_rule' => 'Match rule for Flags',
             'ratingmatch_flags' => 'When you love a track, flag the album and artist',
             'ratingmatch_star1_rule' => 'Match rule for 1 Star ($play,$skip)',
@@ -1605,10 +1625,13 @@ class Preference extends database_object
             'ratingmatch_star5_rule' => 'Match rule for 5 Stars',
             'ratingmatch_stars' => 'Minimum star rating to match',
             'rightbar_always_show' => 'Always show the rightbar',
+            'rotate_apikey_on_password_change' => 'Rotate the api key and stream token when the account password changes',
             'rssview_feed_url' => 'RSS Feed URL',
             'rssview_max_items' => 'RSS Feed max items',
             'rssview_order' => 'Plugin CSS order',
             'share_expire' => 'Share links default expiration days (0=never)',
+            'share_access_level' => 'Share Access Level',
+            'share_text' => 'Share text posted with the link',
             'share' => 'Allow Share',
             'shouthome_max_items' => 'Shoutbox on homepage max items',
             'shouthome_order' => 'Plugin CSS order',
@@ -1644,6 +1667,7 @@ class Preference extends database_object
             'sidebar_order_search' => 'Custom CSS Order - Search',
             'site_description' => 'Website Description - shown when a link to this server is shared',
             'site_title' => 'Website Title',
+            'rating_skip_minimum_stars' => 'Skip songs rated this many stars or fewer when playing an album (0 is off)',
             'slideshow_time' => 'Artist slideshow inactivity time',
             'song_page_title' => 'Show current song in Web player page title',
             'stats_threshold' => 'Statistics Day Threshold',
@@ -1716,7 +1740,7 @@ class Preference extends database_object
         $access100 = Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN);
         // First prepare
         if (!is_numeric($preference)) {
-            $pref_id = self::id_from_name($preference);
+            $pref_id = self::id_from_name($preference) ?: self::restore_missing($preference);
             $name    = $preference;
         } else {
             $pref_id = (int) $preference;
@@ -1831,5 +1855,18 @@ class Preference extends database_object
         global $dic;
 
         return $dic->get(PreferenceRepositoryInterface::class);
+    }
+
+    /**
+     * Creates a shipped preference an older install is missing and returns its id
+     */
+    private static function restore_missing(string $name): ?int
+    {
+        $row = self::DEFAULTS[$name] ?? null;
+        if ($row === null || !self::getPreferenceRepository()->insertPreference($name, $row[1], $row[0], $row[2], $row[3], $row[4], $row[5])) {
+            return null;
+        }
+
+        return self::id_from_name($name);
     }
 }

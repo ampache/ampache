@@ -26,12 +26,15 @@ declare(strict_types=1);
 namespace Ampache\Module\Application\Stream;
 
 use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Playback\LowRatedSongFilterInterface;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\System\Core;
 use Ampache\Repository\Model\container_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\playlist_object;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -43,9 +46,10 @@ final class StreamItemAction extends AbstractStreamAction
 
     public function __construct(
         LoggerInterface $logger,
-        ConfigContainerInterface $configContainer,
+        private readonly ConfigContainerInterface $configContainer,
         private readonly LibraryItemLoaderInterface $libraryItemLoader,
         private readonly Stats $stats,
+        private readonly LowRatedSongFilterInterface $lowRatedSongFilter,
     ) {
         parent::__construct($logger, $configContainer);
     }
@@ -64,6 +68,7 @@ final class StreamItemAction extends AbstractStreamAction
 
         $objectIds = explode(',', Core::get_get('object_id'));
         $mediaIds  = [];
+        $user      = $gatekeeper->getUser();
 
         foreach ($objectIds as $object_id) {
             $item = $this->libraryItemLoader->load(
@@ -72,6 +77,11 @@ final class StreamItemAction extends AbstractStreamAction
             );
 
             if ($item instanceof container_item) {
+                // a private playlist or smartlist belongs to its owner and must not expand for anyone else
+                if ($item instanceof playlist_object && !$item->isVisible($user)) {
+                    continue;
+                }
+
                 $mediaIds = array_merge($mediaIds, $item->get_medias());
 
                 if (array_key_exists('custom_play_action', $_REQUEST)) {
@@ -80,7 +90,6 @@ final class StreamItemAction extends AbstractStreamAction
                     }
                 }
 
-                $user = $gatekeeper->getUser();
                 // record this as a 'play' to help show usage and history for playlists and streams
                 if (
                     $user instanceof User
@@ -91,6 +100,15 @@ final class StreamItemAction extends AbstractStreamAction
                     $this->stats->insert($objectType->value, (int) $object_id, $user->getId(), $client, [], 'stream', time());
                 }
             }
+        }
+
+        $skipBelow = $this->lowRatedSongFilter->thresholdFrom($this->configContainer->get(ConfigurationKeyEnum::RATING_SKIP_MINIMUM_STARS));
+        if (
+            $user instanceof User
+            && $skipBelow !== null
+            && in_array($objectType, [LibraryItemEnum::ALBUM, LibraryItemEnum::ALBUM_DISK], true)
+        ) {
+            $mediaIds = $this->lowRatedSongFilter->filter($mediaIds, $user->getId(), $skipBelow);
         }
 
         return $this->stream(

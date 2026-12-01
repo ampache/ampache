@@ -36,7 +36,6 @@ use Ampache\Repository\PlaylistFolderRepositoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Teapot\StatusCode\RFC\RFC7231;
 
 /**
  * Deletes an empty folder of the current user's; a folder still holding a subfolder or a filed list is refused
@@ -83,7 +82,7 @@ final readonly class DeleteAction implements ApplicationActionInterface
         $this->playlistFolderRepository->delete($folder->getId());
 
         return $this->responseFactory
-            ->createResponse(RFC7231::FOUND)
+            ->createResponse(302)
             ->withHeader('Location', $backUrl);
     }
 }
