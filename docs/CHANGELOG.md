@@ -12,7 +12,7 @@ The web player's lyrics button now sits with the player's action buttons on ever
 
 ### Added (8.5.0)
 
-* Translations 2026-11-21
+* Translations 2026-12-01
 * Database 850006
   * Art stored with a bare mime such as `PNG` gets its real one from the image, so it can be embedded in file tags again (#3152)
 * Database 850005
