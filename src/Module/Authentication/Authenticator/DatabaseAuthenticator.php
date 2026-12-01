@@ -61,7 +61,7 @@ final class DatabaseAuthenticator implements AuthenticatorInterface
                 if (isset($hashed_password[1]) && hash_equals($row['password'], $hashed_password[1]) && $hashed_password[0] != $hashed_password[1]) {
                     $user = User::get_from_username($username);
                     if ($user instanceof User) {
-                        $user->update_password($password);
+                        $user->update_password($password, null, false);
                     }
                 }
 
@@ -80,7 +80,7 @@ final class DatabaseAuthenticator implements AuthenticatorInterface
             $results = Dba::read($sub_sql, [$username]);
             $row     = Dba::fetch_assoc($results);
             $api_key = $row['apikey'] ?? '';
-            if ($password == $api_key) {
+            if ($api_key !== '' && hash_equals((string)$api_key, $password)) {
                 return [
                     'success' => true,
                     'type' => 'mysql',

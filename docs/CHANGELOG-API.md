@@ -10,6 +10,8 @@
 
 ### Fixed (692006)
 
+* `handshake`, `ping` (API4, API5, API6)
+  * `podcasts` and `podcast_episodes` counts are updated when a podcast is added, synced or deleted
 * Session id after header auth was `md5(username)`; now derived from the credential
 * `handshake` (ALL)
   * Password comparison is now constant-time, closing a timing side-channel

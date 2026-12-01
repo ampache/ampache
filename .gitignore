@@ -60,3 +60,4 @@ web.config
 *~
 .npmrc
 public/templates/custom.css
+public/.htaccess

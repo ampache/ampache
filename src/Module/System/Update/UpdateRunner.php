@@ -87,6 +87,41 @@ final class UpdateRunner implements UpdateRunnerInterface
         // Prevent the script from timing out, which could be bad
         set_time_limit(0);
 
+        // Migration\V8\Migration850006 needs no rollback. It only corrects the `image`.`mime` values (and the art file
+        // names) to the type read from the image data, which is what Ampache7 serves as the Content-Type too.
+
+        // Migration\V8\Migration850005 needs no rollback. Ampache7 already reads `rating_browse_filter`,
+        // `rating_browse_minimum_stars` and `rating_skip_minimum_stars`, so the preferences stay.
+
+        // Migration\V8\Migration850004 needs no rollback. It removed the `Plugin_chartlyrics` version row, so the
+        // plugin shows as inactive; reactivating it runs install() and writes the row back.
+
+        if ($currentVersion >= 850003) {
+            // Migration\V8\Migration850003 (Ampache7 shares to every user and has no share text)
+            if (
+                !Preference::delete('share_access_level') ||
+                !Preference::delete('share_text')
+            ) {
+                throw new UpdateFailedException();
+            }
+        }
+
+        // Migration\V8\Migration850002 needs no rollback: it only turned `show_lyrics` on by default, a value Ampache7 reads the same way
+
+        if ($currentVersion >= 850001) {
+            // Migration\V8\Migration850001 (Ampache7 copies every `song_data` column onto the song); silent, so a replay still passes
+            Dba::write('ALTER TABLE `song_data` DROP COLUMN `lyrics_source`;', [], true);
+        }
+
+        if ($currentVersion >= 841001) {
+            // Migration\V8\Migration841001 (Ampache7 never rotates the api key on a password change)
+            if (!Preference::delete('rotate_apikey_on_password_change')) {
+                throw new UpdateFailedException();
+            }
+        }
+
+        // Migration\V8\Migration840001 needs no rollback. It adds `tmp_stream_control`, which Ampache7 never reads.
+
         if ($currentVersion >= 830003) {
             // Migration\V8\Migration830003 (Ampache7's rightbar never reads this preference)
             if (!Preference::delete('rightbar_always_show')) {
@@ -129,6 +164,9 @@ final class UpdateRunner implements UpdateRunnerInterface
                 throw new UpdateFailedException();
             }
         }
+
+        // Migration\V8\Migration810029 needs no rollback. It narrows `stream_playlist`.`type` to an enum of the
+        // values Ampache7 writes too.
 
         // Migration\V8\Migration810027 needs no rollback. It converts the Ampache8-only `playlist_folder_map`.
 
