@@ -1,23 +1,5 @@
 # Ampache Plugins
 
-## Scrobble to Sonosphere
-
-Ampache's ListenBrainz plugin can send played songs to Sonosphere using its
-[ListenBrainz-compatible API](https://sonosphere.fm/developers).
-
-1. Install **ListenBrainz** in **Admin → Manage Plugins**.
-2. In [Sonosphere → Settings → Applications](https://sonosphere.fm/settings/applications),
-   copy your ListenBrainz user token.
-3. In your Ampache plugin preferences, paste it into **ListenBrainz User Token**
-   and set **ListenBrainz API URL** to `https://sonosphere.fm`. Ampache adds
-   `/1/submit-listens` automatically.
-4. Save your preferences, play a song long enough for Ampache to count it as
-   played, and check your recent listens on Sonosphere.
-
-These settings send this plugin's submissions to Sonosphere. To also send them
-to ListenBrainz, use [Sonosphere's ListenBrainz relay](https://sonosphere.fm/developers)
-and enter the relay URL without its trailing `/1/` as the **ListenBrainz API URL**.
-
 ## Writing plugins
 
 Plugins are single PHP classes in `src/Plugin`, one file per plugin, in the `Ampache\Plugin`
@@ -94,6 +76,32 @@ interface in `src/Plugin`; implement it so the call sites can type check the plu
 configuration would ever read the per-IP guest activity history; `User::stream_control()` skips writing to
 it when every loaded stream control plugin says no, so leaving an `_ip_max` preference at its unlimited
 default costs nothing.
+
+## Scrobbling plugins
+
+Ampache's ListenBrainz plugin can send played songs to alternative servers.
+
+Install the plugin **ListenBrainz** in **Admin → Manage Plugins**.
+
+Then you can set your own custom server in the plugin preferences.
+
+### Sonosphere
+
+Sonosphere is a [ListenBrainz-compatible API](https://sonosphere.fm/developers) server.
+
+After the plugin is installed, you can direct Ampache to Sonosphere.
+
+1. In [Sonosphere → Settings → Applications](https://sonosphere.fm/settings/applications),
+   copy your ListenBrainz user token.
+2. In your Ampache plugin preferences, paste it into **ListenBrainz User Token**
+   and set **ListenBrainz API URL** to `https://sonosphere.fm`. Ampache adds
+   `/1/submit-listens` automatically.
+3. Save your preferences, play a song long enough for Ampache to count it as
+   played, and check your recent listens on Sonosphere.
+
+These settings send this plugin's submissions to Sonosphere. To also send them
+to ListenBrainz, use [Sonosphere's ListenBrainz relay](https://sonosphere.fm/developers)
+and enter the relay URL without its trailing `/1/` as the **ListenBrainz API URL**.
 
 ## Song preview providers
 
