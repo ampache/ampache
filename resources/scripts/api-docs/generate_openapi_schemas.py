@@ -366,7 +366,7 @@ WIRING: dict[str, str] = {
     "get_external_metadata": "ExternalMetadataResponse",
     "playlist_hash": "PlaylistHashResponse",
     # These reuse an existing shape rather than defining their own
-    "url_to_song": "SongsResponse",
+    "url_to_song": "SongObject",
     "system_update": "SuccessResponse",
     # Polymorphic
     "index": "IndexResponse",
@@ -495,6 +495,11 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     # the bookmark writers all call `bookmarks(..., $object: false)`, i.e. one flat object
     ("put", "bookmark_create"): "BookmarkObject",
     ("patch", "bookmark_edit"): "BookmarkObject",
+    # these writers echo the object back through `$object: false` / objectArray() instead of a success message
+    ("patch", "live_stream_edit"): "LiveStreamObject",
+    ("put", "preference_create"): "PreferenceObject",
+    ("patch", "preference_edit"): "PreferenceObject",
+    ("post", "update_art"): "UpdateArtResponse",
     # the create endpoints answer with the object they just made (`$object: false`)
     ("post", "share_create"): "ShareObject",
     ("put", "share_create"): "ShareObject",
@@ -543,10 +548,8 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "lost_password",
     ),
     "patch": (
-        "live_stream_edit",
         "playlist_edit",
         "podcast_edit",
-        "preference_edit",
         "share_edit",
         "user_edit",
     ),
@@ -563,7 +566,6 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "record_play",
         "scrobble",
         "toggle_follow",
-        "update_art",
         "update_artist_info",
         "update_from_tags",
         "update_podcast",
@@ -572,7 +574,6 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
     "put": (
         "collection_add",
         "playlist_folder_add",
-        "preference_create",
         "user_create",
     ),
 }
@@ -787,6 +788,7 @@ class ShapeParser:
 
     def parse_generic(self) -> dict:
         self.expect("<")
+        key_is_array_key = self.peek() == "array-key"
         first = self.parse_type()
         second = None
         if self.peek() == ",":
@@ -797,6 +799,9 @@ class ShapeParser:
             return {"type": "array", "items": first}
         if first.get("type") == "integer":
             return {"type": "array", "items": second}
+        if key_is_array_key:
+            # a PHP array keyed 0..n-1 serialises as a JSON list, so an `array-key` map can arrive as either
+            return {"oneOf": [{"type": "object", "additionalProperties": second}, {"type": "array", "items": second}]}
         return {"type": "object", "additionalProperties": second}
 
 
@@ -936,6 +941,17 @@ MANUAL_SCHEMAS: dict[str, dict] = {
         },
         "required": ["sort_order", "object_type"],
         "additionalProperties": {"type": "object"},
+    },
+    # AbstractUpdateArtMethod passes the art url as the success message's extra field
+    "UpdateArtResponse": {
+        "type": "object",
+        "description": "The success message plus the url of the art that was gathered.",
+        "properties": {
+            "success": {"type": "string"},
+            "art": {"type": "string", "description": "url of the gathered art, served by image.php"},
+        },
+        "required": ["success", "art"],
+        "additionalProperties": True,
     },
     "IndexReferenceObject": {
         "type": "object",
@@ -1081,6 +1097,7 @@ MANUAL_SCHEMAS: dict[str, dict] = {
         "description": "The standard empty envelope, with an empty list keyed by the requested type.",
         "properties": {"total_count": {"type": "integer"}, "md5": {"type": "string"}},
         "required": ["total_count", "md5"],
+        "additionalProperties": {"type": "array", "items": {}},
     },
     "ExternalMetadataResponse": {
         "description": (

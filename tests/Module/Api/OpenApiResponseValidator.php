@@ -165,6 +165,13 @@ final class OpenApiResponseValidator
         $errors = [];
         foreach ($data as $key => $value) {
             if (!isset($properties[$key])) {
+                // a schema-valued additionalProperties declares the open key, which is how the spec describes a payload keyed by type
+                $open = $resolved['additionalProperties'] ?? null;
+                if (is_array($open)) {
+                    $errors = [...$errors, ...$this->findUndeclaredProperties($value, $open, $path . '.' . $key)];
+                    continue;
+                }
+
                 $errors[] = sprintf('%s.%s: property is not declared in the specification', $path, $key);
                 continue;
             }

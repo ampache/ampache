@@ -2361,11 +2361,16 @@ final class Json8_Data
         $this->count = $this->count ?: count($items);
         $items       = array_values(Api::filter_objects($items, $this->count, $this->offset, $this->limit));
 
+        $folderId  = $folder?->getId() ?? PlaylistFolder::ROOT;
+        $hiddenIds = array_map(static fn(PlaylistFolder $hidden): int => $hidden->getId(), $this->playlistFolderRepository->getHiddenFolders($user->getId()));
+
         $JSON = [
-            "id" => (string) ($folder?->getId() ?? PlaylistFolder::ROOT),
+            "id" => (string) $folderId,
             "name" => $folder?->getName() ?? '',
             "parent" => (string) ($folder?->getParentId() ?? PlaylistFolder::ROOT),
             "sort_order" => $folder?->getSortOrder() ?? 0,
+            "type" => $folder?->getType() ?? 'private',
+            "hidden" => in_array($folderId, $hiddenIds, true),
             "items" => count($items),
             "contents" => $this->playlist_folder_contents($items, $user, $auth),
         ];

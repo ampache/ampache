@@ -573,7 +573,7 @@ Each `album` entry ([AlbumObject](#album)):
 | songartists   | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
 | time          | integer                                        |    NO    |    NO    |                                              |
 | year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | diskcount     | integer                                        |    NO    |    NO    |                                              |
 | type          | string                                         |   YES    |    NO    |                                              |
@@ -621,7 +621,7 @@ Returns a single object.
 | songartists   | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
 | time          | integer                                        |    NO    |    NO    |                                              |
 | year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | diskcount     | integer                                        |    NO    |    NO    |                                              |
 | type          | string                                         |   YES    |    NO    |                                              |
@@ -663,13 +663,13 @@ This returns the songs of a specified album
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -778,7 +778,7 @@ Each `album_disk` entry ([AlbumDiskObject](#album_disk)):
 | disksubtitle  | string                                         |   YES    |    NO    |                                              |
 | time          | integer                                        |    NO    |    NO    |                                              |
 | year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | type          | string                                         |   YES    |    NO    |                                              |
 | genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
@@ -826,7 +826,7 @@ Returns a single object.
 | disksubtitle  | string                                         |   YES    |    NO    |                                              |
 | time          | integer                                        |    NO    |    NO    |                                              |
 | year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | type          | string                                         |   YES    |    NO    |                                              |
 | genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
@@ -865,13 +865,13 @@ This returns the songs of a specified album disk
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -973,7 +973,7 @@ Each `artist` entry ([ArtistObject](#artist)):
 | basename      | string                                         |   YES    |    NO    |                                              |
 | albums        | array&lt;[AlbumObject](#album)&gt;             |    NO    |    NO    | see [AlbumObject](#album) fields             |
 | albumcount    | integer                                        |    NO    |    NO    |                                              |
-| songs         | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| songs         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
 | art           | string                                         |   YES    |    NO    |                                              |
@@ -1018,7 +1018,7 @@ Returns a single object.
 | basename      | string                                         |   YES    |    NO    |                                              |
 | albums        | array&lt;[AlbumObject](#album)&gt;             |    NO    |    NO    | see [AlbumObject](#album) fields             |
 | albumcount    | integer                                        |    NO    |    NO    |                                              |
-| songs         | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| songs         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
 | art           | string                                         |   YES    |    NO    |                                              |
@@ -1080,7 +1080,7 @@ Each `album` entry ([AlbumObject](#album)):
 | songartists   | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
 | time          | integer                                        |    NO    |    NO    |                                              |
 | year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | diskcount     | integer                                        |    NO    |    NO    |                                              |
 | type          | string                                         |   YES    |    NO    |                                              |
@@ -1123,13 +1123,13 @@ This returns the songs of the specified artist
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -1225,7 +1225,7 @@ Each `bookmark` entry ([BookmarkObject](#bookmark)):
 | client          | string                                                |   YES    |    NO    |                                                     |
 | creation_date   | integer                                               |    NO    |    NO    |                                                     |
 | update_date     | integer                                               |    NO    |    NO    |                                                     |
-| song            | array&lt;[SongObject](#song)&gt;                      |    NO    |   YES    | see [SongObject](#song) fields                      |
+| song            | array&lt;[SongObject](#url_to_song)&gt;               |    NO    |   YES    | see [SongObject](#url_to_song) fields               |
 | podcast_episode | array&lt;[PodcastEpisodeObject](#podcast_episode)&gt; |    NO    |   YES    | see [PodcastEpisodeObject](#podcast_episode) fields |
 | video           | array&lt;[VideoObject](#video)&gt;                    |    NO    |   YES    | see [VideoObject](#video) fields                    |
 <!-- GENERATED:RESPONSE:END -->
@@ -1263,7 +1263,7 @@ Returns a single object.
 | client          | string                                                |   YES    |    NO    |                                                     |
 | creation_date   | integer                                               |    NO    |    NO    |                                                     |
 | update_date     | integer                                               |    NO    |    NO    |                                                     |
-| song            | array&lt;[SongObject](#song)&gt;                      |    NO    |   YES    | see [SongObject](#song) fields                      |
+| song            | array&lt;[SongObject](#url_to_song)&gt;               |    NO    |   YES    | see [SongObject](#url_to_song) fields               |
 | podcast_episode | array&lt;[PodcastEpisodeObject](#podcast_episode)&gt; |    NO    |   YES    | see [PodcastEpisodeObject](#podcast_episode) fields |
 | video           | array&lt;[VideoObject](#video)&gt;                    |    NO    |   YES    | see [VideoObject](#video) fields                    |
 <!-- GENERATED:RESPONSE:END -->
@@ -1305,7 +1305,7 @@ Returns a single object.
 | client          | string                                                |   YES    |    NO    |                                                     |
 | creation_date   | integer                                               |    NO    |    NO    |                                                     |
 | update_date     | integer                                               |    NO    |    NO    |                                                     |
-| song            | array&lt;[SongObject](#song)&gt;                      |    NO    |   YES    | see [SongObject](#song) fields                      |
+| song            | array&lt;[SongObject](#url_to_song)&gt;               |    NO    |   YES    | see [SongObject](#url_to_song) fields               |
 | podcast_episode | array&lt;[PodcastEpisodeObject](#podcast_episode)&gt; |    NO    |   YES    | see [PodcastEpisodeObject](#podcast_episode) fields |
 | video           | array&lt;[VideoObject](#video)&gt;                    |    NO    |   YES    | see [VideoObject](#video) fields                    |
 <!-- GENERATED:RESPONSE:END -->
@@ -1370,7 +1370,7 @@ Returns a single object.
 | client          | string                                                |   YES    |    NO    |                                                     |
 | creation_date   | integer                                               |    NO    |    NO    |                                                     |
 | update_date     | integer                                               |    NO    |    NO    |                                                     |
-| song            | array&lt;[SongObject](#song)&gt;                      |    NO    |   YES    | see [SongObject](#song) fields                      |
+| song            | array&lt;[SongObject](#url_to_song)&gt;               |    NO    |   YES    | see [SongObject](#url_to_song) fields               |
 | podcast_episode | array&lt;[PodcastEpisodeObject](#podcast_episode)&gt; |    NO    |   YES    | see [PodcastEpisodeObject](#podcast_episode) fields |
 | video           | array&lt;[VideoObject](#video)&gt;                    |    NO    |   YES    | see [VideoObject](#video) fields                    |
 <!-- GENERATED:RESPONSE:END -->
@@ -2420,7 +2420,7 @@ Each `album` entry ([AlbumObject](#album)):
 | songartists   | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
 | time          | integer                                        |    NO    |    NO    |                                              |
 | year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | diskcount     | integer                                        |    NO    |    NO    |                                              |
 | type          | string                                         |   YES    |    NO    |                                              |
@@ -2478,7 +2478,7 @@ Each `artist` entry ([ArtistObject](#artist)):
 | basename      | string                                         |   YES    |    NO    |                                              |
 | albums        | array&lt;[AlbumObject](#album)&gt;             |    NO    |    NO    | see [AlbumObject](#album) fields             |
 | albumcount    | integer                                        |    NO    |    NO    |                                              |
-| songs         | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| songs         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
 | art           | string                                         |   YES    |    NO    |                                              |
@@ -2520,13 +2520,13 @@ returns the songs for this genre
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -2765,13 +2765,13 @@ Return similar artist id's or similar song ids compared to the input filter
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -3008,7 +3008,7 @@ Each `artist` entry ([ArtistObject](#artist)):
 | basename      | string                                         |   YES    |    NO    |                                              |
 | albums        | array&lt;[AlbumObject](#album)&gt;             |    NO    |    NO    | see [AlbumObject](#album) fields             |
 | albumcount    | integer                                        |    NO    |    NO    |                                              |
-| songs         | array&lt;[SongObject](#song)&gt;               |    NO    |    NO    | see [SongObject](#song) fields               |
+| songs         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
 | songcount     | integer                                        |    NO    |    NO    |                                              |
 | genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
 | art           | string                                         |   YES    |    NO    |                                              |
@@ -3165,13 +3165,13 @@ This returns the songs for a license
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -3441,20 +3441,20 @@ Edit a live_stream (radio station) object.
 | 'client'   | string  | Agent string. (Default: 'AmpacheAPI')            |      YES |
 | 'date'     | integer | update time (Default: UNIXTIME())                |      YES |
 
-* return array
+* return object
 
-```JSON
-"id": "",
-"name": "",
-"artists": 0,
-"summary": "",
-"external_link": "'",
-"address": "",
-"category": "",
-"email": "",
-"website": "",
-"user": 0
-```
+<!-- GENERATED:RESPONSE:BEGIN -->
+Returns a single object.
+
+| Field    | Type   | Nullable | Optional | Notes |
+|----------|--------|:--------:|:--------:|-------|
+| id       | string |    NO    |    NO    |       |
+| name     | string |   YES    |    NO    |       |
+| url      | string |   YES    |    NO    |       |
+| codec    | string |   YES    |    NO    |       |
+| catalog  | string |    NO    |    NO    |       |
+| site_url | string |   YES    |    NO    |       |
+<!-- GENERATED:RESPONSE:END -->
 
 * throws object
 
@@ -3824,13 +3824,13 @@ Depends on the `format` parameter: `song` (default) and `index` return the song 
 
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -3979,13 +3979,13 @@ This returns the songs for a playlist
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -4679,9 +4679,22 @@ Add a new preference to your server
 
 * return object
 
-```JSON
-"success": ""
-```
+<!-- GENERATED:RESPONSE:BEGIN -->
+Returns a single object.
+
+| Field       | Type                                        | Nullable | Optional | Notes |
+|-------------|---------------------------------------------|:--------:|:--------:|-------|
+| id          | string                                      |    NO    |    NO    |       |
+| name        | string                                      |    NO    |    NO    |       |
+| value       | string                                      |    NO    |    NO    |       |
+| description | string                                      |    NO    |    NO    |       |
+| level       | integer                                     |    NO    |    NO    |       |
+| type        | string                                      |    NO    |    NO    |       |
+| category    | string                                      |    NO    |    NO    |       |
+| subcategory | string                                      |   YES    |    NO    |       |
+| has_access  | boolean                                     |    NO    |   YES    |       |
+| values      | array&lt;string&gt; \| array&lt;integer&gt; |    NO    |   YES    |       |
+<!-- GENERATED:RESPONSE:END -->
 
 * throws object
 
@@ -4728,9 +4741,22 @@ Edit a preference value and apply to all users if allowed
 
 * return object
 
-```JSON
-"success": ""
-```
+<!-- GENERATED:RESPONSE:BEGIN -->
+Returns a single object.
+
+| Field       | Type                                        | Nullable | Optional | Notes |
+|-------------|---------------------------------------------|:--------:|:--------:|-------|
+| id          | string                                      |    NO    |    NO    |       |
+| name        | string                                      |    NO    |    NO    |       |
+| value       | string                                      |    NO    |    NO    |       |
+| description | string                                      |    NO    |    NO    |       |
+| level       | integer                                     |    NO    |    NO    |       |
+| type        | string                                      |    NO    |    NO    |       |
+| category    | string                                      |    NO    |    NO    |       |
+| subcategory | string                                      |   YES    |    NO    |       |
+| has_access  | boolean                                     |    NO    |   YES    |       |
+| values      | array&lt;string&gt; \| array&lt;integer&gt; |    NO    |   YES    |       |
+<!-- GENERATED:RESPONSE:END -->
 
 * throws object
 
@@ -5006,13 +5032,13 @@ Returns a `rule` list.
 
 Each `rule` entry ([SearchRuleObject](#search_rules)):
 
-| Field  | Type                                                | Nullable | Optional | Notes |
-|--------|-----------------------------------------------------|:--------:|:--------:|-------|
-| name   | string                                              |    NO    |    NO    |       |
-| label  | string                                              |    NO    |    NO    |       |
-| type   | string                                              |    NO    |    NO    |       |
-| widget | array&lt;string \| object&lt;string, string&gt;&gt; |    NO    |    NO    |       |
-| title  | string                                              |    NO    |    NO    |       |
+| Field  | Type                                                                       | Nullable | Optional | Notes |
+|--------|----------------------------------------------------------------------------|:--------:|:--------:|-------|
+| name   | string                                                                     |    NO    |    NO    |       |
+| label  | string                                                                     |    NO    |    NO    |       |
+| type   | string                                                                     |    NO    |    NO    |       |
+| widget | array&lt;string \| object&lt;string, string&gt; \| array&lt;string&gt;&gt; |    NO    |    NO    |       |
+| title  | string                                                                     |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -5360,13 +5386,13 @@ This returns the songs for a smartlist
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -5474,13 +5500,13 @@ Returns songs based on the specified filter
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a `song` list.
 
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
+| Field       | Type                                    | Nullable | Optional | Notes                                 |
+|-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
+| total_count | integer                                 |    NO    |    NO    |                                       |
+| md5         | string                                  |    NO    |    NO    |                                       |
+| song        | array&lt;[SongObject](#url_to_song)&gt; |    NO    |    NO    | see [SongObject](#url_to_song) fields |
 
-Each `song` entry ([SongObject](#song)):
+Each `song` entry ([SongObject](#url_to_song)):
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -5942,9 +5968,14 @@ Existing art is replaced unless you send overwrite=0, which keeps whatever is al
 
 * return object
 
-```JSON
-"success": ""
-```
+<!-- GENERATED:RESPONSE:BEGIN -->
+The success message plus the url of the art that was gathered.
+
+| Field   | Type   | Nullable | Optional | Notes |
+|---------|--------|:--------:|:--------:|-------|
+| success | string |    NO    |    NO    |       |
+| art     | string |    NO    |    NO    |       |
+<!-- GENERATED:RESPONSE:END -->
 
 * throws object
 
@@ -6076,18 +6107,10 @@ This takes a url and returns the song object in question
 |----------|--------|---------------------------------------------------------------|---------:|
 | 'filter' | string | Full Ampache URL from server, translates back into a song XML |       NO |
 
-* return array
+* return object
 
 <!-- GENERATED:RESPONSE:BEGIN -->
-Returns a `song` list.
-
-| Field       | Type                             | Nullable | Optional | Notes                          |
-|-------------|----------------------------------|:--------:|:--------:|--------------------------------|
-| total_count | integer                          |    NO    |    NO    |                                |
-| md5         | string                           |    NO    |    NO    |                                |
-| song        | array&lt;[SongObject](#song)&gt; |    NO    |    NO    | see [SongObject](#song) fields |
-
-Each `song` entry ([SongObject](#song)):
+Returns a single object.
 
 | Field                 | Type                                           | Nullable | Optional | Notes                                        |
 |-----------------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|

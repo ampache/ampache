@@ -97,7 +97,7 @@ final class ShareCreate4Method implements MethodInterface
             return $response;
         }
 
-        $object_id   = $input['filter'];
+        $object_id   = (int) $input['filter'];
         $object_type = $input['type'];
         $description = $input['description'] ?? null;
         $expire_days = (isset($input['expires'])) ? filter_var($input['expires'], FILTER_SANITIZE_NUMBER_INT) : AmpConfig::get('share_expire', 7);

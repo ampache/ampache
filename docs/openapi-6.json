@@ -1281,7 +1281,8 @@
                 "type": "string"
               },
               "prefix": {
-                "type": "string"
+                "type": "string",
+                "nullable": true
               },
               "basename": {
                 "type": "string"

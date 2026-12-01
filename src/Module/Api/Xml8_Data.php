@@ -1376,11 +1376,16 @@ final class Xml8_Data
         $this->count = $this->count ?: count($items);
         $items       = array_values(Api::filter_objects($items, $this->count, $this->offset, $this->limit));
 
+        $folderId  = $folder?->getId() ?? PlaylistFolder::ROOT;
+        $hiddenIds = array_map(static fn(PlaylistFolder $hidden): int => $hidden->getId(), $this->playlistFolderRepository->getHiddenFolders($user->getId()));
+
         $string = "<total_count>" . $this->count . "</total_count>\n<md5>" . md5(serialize($items)) . "</md5>\n";
-        $string .= "<playlist_folder id=\"" . ($folder?->getId() ?? PlaylistFolder::ROOT) . "\">\n";
+        $string .= "<playlist_folder id=\"" . $folderId . "\">\n";
         $string .= "\t<name><![CDATA[" . ($folder?->getName() ?? '') . "]]></name>\n";
         $string .= "\t<parent>" . ($folder?->getParentId() ?? PlaylistFolder::ROOT) . "</parent>\n";
         $string .= "\t<sort_order>" . ($folder?->getSortOrder() ?? 0) . "</sort_order>\n";
+        $string .= "\t<type>" . ($folder?->getType() ?? 'private') . "</type>\n";
+        $string .= "\t<hidden>" . (in_array($folderId, $hiddenIds, true) ? 1 : 0) . "</hidden>\n";
         $string .= "\t<items>" . count($items) . "</items>\n";
         $string .= "\t<contents>\n";
 

@@ -7,11 +7,16 @@
 * ALL
   * `advanced_search`: song `other_user` rule gains operators `7` (has rated 4 stars or more), `8` (3 or more) and `9` (2 or more)
   * Playlist browses (`playlists`, `cond`) accept an `artist` filter
+* `playlist_folder_items` (API8)
+  * The `playlist_folder` now includes `type` and `hidden`, as `playlist_folders` does
 * `get_lyrics` (API8)
   * New `force` parameter searches the lyric plugins even when lyrics are stored; the stored lyrics are not replaced
 
 ### Fixed (850000)
 
+* `democratic`, `stats` (API3)
+  * `democratic` `vote` and `devote`, and `stats` `newest`, `highest`, `frequent`, `recent` and `random` errors
+* `share_create` (API4) errors
 * `handshake`, `ping` (API4, API5, API6, API8)
   * `podcasts` and `podcast_episodes` counts are updated when a podcast or episode is deleted
 * `download` (API8)
