@@ -83,14 +83,6 @@ final class PreferenceEditMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        foreach (['filter', 'value'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
-                throw new RequestParamMissingException(
-                    sprintf('Bad Request: %s', $parameter)
-                );
-            }
-        }
-
         $all     = (array_key_exists('all', $input) && (int) $input['all'] === 1);
         $default = (array_key_exists('default', $input) && (int) $input['default'] === 1);
 
@@ -106,6 +98,14 @@ final class PreferenceEditMethod implements MethodInterface
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
             );
+        }
+
+        foreach (['filter', 'value'] as $parameter) {
+            if (!array_key_exists($parameter, $input)) {
+                throw new RequestParamMissingException(
+                    sprintf('Bad Request: %s', $parameter)
+                );
+            }
         }
 
         // fix preferences that are missing for user

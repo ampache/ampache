@@ -12,6 +12,11 @@
 * `get_lyrics` (API8)
   * New `force` parameter searches the lyric plugins even when lyrics are stored; the stored lyrics are not replaced
 
+### Changed (850000)
+
+* `preference_create`, `preference_edit`, `preference_delete`, `system_preference`, `update_podcast`, `podcast_update`, `podcast_episode_delete` (API6 and API8)
+  * A caller without the required access level is refused before parameters are validated or the object is looked up
+
 ### Fixed (850000)
 
 * ALL
