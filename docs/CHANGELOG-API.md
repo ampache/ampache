@@ -12,6 +12,8 @@
 
 ### Fixed (850000)
 
+* `handshake`, `ping` (API4, API5, API6, API8)
+* `podcasts` and `podcast_episodes` counts are updated when a podcast or episode is deleted
 * `download` (API8)
   * A playlist or search the caller can't see could be downloaded
 * `get_lyrics` (API6 and API8)
