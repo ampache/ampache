@@ -34,13 +34,6 @@ use PHPUnit\Framework\TestCase;
  */
 class PreferenceCatalogueConsistencyTest extends TestCase
 {
-    /**
-     * Preferences a Localplay controller or a plugin installs, so `set_defaults()` never creates them
-     *
-     * @var list<string>
-     */
-    private const array INSTALLED_ELSEWHERE = ['mpd_active'];
-
     public function testEveryDeclaredTypeIsOneTheRendererKnows(): void
     {
         foreach (Preference::DEFAULTS as $name => $row) {
@@ -53,7 +46,7 @@ class PreferenceCatalogueConsistencyTest extends TestCase
 
     public function testEveryPresetPreferenceExists(): void
     {
-        foreach (array_diff($this->preset(), self::INSTALLED_ELSEWHERE) as $name) {
+        foreach ($this->preset() as $name) {
             self::assertArrayHasKey(
                 $name,
                 Preference::DEFAULTS,
@@ -70,17 +63,6 @@ class PreferenceCatalogueConsistencyTest extends TestCase
             Preference::PRESETS,
             'the `default` preset is derived from `DEFAULTS`, so a copy here can only drift away from it'
         );
-    }
-
-    public function testTheExemptionListEarnsItsKeep(): void
-    {
-        foreach (self::INSTALLED_ELSEWHERE as $name) {
-            self::assertArrayNotHasKey(
-                $name,
-                Preference::DEFAULTS,
-                sprintf('`%s` now ships by default, so it no longer needs an exemption', $name)
-            );
-        }
     }
 
     /** @return list<string> */
