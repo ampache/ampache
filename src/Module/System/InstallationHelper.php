@@ -151,12 +151,7 @@ final readonly class InstallationHelper implements InstallationHelperInterface
                 continue;
             }
 
-            $shipped   = (string) file_get_contents($dist);
-            $installed = $this->_htaccessDirectives((string) file_get_contents($file));
-            if (
-                $installed !== $this->_htaccessDirectives($shipped)
-                && $installed !== $this->_htaccessDirectives($this->_prefixRewriteRules($shipped, $web_path))
-            ) {
+            if (!$this->_htaccessIsCurrent((string) file_get_contents($file), (string) file_get_contents($dist), $web_path)) {
                 $outdated[] = 'public' . substr($file, strlen($publicDir));
             }
         }
@@ -184,7 +179,8 @@ final readonly class InstallationHelper implements InstallationHelperInterface
         }
 
         // an out of date file still passes the prefix test, so the shipped rule set decides whether it is current
-        return $prefixed === $htaccess && $this->_rewriteRulesAreCurrent($htaccess, $dist);
+        return $prefixed === $htaccess
+            && (!is_readable($dist) || $this->_htaccessIsCurrent($htaccess, (string) file_get_contents($dist), $web_path));
     }
 
     /**
@@ -740,6 +736,31 @@ final readonly class InstallationHelper implements InstallationHelperInterface
     }
 
     /**
+     * Whether an installed htaccess carries every directive of its `.dist` in order, as shipped or prefixed.
+     *
+     * Lines of its own are allowed, so an optional block of the `.dist` someone uncommented is no reason to warn.
+     */
+    private function _htaccessIsCurrent(string $htaccess, string $shipped, string $web_path): bool
+    {
+        $installed = $this->_htaccessDirectives($htaccess);
+        foreach ([$shipped, $this->_prefixRewriteRules($shipped, $web_path)] as $candidate) {
+            $expected = $this->_htaccessDirectives($candidate);
+            $found    = 0;
+            foreach ($installed as $line) {
+                if ($line === ($expected[$found] ?? null)) {
+                    $found++;
+                }
+            }
+
+            if ($found === count($expected)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Prefixes the substitution of every RewriteRule with the web path, as the installer writes them.
      */
     private function _prefixRewriteRules(string $htaccess, string $web_path): string
@@ -770,35 +791,6 @@ final readonly class InstallationHelper implements InstallationHelperInterface
         }
 
         return implode("\n", $new_lines);
-    }
-
-    /**
-     * The match pattern of every RewriteRule in an htaccess body.
-     *
-     * @return string[]
-     */
-    private function _rewriteRulePatterns(string $htaccess): array
-    {
-        preg_match_all('/^\s*RewriteRule\s+(\S+)/m', $htaccess, $matches);
-
-        return $matches[1];
-    }
-
-    /**
-     * Whether an installed htaccess still carries every rewrite rule the shipped `.dist` declares.
-     *
-     * Rules are compared on their match pattern rather than their substitution, because only the substitution
-     * carries the install's own web path.
-     */
-    private function _rewriteRulesAreCurrent(string $htaccess, string $dist): bool
-    {
-        if (!is_readable($dist)) {
-            return true;
-        }
-
-        $current = $this->_rewriteRulePatterns($htaccess);
-
-        return array_all($this->_rewriteRulePatterns((string) file_get_contents($dist)), fn($pattern) => in_array($pattern, $current, true));
     }
 
     private function command_exists(string $command): bool

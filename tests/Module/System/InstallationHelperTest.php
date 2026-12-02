@@ -145,6 +145,17 @@ class InstallationHelperTest extends MockeryTestCase
         self::assertSame([], $this->subject->getOutdatedHtaccessFiles('', $this->publicDir));
     }
 
+    public function testGetOutdatedHtaccessFilesKeepsLinesOfTheInstallsOwn(): void
+    {
+        $this->writePublic(
+            '',
+            "# BOTS\n#RewriteRule (.*) - [F,L]\nRewriteRule ^a$ - [F,L]\n",
+            "RewriteRule (.*) - [F,L]\nRewriteRule ^a$ - [F,L]\nRewriteRule ^mine$ - [F,L]\n"
+        );
+
+        self::assertSame([], $this->subject->getOutdatedHtaccessFiles('', $this->publicDir));
+    }
+
     public function testGetOutdatedHtaccessFilesReportsAChangedRule(): void
     {
         $this->writePublic('', "RewriteRule ^a$ - [F,L]\n", "RewriteRule ^a$ - [L]\n");
@@ -286,6 +297,14 @@ class InstallationHelperTest extends MockeryTestCase
         self::assertFalse(
             $this->subject->install_check_rewrite_rules($this->writeRules('RewriteRule ^image\.php$ /image.php [R=302,L]'), '/ampache')
         );
+    }
+
+    public function testValidationFailsWhenTheDistChangedAFlag(): void
+    {
+        $file = $this->writeRules('RewriteRule ^a$ /ampache/a.php [L]');
+        file_put_contents($file . '.dist', 'RewriteRule ^a$ /a.php [L,QSA]');
+
+        self::assertFalse($this->subject->install_check_rewrite_rules($file, '/ampache'));
     }
 
     public function testValidationFailsWhenTheFileHasNotBeenWrittenYet(): void

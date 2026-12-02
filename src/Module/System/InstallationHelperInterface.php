@@ -46,7 +46,7 @@ interface InstallationHelperInterface
     public function generate_config(array $current): string;
 
     /**
-     * Installed htaccess files under public/ that differ from their `.dist`, whether copied as is or prefixed.
+     * Installed htaccess files under public/ missing a directive of their `.dist`, copied as is or prefixed.
      *
      * @return list<string>
      */
