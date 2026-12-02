@@ -585,8 +585,12 @@ abstract class Catalog extends database_object
 
         if (!$create_type) {
             $catalogRepository->deleteRow($insert_id);
-            $insert_id = 0;
+
+            return 0;
         }
+
+        // a catalog missing from the default group is hidden from everyone while catalog_filter is on
+        self::getCatalogFilterRepository()->addMissingCatalogsToDefaultGroup();
 
         return $insert_id;
     }

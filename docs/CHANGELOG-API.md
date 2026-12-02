@@ -1,5 +1,18 @@
 # API CHANGELOG
 
+## API 8.5.1
+
+### Added (851000)
+
+* `smartlist_create`, `smartlist_edit` (API8)
+  * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
+  * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`
+
+### Fixed (851000)
+
+* `stats` (API4, API5, API6 and API8)
+  * `type=artist` with `filter=random` is faster
+
 ## API 8.5.0
 
 ### Added (850000)
@@ -11,9 +24,6 @@
   * The `playlist_folder` now includes `type` and `hidden`, as `playlist_folders` does
 * `get_lyrics` (API8)
   * New `force` parameter searches the lyric plugins even when lyrics are stored; the stored lyrics are not replaced
-* `smartlist_create`, `smartlist_edit` (API8)
-  * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
-  * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`
 
 ### Changed (850000)
 

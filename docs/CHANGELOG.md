@@ -2,15 +2,10 @@
 
 ## Ampache 8.5.1
 
-### Added (8.5.1)
-
-* API
-  * `smartlist_create` and `smartlist_edit` save and change a smartlist from search rules; `smartlist_delete` already removed one
-
 ### Fixed (8.5.1)
 
-* API
-  * `stats` with `type=artist` and `filter=random` are faster
+* Catalog
+  * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
 * Subsonic
   * `getVideoInfo` answers "not found" for a video that does not exist
   * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song
