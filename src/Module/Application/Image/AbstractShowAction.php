@@ -246,6 +246,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
                 if ($requestedId === $art->id) {
                     $cacheHeader = 'private, max-age=31536000, immutable';
                 }
+
                 $thumb_data = [];
                 if ($has_size) {
                     if ($art->thumb && $art->thumb_mime) {
