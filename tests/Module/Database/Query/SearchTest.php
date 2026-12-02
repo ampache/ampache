@@ -29,6 +29,8 @@ use Ampache\Config\AmpConfig;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Repository\CatalogRepositoryInterface;
+use Ampache\Repository\Model\User;
+use Ampache\Repository\PlaylistRepositoryInterface;
 use Override;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -39,6 +41,24 @@ use ReflectionMethod;
 class SearchTest extends MockeryTestCase
 {
     private string $originalDatabaseName;
+
+    /**
+     * @return array<string, array{0: array<string, string>}>
+     */
+    public static function invalidRequestProvider(): array
+    {
+        $rule = ['rule_1' => 'title', 'rule_1_operator' => '0', 'rule_1_input' => 'a'];
+
+        return [
+            'no rules' => [['operator' => 'and']],
+            'unknown rule' => [['rule_1' => 'nosuchrule'] + $rule],
+            'unknown operator' => [['rule_1_operator' => '99'] + $rule],
+            'non numeric operator' => [['rule_1_operator' => 'x'] + $rule],
+            'blank input' => [['rule_1_input' => ' '] + $rule],
+            'non numeric input' => [['rule_1' => 'year', 'rule_1_operator' => '0', 'rule_1_input' => 'abc']],
+            'bad logic operator' => [$rule + ['operator' => 'xor']],
+        ];
+    }
 
     /**
      * @return list<array{0: string, 1: string}>
@@ -90,6 +110,20 @@ class SearchTest extends MockeryTestCase
             ['duplicate_mbid_group', 'is_true'],
             ['type', 'boolean_numeric'],
             ['owner', 'boolean_numeric'],
+        ];
+    }
+
+    /**
+     * @return array<string, array{0: array<string, string>}>
+     */
+    public static function validRequestProvider(): array
+    {
+        $rule = ['rule_1' => 'title', 'rule_1_operator' => '0', 'rule_1_input' => 'a'];
+
+        return [
+            'plain' => [$rule],
+            'or' => [$rule + ['operator' => 'or']],
+            'boolean needs no input' => [['rule_1' => 'played', 'rule_1_operator' => '0']],
         ];
     }
 
@@ -474,6 +508,31 @@ class SearchTest extends MockeryTestCase
     }
 
     /**
+     * @param array<string, string> $data
+     */
+    #[DataProvider('validRequestProvider')]
+    public function testValidateRequestAcceptsAWellFormedRuleSet(array $data): void
+    {
+        $this->assertNull(new Search(0, 'song', $this->mock(User::class))->validateRequest($data));
+    }
+
+    public function testValidateRequestNamesTheOffendingRule(): void
+    {
+        $data = ['rule_1' => 'nosuchrule', 'rule_1_operator' => '0', 'rule_1_input' => 'a'];
+
+        $this->assertSame('rule_1: unknown song rule "nosuchrule"', new Search(0, 'song', $this->mock(User::class))->validateRequest($data));
+    }
+
+    /**
+     * @param array<string, string> $data
+     */
+    #[DataProvider('invalidRequestProvider')]
+    public function testValidateRequestRefusesWhatSetRulesWouldSilentlyDrop(array $data): void
+    {
+        $this->assertNotNull(new Search(0, 'song', $this->mock(User::class))->validateRequest($data));
+    }
+
+    /**
      * MySQL rejects an ORDER BY column missing from a DISTINCT select list (error 3065), which broke every header
      * bar artist search once weight sorting was added
      */
@@ -512,6 +571,7 @@ class SearchTest extends MockeryTestCase
         $globalDic = $this->createMock(ContainerInterface::class);
         $globalDic->method('get')->willReturnCallback(fn(string $id): object => match ($id) {
             CatalogRepositoryInterface::class => $catalogRepository,
+            PlaylistRepositoryInterface::class => $this->createMock(PlaylistRepositoryInterface::class),
             // the searches ask whether the searcher may see withdrawn items before adding their condition
             PrivilegeCheckerInterface::class => $this->createMock(PrivilegeCheckerInterface::class),
             default => $this->createMock(LoggerInterface::class),
