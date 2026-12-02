@@ -30,6 +30,7 @@ use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Database\database_object;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\SearchRepositoryInterface;
@@ -129,6 +130,10 @@ final class SmartlistCreate8Method implements MethodInterface
         if ($smartlistId === null) {
             return $this->badRequest($response, $output, $apiVersion, 'input', 'Bad Request');
         }
+
+        // running it once stores the song count and duration the output reports
+        $this->modelFactory->createSmartlist($smartlistId, $user)->get_items();
+        database_object::remove_from_cache('search', $smartlistId);
 
         $response->getBody()->write(
             $output->playlists($apiVersion, ['smart_' . $smartlistId], $user, $input['auth'], false, false)

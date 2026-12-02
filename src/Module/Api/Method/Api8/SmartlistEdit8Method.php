@@ -156,7 +156,8 @@ final class SmartlistEdit8Method implements MethodInterface
             'operator' => (string) ($input['operator'] ?? $smartlist->logic_operator),
         ]);
 
-        // the output reloads the smartlist, which would otherwise come back from the cache as it was
+        // running it stores the new song count and duration, and the cache would otherwise hand back the old row
+        $smartlist->get_items();
         database_object::remove_from_cache('search', $smartlist->getId());
 
         $response->getBody()->write(
