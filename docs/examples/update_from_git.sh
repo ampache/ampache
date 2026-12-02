@@ -45,6 +45,9 @@ if [ "$OLD_HASH" != "$NEW_HASH" ]; then
   ### Clean up your garbage data
   php bin/cli run:updateCatalog -t
 
+  ### Update Apache htaccess files to the latest version
+  #php bin/installer htaccess -e
+
   ### Ampache8 browses local catalogs by folder; scan to fill the folder tables after upgrading
   #php bin/cli run:updateCatalog -s
 
