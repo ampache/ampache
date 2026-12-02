@@ -471,7 +471,7 @@ class Daap_Api
         // Create a new daap session
         $sql = "INSERT INTO `daap_session` (`creationdate`) VALUES (?)";
         Dba::write($sql, [time()]);
-        $sid = Dba::insert_id();
+        $sid = (int) Dba::insert_id();
 
         $output = self::_tlv('dmap.status', 200);
         $output .= self::_tlv('dmap.sessionid', $sid);
