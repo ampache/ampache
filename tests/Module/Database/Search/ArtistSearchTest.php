@@ -35,6 +35,15 @@ use Psr\Container\ContainerInterface;
 class ArtistSearchTest extends MockeryTestCase
 {
     /**
+     * "is not" excludes every object that has the genre (#4602)
+     */
+    public function testGenreIsNotExcludesTheObjectsThatHaveIt(): void
+    {
+        $this->assertStringContainsString('`artist`.`id` NOT IN', $this->ruleSql([['genre', 'not equal', 'Rock']])['where_sql']);
+        $this->assertStringContainsString('`song`.`id` NOT IN', $this->ruleSql([['song_genre', 'not equal', 'Rock']])['where_sql']);
+    }
+
+    /**
      * the artist's own name and the _artist alias build the same join
      */
     public function testLastPlayArtistMatchesLastPlay(): void

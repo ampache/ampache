@@ -35,6 +35,14 @@ use Psr\Container\ContainerInterface;
 class AlbumDiskSearchTest extends MockeryTestCase
 {
     /**
+     * "is not" excludes every object that has the genre (#4602)
+     */
+    public function testGenreIsNotExcludesTheObjectsThatHaveIt(): void
+    {
+        $this->assertStringContainsString('`album`.`id` NOT IN', $this->ruleSql([['genre', 'not equal', 'Rock']])['where_sql']);
+    }
+
+    /**
      * `?` placeholder order must match parameter order across two groups, not rule-definition order
      */
     public function testParameterOrderMatchesAcrossGroups(): void

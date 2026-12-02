@@ -110,6 +110,15 @@ class SongSearchTest extends MockeryTestCase
     }
 
     /**
+     * "is not" excludes every object that has the genre (#4602)
+     */
+    public function testGenreIsNotExcludesTheObjectsThatHaveIt(): void
+    {
+        $this->assertStringContainsString('`album`.`id` NOT IN', $this->ruleSql([['album_genre', 'not equal', 'Rock']])['where_sql']);
+        $this->assertStringContainsString('`artist`.`id` NOT IN', $this->ruleSql([['artist_genre', 'not equal', 'Rock']])['where_sql']);
+    }
+
+    /**
      * an album is dated by its own stream rows, matched through the song's album column
      */
     public function testLastPlayAlbumComparesTheAlbumsOwnPlayDate(): void
