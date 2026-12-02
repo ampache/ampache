@@ -69,7 +69,7 @@ final class Download8Method implements MethodInterface
      *
      * id = (string) $song_id|$podcast_episode_id|$search_id|$playlist_id
      * type = (string) 'song', 'podcast_episode', 'search', 'playlist'
-     * bitrate = (integer) max bitrate for transcoding in bytes (e.g 192000=192Kb) //optional SONG ONLY
+     * bitrate = (integer) max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps) //optional SONG ONLY
      * format = (string) 'mp3', 'ogg', etc use 'raw' to skip transcoding //optional SONG ONLY
      * stats = (integer) 0,1, if false disable stat recording when playing the object (default: 1) //optional
      * zip = (integer) 0,1, download as a zip if the type/id is a container object and zipping is enabled //optional, API8 only

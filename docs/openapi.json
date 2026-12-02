@@ -82239,7 +82239,7 @@
           }
         },
         "operationId": "podcastEdit",
-        "description": "Update the description and/or expiration date for an existing podcast. Takes the podcast id to update with optional description and expires parameters."
+        "description": "Update the details of an existing podcast. Takes the podcast id in filter; feed, title, website, description, generator and copyright are optional and keep their current value when omitted."
       }
     },
     "/podcasts/{podcast_id}/art": {
