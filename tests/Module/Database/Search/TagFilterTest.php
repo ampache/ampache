@@ -46,7 +46,7 @@ class TagFilterTest extends TestCase
     {
         self::assertSame(
             "`album`.`id` NOT IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'album' AND `tag`.`name` " . $positive . ' ?)',
-            TagFilter::condition('`album`.`id`', 'album', $operator)
+            TagFilter::condition('album', $operator)
         );
     }
 
@@ -54,7 +54,15 @@ class TagFilterTest extends TestCase
     {
         self::assertSame(
             "`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'song' AND `tag`.`name` LIKE ?)",
-            TagFilter::condition('`song`.`id`', 'song', 'LIKE')
+            TagFilter::condition('song', 'LIKE')
+        );
+    }
+
+    public function testGenreCountComparesTheCountOfTheItemsOwnKind(): void
+    {
+        self::assertSame(
+            "`artist`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'artist' AND `tag`.`artist` >= ?)",
+            TagFilter::countCondition('artist', '>=')
         );
     }
 
@@ -62,7 +70,7 @@ class TagFilterTest extends TestCase
     {
         self::assertSame(
             "`artist`.`id` NOT IN (SELECT `mood_map`.`object_id` FROM `mood_map` JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` WHERE `mood_map`.`object_type` = 'artist' AND `mood`.`name` = ?)",
-            TagFilter::condition('`artist`.`id`', 'artist', '!=', 'mood')
+            TagFilter::condition('artist', '!=', 'mood')
         );
     }
 

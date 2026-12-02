@@ -38,23 +38,35 @@ final class TagFilter
     ];
 
     /**
-     * `$kind` is `tag` (genre) or `mood`; the condition takes the rule input as its single parameter.
+     * A negative operator excludes every item that has a match: a Rock and Pop album is not "is not Rock".
      */
-    public static function condition(string $column, string $objectType, string $operatorSql, string $kind = 'tag'): string
+    public static function condition(string $objectType, string $operatorSql, string $kind = 'tag'): string
     {
         $negate   = isset(self::NEGATIONS[$operatorSql]);
         $operator = self::NEGATIONS[$operatorSql] ?? $operatorSql;
 
         return sprintf(
-            '%s %sIN (%s)',
-            $column,
+            '`%s`.`id` %sIN (%s)',
+            $objectType,
             ($negate) ? 'NOT ' : '',
             self::subquery($objectType, sprintf('`%s`.`name` %s ?', $kind, $operator), $kind)
         );
     }
 
     /**
-     * The ids of the `$objectType` items carrying a visible genre (or a mood) that passes `$match`, any one when empty.
+     * The `genre_count_*` rules: the items that have a genre carried by that many of their own kind.
+     */
+    public static function countCondition(string $objectType, string $operatorSql): string
+    {
+        return sprintf(
+            '`%1$s`.`id` IN (%2$s)',
+            $objectType,
+            self::subquery($objectType, sprintf('`tag`.`%s` %s ?', $objectType, $operatorSql))
+        );
+    }
+
+    /**
+     * The ids of the items that have a visible genre (or a mood) passing `$match`, or any at all without one.
      */
     public static function subquery(string $objectType, string $match = '', string $kind = 'tag'): string
     {

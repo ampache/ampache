@@ -209,7 +209,7 @@ final class SongSearch implements SearchInterface
 
                     // 'anywhere' searches song title, song filename, song genre, album title, artist title, label title and song comment
                     $tag_operator = match ($operator_sql) {
-                        '!=', 'NOT' => '=',
+                        '!=' => '=',
                         'NOT LIKE' => 'LIKE',
                         'NOT SOUNDS LIKE' => 'SOUNDS LIKE',
                         default => $operator_sql,
@@ -241,35 +241,35 @@ final class SongSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'mood':
-                    $where[]      = TagFilter::condition('`song`.`id`', 'song', $operator_sql, 'mood');
+                    $where[]      = TagFilter::condition('song', $operator_sql, 'mood');
                     $parameters[] = $input;
                     break;
                 case 'genre':
-                    $where[]      = TagFilter::condition('`song`.`id`', 'song', $operator_sql);
+                    $where[]      = TagFilter::condition('song', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'album_genre':
                     $table['album'] = "LEFT JOIN `album` ON `song`.`album` = `album`.`id`";
-                    $where[]        = TagFilter::condition('`album`.`id`', 'album', $operator_sql);
+                    $where[]        = TagFilter::condition('album', $operator_sql);
                     $parameters[]   = $input;
                     break;
                 case 'artist_genre':
-                    $where[]        = TagFilter::condition('`artist`.`id`', 'artist', $operator_sql);
+                    $where[]        = TagFilter::condition('artist', $operator_sql);
                     $parameters[]   = $input;
                     $join['artist'] = true;
                     break;
                 case 'genre_count_album':
-                    $where[]       = sprintf('`album`.`id` IN (%s)', TagFilter::subquery('album', sprintf('`tag`.`album` %s ?', $operator_sql)));
+                    $where[]       = TagFilter::countCondition('album', $operator_sql);
                     $parameters[]  = $input;
                     $join['album'] = true;
                     break;
                 case 'genre_count_artist':
-                    $where[]        = sprintf('`artist`.`id` IN (%s)', TagFilter::subquery('artist', sprintf('`tag`.`artist` %s ?', $operator_sql)));
+                    $where[]        = TagFilter::countCondition('artist', $operator_sql);
                     $parameters[]   = $input;
                     $join['artist'] = true;
                     break;
                 case 'genre_count_song':
-                    $where[]      = sprintf('`song`.`id` IN (%s)', TagFilter::subquery('song', sprintf('`tag`.`song` %s ?', $operator_sql)));
+                    $where[]      = TagFilter::countCondition('song', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'no_genre':
