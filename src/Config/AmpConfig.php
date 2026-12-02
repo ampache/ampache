@@ -172,6 +172,16 @@ class AmpConfig
     }
 
     /**
+     * get_local_web_path
+     *
+     * This returns the web path as the server itself reaches it, with the same suffix argument as get_web_path
+     */
+    public static function get_local_web_path(?string $suffix = ''): string
+    {
+        return self::get('local_web_path', '') . $suffix;
+    }
+
+    /**
      * set
      *
      * This sets config values.
