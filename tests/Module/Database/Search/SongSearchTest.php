@@ -99,6 +99,17 @@ class SongSearchTest extends MockeryTestCase
     }
 
     /**
+     * "anywhere ... does not contain" looks the genre up positively and negates the whole match around it
+     */
+    public function testAnywhereNegationLooksTheGenreUpPositively(): void
+    {
+        $where = $this->ruleSql([['anywhere', 'notcontain', 'rock']])['where_sql'];
+
+        $this->assertStringContainsString('NOT ((`artist`.`name` LIKE ?', $where);
+        $this->assertStringContainsString("`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'song' AND `tag`.`name` LIKE ?)", $where);
+    }
+
+    /**
      * `addition_time` is never NULL, so "not added before" is a plain operator swap with no OR branch
      */
     public function testDaysAddedNotBeforeSwapsTheOperator(): void

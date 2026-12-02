@@ -65,4 +65,12 @@ class TagFilterTest extends TestCase
             TagFilter::condition('`artist`.`id`', 'artist', '!=', 'mood')
         );
     }
+
+    public function testSubqueryWithoutAMatchListsEveryItemWithAVisibleGenre(): void
+    {
+        self::assertSame(
+            "SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'album'",
+            TagFilter::subquery('album')
+        );
+    }
 }

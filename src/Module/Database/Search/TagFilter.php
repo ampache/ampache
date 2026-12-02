@@ -44,16 +44,28 @@ final class TagFilter
     {
         $negate   = isset(self::NEGATIONS[$operatorSql]);
         $operator = self::NEGATIONS[$operatorSql] ?? $operatorSql;
-        $hidden   = ($kind === 'tag') ? ' AND `tag`.`is_hidden` = 0' : '';
 
         return sprintf(
-            "%1\$s %2\$sIN (SELECT `%3\$s_map`.`object_id` FROM `%3\$s_map` JOIN `%3\$s` ON `%3\$s_map`.`%3\$s_id` = `%3\$s`.`id`%4\$s WHERE `%3\$s_map`.`object_type` = '%5\$s' AND `%3\$s`.`name` %6\$s ?)",
+            '%s %sIN (%s)',
             $column,
             ($negate) ? 'NOT ' : '',
+            self::subquery($objectType, sprintf('`%s`.`name` %s ?', $kind, $operator), $kind)
+        );
+    }
+
+    /**
+     * The ids of the `$objectType` items carrying a visible genre (or a mood) that passes `$match`, any one when empty.
+     */
+    public static function subquery(string $objectType, string $match = '', string $kind = 'tag'): string
+    {
+        $hidden = ($kind === 'tag') ? ' AND `tag`.`is_hidden` = 0' : '';
+
+        return sprintf(
+            "SELECT `%1\$s_map`.`object_id` FROM `%1\$s_map` JOIN `%1\$s` ON `%1\$s_map`.`%1\$s_id` = `%1\$s`.`id`%2\$s WHERE `%1\$s_map`.`object_type` = '%3\$s'%4\$s",
             $kind,
             $hidden,
             $objectType,
-            $operator
+            ($match === '') ? '' : ' AND ' . $match
         );
     }
 }

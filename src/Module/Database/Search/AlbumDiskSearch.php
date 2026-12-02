@@ -586,21 +586,21 @@ final class AlbumDiskSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'genre_count_album':
-                    $where[]      = sprintf("`album`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`album` %s ? WHERE `tag_map`.`object_type`='album' AND `tag`.`id` IS NOT NULL)", $operator_sql);
+                    $where[]      = sprintf('`album`.`id` IN (%s)', TagFilter::subquery('album', sprintf('`tag`.`album` %s ?', $operator_sql)));
                     $parameters[] = $input;
                     break;
                 case 'genre_count_artist':
-                    $where[]           = sprintf("`artist`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`artist` %s ? WHERE `tag_map`.`object_type`='artist' AND `tag`.`id` IS NOT NULL)", $operator_sql);
+                    $where[]           = sprintf('`artist`.`id` IN (%s)', TagFilter::subquery('artist', sprintf('`tag`.`artist` %s ?', $operator_sql)));
                     $parameters[]      = $input;
                     $join['album_map'] = true;
                     break;
                 case 'genre_count_song':
-                    $where[]      = sprintf("`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`song` %s ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)", $operator_sql);
+                    $where[]      = sprintf('`song`.`id` IN (%s)', TagFilter::subquery('song', sprintf('`tag`.`song` %s ?', $operator_sql)));
                     $parameters[] = $input;
                     $join['song'] = true;
                     break;
                 case 'no_genre':
-                    $where[] = "`album`.`id` NOT IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type`='album' AND `tag`.`id` IS NOT NULL)";
+                    $where[] = sprintf('`album`.`id` NOT IN (%s)', TagFilter::subquery('album'));
                     break;
                 case 'song_genre':
                     $where[]      = TagFilter::condition('`song`.`id`', 'song', $operator_sql);
