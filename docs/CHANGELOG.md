@@ -6,9 +6,11 @@
 
 * Subsonic
   * `getVideoInfo` answers "not found" for a video that does not exist
+  * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song
   * A wrong `apiKey` is refused as an invalid API key instead of a missing parameter
   * `getAlbumInfo` returns an empty `musicBrainzId` instead of `null` for an album without one
   * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
+  * `getSongsByGenre` returns 10 songs when no `count` is given, as the specification says, instead of the whole genre
 
 ## Ampache 8.5.0
 

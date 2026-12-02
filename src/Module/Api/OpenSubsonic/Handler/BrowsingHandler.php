@@ -729,7 +729,12 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             return;
         }
         $object_id = OpenSubsonic_Api::getAmpacheId($sub_id);
-        if (!$object_id) {
+        $object    = OpenSubsonic_Api::getAmpacheObject((string) $sub_id);
+        if (
+            !$object_id
+            || !($object instanceof Artist || $object instanceof Album || $object instanceof Song)
+            || $object->isNew()
+        ) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;
@@ -862,7 +867,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             return;
         }
 
-        $count         = (int) ($input['count'] ?? 0);
+        $count         = (int) ($input['count'] ?? 10);
         $offset        = (int) ($input['offset'] ?? 0);
         $musicFolderId = $this->musicFolderResolver->musicFolderId($input, $user);
 
