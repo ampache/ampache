@@ -241,6 +241,7 @@ final class Xml8_Data
      */
     public function album_disks(array $objects, array $include, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $totalCount  = $this->count ?: Catalog::get_update_info('album_disk', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -310,6 +311,7 @@ final class Xml8_Data
      */
     public function albums(array $objects, array $include, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $totalCount  = $this->count ?: Catalog::get_update_info('album', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -382,6 +384,7 @@ final class Xml8_Data
      */
     public function artists(array $objects, array $include, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $totalCount  = $this->count ?: Catalog::get_update_info('artist', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -436,6 +439,7 @@ final class Xml8_Data
      */
     public function bookmarks(array $bookmarks, string $auth, bool $include = false): string
     {
+        // @todo API9: add total_count and md5 to this list, as Json8_Data does
         $bookmarkRepository = $this->bookmarkRepository;
 
         $string = "";
@@ -517,6 +521,7 @@ final class Xml8_Data
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $string = ($full_xml && $list) ? "<total_count>" . Catalog::get_update_info('catalog', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Catalog::build_cache($objects);
@@ -633,6 +638,7 @@ final class Xml8_Data
      */
     public function deleted(string $object_type, array $objects): string
     {
+        // @todo API9: add total_count and md5 to this list, as Json8_Data does
         $this->count = $this->count ?: count($objects);
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
@@ -859,6 +865,7 @@ final class Xml8_Data
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $string = ($list) ? "<total_count>" . Catalog::get_update_info('tag', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Tag::build_cache($objects);
@@ -1054,6 +1061,7 @@ final class Xml8_Data
     public function indexes(array $objects, string $object_type, User $user, string $auth, bool $full_xml = true, bool $include = false): string
     {
         // you might not want the joined tables for playlists
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $total_count = $this->count ?: ((AmpConfig::get('hide_search', false) && $object_type == 'playlist')
             ? Catalog::get_update_info('search', $user->id) + Catalog::get_update_info('playlist', $user->id)
             : Catalog::get_update_info($object_type, $user->id));
@@ -1233,6 +1241,7 @@ final class Xml8_Data
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $string = ($list) ? "<total_count>" . Catalog::get_update_info('label', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         $labelRepository = $this->labelRepository;
@@ -1264,6 +1273,7 @@ final class Xml8_Data
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $string = ($list) ? "<total_count>" . Catalog::get_update_info('license', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         $licenses = $this->licenseRepository->findByIds(array_values(array_map(intval(...), $objects)));
@@ -1320,6 +1330,7 @@ final class Xml8_Data
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $string = ($full_xml && $list) ? "<total_count>" . Catalog::get_update_info('live_stream', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Live_Stream::build_cache($objects);
@@ -1441,6 +1452,7 @@ final class Xml8_Data
      */
     public function playlists(array $objects, User $user, string $auth, bool $songs = false, bool $full_xml = true, bool $list = true): string
     {
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $total_count = $this->count ?: ((AmpConfig::get('hide_search', false))
             ? Catalog::get_update_info('search', $user->id) + Catalog::get_update_info('playlist', $user->id)
             : Catalog::get_update_info('playlist', $user->id));
@@ -1536,6 +1548,7 @@ final class Xml8_Data
      */
     public function podcast_episodes(array $objects, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $totalCount  = $this->count ?: Catalog::get_update_info('podcast_episode', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -1573,6 +1586,7 @@ final class Xml8_Data
      */
     public function podcasts(array $objects, User $user, string $auth, bool $episodes = false, bool $list = true): string
     {
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $totalCount  = $this->count ?: Catalog::get_update_info('podcast', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -1788,6 +1802,7 @@ final class Xml8_Data
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $string = ($full_xml && $list) ? "<total_count>" . Catalog::get_update_info('share', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Share::build_cache($objects);
@@ -1797,7 +1812,7 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= "<share id=\"$share_id\">\n\t<name><![CDATA[" . $share->getObjectName() . "]]></name>\n\t<owner><![CDATA[" . $share->getUserName() . "]]></owner>\n\t<allow_stream>" . $share->allow_stream . "</allow_stream>\n\t<allow_download>" . $share->allow_download . "</allow_download>\n\t<creation_date>" . $share->creation_date . "</creation_date>\n\t<lastvisit_date>" . $share->lastvisit_date . "</lastvisit_date>\n\t<object_type><![CDATA[" . $share->object_type . "]]></object_type>\n\t<object_id>" . $share->object_id . "</object_id>\n\t<expire_days>" . $share->expire_days . "</expire_days>\n\t<max_counter>" . $share->max_counter . "</max_counter>\n\t<counter>" . $share->counter . "</counter>\n\t<secret><![CDATA[" . $share->secret . "]]></secret>\n\t<public_url><![CDATA[" . $share->public_url . "]]></public_url>\n\t<description><![CDATA[" . $share->description . "]]></description>\n</share>\n";
+            $string .= "<share id=\"$share_id\">\n\t<name><![CDATA[" . $share->getObjectName() . "]]></name>\n\t<owner><![CDATA[" . $share->getUserName() . "]]></owner>\n\t<allow_stream>" . (int) $share->allow_stream . "</allow_stream>\n\t<allow_download>" . (int) $share->allow_download . "</allow_download>\n\t<creation_date>" . $share->creation_date . "</creation_date>\n\t<lastvisit_date>" . $share->lastvisit_date . "</lastvisit_date>\n\t<object_type><![CDATA[" . $share->object_type . "]]></object_type>\n\t<object_id>" . $share->object_id . "</object_id>\n\t<expire_days>" . $share->expire_days . "</expire_days>\n\t<max_counter>" . $share->max_counter . "</max_counter>\n\t<counter>" . $share->counter . "</counter>\n\t<secret><![CDATA[" . $share->secret . "]]></secret>\n\t<public_url><![CDATA[" . $share->public_url . "]]></public_url>\n\t<description><![CDATA[" . $share->description . "]]></description>\n</share>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1944,6 +1959,7 @@ final class Xml8_Data
      */
     public function songs(array $objects, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $totalCount  = $this->count ?: Catalog::get_update_info('song', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -2093,7 +2109,7 @@ final class Xml8_Data
         if ($fullinfo) {
             $string .= "\t<auth><![CDATA[" . $user->apikey . "]]></auth>\n\t<email><![CDATA[" . $user->email . "]]></email>\n\t<access>" . $user->access . "</access>\n\t<streamtoken>" . $user->streamtoken . "</streamtoken>\n\t<fullname_public>" . (int) $user->fullname_public . "</fullname_public>\n\t<validation><![CDATA[" . $user->validation . "]]></validation>\n\t<disabled>" . (int) $user->disabled . "</disabled>\n";
         }
-        $string .= "\t<create_date>" . (int) $user->create_date . "</create_date>\n\t<last_seen>" . $user->last_seen . "</last_seen>\n\t<link><![CDATA[" . $user->get_link() . "]]></link>\n\t<website><![CDATA[" . $user->website . "]]></website>\n\t<state><![CDATA[" . $user->state . "]]></state>\n\t<city><![CDATA[" . $user->city . "]]></city>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art><![CDATA[" . $user->has_art() . "]]></has_art>\n";
+        $string .= "\t<create_date>" . (int) $user->create_date . "</create_date>\n\t<last_seen>" . $user->last_seen . "</last_seen>\n\t<link><![CDATA[" . $user->get_link() . "]]></link>\n\t<website><![CDATA[" . $user->website . "]]></website>\n\t<state><![CDATA[" . $user->state . "]]></state>\n\t<city><![CDATA[" . $user->city . "]]></city>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . (int) $user->has_art() . "</has_art>\n";
         if ($user->fullname_public || $fullinfo) {
             $string .= "\t<fullname><![CDATA[" . $user->fullname . "]]></fullname>\n";
         }
@@ -2135,6 +2151,7 @@ final class Xml8_Data
      */
     public function videos(array $objects, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
+        // @todo API9: total_count should be the size of the result, as Json8_Data reports it
         $totalCount  = $this->count ?: Catalog::get_update_info('video', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));

@@ -261,7 +261,9 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `smartlists/{smartlist_id}/stream`                   | `?action=stream&filter={smartlist_id}&type=smartlist`                            |                    |
 | GET    | `smartlists/{smartlist_id}`                          | `?action=smartlist&filter={smartlist_id}`                                        |                    |
 | DELETE | `smartlists/{smartlist_id}`                          | `?action=smartlist_delete&filter={smartlist_id}`                                 |                    |
+| PATCH  | `smartlists/{smartlist_id}`                          | `?action=smartlist_edit&filter={smartlist_id}`                                   |                    |
 | GET    | `smartlists`                                         | `?action=smartlists`                                                             |                    |
+| PUT    | `smartlists`                                         | `?action=smartlist_create`                                                       |                    |
 | GET    | `songs/{song_id}/art`                                | `?action=get_art&filter={song_id}&type=song`                                     |                    |
 | GET    | `songs/{song_id}/bookmark`                           | `?action=bookmark&filter={song_id}&type=song`                                    | `get_bookmark`     |
 | PATCH  | `songs/{song_id}/bookmark`                           | `?action=bookmark_edit&filter={song_id}&type=song`                               |                    |

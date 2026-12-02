@@ -2,6 +2,11 @@
 
 ## Ampache 8.5.1
 
+### Added (8.5.1)
+
+* API
+  * `smartlist_create` and `smartlist_edit` save and change a smartlist from search rules; `smartlist_delete` already removed one
+
 ### Fixed (8.5.1)
 
 * API

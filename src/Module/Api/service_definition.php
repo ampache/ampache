@@ -426,6 +426,8 @@ return [
     Method\Api8\PlaylistFolders8Method::class => autowire(),
     Method\Api8\PlaylistFolder8Method::class => autowire(),
     Method\Api8\PlaylistFolderCreate8Method::class => autowire(),
+    Method\Api8\SmartlistCreate8Method::class => autowire(),
+    Method\Api8\SmartlistEdit8Method::class => autowire(),
     Method\Api8\PlaylistFolderEdit8Method::class => autowire(),
     Method\Api8\PlaylistFolderDelete8Method::class => autowire(),
     Method\Api8\PlaylistFolderItems8Method::class => autowire(),

@@ -1331,6 +1331,70 @@ class Search extends playlist_object
     }
 
     /**
+     * validateRequest
+     *
+     * Names the first problem in a request's rules, or null when every rule can be saved as sent.
+     *
+     * @param array<array-key, mixed> $data
+     */
+    public function validateRequest(array $data): ?string
+    {
+        $basetypes = $this->get_basetypes();
+        $ruleTypes = $this->_get_rule_type_map();
+        $found     = 0;
+        foreach ($data as $key => $value) {
+            if (preg_match('/^rule_(\d+)$/', (string) $key, $match) !== 1) {
+                continue;
+            }
+
+            $found++;
+            $id   = $match[1];
+            $name = $this->_set_rule_name((string) $value);
+            $type = $ruleTypes[$name] ?? null;
+            if ($type === null) {
+                return sprintf('rule_%s: unknown %s rule "%s"', $id, $this->objectType, (string) $value);
+            }
+
+            $operator = (string) ($data['rule_' . $id . '_operator'] ?? '');
+            if (!ctype_digit($operator) || !isset($basetypes[$type][(int) $operator])) {
+                return sprintf('rule_%s_operator: "%s" is not an operator of the %s rule', $id, $operator, $name);
+            }
+
+            if (!in_array($type, ['is_true', 'boolean', 'user_numeric'], true)) {
+                $input = (string) ($data['rule_' . $id . '_input'] ?? '');
+                if (trim($input) === '') {
+                    return sprintf('rule_%s_input: the %s rule needs an input', $id, $name);
+                }
+
+                if (in_array($type, ['numeric', 'days', 'recent_played', 'recent_added', 'recent_updated'], true)) {
+                    foreach (explode('|', $input) as $part) {
+                        if (!is_numeric($part)) {
+                            return sprintf('rule_%s_input: "%s" is not a number', $id, $part);
+                        }
+                    }
+                }
+            }
+
+            $group = $data['rule_' . $id . '_group'] ?? null;
+            if ($group !== null && !ctype_digit((string) $group)) {
+                return sprintf('rule_%s_group: "%s" is not a group number', $id, (string) $group);
+            }
+        }
+
+        if ($found === 0) {
+            return 'rule_1: at least one rule is required';
+        }
+
+        foreach ($data as $key => $value) {
+            if (($key === 'operator' || preg_match('/^group_\d+_operator$/', (string) $key) === 1) && !in_array(strtolower((string) $value), ['and', 'or'], true)) {
+                return sprintf('%s: "%s" is not and, or', (string) $key, (string) $value);
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * _filter_request
      *
      * Sanitizes raw search data
