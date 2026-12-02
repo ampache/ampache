@@ -604,15 +604,15 @@ final class AlbumSearch implements SearchInterface
                     $table['addition_' . $key] = sprintf('LEFT JOIN (SELECT `id` FROM `album` ORDER BY %s DESC LIMIT ', $operator_sql) . (int) $input . sprintf(') AS `addition_time_%s` ON `album`.`id` = `addition_time_%s`.`id`', $key, $key);
                     break;
                 case 'mood':
-                    $where[]      = TagFilter::condition('album', $operator_sql, 'mood');
+                    $where[]      = TagFilter::condition('album', $operator_sql, 'mood', true);
                     $parameters[] = $input;
                     break;
                 case 'genre':
-                    $where[]      = TagFilter::condition('album', $operator_sql);
+                    $where[]      = TagFilter::condition('album', $operator_sql, searched: true);
                     $parameters[] = $input;
                     break;
                 case 'genre_count_album':
-                    $where[]      = TagFilter::countCondition('album', $operator_sql);
+                    $where[]      = TagFilter::countCondition('album', $operator_sql, true);
                     $parameters[] = $input;
                     break;
                 case 'genre_count_artist':
@@ -629,7 +629,7 @@ final class AlbumSearch implements SearchInterface
                     $where[] = sprintf('`album`.`id` NOT IN (%s)', TagFilter::subquery('album'));
                     break;
                 case 'song_genre':
-                    $where[]      = TagFilter::condition('song', $operator_sql);
+                    $where[]      = TagFilter::condition('song', $operator_sql, searched: true);
                     $parameters[] = $input;
                     $join['song'] = true;
                     break;

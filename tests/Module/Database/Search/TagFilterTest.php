@@ -74,11 +74,26 @@ class TagFilterTest extends TestCase
         );
     }
 
+    #[DataProvider('negativeOperators')]
+    public function testSplitGivesThePositiveOperatorOfANegativeOne(string $operator, string $positive): void
+    {
+        self::assertSame([true, $positive], TagFilter::split($operator));
+        self::assertSame([false, $positive], TagFilter::split($positive));
+    }
+
     public function testSubqueryWithoutAMatchListsEveryItemWithAVisibleGenre(): void
     {
         self::assertSame(
             "SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'album'",
             TagFilter::subquery('album')
         );
+    }
+
+    public function testTheSearchedTableIsTestedWithIsTrueButOnlyForAPositiveOperator(): void
+    {
+        self::assertStringStartsWith('(`song`.`id` IN (', TagFilter::condition('song', 'LIKE', searched: true));
+        self::assertStringEndsWith(') IS TRUE', TagFilter::condition('song', 'LIKE', searched: true));
+        self::assertStringStartsWith('`song`.`id` NOT IN (', TagFilter::condition('song', 'NOT LIKE', searched: true));
+        self::assertStringEndsWith(') IS TRUE', TagFilter::countCondition('song', '>=', true));
     }
 }

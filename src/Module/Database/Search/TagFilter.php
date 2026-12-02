@@ -39,29 +39,25 @@ final class TagFilter
 
     /**
      * A negative operator excludes every item that has a match: a Rock and Pop album is not "is not Rock".
+     * `$searched` is true when `$objectType` is the table the search selects from.
      */
-    public static function condition(string $objectType, string $operatorSql, string $kind = 'tag'): string
+    public static function condition(string $objectType, string $operatorSql, string $kind = 'tag', bool $searched = false): string
     {
         [$negate, $operator] = self::split($operatorSql);
 
-        return sprintf(
-            '`%s`.`id` %sIN (%s)',
-            $objectType,
-            ($negate) ? 'NOT ' : '',
-            self::subquery($objectType, sprintf('`%s`.`name` %s ?', $kind, $operator), $kind)
-        );
+        $subquery = self::subquery($objectType, sprintf('`%s`.`name` %s ?', $kind, $operator), $kind);
+
+        return ($negate)
+            ? sprintf('`%s`.`id` NOT IN (%s)', $objectType, $subquery)
+            : self::member($objectType, $subquery, $searched);
     }
 
     /**
      * The `genre_count_*` rules: the items that have a genre carried by that many of their own kind.
      */
-    public static function countCondition(string $objectType, string $operatorSql): string
+    public static function countCondition(string $objectType, string $operatorSql, bool $searched = false): string
     {
-        return sprintf(
-            '`%1$s`.`id` IN (%2$s)',
-            $objectType,
-            self::subquery($objectType, sprintf('`tag`.`%s` %s ?', $objectType, $operatorSql))
-        );
+        return self::member($objectType, self::subquery($objectType, sprintf('`tag`.`%s` %s ?', $objectType, $operatorSql)), $searched);
     }
 
     /**
@@ -88,5 +84,13 @@ final class TagFilter
             $objectType,
             ($match === '') ? '' : ' AND ' . $match
         );
+    }
+
+    /**
+     * For the table being searched, IS TRUE keeps a bare IN from becoming a semijoin that sorts every row first; on a joined table it is slower.
+     */
+    private static function member(string $objectType, string $subquery, bool $searched): string
+    {
+        return sprintf(($searched) ? '(`%s`.`id` IN (%s)) IS TRUE' : '`%s`.`id` IN (%s)', $objectType, $subquery);
     }
 }

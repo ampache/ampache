@@ -226,11 +226,11 @@ final readonly class ArtistSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'mood':
-                    $where[]      = TagFilter::condition('artist', $operator_sql, 'mood');
+                    $where[]      = TagFilter::condition('artist', $operator_sql, 'mood', true);
                     $parameters[] = $input;
                     break;
                 case 'genre':
-                    $where[]      = TagFilter::condition('artist', $operator_sql);
+                    $where[]      = TagFilter::condition('artist', $operator_sql, searched: true);
                     $parameters[] = $input;
                     break;
                 case 'song_genre':
@@ -244,7 +244,7 @@ final readonly class ArtistSearch implements SearchInterface
                     $join['album'] = true;
                     break;
                 case 'genre_count_artist':
-                    $where[]      = TagFilter::countCondition('artist', $operator_sql);
+                    $where[]      = TagFilter::countCondition('artist', $operator_sql, true);
                     $parameters[] = $input;
                     break;
                 case 'genre_count_song':

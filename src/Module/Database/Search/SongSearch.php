@@ -31,6 +31,22 @@ use Ampache\Module\Database\Query\Search;
 final class SongSearch implements SearchInterface
 {
     /**
+     * Whether an item with no rating, which reads as 0, fails the comparison.
+     */
+    private static function unratedCannotMatch(string $operatorSql, mixed $input): bool
+    {
+        return match ($operatorSql) {
+            '>=' => 0 < (float) $input,
+            '<=' => 0 > (float) $input,
+            '>' => 0 <= (float) $input,
+            '<' => 0 >= (float) $input,
+            '=', '<=>' => 0 != (float) $input,
+            '<>' => 0 == (float) $input,
+            default => false,
+        };
+    }
+
+    /**
      * Handles the generation of the SQL for song searches.
      * @return array{
      *     base: string,
@@ -220,11 +236,11 @@ final class SongSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'mood':
-                    $where[]      = TagFilter::condition('song', $operator_sql, 'mood');
+                    $where[]      = TagFilter::condition('song', $operator_sql, 'mood', true);
                     $parameters[] = $input;
                     break;
                 case 'genre':
-                    $where[]      = TagFilter::condition('song', $operator_sql);
+                    $where[]      = TagFilter::condition('song', $operator_sql, searched: true);
                     $parameters[] = $input;
                     break;
                 case 'album_genre':
@@ -248,7 +264,7 @@ final class SongSearch implements SearchInterface
                     $join['artist'] = true;
                     break;
                 case 'genre_count_song':
-                    $where[]      = TagFilter::countCondition('song', $operator_sql);
+                    $where[]      = TagFilter::countCondition('song', $operator_sql, true);
                     $parameters[] = $input;
                     break;
                 case 'no_genre':
@@ -324,67 +340,35 @@ final class SongSearch implements SearchInterface
                     $parameters[]      = $input;
                     break;
                 case 'comment':
-                    $join['song_data'] = true;
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`comment` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`comment` IS NOT NULL";
-                            break;
-                        }
-                    }
-
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`song_data`.`comment` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`song_data`.`comment` %s ?', $operator_sql);
-                    }
-
-                    $parameters[] = $input;
-                    break;
                 case 'label':
-                    $join['song_data'] = true;
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`label` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`label` IS NOT NULL";
-                            break;
-                        }
-                    }
-
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`song_data`.`label` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`song_data`.`label` %s ?', $operator_sql);
-                    }
-
-                    $parameters[] = $input;
-                    break;
                 case 'lyrics':
-                    $join['song_data'] = true;
+                    $column = $rule[0];
                     if (!$input || $input == '%%' || $input == '%') {
                         if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`lyrics` IS NULL";
+                            $join['song_data'] = true;
+                            $where[]           = sprintf('`song_data`.`%s` IS NULL', $column);
                             break;
                         }
 
                         if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`lyrics` IS NOT NULL";
+                            $join['song_data'] = true;
+                            $where[]           = sprintf('`song_data`.`%s` IS NOT NULL', $column);
                             break;
                         }
                     }
 
+                    // a positive match reads the matching `song_data` rows first, so no join to every song
+                    if (in_array($operator_sql, ['=', 'LIKE', 'REGEXP', 'SOUNDS LIKE'], true)) {
+                        $where[]      = sprintf('(`song`.`id` IN (SELECT `song_id` FROM `song_data` WHERE `%s` %s ?)) IS TRUE', $column, $operator_sql);
+                        $parameters[] = $input;
+                        break;
+                    }
+
+                    $join['song_data'] = true;
                     if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`song_data`.`lyrics` SOUNDS LIKE ?)";
+                        $where[] = sprintf('NOT (`song_data`.`%s` SOUNDS LIKE ?)', $column);
                     } else {
-                        $where[] = sprintf('`song_data`.`lyrics` %s ?', $operator_sql);
+                        $where[] = sprintf('`song_data`.`%s` %s ?', $column, $operator_sql);
                     }
 
                     $parameters[] = $input;
@@ -669,6 +653,13 @@ final class SongSearch implements SearchInterface
                         $operator_sql = '>=';
                     }
 
+                    // grouped albums rate `song`.`album` directly, so the matching ratings can be read first
+                    if ($album_group && self::unratedCannotMatch($operator_sql, $input)) {
+                        $where[]      = sprintf("(`song`.`album` IN (SELECT `object_id` FROM `rating` WHERE `user` = %d AND `object_type` = 'album' AND `rating` %s ?)) IS TRUE", $search_user_id, $operator_sql);
+                        $parameters[] = $input;
+                        break;
+                    }
+
                     $where[]      = "IFNULL(`rating_" . $my_type . "_" . $search_user_id . sprintf('`.`rating`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
                     // rating once per user
@@ -702,6 +693,13 @@ final class SongSearch implements SearchInterface
                     if ($input == 0 && $operator_sql == '<>') {
                         $input        = 1;
                         $operator_sql = '>=';
+                    }
+
+                    // when an unrated item cannot match, read the matching ratings first instead of joining every song
+                    if (self::unratedCannotMatch($operator_sql, $input)) {
+                        $where[]      = sprintf("(`song`.`%s` IN (SELECT `object_id` FROM `rating` WHERE `user` = %d AND `object_type` = '%s' AND `rating` %s ?)) IS TRUE", $column, $search_user_id, $my_type, $operator_sql);
+                        $parameters[] = $input;
+                        break;
                     }
 
                     $where[]      = "IFNULL(`rating_" . $my_type . "_" . $search_user_id . sprintf('`.`rating`, 0) %s ?', $operator_sql);

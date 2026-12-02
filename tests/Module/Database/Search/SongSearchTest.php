@@ -60,6 +60,20 @@ class SongSearchTest extends MockeryTestCase
     }
 
     /**
+     * grouped albums read the matching album ratings first; ungrouped ones keep the `album_disk` join
+     */
+    public function testAlbumRatingReadsRatingFirstOnlyWhenAlbumsAreGrouped(): void
+    {
+        $grouped   = $this->ruleSql([['albumrating', 'gte', '4']], true);
+        $ungrouped = $this->ruleSql([['albumrating', 'gte', '4']], false);
+
+        $this->assertStringContainsString("(`song`.`album` IN (SELECT `object_id` FROM `rating` WHERE `user` = 2 AND `object_type` = 'album' AND `rating` >= ?)) IS TRUE", $grouped['where_sql']);
+        $this->assertStringNotContainsString('LEFT JOIN', $grouped['table_sql']);
+        $this->assertStringContainsString('IFNULL(`rating_album_2`.`rating`, 0) >= ?', $ungrouped['where_sql']);
+        $this->assertStringContainsString('LEFT JOIN `album_disk`', $ungrouped['table_sql']);
+    }
+
+    /**
      * a lone top-level group (the shape every web-UI search now produces, via its always-present
      * "group 0") has no sibling fragment to combine with, so wrapping it in parens protects no
      * precedence -- it must read exactly like the equivalent flat rule list, not gain a redundant pair
@@ -99,14 +113,30 @@ class SongSearchTest extends MockeryTestCase
     }
 
     /**
-     * "anywhere ... does not contain" looks the genre up positively and negates the whole match around it
+     * "anywhere ... does not contain" excludes the songs the positive match finds, and binds one value per placeholder
      */
-    public function testAnywhereNegationLooksTheGenreUpPositively(): void
+    public function testAnywhereNegationExcludesTheSongsThePositiveMatchFinds(): void
     {
-        $where = $this->ruleSql([['anywhere', 'notcontain', 'rock']])['where_sql'];
+        $result = $this->ruleSql([['anywhere', 'notcontain', 'rock']]);
 
-        $this->assertStringContainsString('NOT ((`artist`.`name` LIKE ?', $where);
-        $this->assertStringContainsString("`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'song' AND `tag`.`name` LIKE ?)", $where);
+        $this->assertStringContainsString('(`song`.`id` IN (SELECT `anywhere`.`id` FROM (', $result['where_sql']);
+        $this->assertStringContainsString(') IS NOT TRUE', $result['where_sql']);
+        $this->assertStringNotContainsString('NOT LIKE', $result['where_sql']);
+        $this->assertSame(substr_count($result['where_sql'], '?'), count($result['parameters']));
+    }
+
+    /**
+     * a positive comment match reads `song_data` first and leaves the join out; a negative one still joins
+     */
+    public function testCommentMatchReadsSongDataFirst(): void
+    {
+        $positive = $this->ruleSql([['comment', 'contain', 'studio']]);
+        $negative = $this->ruleSql([['comment', 'notcontain', 'studio']]);
+
+        $this->assertStringContainsString('(`song`.`id` IN (SELECT `song_id` FROM `song_data` WHERE `comment` LIKE ?)) IS TRUE', $positive['where_sql']);
+        $this->assertStringNotContainsString('`song_data`', $positive['table_sql']);
+        $this->assertStringContainsString('`song_data`.`comment` NOT LIKE ?', $negative['where_sql']);
+        $this->assertStringContainsString('LEFT JOIN `song_data`', $negative['table_sql']);
     }
 
     /**
@@ -213,6 +243,20 @@ class SongSearchTest extends MockeryTestCase
     }
 
     /**
+     * a rating that an unrated song cannot satisfy reads `rating` first; one it can satisfy keeps the join so the unrated still match
+     */
+    public function testMyRatingReadsRatingFirstOnlyWhenUnratedCannotMatch(): void
+    {
+        $atLeast = $this->ruleSql([['myrating', 'gte', '4']]);
+        $atMost  = $this->ruleSql([['myrating', 'lte', '4']]);
+
+        $this->assertStringContainsString("(`song`.`id` IN (SELECT `object_id` FROM `rating` WHERE `user` = 2 AND `object_type` = 'song' AND `rating` >= ?)) IS TRUE", $atLeast['where_sql']);
+        $this->assertStringNotContainsString('LEFT JOIN', $atLeast['table_sql']);
+        $this->assertStringContainsString('IFNULL(`rating_song_2`.`rating`, 0) <= ?', $atMost['where_sql']);
+        $this->assertStringContainsString('LEFT JOIN', $atMost['table_sql']);
+    }
+
+    /**
      * `?` placeholder order must match parameter order across two groups, not rule-definition order
      */
     public function testParameterOrderMatchesAcrossGroups(): void
@@ -304,7 +348,7 @@ class SongSearchTest extends MockeryTestCase
      */
     private function albumRatingSql(bool $albumGroup): array
     {
-        return $this->ruleSql([['albumrating', 'gte', 4]], $albumGroup);
+        return $this->ruleSql([['albumrating', 'lte', 4]], $albumGroup);
     }
 
     /**
