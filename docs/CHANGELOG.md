@@ -2,8 +2,15 @@
 
 ## Ampache 8.5.1
 
+### Changed (8.5.1)
+
+* Generated art tiles are cached a day instead of an hour
+* Art urls name their image, so browsers keep the image a year instead of asking again on every page; a new image gets a new url
+  * `stream_beautiful_url` art urls carry it as an extra path segment (`/play/art/{sid}/album/12/{image id}/size400x400.png`): update `public/play/.htaccess` from its `.dist`, or the art rewrite rule of your nginx, Caddy or lighttpd site, before upgrading
+
 ### Fixed (8.5.1)
 
+* The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
 * Subsonic
