@@ -5888,6 +5888,198 @@
         ],
         "additionalProperties": true,
         "description": "A single item, as a one-element list under `playlist_folder`. Other types return a single object; this becomes one in API9."
+      },
+      "SmartlistsRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Smartlist name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ],
+            "description": "Visibility; default private"
+          },
+          "operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (whether to match one rule or all)"
+          },
+          "random": {
+            "type": "integer",
+            "description": "0, 1 (random order of results)"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of results to return"
+          },
+          "rule_1": {
+            "type": "string",
+            "description": "Rule field/key for rule 1"
+          },
+          "rule_1_operator": {
+            "type": "string",
+            "description": "Operator for rule 1"
+          },
+          "rule_1_input": {
+            "type": "string",
+            "description": "Input value for rule 1"
+          },
+          "rule_1_group": {
+            "type": "integer",
+            "description": "Group id for rule 1, to combine it under a group_<id>_operator"
+          },
+          "group_1_operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (operator joining the rules assigned to group 1)"
+          }
+        },
+        "required": [
+          "operator",
+          "rule_1",
+          "rule_1_input",
+          "rule_1_operator"
+        ],
+        "additionalProperties": true
+      },
+      "SmartlistCreateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Smartlist name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ],
+            "description": "Visibility; default private"
+          },
+          "operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (whether to match one rule or all)"
+          },
+          "random": {
+            "type": "integer",
+            "description": "0, 1 (random order of results)"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of results to return"
+          },
+          "rule_1": {
+            "type": "string",
+            "description": "Rule field/key for rule 1"
+          },
+          "rule_1_operator": {
+            "type": "string",
+            "description": "Operator for rule 1"
+          },
+          "rule_1_input": {
+            "type": "string",
+            "description": "Input value for rule 1"
+          },
+          "rule_1_group": {
+            "type": "integer",
+            "description": "Group id for rule 1, to combine it under a group_<id>_operator"
+          },
+          "group_1_operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (operator joining the rules assigned to group 1)"
+          }
+        },
+        "required": [
+          "operator",
+          "rule_1",
+          "rule_1_input",
+          "rule_1_operator"
+        ],
+        "additionalProperties": true
+      },
+      "SmartlistEditRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Smartlist name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ],
+            "description": "Visibility; default private"
+          },
+          "operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (whether to match one rule or all)"
+          },
+          "random": {
+            "type": "integer",
+            "description": "0, 1 (random order of results)"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of results to return"
+          },
+          "rule_1": {
+            "type": "string",
+            "description": "Rule field/key for rule 1"
+          },
+          "rule_1_operator": {
+            "type": "string",
+            "description": "Operator for rule 1"
+          },
+          "rule_1_input": {
+            "type": "string",
+            "description": "Input value for rule 1"
+          },
+          "rule_1_group": {
+            "type": "integer",
+            "description": "Group id for rule 1, to combine it under a group_<id>_operator"
+          },
+          "group_1_operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (operator joining the rules assigned to group 1)"
+          }
+        },
+        "required": [
+          "operator",
+          "rule_1",
+          "rule_1_input",
+          "rule_1_operator"
+        ],
+        "additionalProperties": true
       }
     },
     "responses": {
@@ -6679,6 +6871,7 @@
     "PATCH /live-streams/{live_stream_id}": "action=live_stream_edit&filter={live_stream_id}",
     "PATCH /playlist-folders/{playlist_folder_id}": "action=playlist_folder_edit&filter={playlist_folder_id}",
     "PATCH /playlists/{playlist_id}": "action=playlist_edit&filter={playlist_id}",
+    "PATCH /smartlists/{smartlist_id}": "action=smartlist_edit&filter={smartlist_id}",
     "PATCH /podcast-episodes/{episode_id}/bookmark": "action=bookmark_edit&filter={episode_id}&type=podcast_episode",
     "PATCH /podcasts/{podcast_id}": "action=podcast_edit&filter={podcast_id}",
     "PATCH /preferences/{preference_name}": "action=preference_edit&filter={preference_name}",
@@ -6765,6 +6958,7 @@
     "PUT /playlist-folders": "action=playlist_folder_create",
     "PUT /playlist-folders/{playlist_folder_id}/items": "action=playlist_folder_add&filter={playlist_folder_id}",
     "PUT /playlists": "action=playlist_create",
+    "PUT /smartlists": "action=smartlist_create",
     "PUT /podcast-episodes/{episode_id}/bookmark": "action=bookmark_create&filter={episode_id}&type=podcast_episode",
     "PUT /podcasts": "action=podcast_create",
     "PUT /preferences": "action=preference_create",
@@ -90466,6 +90660,108 @@
         ],
         "operationId": "smartlists",
         "description": "This returns smartlists based on the specified filter"
+      },
+      "put": {
+        "summary": "Create a smartlist",
+        "description": "Saves song search rules as a smartlist and returns it. A name you already use, or any invalid rule, is a Bad Request and nothing is saved.",
+        "operationId": "smartlistCreate",
+        "tags": [
+          "Playlists"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Smartlist name"
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            },
+            "description": "Visibility; default private"
+          },
+          {
+            "$ref": "#/components/parameters/Operator"
+          },
+          {
+            "in": "query",
+            "name": "random",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "0, 1 (random order of results)"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Operator"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Input"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Group"
+          },
+          {
+            "$ref": "#/components/parameters/Group1Operator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistObject"
+                }
+              }
+            },
+            "description": "Smartlist created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartlistCreateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartlistCreateRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/smartlists/{smartlist_id}": {
@@ -90600,6 +90896,114 @@
         ],
         "operationId": "smartlist",
         "description": "This returns a single smartlist"
+      },
+      "patch": {
+        "summary": "Edit a smartlist",
+        "description": "Changes a smartlist's details and returns it. Sending any rule_N replaces every rule, so send the whole set. Nothing is changed when any value is invalid.",
+        "operationId": "smartlistEdit",
+        "tags": [
+          "Playlists"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SmartlistId"
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Smartlist name"
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            },
+            "description": "Visibility; default private"
+          },
+          {
+            "$ref": "#/components/parameters/Operator"
+          },
+          {
+            "in": "query",
+            "name": "random",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "0, 1 (random order of results)"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Operator"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Input"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Group"
+          },
+          {
+            "$ref": "#/components/parameters/Group1Operator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistObject"
+                }
+              }
+            },
+            "description": "Smartlist changed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartlistEditRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartlistEditRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/smartlists/{smartlist_id}/art": {

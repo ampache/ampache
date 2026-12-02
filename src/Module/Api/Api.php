@@ -219,6 +219,10 @@ class Api
         Method\ShareEditMethod::REST_ACTION => Method\ShareEditMethod::class,
         Method\ShareMethod::ACTION => Method\ShareMethod::class,
         Method\SharesMethod::ACTION => Method\SharesMethod::class,
+        Method\Api8\SmartlistCreate8Method::ACTION => Method\Api8\SmartlistCreate8Method::class,
+        Method\Api8\SmartlistCreate8Method::REST_ACTION => Method\Api8\SmartlistCreate8Method::class,
+        Method\Api8\SmartlistEdit8Method::ACTION => Method\Api8\SmartlistEdit8Method::class,
+        Method\Api8\SmartlistEdit8Method::REST_ACTION => Method\Api8\SmartlistEdit8Method::class,
         Method\SmartlistDeleteMethod::ACTION => Method\SmartlistDeleteMethod::class,
         Method\SmartlistDeleteMethod::REST_ACTION => Method\SmartlistDeleteMethod::class,
         Method\SmartlistMethod::ACTION => Method\SmartlistMethod::class,
@@ -263,8 +267,8 @@ class Api
     ];
 
     public static ?Browse $browse         = null;
-    public static string $version         = '8.5.0'; // AMPACHE_VERSION
-    public static string $version_numeric = '850000'; // AMPACHE_VERSION
+    public static string $version         = '8.5.1'; // AMPACHE_VERSION
+    public static string $version_numeric = '851000'; // AMPACHE_VERSION
 
     /**
      * check_access
@@ -766,6 +770,16 @@ class Api
         ];
 
         return array_merge($autharray, $outarray);
+    }
+
+    /**
+     * Turns a metadata field name into a valid XML element name.
+     */
+    public static function xml_element_name(string $name): string
+    {
+        $name = (string) preg_replace('/[^\p{L}\p{N}_.-]/u', '_', $name);
+
+        return (preg_match('/^[\p{L}_]/u', $name) === 1) ? $name : '_' . $name;
     }
 
     /**

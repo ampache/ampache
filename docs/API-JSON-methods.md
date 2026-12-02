@@ -5498,6 +5498,113 @@ This deletes a smartlist
 
 [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/json-responses/smartlist_delete.json)
 
+### smartlist_create
+
+MINIMUM_API_VERSION=800000
+
+Save song search rules as a smartlist and return it. Rules are the same as `advanced_search`.
+
+A name you already use for that visibility, or any invalid rule (unknown rule, bad operator, missing or non-numeric input), is a Bad Request and nothing is saved.
+
+| Input              | Type    | Description                                           | Optional |
+|--------------------|---------|-------------------------------------------------------|---------:|
+| 'name'             | string  | Smartlist name                                        |       NO |
+| 'type'             | string  | 'private', 'public' (default 'private')               |      YES |
+| 'operator'         | string  | 'and', 'or' (default 'and')                           |      YES |
+| 'random'           | integer | 0, 1 (random order of results; default 0)             |      YES |
+| 'limit'            | integer | Maximum number of songs, 0 for all (default 0)        |      YES |
+| 'rule_1'           | string  | Rule name, as for advanced_search (at least one rule) |       NO |
+| 'rule_1_operator'  | integer | Operator number for rule 1                            |       NO |
+| 'rule_1_input'     | string  | Value to match; a \| separates alternatives           |       NO |
+| 'rule_1_group'     | integer | Group number for rule 1                               |      YES |
+| 'group_1_operator' | string  | 'and', 'or' for rule group 1                          |      YES |
+
+* return object
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+Returns a single object.
+
+| Field                      | Type                           | Nullable | Optional | Notes                                  |
+|----------------------------|--------------------------------|:--------:|:--------:|----------------------------------------|
+| id                         | string                         |    NO    |    NO    |                                        |
+| name                       | string                         |   YES    |    NO    |                                        |
+| owner                      | string                         |   YES    |    NO    |                                        |
+| user                       | [UserSummaryObject](#users)    |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| items                      | array&lt;object&gt; \| integer |    NO    |    NO    |                                        |
+| type                       | string                         |   YES    |    NO    |                                        |
+| art                        | string                         |   YES    |    NO    |                                        |
+| has_access                 | boolean                        |    NO    |    NO    |                                        |
+| has_collaborate            | boolean                        |    NO    |    NO    |                                        |
+| has_art                    | boolean                        |    NO    |    NO    |                                        |
+| flag                       | boolean                        |    NO    |    NO    |                                        |
+| rating                     | integer                        |   YES    |    NO    |                                        |
+| averagerating              | number                         |   YES    |    NO    |                                        |
+| md5                        | string                         |   YES    |    NO    |                                        |
+| last_update                | integer                        |   YES    |    NO    |                                        |
+| time                       | integer                        |    NO    |    NO    |                                        |
+| playlist_folder_id         | string                         |    NO    |   YES    |                                        |
+| playlist_folder_sort_order | integer                        |    NO    |   YES    |                                        |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```JSON
+"error": ""
+```
+
+### smartlist_edit
+
+MINIMUM_API_VERSION=800000
+
+Change a smartlist and return it. Sending any `rule_N` replaces every rule, so send the whole set. Nothing is changed when any value is invalid.
+
+| Input              | Type    | Description                                           | Optional |
+|--------------------|---------|-------------------------------------------------------|---------:|
+| 'filter'           | string  | UID of smartlist, with or without the `smart_` prefix |       NO |
+| 'name'             | string  | Smartlist name                                        |      YES |
+| 'type'             | string  | 'private', 'public'                                   |      YES |
+| 'operator'         | string  | 'and', 'or'                                           |      YES |
+| 'random'           | integer | 0, 1                                                  |      YES |
+| 'limit'            | integer | Maximum number of songs, 0 for all                    |      YES |
+| 'rule_1'           | string  | Rule name, as for advanced_search                     |      YES |
+| 'rule_1_operator'  | integer | Operator number for rule 1                            |      YES |
+| 'rule_1_input'     | string  | Value to match; a \| separates alternatives           |      YES |
+| 'rule_1_group'     | integer | Group number for rule 1                               |      YES |
+| 'group_1_operator' | string  | 'and', 'or' for rule group 1                          |      YES |
+
+* return object
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+Returns a single object.
+
+| Field                      | Type                           | Nullable | Optional | Notes                                  |
+|----------------------------|--------------------------------|:--------:|:--------:|----------------------------------------|
+| id                         | string                         |    NO    |    NO    |                                        |
+| name                       | string                         |   YES    |    NO    |                                        |
+| owner                      | string                         |   YES    |    NO    |                                        |
+| user                       | [UserSummaryObject](#users)    |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| items                      | array&lt;object&gt; \| integer |    NO    |    NO    |                                        |
+| type                       | string                         |   YES    |    NO    |                                        |
+| art                        | string                         |   YES    |    NO    |                                        |
+| has_access                 | boolean                        |    NO    |    NO    |                                        |
+| has_collaborate            | boolean                        |    NO    |    NO    |                                        |
+| has_art                    | boolean                        |    NO    |    NO    |                                        |
+| flag                       | boolean                        |    NO    |    NO    |                                        |
+| rating                     | integer                        |   YES    |    NO    |                                        |
+| averagerating              | number                         |   YES    |    NO    |                                        |
+| md5                        | string                         |   YES    |    NO    |                                        |
+| last_update                | integer                        |   YES    |    NO    |                                        |
+| time                       | integer                        |    NO    |    NO    |                                        |
+| playlist_folder_id         | string                         |    NO    |   YES    |                                        |
+| playlist_folder_sort_order | integer                        |    NO    |   YES    |                                        |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```JSON
+"error": ""
+```
+
 ### songs
 
 Returns songs based on the specified filter

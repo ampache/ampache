@@ -4,15 +4,22 @@
 
 ### Fixed (8.5.1)
 
-* API
-  * `stats` with `type=artist` and `filter=random` are faster
+* Catalog
+  * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
 * Subsonic
   * `getVideoInfo` answers "not found" for a video that does not exist
   * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song
+  * `getSimilarSongs` and `getSimilarSongs2` answer "not supported" (code 30) when similar items are disabled instead of a generic error
   * A wrong `apiKey` is refused as an invalid API key instead of a missing parameter
   * `getAlbumInfo` returns an empty `musicBrainzId` instead of `null` for an album without one
   * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
   * `getSongsByGenre` returns 10 songs when no `count` is given, as the specification says, instead of the whole genre
+* UPnP
+  * Browsing a container no longer fails with a server error, and the artist, album and song lists are no longer empty
+  * Songs stream when `use_auth` is on instead of being refused as a disabled user
+* DAAP
+  * Logging in no longer fails with a server error, and logging out ends the session
+  * Songs stream when `use_auth` is on instead of answering an empty body
 
 ## Ampache 8.5.0
 

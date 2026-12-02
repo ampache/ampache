@@ -1,5 +1,20 @@
 # API CHANGELOG
 
+## API 8.5.1
+
+### Added (851000)
+
+* `smartlist_create`, `smartlist_edit` (API8)
+  * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
+  * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`
+
+### Fixed (851000)
+
+* XML (API4, API5, API6 and API8)
+  * A song with custom metadata whose field name isn't a valid XML name (like `~length`) made the whole response unreadable; the name is now made valid
+* `stats` (API4, API5, API6 and API8)
+  * `type=artist` with `filter=random` is faster
+
 ## API 8.5.0
 
 ### Added (850000)
