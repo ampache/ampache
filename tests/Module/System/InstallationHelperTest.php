@@ -138,11 +138,6 @@ class InstallationHelperTest extends MockeryTestCase
         self::assertSame([$expected], $lines);
     }
 
-    /**
-     * The 'transcode' preference (the opt-in switch for transcoding) defaults to 'default' for every user,
-     * not 'never', so a template that marks common lossless formats 'required' would forbid native streaming
-     * of them for everyone the moment a transcoder is picked during install, without any further opt-in.
-     */
     public function testGetOutdatedHtaccessFilesIgnoresCommentsAndIndentation(): void
     {
         $this->writePublic('play', "# shipped\n    RewriteRule ^a$ /play/index.php [L]\n", "RewriteRule ^a$ /play/index.php [L]\n# mine\n");
@@ -152,10 +147,14 @@ class InstallationHelperTest extends MockeryTestCase
 
     public function testGetOutdatedHtaccessFilesReportsAChangedRule(): void
     {
-        $this->writePublic('', "RewriteRule ^a$ - [F,L]\n", "RewriteRule ^a$ - [F,L]\n");
+        $this->writePublic('', "RewriteRule ^a$ - [F,L]\n", "RewriteRule ^a$ - [L]\n");
         $this->writePublic('play', "RewriteRule ^a$ /play/index.php [N,QSA]\n", "RewriteRule ^a$ /play/index.php [L]\n");
+        $this->writePublic('rest', "RewriteRule ^a$ /rest/index.php [L]\n", "RewriteRule ^a$ /rest/index.php [L]\n");
 
-        self::assertSame(['public/play/.htaccess'], $this->subject->getOutdatedHtaccessFiles('', $this->publicDir));
+        self::assertSame(
+            ['public/.htaccess', 'public/play/.htaccess'],
+            $this->subject->getOutdatedHtaccessFiles('', $this->publicDir)
+        );
     }
 
     public function testGetOutdatedHtaccessFilesSkipsAMissingFile(): void
@@ -173,6 +172,11 @@ class InstallationHelperTest extends MockeryTestCase
         self::assertSame([], $this->subject->getOutdatedHtaccessFiles('/ampache', $this->publicDir));
     }
 
+    /**
+     * The 'transcode' preference (the opt-in switch for transcoding) defaults to 'default' for every user,
+     * not 'never', so a template that marks common lossless formats 'required' would forbid native streaming
+     * of them for everyone the moment a transcoder is picked during install, without any further opt-in.
+     */
     public function testInstallConfigTranscodeModeKeepsNativeStreamingAvailable(): void
     {
         $this->subject->install_config_transcode_mode('ffmpeg');
@@ -347,7 +351,8 @@ class InstallationHelperTest extends MockeryTestCase
         }
 
         if ($this->publicDir !== '') {
-            array_map(unlink(...), glob($this->publicDir . '/{,*/}.htaccess*', GLOB_BRACE) ?: []);
+            array_map(unlink(...), glob($this->publicDir . '/.htaccess*') ?: []);
+            array_map(unlink(...), glob($this->publicDir . '/*/.htaccess*') ?: []);
             array_map(rmdir(...), glob($this->publicDir . '/*', GLOB_ONLYDIR) ?: []);
             rmdir($this->publicDir);
         }

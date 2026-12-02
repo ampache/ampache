@@ -141,9 +141,6 @@ final readonly class InstallationHelper implements InstallationHelperInterface
         return $final;
     }
 
-    /**
-     * @return list<string>
-     */
     public function getOutdatedHtaccessFiles(string $web_path, string $publicDir = __DIR__ . '/../../../public'): array
     {
         $outdated = [];

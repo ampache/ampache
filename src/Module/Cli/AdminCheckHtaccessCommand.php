@@ -59,7 +59,7 @@ final class AdminCheckHtaccessCommand extends Command
         }
 
         $interactor->warn(
-            T_('These .htaccess files differ from the .htaccess.dist shipped with this version, update them:'),
+            T_('Update these files from their .htaccess.dist:'),
             true
         );
         foreach ($outdated as $file) {

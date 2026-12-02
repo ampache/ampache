@@ -46,10 +46,7 @@ interface InstallationHelperInterface
     public function generate_config(array $current): string;
 
     /**
-     * Installed htaccess files under public/ whose rules no longer match the `.dist` shipped with this version.
-     *
-     * A file that is not installed is skipped (nginx and other servers never use them), and a plain copy of the
-     * `.dist` is as current as one the installer prefixed with the web path.
+     * Installed htaccess files under public/ that differ from their `.dist`, whether copied as is or prefixed.
      *
      * @return list<string>
      */

@@ -50,9 +50,9 @@ if ($dic->get(ConfigContainerInterface::class)->get('cli_no_color')) {
 }
 
 $app->add($dic->get(Cli\AdminAddUserCommand::class));
+$app->add($dic->get(Cli\AdminCheckHtaccessCommand::class));
 $app->add($dic->get(Cli\AdminClearCacheCommand::class));
 $app->add($dic->get(Cli\AdminDeleteUserCommand::class));
-$app->add($dic->get(Cli\AdminCheckHtaccessCommand::class));
 $app->add($dic->get(Cli\AdminDisableUserCommand::class));
 $app->add($dic->get(Cli\AdminEnableUserCommand::class));
 $app->add($dic->get(Cli\AdminInstallCatalogTypeCommand::class));

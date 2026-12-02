@@ -39,9 +39,6 @@ if [ "$OLD_HASH" != "$NEW_HASH" ]; then
   ### Check for config file updates
   php bin/cli admin:updateConfigFile -e
 
-  ### Check the .htaccess files against their .htaccess.dist (Apache only)
-  php bin/cli admin:checkHtaccess
-
   ### Check for plugin updates
   php bin/cli admin:updatePlugins -e
 
@@ -62,4 +59,7 @@ if [ "$OLD_HASH" != "$NEW_HASH" ]; then
   ### NPM is now required to handle all the javascript packages
   npm install || exit 1
   npm run build || exit 1
+
+  ### Last, as it exits with an error when a .htaccess no longer matches its .htaccess.dist (Apache only)
+  php bin/cli admin:checkHtaccess
 fi
