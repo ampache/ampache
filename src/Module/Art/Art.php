@@ -911,8 +911,9 @@ class Art extends database_object
                 $imgurl .= '&kind=' . $kind;
             }
 
-            // Keeps the browser cache feature but forces a refresh once the art changes: the original row's id and changes on every replace and thumbs are deleted
-            $imgurl .= '&id=' . $art->id;
+            // the thumbnail's row once build_cache() holds it, kept a year; else the original's, new on every replace
+            $thumb = parent::get_from_cache('art', $object_type . $object_id . $out_size);
+            $imgurl .= '&id=' . ($thumb['id'] ?? $art->id);
             $imgurl .= self::generated_art_query();
         } else {
             $suffix = self::generated_art_query();
@@ -1054,8 +1055,11 @@ class Art extends database_object
             && AmpConfig::get('stream_beautiful_url')
             && $size !== 'original'
         ) {
-            // e.g. https://demo.ampache.dev/play/art/{sessionid}/artist/1240/size400x400.png
-            $url = AmpConfig::get_web_path() . '/play/art/' . $sid . '/' . scrub_out($type) . '/' . $uid . '/size' . $size . '.' . $extension;
+            // e.g. https://demo.ampache.dev/play/art/{sessionid}/artist/1240/{imageid}/size400x400.png
+            // the image id is a path segment so the url still ends in its extension, which podcast feeds require
+            $url = AmpConfig::get_web_path() . '/play/art/' . $sid . '/' . scrub_out($type) . '/' . $uid . '/'
+                . (($art_id !== null) ? $art_id . '/' : '')
+                . 'size' . $size . '.' . $extension;
         } else {
             $actionStr = ($type === 'user')
                     ? 'action=show_user_avatar&'
