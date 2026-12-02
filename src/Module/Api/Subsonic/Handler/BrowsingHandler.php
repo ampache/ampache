@@ -655,7 +655,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         unset($user);
         if (!AmpConfig::get('show_similar')) {
             debug_event(self::class, $elementName . ': Enable: show_similar', 4);
-            $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_GENERIC, __FUNCTION__);
+            $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_APIVERSION_SERVER, __FUNCTION__);
 
             return;
         }
