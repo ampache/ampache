@@ -42,8 +42,7 @@ final class TagFilter
      */
     public static function condition(string $objectType, string $operatorSql, string $kind = 'tag'): string
     {
-        $negate   = isset(self::NEGATIONS[$operatorSql]);
-        $operator = self::NEGATIONS[$operatorSql] ?? $operatorSql;
+        [$negate, $operator] = self::split($operatorSql);
 
         return sprintf(
             '`%s`.`id` %sIN (%s)',
@@ -63,6 +62,16 @@ final class TagFilter
             $objectType,
             self::subquery($objectType, sprintf('`tag`.`%s` %s ?', $objectType, $operatorSql))
         );
+    }
+
+    /**
+     * A negative operator as whether it negates and the positive operator to match with.
+     *
+     * @return array{bool, string}
+     */
+    public static function split(string $operatorSql): array
+    {
+        return [isset(self::NEGATIONS[$operatorSql]), self::NEGATIONS[$operatorSql] ?? $operatorSql];
     }
 
     /**

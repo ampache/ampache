@@ -207,29 +207,8 @@ final class SongSearch implements SearchInterface
                         break;
                     }
 
-                    // 'anywhere' searches song title, song filename, song genre, album title, artist title, label title and song comment
-                    $tag_operator = match ($operator_sql) {
-                        '!=' => '=',
-                        'NOT LIKE' => 'LIKE',
-                        'NOT SOUNDS LIKE' => 'SOUNDS LIKE',
-                        default => $operator_sql,
-                    };
-                    $tag_string   = sprintf('`song`.`id` IN (%s)', TagFilter::subquery('song', sprintf('`tag`.`name` %s ?', $tag_operator)));
-                    $parameters[] = $input;
-                    // we want AND NOT and like for this query to really exclude them
-                    if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT'])) {
-                        $where[] = "NOT ((`artist`.`name` LIKE ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) LIKE ?) OR (`album`.`name` LIKE ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) LIKE ?) OR (`song_data`.`comment` LIKE ? AND `song_data`.`comment` IS NOT NULL) OR (`song_data`.`label` LIKE ? AND `song_data`.`label` IS NOT NULL) OR `song`.`file` LIKE ? OR `song`.`title` LIKE ? OR " . $tag_string . ')';
-                    } elseif ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT ((`artist`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) SOUNDS LIKE ?) OR (`album`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) SOUNDS LIKE ?) OR `song_data`.`comment` SOUNDS LIKE ? OR `song_data`.`label` SOUNDS LIKE ? OR `song`.`file` SOUNDS LIKE ? OR `song`.`title` SOUNDS LIKE ? OR " . $tag_string . ')';
-                    } else {
-                        $where[] = sprintf("((`artist`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) %s ?) OR (`album`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) %s ?) OR `song_data`.`comment` %s ? OR `song_data`.`label` %s ? OR `song`.`file` %s ? OR `song`.`title` %s ? OR ", $operator_sql, $operator_sql, $operator_sql, $operator_sql, $operator_sql, $operator_sql, $operator_sql, $operator_sql) . $tag_string . ')';
-                    }
-
-                    $parameters = array_merge($parameters, [$input, $input, $input, $input, $input, $input, $input, $input]);
-                    // join it all up
-                    $join['album']     = true;
-                    $join['artist']    = true;
-                    $join['song_data'] = true;
+                    $where[]      = AnywhereFilter::condition($operator_sql);
+                    $parameters   = array_merge($parameters, array_fill(0, AnywhereFilter::PARAMETER_COUNT, $input));
                     break;
                 case 'title':
                     if ($operator_sql === 'NOT SOUNDS LIKE') {
