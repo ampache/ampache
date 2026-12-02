@@ -35,6 +35,21 @@ use PHPUnit\Framework\TestCase;
 class ApiTest extends TestCase
 {
     /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function elementNameProvider(): array
+    {
+        return [
+            'plain' => ['Media Center', 'Media_Center'],
+            'tilde' => ['~length', '_length'],
+            'brackets' => ['dynamic range (dr)', 'dynamic_range__dr_'],
+            'digit first' => ['3d', '_3d'],
+            'unicode letters stay' => ['année', 'année'],
+            'colon' => ['itunes:cddb', 'itunes_cddb'],
+        ];
+    }
+
+    /**
      * values that must be rejected as "not sent"
      *
      * @return array<string, array{0: mixed}>
@@ -99,5 +114,14 @@ class ApiTest extends TestCase
     public function testParameterExistsTreatsPresentValuesAsSent(mixed $value): void
     {
         self::assertTrue(Api::parameter_exists(['filter' => $value], ['filter']));
+    }
+
+    #[DataProvider('elementNameProvider')]
+    public function testXmlElementNameIsAlwaysAValidXmlName(string $name, string $expected): void
+    {
+        $result = Api::xml_element_name($name);
+
+        $this->assertSame($expected, $result);
+        $this->assertTrue((new \DOMDocument())->loadXML('<' . $result . '/>'));
     }
 }

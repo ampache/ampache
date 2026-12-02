@@ -773,6 +773,16 @@ class Api
     }
 
     /**
+     * Turns a metadata field name into a valid XML element name.
+     */
+    public static function xml_element_name(string $name): string
+    {
+        $name = (string) preg_replace('/[^\p{L}\p{N}_.-]/u', '_', $name);
+
+        return (preg_match('/^[\p{L}_]/u', $name) === 1) ? $name : '_' . $name;
+    }
+
+    /**
      * @deprecated inject dependency
      */
     private static function getBrowseFactory(): BrowseFactoryInterface

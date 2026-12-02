@@ -10,6 +10,8 @@
 
 ### Fixed (851000)
 
+* XML (API4, API5, API6 and API8)
+  * A song with custom metadata whose field name isn't a valid XML name (like `~length`) made the whole response unreadable; the name is now made valid
 * `stats` (API4, API5, API6 and API8)
   * `type=artist` with `filter=random` is faster
 
