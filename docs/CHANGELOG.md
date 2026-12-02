@@ -4,6 +4,8 @@
 
 ### Fixed (8.5.1)
 
+* Search
+  * "is not" and "does not match regular expression" on a genre or mood exclude every item that has it, instead of returning items with any other genre (#4602)
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
 * Subsonic

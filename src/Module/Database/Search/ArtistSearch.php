@@ -226,41 +226,34 @@ final readonly class ArtistSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'mood':
-                    $where[] = match ($operator_sql) {
-                        '!=', 'NOT' => "`artist`.`id` NOT IN (SELECT `mood_map`.`object_id` FROM `mood_map` LEFT JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` AND `mood`.`name` = ? WHERE `mood_map`.`object_type`='artist' AND `mood`.`id` IS NOT NULL)",
-                        'NOT LIKE' => "`artist`.`id` NOT IN (SELECT `mood_map`.`object_id` FROM `mood_map` LEFT JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` AND `mood`.`name` LIKE ? WHERE `mood_map`.`object_type`='artist' AND `mood`.`id` IS NOT NULL)",
-                        'NOT SOUNDS LIKE' => "`artist`.`id` NOT IN (SELECT `mood_map`.`object_id` FROM `mood_map` LEFT JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` AND `mood`.`name` SOUNDS LIKE ? WHERE `mood_map`.`object_type`='artist' AND `mood`.`id` IS NOT NULL)",
-                        default => sprintf("`artist`.`id` IN (SELECT `mood_map`.`object_id` FROM `mood_map` LEFT JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` AND `mood`.`name` %s ? WHERE `mood_map`.`object_type`='artist' AND `mood`.`id` IS NOT NULL)", $operator_sql),
-                    };
+                    $where[]      = TagFilter::condition('artist', $operator_sql, 'mood');
                     $parameters[] = $input;
                     break;
                 case 'genre':
-                    $negate       = in_array($operator_sql, ['NOT LIKE', 'NOT SOUNDS LIKE'], true);
-                    $where[]      = sprintf("`artist`.`id` %sIN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` %s ? WHERE `tag_map`.`object_type`='artist' AND `tag`.`id` IS NOT NULL)", ($negate) ? 'NOT ' : '', ($negate) ? substr($operator_sql, 4) : $operator_sql);
+                    $where[]      = TagFilter::condition('artist', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'song_genre':
-                    $negate       = in_array($operator_sql, ['NOT LIKE', 'NOT SOUNDS LIKE'], true);
-                    $where[]      = sprintf("`song`.`id` %sIN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` %s ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)", ($negate) ? 'NOT ' : '', ($negate) ? substr($operator_sql, 4) : $operator_sql);
+                    $where[]      = TagFilter::condition('song', $operator_sql);
                     $parameters[] = $input;
                     $join['song'] = true;
                     break;
                 case 'genre_count_album':
-                    $where[]       = sprintf("`album`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`album` %s ? WHERE `tag_map`.`object_type`='album' AND `tag`.`id` IS NOT NULL)", $operator_sql);
+                    $where[]       = TagFilter::countCondition('album', $operator_sql);
                     $parameters[]  = $input;
                     $join['album'] = true;
                     break;
                 case 'genre_count_artist':
-                    $where[]      = sprintf("`artist`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`artist` %s ? WHERE `tag_map`.`object_type`='artist' AND `tag`.`id` IS NOT NULL)", $operator_sql);
+                    $where[]      = TagFilter::countCondition('artist', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'genre_count_song':
-                    $where[]      = sprintf("`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`song` %s ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)", $operator_sql);
+                    $where[]      = TagFilter::countCondition('song', $operator_sql);
                     $parameters[] = $input;
                     $join['song'] = true;
                     break;
                 case 'no_genre':
-                    $where[] = "`artist`.`id` NOT IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type`='artist' AND `tag`.`id` IS NOT NULL)";
+                    $where[] = sprintf('`artist`.`id` NOT IN (%s)', TagFilter::subquery('artist'));
                     break;
                 case 'playlist_name':
                     if ($operator_sql === 'NOT SOUNDS LIKE') {

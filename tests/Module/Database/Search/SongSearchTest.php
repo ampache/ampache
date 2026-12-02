@@ -99,6 +99,17 @@ class SongSearchTest extends MockeryTestCase
     }
 
     /**
+     * "anywhere ... does not contain" looks the genre up positively and negates the whole match around it
+     */
+    public function testAnywhereNegationLooksTheGenreUpPositively(): void
+    {
+        $where = $this->ruleSql([['anywhere', 'notcontain', 'rock']])['where_sql'];
+
+        $this->assertStringContainsString('NOT ((`artist`.`name` LIKE ?', $where);
+        $this->assertStringContainsString("`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'song' AND `tag`.`name` LIKE ?)", $where);
+    }
+
+    /**
      * `addition_time` is never NULL, so "not added before" is a plain operator swap with no OR branch
      */
     public function testDaysAddedNotBeforeSwapsTheOperator(): void
@@ -107,6 +118,25 @@ class SongSearchTest extends MockeryTestCase
 
         $this->assertStringContainsString('`song`.`addition_time` >= (UNIX_TIMESTAMP() - (14 * 86400))', $result['where_sql']);
         $this->assertStringNotContainsString('IS NULL', $result['where_sql']);
+    }
+
+    /**
+     * the genre count, no genre and mood rules reach the same tag subquery as the genre rule
+     */
+    public function testGenreCountNoGenreAndMoodRules(): void
+    {
+        $this->assertStringContainsString("`album`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'album' AND `tag`.`album` > ?)", $this->ruleSql([['genre_count_album', 'gt', 5]])['where_sql']);
+        $this->assertStringContainsString("`song`.`id` NOT IN (SELECT `mood_map`.`object_id` FROM `mood_map` JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` WHERE `mood_map`.`object_type` = 'song' AND `mood`.`name` = ?)", $this->ruleSql([['mood', 'not equal', 'calm']])['where_sql']);
+        $this->assertStringContainsString("`song`.`id` NOT IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'song')", $this->ruleSql([['no_genre', 'true', '']])['where_sql']);
+    }
+
+    /**
+     * "is not" excludes every object that has the genre (#4602)
+     */
+    public function testGenreIsNotExcludesTheObjectsThatHaveIt(): void
+    {
+        $this->assertStringContainsString('`album`.`id` NOT IN', $this->ruleSql([['album_genre', 'not equal', 'Rock']])['where_sql']);
+        $this->assertStringContainsString('`artist`.`id` NOT IN', $this->ruleSql([['artist_genre', 'not equal', 'Rock']])['where_sql']);
     }
 
     /**
