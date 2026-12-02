@@ -367,7 +367,8 @@ final readonly class PlayAction implements ApplicationActionInterface
         if ($share_id === 0) {
             // No explicit authentication, use session
             if (!$user instanceof User) {
-                $user = new User($user_id);
+                // upnp and daap carry no user, so uid 0 means the public user rather than a missing row
+                $user = new User($user_id > 0 ? $user_id : -1);
             }
 
             // If the user has been disabled (true value)
@@ -668,7 +669,7 @@ final readonly class PlayAction implements ApplicationActionInterface
             return null;
         }
 
-        if (!User::stream_control([['object_type' => $type, 'object_id' => $media->id]], null, $share_id > 0)) {
+        if (!User::stream_control([['object_type' => $type, 'object_id' => $media->id]], $user, $share_id > 0)) {
             throw new AccessDeniedException(
                 sprintf(
                     'Stream control failed for user %s on %s',
