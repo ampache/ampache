@@ -48,6 +48,7 @@ use Ampache\Repository\Model\Folder;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\Tag;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 use Ampache\Repository\SongRepositoryInterface;
 
 final class BrowsingHandler implements BrowsingHandlerInterface
@@ -874,7 +875,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         }
 
         $video_id = Subsonic_Api::getAmpacheId($sub_id);
-        if (!$video_id) {
+        if (!$video_id || (new Video($video_id))->isNew()) {
             $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;

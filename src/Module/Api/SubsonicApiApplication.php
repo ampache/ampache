@@ -297,6 +297,18 @@ final class SubsonicApiApplication implements ApiApplicationInterface
             }
         }
 
+        // an API key that belongs to no user is refused as a bad key, not as missing parameters
+        if ($apiKey && !isset($user)) {
+            ob_end_clean();
+            if ($subsonic_legacy) {
+                $this->subsonicApi->error($query, Subsonic_Api::SSERROR_BADAUTH, $action);
+            } else {
+                $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_BADAPIKEY, $action);
+            }
+
+            return;
+        }
+
         // make sure we have correct authentication parameters
         if (
             empty($userName)

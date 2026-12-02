@@ -124,7 +124,7 @@ class Subsonic_Json_Data
     {
         $response['subsonic-response']['albumInfo'] = [
             'notes' => htmlspecialchars(trim((string) $info['summary'])),
-            'musicBrainzId' => $album->mbid,
+            'musicBrainzId' => (string) $album->mbid,
             'smallImageUrl' => htmlentities((string) $info['smallphoto']),
             'mediumImageUrl' => htmlentities((string) $info['mediumphoto']),
             'largeImageUrl' => htmlentities((string) $info['largephoto']),
@@ -371,7 +371,11 @@ class Subsonic_Json_Data
     {
         $json = ['bookmark' => []];
         foreach ($bookmarks as $bookmark) {
-            $json['bookmark'][] = $this->_getBookmark($bookmark);
+            $item = $this->_getBookmark($bookmark);
+            // a bookmark whose media is gone or disabled has nothing to resume
+            if (!empty($item['entry'])) {
+                $json['bookmark'][] = $item;
+            }
         }
 
         $response['subsonic-response']['bookmarks'] = (empty($json['bookmark'])) ? (object) [] : $json;

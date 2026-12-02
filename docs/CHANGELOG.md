@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Ampache 8.5.1
+
+### Fixed (8.5.1)
+
+* Subsonic
+  * `getVideoInfo` answers "not found" for a video that does not exist
+  * A wrong `apiKey` is refused as an invalid API key instead of a missing parameter
+  * `getAlbumInfo` returns an empty `musicBrainzId` instead of `null` for an album without one
+  * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
+
 ## Ampache 8.5.0
 
 Lyrics have been reworked: they can be edited, chosen from each plugin's result, cleared and followed line by line.
