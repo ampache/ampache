@@ -11,7 +11,7 @@ Key characteristics:
 
 ## Base Path
 
-All REST urls require the API version and format as part of the base url.
+All REST URLs require the API version and format as part of the base URL.
 
 ```URL
 {ampacheURL}/rest/{version}/{format}
@@ -29,7 +29,7 @@ You access objects from resource paths.
 
 e.g. `https://demo.ampache.dev/rest/8/json/albums`
 
-Resources can them be filtered into individual items.
+Resources can then be filtered into individual items.
 
 ```URL
 {ampacheURL}/rest/{version}/{format}/{resource}/{identifier}
@@ -235,7 +235,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `podcasts/stats`                                     | `?action=stats&type=podcast`                                                     |                    |
 | GET    | `podcasts`                                           | `?action=podcasts`                                                               |                    |
 | PUT    | `podcasts`                                           | `?action=podcast_create`                                                         |                    |
-| GET    | `preferences/{preference_name}`                      | `?action=user_preference&filter={preference_name}`                               | `preferences`      |
+| GET    | `preferences/{preference_name}`                      | `?action=user_preference&filter={preference_name}`                               |                    |
 | PATCH  | `preferences/{preference_name}`                      | `?action=preference_edit&filter={preference_name}`                               |                    |
 | DELETE | `preferences/{preference_name}`                      | `?action=preference_delete&filter={preference_name}`                             |                    |
 | GET    | `preferences`                                        | `?action=user_preferences`                                                       | `preferences`      |
