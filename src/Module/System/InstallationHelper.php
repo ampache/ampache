@@ -141,6 +141,32 @@ final readonly class InstallationHelper implements InstallationHelperInterface
         return $final;
     }
 
+    /**
+     * @return list<string>
+     */
+    public function getOutdatedHtaccessFiles(string $web_path, string $publicDir = __DIR__ . '/../../../public'): array
+    {
+        $outdated = [];
+        $dists    = array_merge(glob($publicDir . '/.htaccess.dist') ?: [], glob($publicDir . '/*/.htaccess.dist') ?: []);
+        foreach ($dists as $dist) {
+            $file = substr($dist, 0, -strlen('.dist'));
+            if (!is_readable($file)) {
+                continue;
+            }
+
+            $shipped   = (string) file_get_contents($dist);
+            $installed = $this->_htaccessDirectives((string) file_get_contents($file));
+            if (
+                $installed !== $this->_htaccessDirectives($shipped)
+                && $installed !== $this->_htaccessDirectives($this->_prefixRewriteRules($shipped, $web_path))
+            ) {
+                $outdated[] = 'public' . substr($file, strlen($publicDir));
+            }
+        }
+
+        return $outdated;
+    }
+
     public function install_check_rewrite_rules(string $file, string $web_path, bool $fix = false): bool|string
     {
         $dist    = $file . '.dist';
@@ -154,47 +180,14 @@ final readonly class InstallationHelper implements InstallationHelperInterface
             return false;
         }
 
-        $valid     = true;
-        $htaccess  = (is_readable($file)) ? (string) file_get_contents($file) : '';
-        $new_lines = [];
-        $lines     = explode("\n", $htaccess);
-        foreach ($lines as $line) {
-            $parts   = explode(' ', $line);
-            $p_count = count($parts);
-            for ($count = 0; $count < $p_count; $count++) {
-                // Matching url rewriting rule syntax
-                if ($parts[$count] === 'RewriteRule' && $count < ($p_count - 2)) {
-                    $reprule = $parts[$count + 2];
-                    // a substitution of '-' means the rule only sets flags, so there is no path to prefix
-                    if ($reprule === '-') {
-                        break;
-                    }
-
-                    if ($web_path !== '' && $web_path !== '0' && !str_starts_with($reprule, $web_path)) {
-                        $reprule = $web_path . $reprule;
-                        if ($fix) {
-                            $parts[$count + 2] = $reprule;
-                            $line              = implode(' ', $parts);
-                        } else {
-                            $valid = false;
-                        }
-                    }
-
-                    break;
-                }
-            }
-
-            if ($fix) {
-                $new_lines[] = $line;
-            }
-        }
-
+        $htaccess = (is_readable($file)) ? (string) file_get_contents($file) : '';
+        $prefixed = $this->_prefixRewriteRules($htaccess, $web_path);
         if ($fix) {
-            return implode("\n", $new_lines);
+            return $prefixed;
         }
 
         // an out of date file still passes the prefix test, so the shipped rule set decides whether it is current
-        return $valid && $this->_rewriteRulesAreCurrent($htaccess, $dist);
+        return $prefixed === $htaccess && $this->_rewriteRulesAreCurrent($htaccess, $dist);
     }
 
     /**
@@ -729,6 +722,57 @@ final readonly class InstallationHelper implements InstallationHelperInterface
 
         // Start writing into the current config file
         return file_put_contents($current_file_path, $new_data) !== false;
+    }
+
+    /**
+     * An htaccess body without its comments, blank lines and indentation, so only a rule change counts as one.
+     *
+     * @return list<string>
+     */
+    private function _htaccessDirectives(string $htaccess): array
+    {
+        $directives = [];
+        foreach (explode("\n", $htaccess) as $line) {
+            $line = (string) preg_replace('/\s+/', ' ', trim($line));
+            if ($line !== '' && !str_starts_with($line, '#')) {
+                $directives[] = $line;
+            }
+        }
+
+        return $directives;
+    }
+
+    /**
+     * Prefixes the substitution of every RewriteRule with the web path, as the installer writes them.
+     */
+    private function _prefixRewriteRules(string $htaccess, string $web_path): string
+    {
+        $new_lines = [];
+        foreach (explode("\n", $htaccess) as $line) {
+            $parts   = explode(' ', $line);
+            $p_count = count($parts);
+            for ($count = 0; $count < $p_count; $count++) {
+                // Matching url rewriting rule syntax
+                if ($parts[$count] === 'RewriteRule' && $count < ($p_count - 2)) {
+                    $reprule = $parts[$count + 2];
+                    // a substitution of '-' means the rule only sets flags, so there is no path to prefix
+                    if ($reprule === '-') {
+                        break;
+                    }
+
+                    if ($web_path !== '' && $web_path !== '0' && !str_starts_with($reprule, $web_path)) {
+                        $parts[$count + 2] = $web_path . $reprule;
+                        $line              = implode(' ', $parts);
+                    }
+
+                    break;
+                }
+            }
+
+            $new_lines[] = $line;
+        }
+
+        return implode("\n", $new_lines);
     }
 
     /**

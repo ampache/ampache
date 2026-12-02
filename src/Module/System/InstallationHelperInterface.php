@@ -45,6 +45,16 @@ interface InstallationHelperInterface
      */
     public function generate_config(array $current): string;
 
+    /**
+     * Installed htaccess files under public/ whose rules no longer match the `.dist` shipped with this version.
+     *
+     * A file that is not installed is skipped (nginx and other servers never use them), and a plain copy of the
+     * `.dist` is as current as one the installer prefixed with the web path.
+     *
+     * @return list<string>
+     */
+    public function getOutdatedHtaccessFiles(string $web_path): array;
+
     public function install_check_rewrite_rules(string $file, string $web_path, bool $fix = false): bool|string;
 
     /**

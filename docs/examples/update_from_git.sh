@@ -39,6 +39,9 @@ if [ "$OLD_HASH" != "$NEW_HASH" ]; then
   ### Check for config file updates
   php bin/cli admin:updateConfigFile -e
 
+  ### Check the .htaccess files against their .htaccess.dist (Apache only)
+  php bin/cli admin:checkHtaccess
+
   ### Check for plugin updates
   php bin/cli admin:updatePlugins -e
 
