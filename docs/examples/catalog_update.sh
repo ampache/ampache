@@ -63,7 +63,7 @@ php bin/cli run:updateCatalog -t
 ### Scan the catalog folders so they can be browsed by folder
 #php bin/cli run:updateCatalog -s
 
-### Alternativey you can run them all from one command
+### Alternatively you can run them all from one command
 #php bin/cli run:updateCatalog -caget
 
 ### Consolidate old play history into summary counts (dry-run without -e)

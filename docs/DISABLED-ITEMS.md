@@ -7,8 +7,7 @@ point at it survive, which is why a takedown request has an answer that does not
 Music only, for now. `video` and `podcast_episode` carry a column of the same name, but neither gets this
 mechanism: `video`.`enabled` is read by one smartlist rule and one random-pick query, unconditionally for
 every level rather than exempting a manager, and nowhere else; `podcast_episode`.`enabled` is read nowhere
-at all. Bringing either one to parity with album, artist and song is separate follow-up work, not something
-this change does.
+at all. Bringing either one to parity with album, artist and song is separate follow-up work.
 
 Withdrawing sits with **catalog managers** (access level 75), the same people who can already disable a
 song. Everyone below that level is told the item does not exist.

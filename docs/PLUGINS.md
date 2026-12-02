@@ -64,9 +64,10 @@ interface in `src/Plugin`; implement it so the call sites can type check the plu
 | `get_lyrics(Song $song): ?array` | `PluginGetLyricsInterface` |
 | `get_metadata(array $gather_types, array $media_info): array` | `PluginGetMetadataInterface` |
 | `get_photos(string $search, string $category = 'concert'): array` | none |
+| `get_sonic_similar_songs(Song $song, int $limit): array` | `PluginSonicAnalysisInterface` (also requires `get_sonic_path(Song $start, Song $end, int $limit): array`) |
 | `get_song_preview(string $track_mbid, string $artist_name, string $title): list<SongPreviewResult>` | `PluginSongPreviewInterface` |
 | `process_wanted(Wanted $wanted): bool` | `PluginProcessWantedInterface` |
-| `save_mediaplay(Song $song): bool` | `PluginSaveMediaplayInterface` |
+| `save_mediaplay(Song $song, ?int $date = null): bool` | `PluginSaveMediaplayInterface` |
 | `save_rating(Rating $rating, int $new_rating): void` | none |
 | `set_flag(Song $song, bool $flagged): void` | `PluginSaveMediaplayInterface` |
 | `shortener(string $url): ?string` | `PluginShortenerInterface` |
@@ -114,7 +115,7 @@ A preview provider finds a short sample for a track on the wanted list. `Ampache
   `SongPreviewResult::rank()`, which drops anything that isn't close enough to what was asked for
   and sorts the rest best match first. The caller takes the first entry, so a bad match is worse
   than no result at all.
-* `file` is the provider's own url. Ampache stores it and `Song_Preview::stream()` answers with a
-  `303` to it, so the client fetches the sample directly and no preview traffic — or provider
-  credential — passes through Ampache. A plugin never streams the audio itself.
+* `file` is the provider's own url. Ampache stores it and, on play, proxies the sample through
+  Ampache (`stream_proxy`), falling back to a `303` redirect to it when proxying is disabled. A
+  plugin never streams the audio itself.
 

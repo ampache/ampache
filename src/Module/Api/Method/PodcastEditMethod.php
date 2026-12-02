@@ -67,8 +67,8 @@ final class PodcastEditMethod implements MethodInterface
      * MINIMUM_API_VERSION=420000
      * CHANGED_IN_API_VERSION=5.0.0
      *
-     * Update the description and/or expiration date for an existing podcast.
-     * Takes the podcast id to update with optional description and expires parameters.
+     * Update the details of an existing podcast.
+     * Takes the podcast id in filter; feed, title, website, description, generator and copyright are optional and keep their current value when omitted.
      *
      * filter      = (string) Alpha-numeric search term
      * feed        = (string) feed url (xml!) //optional

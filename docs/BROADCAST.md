@@ -25,7 +25,7 @@ websocket_address = "ws://localhost:8100"
 
 `broadcast` shows the feature in the interface. `websocket_address` is handed to the browser verbatim, so it must be an address the **browser** can reach — not one that only resolves on the server.
 
-Its host is also checked on the server side. The websocket server takes the host out of `websocket_address` and refuses any connection whose browser `Origin` is a different host, answering `403 Forbidden`, and the browser reports nothing on the page when that happens. So the host in `websocket_address` must be the host people load Ampache from.
+Its host is also checked on the server side. The websocket server accepts a browser `Origin` whose host is the one in `websocket_address` or the one in your web path, and refuses any other with `403 Forbidden`; the browser reports nothing on the page when that happens. So people must load Ampache from one of those two hosts.
 
 When `websocket_address` is left empty, Ampache falls back to `<scheme>://<server name>:8100`, choosing `wss` when your web path is an `https://` url and `ws` otherwise.
 
@@ -120,7 +120,7 @@ Work outward — each step rules out the one before it.
 
     A failure here is a firewall, a proxy without the `Upgrade` headers, or a `ws://` address on an `https://` page.
 
-    **`/echo` succeeding does not prove `/broadcast` will.** `/echo` accepts any origin; `/broadcast` only accepts the host `websocket_address` names. Repeat the check against the real route:
+    **`/echo` succeeding does not prove `/broadcast` will.** `/echo` accepts any origin; `/broadcast` only accepts the hosts of `websocket_address` and of your web path. Repeat the check against the real route:
 
     ```js
     var b = new WebSocket('ws://music.example.org:8100/broadcast');
@@ -135,4 +135,4 @@ Work outward — each step rules out the one before it.
 * The websocket server is a single process and holds every listener connection; it is not clustered.
 * There is no reconnect: if the server restarts, listeners must rejoin.
 * A listener's browser must be able to reach the *stream* as well as the socket, so the same access rules as ordinary playback apply.
-* The origin check is exact on the host, so an installation reachable under two names can only broadcast under the one `websocket_address` names.
+* The origin check is exact on the host, so an installation reachable under several names can only broadcast under the `websocket_address` host and the web path host.

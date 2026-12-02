@@ -39,7 +39,7 @@ e.g. `cond=starts_with,a;catalog,2`
 | `regex_not_match` | regex          | The song title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                            |
 | `starts_with`     | string         | The song title starts with this value.                                                                                              |
 | `tag`             | genre id       | Alias of `genre`.                                                                                                                   |
-| `top50`           | artist id      | Only songs credited to this artist, joined to their play counts so a `object_count` sort can build a top 50.                        |
+| `top50`           | artist id      | Only songs credited to this artist, joined to their play counts so an `object_count` sort can build a top 50.                       |
 | `unplayed`        | 1              | Only songs that have never been played. The value must be `1`; anything else, including an empty value, is ignored.                 |
 | `update_gt`       | UNIX timestamp | Only songs whose tags were last updated at or after this time.                                                                      |
 | `update_lt`       | UNIX timestamp | Only songs whose tags were last updated at or before this time.                                                                     |
