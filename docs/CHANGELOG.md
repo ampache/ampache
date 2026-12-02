@@ -4,6 +4,8 @@
 
 ### Fixed (8.5.1)
 
+* API
+  * `stats` with `type=artist` and `filter=random` are faster
 * Subsonic
   * `getVideoInfo` answers "not found" for a video that does not exist
   * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song

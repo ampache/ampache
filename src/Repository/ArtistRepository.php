@@ -534,7 +534,7 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
         int $userId,
         ?int $count = 1,
     ): array {
-        $where = "WHERE EXISTS (SELECT 1 FROM `artist_map` INNER JOIN `song` ON `song`.`artist` = `artist_map`.`artist_id` WHERE `artist_map`.`artist_id` = `artist`.`id` AND `song`.`catalog` IN (" . implode(',', Catalog::get_catalogs('', $userId, true)) . ")) ";
+        $where = "WHERE EXISTS (SELECT 1 FROM `artist_map` INNER JOIN `song` ON `song`.`id` = `artist_map`.`object_id` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`artist_id` = `artist`.`id` AND `song`.`catalog` IN (" . implode(',', Catalog::get_catalogs('', $userId, true)) . ")) ";
 
         $rating_filter = AmpConfig::get_rating_filter();
         if ($rating_filter > 0 && $rating_filter <= 5 && $userId > 0) {
