@@ -271,7 +271,8 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
 
         if (!empty($image)) {
             $extension = Art::extension((string) $mime);
-            $filename  = scrub_out($filename . '.' . $extension);
+            // a header, not html: getDownloadHeaders() already strips what could break out of it
+            $filename  = $filename . '.' . $extension;
 
             // Send the headers and output the image
             if ($etag !== '' && $etag !== '0') {
