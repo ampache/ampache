@@ -294,7 +294,7 @@ class ArtistRepositoryTest extends TestCase
             ->with(
                 'artist',
                 'id',
-                'WHERE EXISTS (SELECT 1 FROM `artist_map` INNER JOIN `song` ON `song`.`artist` = `artist_map`.`artist_id` WHERE `artist_map`.`artist_id` = `artist`.`id` AND `song`.`catalog` IN (5,7,0)) AND `artist`.`enabled` = 1',
+                'WHERE EXISTS (SELECT 1 FROM `artist_map` INNER JOIN `song` ON `song`.`id` = `artist_map`.`object_id` WHERE `artist_map`.`object_type` = \'song\' AND `artist_map`.`artist_id` = `artist`.`id` AND `song`.`catalog` IN (5,7,0)) AND `artist`.`enabled` = 1',
                 [],
                 3
             )
