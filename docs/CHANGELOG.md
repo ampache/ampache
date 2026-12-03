@@ -2,6 +2,10 @@
 
 ## Ampache 8.5.1
 
+**WARNING:** this update adds a stored column and index to the `song` table, which can take a while on a large library.
+
+Run large updates like this from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updater, which may time out.
+
 ### Added (8.5.1)
 
 * Database 851002
