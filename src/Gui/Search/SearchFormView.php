@@ -206,9 +206,17 @@ final class SearchFormView extends AbstractView
     }
 
     /**
-     * Only a song search can be saved, because that is the only kind a smartlist can hold.
+     * Song, album, album disk and artist results are saved as a playlist of their songs.
      */
-    public function showSaveButtons(): bool
+    public function showSaveAsPlaylist(): bool
+    {
+        return in_array($this->getCurrentType(), ['song', 'album', 'album_disk', 'artist'], true) && $this->mayUse;
+    }
+
+    /**
+     * Only a song search can be saved as a smartlist, because that is the only kind a smartlist can hold.
+     */
+    public function showSaveAsSmartPlaylist(): bool
     {
         return $this->getCurrentType() === 'song' && $this->mayUse;
     }

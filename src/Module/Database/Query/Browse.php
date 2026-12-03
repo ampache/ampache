@@ -249,6 +249,48 @@ class Browse extends Query
     }
 
     /**
+     * The saved song, album, album disk or artist results as songs, since a playlist or the queue holds songs only.
+     * @return list<array{object_type: LibraryItemEnum, object_id: int}>
+     */
+    public function get_medias(): array
+    {
+        $browseType = LibraryItemEnum::tryFrom($this->get_type());
+        $medias     = [];
+        foreach ($this->get_saved() as $object) {
+            // a smartlist's page saves each row with its own type, a search saves bare ids of the browse's type
+            $itemType = $browseType;
+            $objectId = (int) $object;
+            if (is_array($object)) {
+                $itemType = $object['object_type'] ?? '';
+                if (!$itemType instanceof LibraryItemEnum) {
+                    $itemType = LibraryItemEnum::tryFrom($itemType);
+                }
+
+                $objectId = (int) ($object['object_id'] ?? 0);
+            }
+
+            switch ($itemType) {
+                case LibraryItemEnum::SONG:
+                case LibraryItemEnum::VIDEO:
+                case LibraryItemEnum::PODCAST_EPISODE:
+                    $medias[] = ['object_type' => $itemType, 'object_id' => $objectId];
+                    break;
+                case LibraryItemEnum::ALBUM:
+                    $medias = array_merge($medias, new Album($objectId)->get_medias());
+                    break;
+                case LibraryItemEnum::ALBUM_DISK:
+                    $medias = array_merge($medias, new AlbumDisk($objectId)->get_medias());
+                    break;
+                case LibraryItemEnum::ARTIST:
+                    $medias = array_merge($medias, new Artist($objectId)->get_medias());
+                    break;
+            }
+        }
+
+        return $medias;
+    }
+
+    /**
      * @return string[]
      */
     public function get_show_columns(): array

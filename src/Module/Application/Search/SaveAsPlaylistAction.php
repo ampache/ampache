@@ -59,10 +59,8 @@ final readonly class SaveAsPlaylistAction implements ApplicationActionInterface
         }
 
         $this->ui->showHeader();
-        $browse  = $this->browseFactory->create((int) $this->requestParser->getFromRequest('browse_id'));
-        $objects = $browse->get_saved();
+        $medias = $this->browseFactory->create((int) $this->requestParser->getFromRequest('browse_id'))->get_medias();
 
-        // Make sure we have a unique name
         $playlist_name = (isset($_POST['playlist_name']))
             ? htmlspecialchars_decode($this->requestParser->getFromPost('playlist_name'))
             : Core::get_global('user')?->username . ' - ' . get_datetime(time());
@@ -71,19 +69,18 @@ final readonly class SaveAsPlaylistAction implements ApplicationActionInterface
             ? $this->requestParser->getFromPost('playlist_type')
             : 'public';
 
-        if ($objects !== []) {
-            // create the playlist
+        if ($medias !== []) {
+            // a taken name, like a second save in the same minute, is numbered instead of emptying that playlist
+            $base_name = $playlist_name;
+            $copy      = 1;
+            while (Playlist::check($playlist_name, $playlist_type) > 0) {
+                ++$copy;
+                $playlist_name = sprintf('%s (%d)', $base_name, $copy);
+            }
+
             $playlist_id = (int) Playlist::create($playlist_name, $playlist_type);
             $playlist    = $this->modelFactory->createPlaylist($playlist_id);
-            $playlist->delete_all();
-            // different browses could store objects in different ways
-            if (is_array($objects[0])) {
-                /** @var array<array{object_type: string, object_id: int}> $objects */
-                $playlist->add_medias($objects);
-            } else {
-                /** @var int[] $objects */
-                $playlist->add_songs($objects);
-            }
+            $playlist->add_medias($medias);
 
             $this->ui->showConfirmation(
                 T_('No Problem'),
