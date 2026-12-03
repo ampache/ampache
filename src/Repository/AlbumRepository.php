@@ -171,7 +171,7 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
             }
         }
 
-        $this->forgetCachedArtists($albumIds === null ? null : array_values($albumIds));
+        $this->forgetCachedArtists($albumIds);
     }
 
     /**
