@@ -65,9 +65,9 @@ Please see [the wiki](https://ampache.org/docs/installation/) and don't forget t
   * PHP 8.5 (Ampache 7.9.0 and higher, and required for Ampache 8.x)
   * PHP 8.6 (Ampache 8.4.0 and higher)
 
-**NOTE** That Ampache8 supports php8.5+ only.
+**NOTE** that Ampache 8 supports PHP 8.5+ only.
 
-**NOTE** That php7.4 is not supported for Ampache6 but can still be built.
+**NOTE** that PHP 7.4 is not supported for Ampache6 but can still be built.
 
 * Required PHP modules (the `ext-` requirements of composer.json, plus the MySQL driver and the modules the installer checks):
   * curl
@@ -98,7 +98,7 @@ Please see [the wiki](https://ampache.org/docs/installation/) and don't forget t
 
 Admins can see which of these the server actually has under `Admin -> Server Config -> Ampache Debug` (the `PHP Modules` table).
 
-* For FreeBSD The following php modules must be loaded:
+* For FreeBSD the following php modules must be loaded:
   * php-xml
   * php-dom
   * php-intl
@@ -154,11 +154,11 @@ Ampache would like to request anyone wanting to donate to the project spend that
 If you use these projects please consider donating in any way possible. (Including your time if you can help out!)
 
 @mitchray developer of [ample](https://github.com/mitchray/ample).
-<a target="_blank" href="[https://buymeacoffee.com/mitchray](https://buymeacoffee.com/mitchray)">
+<a target="_blank" href="https://buymeacoffee.com/mitchray">
 <img width="32" height="32" class="octicon rounded-2 d-block" alt="buy_me_a_coffee" src="https://github.githubassets.com/assets/buy_me_a_coffee-63ed78263f6e.svg">https://buymeacoffee.com/mitchray</a>
 
 @icefields developer of [Power Ampache](https://power.ampache.dev/)
-<a target="_blank" href="[https://buymeacoffee.com/powerampache](https://buymeacoffee.com/powerampache)">
+<a target="_blank" href="https://buymeacoffee.com/powerampache">
 <img width="32" height="32" class="octicon rounded-2 d-block" alt="buy_me_a_coffee" src="https://github.githubassets.com/assets/buy_me_a_coffee-63ed78263f6e.svg">https://buymeacoffee.com/powerampache</a>
 
 <a target="_blank" href="https://www.patreon.com/Icefields">
@@ -170,7 +170,7 @@ If you use these projects please consider donating in any way possible. (Includi
 <a target="_blank" href="https://paypal.me/powerampache">
 <img height="40" hspace="20" alt="Donate - Paypal" src="https://power.ampache.dev/images/banner_paypal.png"></a>
 
-If you're a fan of [play.dogmazic.net](https://play.dogmazic.net/)? Donate to the libre music association
+If you're a fan of [play.dogmazic.net](https://play.dogmazic.net/), donate to the libre music association
 <a target="_blank" href="https://www.paypal.com/paypalme/musiquelibre">
 <img height="40" hspace="20" alt="Donate - Paypal" src="https://clipart-library.com/image_gallery2/PayPal-Donate-Button-PNG-Images.png"></a>
 
@@ -184,9 +184,8 @@ JetBrains have supported the project for many years now and their tools really d
 
 ## Contact Us
 
-Hate it? Love it? Let us know! Dozens of people send ideas for amazing new features, report bugs and further develop Ampache actively. Be a part of Ampache with it's more than 10 years long history and get in touch with an awesome and friendly community!
+Hate it? Love it? Let us know! Dozens of people send ideas for amazing new features, report bugs and further develop Ampache actively. Be a part of Ampache with its more than 10-year history and get in touch with an awesome and friendly community!
 
-* For Live discussions, visit us on our IRC Channel at chat.freenode.net #ampache or alternative via a [web based chat client](https://webchat.freenode.net)
 * For harder cases or general discussion about Ampache take a look at our [Google Groups Forum](https://groups.google.com/forum/#!forum/ampache)
 * Found a bug or Ampache isn't working as expected? Please refer to the [Issues Template](https://ampache.org/docs/development/issue-template) and head over to our [Issue Tracker](https://github.com/ampache/ampache/issues)
 * [r/Ampache](https://www.reddit.com/r/ampache/)
@@ -197,7 +196,7 @@ Hate it? Love it? Let us know! Dozens of people send ideas for amazing new featu
 ## Further Information and basic Help
 
 * Everything related to the Ampache Project can be found on our [Public Repository](https://github.com/ampache)
-* Want to know, how to get Apache to work or learn more about the functions? See our [Documentation](https://ampache.org/docs/)
+* Want to know how to get Ampache to work or learn more about the functions? See our [Documentation](https://ampache.org/docs/)
 
 We hope to see you soon and that you have fun with this Project!
 

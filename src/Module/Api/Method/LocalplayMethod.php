@@ -86,7 +86,7 @@ final class LocalplayMethod implements MethodInterface
      * oid     = (string) object_id //optional
      * type    = (string) 'Song', 'Video', 'Podcast_Episode', 'Broadcast', 'Live_Stream', 'Democratic' //optional
      * clear   = (integer) 0,1 Clear the current playlist before adding //optional
-     * track   = (integer) used with skip to skip to the track id //optional
+     * track   = (integer) used with skip: playlist position to skip to, starting at 1 //optional
      *
      * @param array{
      *     command?: string,

@@ -45,6 +45,9 @@ if [ "$OLD_HASH" != "$NEW_HASH" ]; then
   ### Clean up your garbage data
   php bin/cli run:updateCatalog -t
 
+  ### Update Apache htaccess files to the latest version
+  #php bin/installer htaccess -e
+
   ### Ampache8 browses local catalogs by folder; scan to fill the folder tables after upgrading
   #php bin/cli run:updateCatalog -s
 
@@ -59,4 +62,7 @@ if [ "$OLD_HASH" != "$NEW_HASH" ]; then
   ### NPM is now required to handle all the javascript packages
   npm install || exit 1
   npm run build || exit 1
+
+  ### Last, as it exits with an error when a .htaccess no longer matches its .htaccess.dist (Apache only)
+  php bin/cli admin:checkHtaccess
 fi

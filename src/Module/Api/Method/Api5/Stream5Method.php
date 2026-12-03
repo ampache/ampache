@@ -60,7 +60,7 @@ final class Stream5Method implements MethodInterface
      *
      * id = (string) $song_id|$podcast_episode_id
      * type = (string) 'song', 'podcast_episode', 'search', 'playlist', 'podcast'
-     * bitrate = (integer) max bitrate for transcoding in bytes (e.g 192000=192Kb) // Song only
+     * bitrate = (integer) max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps) // Song only
      * format = (string) 'mp3', 'ogg', etc use 'raw' to skip transcoding // Song only
      * offset = (integer) time offset in seconds
      * length = (integer) 0,1 // ask for an estimated Content-Length; unreliable unless the transcode is cached

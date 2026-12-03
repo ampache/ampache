@@ -322,7 +322,7 @@ FILTERS: dict[str, tuple[str, str]] = {
     "tag": ("genre id", "Alias of `genre`."),
     "top50": (
         "artist id",
-        "Only songs credited to this artist, joined to their play counts so a `object_count` sort can build a top 50.",
+        "Only songs credited to this artist, joined to their play counts so an `object_count` sort can build a top 50.",
     ),
     "unplayed": (
         "1",

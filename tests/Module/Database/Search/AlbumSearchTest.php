@@ -35,6 +35,25 @@ use Psr\Container\ContainerInterface;
 class AlbumSearchTest extends MockeryTestCase
 {
     /**
+     * the genre count, no genre and mood rules reach the same tag subquery as the genre rule
+     */
+    public function testGenreCountNoGenreAndMoodRules(): void
+    {
+        $this->assertStringContainsString("`album`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'album' AND `tag`.`album` > ?)", $this->ruleSql([['genre_count_album', 'gt', 5]])['where_sql']);
+        $this->assertStringContainsString("`album`.`id` NOT IN (SELECT `mood_map`.`object_id` FROM `mood_map` JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` WHERE `mood_map`.`object_type` = 'album' AND `mood`.`name` = ?)", $this->ruleSql([['mood', 'not equal', 'calm']])['where_sql']);
+        $this->assertStringContainsString("`album`.`id` NOT IN (SELECT `tag_map`.`object_id` FROM `tag_map` JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type` = 'album')", $this->ruleSql([['no_genre', 'true', '']])['where_sql']);
+    }
+
+    /**
+     * "is not" excludes every object that has the genre (#4602)
+     */
+    public function testGenreIsNotExcludesTheObjectsThatHaveIt(): void
+    {
+        $this->assertStringContainsString('`album`.`id` NOT IN', $this->ruleSql([['genre', 'not equal', 'Rock']])['where_sql']);
+        $this->assertStringContainsString(') IS NOT TRUE', $this->ruleSql([['song_genre', 'not equal', 'Rock']])['where_sql']);
+    }
+
+    /**
      * the album artist is dated by its own stream rows
      */
     public function testLastPlayArtistComparesTheAlbumArtistsPlayDate(): void

@@ -31,6 +31,22 @@ use Ampache\Module\Database\Query\Search;
 final class SongSearch implements SearchInterface
 {
     /**
+     * Whether an item with no rating, which reads as 0, fails the comparison.
+     */
+    private static function unratedCannotMatch(string $operatorSql, mixed $input): bool
+    {
+        return match ($operatorSql) {
+            '>=' => 0 < (float) $input,
+            '<=' => 0 > (float) $input,
+            '>' => 0 <= (float) $input,
+            '<' => 0 >= (float) $input,
+            '=', '<=>' => 0 != (float) $input,
+            '<>' => 0 == (float) $input,
+            default => false,
+        };
+    }
+
+    /**
      * Handles the generation of the SQL for song searches.
      * @return array{
      *     base: string,
@@ -207,28 +223,8 @@ final class SongSearch implements SearchInterface
                         break;
                     }
 
-                    // 'anywhere' searches song title, song filename, song genre, album title, artist title, label title and song comment
-                    $tag_string = match ($operator_sql) {
-                        '!=', 'NOT' => "`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` = ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)",
-                        'NOT LIKE' => "`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` LIKE ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)",
-                        'NOT SOUNDS LIKE' => "`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` SOUNDS LIKE ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)",
-                        default => sprintf("`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` %s ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)", $operator_sql),
-                    };
-                    $parameters[] = $input;
-                    // we want AND NOT and like for this query to really exclude them
-                    if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT'])) {
-                        $where[] = "NOT ((`artist`.`name` LIKE ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) LIKE ?) OR (`album`.`name` LIKE ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) LIKE ?) OR (`song_data`.`comment` LIKE ? AND `song_data`.`comment` IS NOT NULL) OR (`song_data`.`label` LIKE ? AND `song_data`.`label` IS NOT NULL) OR `song`.`file` LIKE ? OR `song`.`title` LIKE ? OR " . $tag_string . ')';
-                    } elseif ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT ((`artist`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) SOUNDS LIKE ?) OR (`album`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) SOUNDS LIKE ?) OR `song_data`.`comment` SOUNDS LIKE ? OR `song_data`.`label` SOUNDS LIKE ? OR `song`.`file` SOUNDS LIKE ? OR `song`.`title` SOUNDS LIKE ? OR " . $tag_string . ')';
-                    } else {
-                        $where[] = sprintf("((`artist`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) %s ?) OR (`album`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) %s ?) OR `song_data`.`comment` %s ? OR `song_data`.`label` %s ? OR `song`.`file` %s ? OR `song`.`title` %s ? OR ", $operator_sql, $operator_sql, $operator_sql, $operator_sql, $operator_sql, $operator_sql, $operator_sql, $operator_sql) . $tag_string . ')';
-                    }
-
-                    $parameters = array_merge($parameters, [$input, $input, $input, $input, $input, $input, $input, $input]);
-                    // join it all up
-                    $join['album']     = true;
-                    $join['artist']    = true;
-                    $join['song_data'] = true;
+                    $where[]      = AnywhereFilter::condition($operator_sql);
+                    $parameters   = array_merge($parameters, array_fill(0, AnywhereFilter::PARAMETER_COUNT, $input));
                     break;
                 case 'title':
                     if ($operator_sql === 'NOT SOUNDS LIKE') {
@@ -240,79 +236,67 @@ final class SongSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'mood':
-                    $where[] = match ($operator_sql) {
-                        '!=', 'NOT' => "`song`.`id` NOT IN (SELECT `mood_map`.`object_id` FROM `mood_map` LEFT JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` AND `mood`.`name` = ? WHERE `mood_map`.`object_type`='song' AND `mood`.`id` IS NOT NULL)",
-                        'NOT LIKE' => "`song`.`id` NOT IN (SELECT `mood_map`.`object_id` FROM `mood_map` LEFT JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` AND `mood`.`name` LIKE ? WHERE `mood_map`.`object_type`='song' AND `mood`.`id` IS NOT NULL)",
-                        'NOT SOUNDS LIKE' => "`song`.`id` NOT IN (SELECT `mood_map`.`object_id` FROM `mood_map` LEFT JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` AND `mood`.`name` SOUNDS LIKE ? WHERE `mood_map`.`object_type`='song' AND `mood`.`id` IS NOT NULL)",
-                        default => sprintf("`song`.`id` IN (SELECT `mood_map`.`object_id` FROM `mood_map` LEFT JOIN `mood` ON `mood_map`.`mood_id` = `mood`.`id` AND `mood`.`name` %s ? WHERE `mood_map`.`object_type`='song' AND `mood`.`id` IS NOT NULL)", $operator_sql),
-                    };
+                    $where[]      = TagFilter::condition('song', $operator_sql, 'mood', true);
                     $parameters[] = $input;
                     break;
                 case 'genre':
-                    $where[] = match ($operator_sql) {
-                        '!=', 'NOT' => "`song`.`id` NOT IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` = ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)",
-                        'NOT LIKE' => "`song`.`id` NOT IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` LIKE ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)",
-                        'NOT SOUNDS LIKE' => "`song`.`id` NOT IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` SOUNDS LIKE ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)",
-                        default => sprintf("`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` %s ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)", $operator_sql),
-                    };
+                    $where[]      = TagFilter::condition('song', $operator_sql, searched: true);
                     $parameters[] = $input;
                     break;
                 case 'album_genre':
                     $table['album'] = "LEFT JOIN `album` ON `song`.`album` = `album`.`id`";
-                    $negate         = in_array($operator_sql, ['NOT LIKE', 'NOT SOUNDS LIKE'], true);
-                    $where[]        = sprintf("`album`.`id` %sIN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` %s ? WHERE `tag_map`.`object_type`='album' AND `tag`.`id` IS NOT NULL)", ($negate) ? 'NOT ' : '', ($negate) ? substr($operator_sql, 4) : $operator_sql);
+                    $where[]        = TagFilter::condition('album', $operator_sql);
                     $parameters[]   = $input;
                     break;
                 case 'artist_genre':
-                    $negate         = in_array($operator_sql, ['NOT LIKE', 'NOT SOUNDS LIKE'], true);
-                    $where[]        = sprintf("`artist`.`id` %sIN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`name` %s ? WHERE `tag_map`.`object_type`='artist' AND `tag`.`id` IS NOT NULL)", ($negate) ? 'NOT ' : '', ($negate) ? substr($operator_sql, 4) : $operator_sql);
-                    $parameters[]   = $input;
+                    [$negate, $positive] = TagFilter::split($operator_sql);
+
+                    $parameters[] = $input;
+                    if ($negate) {
+                        $where[] = SetFilter::notIn('`song`.`id`', sprintf("SELECT `artist_map`.`object_id` FROM `artist_map` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`artist_id` IN (%s)", TagFilter::subquery('artist', sprintf('`tag`.`name` %s ?', $positive))));
+                        break;
+                    }
+
+                    $where[]        = TagFilter::condition('artist', $operator_sql);
                     $join['artist'] = true;
                     break;
                 case 'genre_count_album':
-                    $where[]       = sprintf("`album`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`album` %s ? WHERE `tag_map`.`object_type`='album' AND `tag`.`id` IS NOT NULL)", $operator_sql);
+                    $where[]       = TagFilter::countCondition('album', $operator_sql);
                     $parameters[]  = $input;
                     $join['album'] = true;
                     break;
                 case 'genre_count_artist':
-                    $where[]        = sprintf("`artist`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`artist` %s ? WHERE `tag_map`.`object_type`='artist' AND `tag`.`id` IS NOT NULL)", $operator_sql);
+                    $where[]        = TagFilter::countCondition('artist', $operator_sql);
                     $parameters[]   = $input;
                     $join['artist'] = true;
                     break;
                 case 'genre_count_song':
-                    $where[]      = sprintf("`song`.`id` IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 AND `tag`.`song` %s ? WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)", $operator_sql);
+                    $where[]      = TagFilter::countCondition('song', $operator_sql, true);
                     $parameters[] = $input;
                     break;
                 case 'no_genre':
-                    $where[] = "`song`.`id` NOT IN (SELECT `tag_map`.`object_id` FROM `tag_map` LEFT JOIN `tag` ON `tag_map`.`tag_id` = `tag`.`id` AND `tag`.`is_hidden` = 0 WHERE `tag_map`.`object_type`='song' AND `tag`.`id` IS NOT NULL)";
+                    $where[] = sprintf('`song`.`id` NOT IN (%s)', TagFilter::subquery('song'));
                     break;
                 case 'album':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT ((`album`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) SOUNDS LIKE ?))";
-                    } else {
-                        $where[] = sprintf("(`album`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) %s ?)", $operator_sql, $operator_sql);
-                    }
-
+                    $where[]        = SetFilter::nameMatch('album', $operator_sql);
                     $parameters     = array_merge($parameters, [$input, $input]);
                     $table['album'] = "LEFT JOIN `album` ON `song`.`album` = `album`.`id`";
                     break;
                 case 'song_artist':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT ((`artist`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) SOUNDS LIKE ?))";
-                    } else {
-                        $where[] = sprintf("(`artist`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) %s ?)", $operator_sql, $operator_sql);
+                    [$negate, $positive] = TagFilter::split($operator_sql);
+
+                    $parameters = array_merge($parameters, [$input, $input]);
+                    // a song with several artists is excluded when any of them matches, so a negative operator tests the set
+                    if ($negate) {
+                        $where[] = SetFilter::notIn('`song`.`id`', sprintf("SELECT `artist_map`.`object_id` FROM `artist_map` JOIN `artist` ON `artist_map`.`artist_id` = `artist`.`id` WHERE `artist_map`.`object_type` = 'song' AND %s", SetFilter::nameMatch('artist', $positive)));
+                        break;
                     }
 
-                    $parameters     = array_merge($parameters, [$input, $input]);
+                    $where[]        = SetFilter::nameMatch('artist', $operator_sql);
                     $join['artist'] = true;
                     break;
                 case 'album_artist':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "(NOT (`album_artist`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`album_artist`.`prefix`, ''), ' ', `album_artist`.`name`)) SOUNDS LIKE ?))";
-                    } else {
-                        $where[] = sprintf("((`album_artist`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`album_artist`.`prefix`, ''), ' ', `album_artist`.`name`)) %s ?))", $operator_sql, $operator_sql);
-                    }
-
+                    $where[]               = SetFilter::nameMatch('album_artist', $operator_sql);
                     $parameters            = array_merge($parameters, [$input, $input]);
                     $table['album']        = "LEFT JOIN `album` ON `song`.`album` = `album`.`id`";
                     $table['album_artist'] = "LEFT JOIN `artist` AS `album_artist` ON `album`.`album_artist` = `album_artist`.`id`";
@@ -356,67 +340,35 @@ final class SongSearch implements SearchInterface
                     $parameters[]      = $input;
                     break;
                 case 'comment':
-                    $join['song_data'] = true;
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`comment` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`comment` IS NOT NULL";
-                            break;
-                        }
-                    }
-
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`song_data`.`comment` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`song_data`.`comment` %s ?', $operator_sql);
-                    }
-
-                    $parameters[] = $input;
-                    break;
                 case 'label':
-                    $join['song_data'] = true;
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`label` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`label` IS NOT NULL";
-                            break;
-                        }
-                    }
-
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`song_data`.`label` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`song_data`.`label` %s ?', $operator_sql);
-                    }
-
-                    $parameters[] = $input;
-                    break;
                 case 'lyrics':
-                    $join['song_data'] = true;
+                    $column = $rule[0];
                     if (!$input || $input == '%%' || $input == '%') {
                         if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`lyrics` IS NULL";
+                            $join['song_data'] = true;
+                            $where[]           = sprintf('`song_data`.`%s` IS NULL', $column);
                             break;
                         }
 
                         if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`song_data`.`lyrics` IS NOT NULL";
+                            $join['song_data'] = true;
+                            $where[]           = sprintf('`song_data`.`%s` IS NOT NULL', $column);
                             break;
                         }
                     }
 
+                    // a positive match reads the matching `song_data` rows first, so no join to every song
+                    if (in_array($operator_sql, ['=', 'LIKE', 'REGEXP', 'SOUNDS LIKE'], true)) {
+                        $where[]      = sprintf('(`song`.`id` IN (SELECT `song_id` FROM `song_data` WHERE `%s` %s ?)) IS TRUE', $column, $operator_sql);
+                        $parameters[] = $input;
+                        break;
+                    }
+
+                    $join['song_data'] = true;
                     if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`song_data`.`lyrics` SOUNDS LIKE ?)";
+                        $where[] = sprintf('NOT (`song_data`.`%s` SOUNDS LIKE ?)', $column);
                     } else {
-                        $where[] = sprintf('`song_data`.`lyrics` %s ?', $operator_sql);
+                        $where[] = sprintf('`song_data`.`%s` %s ?', $column, $operator_sql);
                     }
 
                     $parameters[] = $input;
@@ -701,6 +653,13 @@ final class SongSearch implements SearchInterface
                         $operator_sql = '>=';
                     }
 
+                    // grouped albums rate `song`.`album` directly, so the matching ratings can be read first
+                    if ($album_group && self::unratedCannotMatch($operator_sql, $input)) {
+                        $where[]      = sprintf("(`song`.`album` IN (SELECT `object_id` FROM `rating` WHERE `user` = %d AND `object_type` = 'album' AND `rating` %s ?)) IS TRUE", $search_user_id, $operator_sql);
+                        $parameters[] = $input;
+                        break;
+                    }
+
                     $where[]      = "IFNULL(`rating_" . $my_type . "_" . $search_user_id . sprintf('`.`rating`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
                     // rating once per user
@@ -734,6 +693,13 @@ final class SongSearch implements SearchInterface
                     if ($input == 0 && $operator_sql == '<>') {
                         $input        = 1;
                         $operator_sql = '>=';
+                    }
+
+                    // when an unrated item cannot match, read the matching ratings first instead of joining every song
+                    if (self::unratedCannotMatch($operator_sql, $input)) {
+                        $where[]      = sprintf("(`song`.`%s` IN (SELECT `object_id` FROM `rating` WHERE `user` = %d AND `object_type` = '%s' AND `rating` %s ?)) IS TRUE", $column, $search_user_id, $my_type, $operator_sql);
+                        $parameters[] = $input;
+                        break;
                     }
 
                     $where[]      = "IFNULL(`rating_" . $my_type . "_" . $search_user_id . sprintf('`.`rating`, 0) %s ?', $operator_sql);
@@ -809,13 +775,15 @@ final class SongSearch implements SearchInterface
 
                     break;
                 case 'playlist_name':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`playlist`.`name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`playlist`.`name` %s ?', $operator_sql);
+                    [$negate, $positive] = TagFilter::split($operator_sql);
+
+                    $parameters[] = $input;
+                    if ($negate) {
+                        $where[] = SetFilter::notIn('`song`.`id`', sprintf("SELECT `playlist_data`.`object_id` FROM `playlist_data` JOIN `playlist` ON `playlist_data`.`playlist` = `playlist`.`id` WHERE `playlist_data`.`object_type` = 'song' AND `playlist`.`name` %s ?", $positive));
+                        break;
                     }
 
-                    $parameters[]     = $input;
+                    $where[]          = sprintf('`playlist`.`name` %s ?', $operator_sql);
                     $join['playlist'] = true;
                     break;
                 case 'playlist':
@@ -914,13 +882,15 @@ final class SongSearch implements SearchInterface
                         }
                     }
 
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`artist`.`mbid` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`artist`.`mbid` %s ?', $operator_sql);
+                    [$negate, $positive] = TagFilter::split($operator_sql);
+
+                    $parameters[] = $input;
+                    if ($negate) {
+                        $where[] = SetFilter::notIn('`song`.`id`', sprintf("SELECT `artist_map`.`object_id` FROM `artist_map` JOIN `artist` ON `artist_map`.`artist_id` = `artist`.`id` WHERE `artist_map`.`object_type` = 'song' AND `artist`.`mbid` %s ?", $positive));
+                        break;
                     }
 
-                    $parameters[]   = $input;
+                    $where[]        = sprintf('`artist`.`mbid` %s ?', $operator_sql);
                     $join['artist'] = true;
                     break;
                 case 'possible_duplicate':

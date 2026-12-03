@@ -18,7 +18,7 @@ A structured error has the following parts:
 How an error reaches the client depends on the API version:
 
 * **API 3, 4, 5 and 6** always return HTTP `200`, carrying the failure only in the response body.
-* **API 8** sets a real HTTP status code for the error (mapped from the error code, see the list below) and returns HTTP `404` for an empty result. The body still carries the same `error` object.
+* **API 8** sets a real HTTP status code for the error (mapped from the error code, see the list below). An empty result is still HTTP `200` with an empty list. The body still carries the same `error` object.
 
 Only the `errorCode` value is portable across versions — do not rely on the HTTP status unless you are pinned to API8.
 
@@ -41,6 +41,7 @@ To separate Ampache from the http codes it's been decided to prefix our codes wi
 
 * **4700** Access Control not Enabled (API8 HTTP 403)
   * The API is disabled. Enable 'access_control' in your config
+  * The errorMessage is `Access Denied`; API3 and API4 answer code `501` with `Access Control not Enabled` instead
 * **4701** Received Invalid Handshake (API8 HTTP 401)
   * This is a temporary error, this means no valid session was passed or the handshake failed
 * **4702** Generic Error (API8 HTTP 500)
@@ -52,7 +53,7 @@ To separate Ampache from the http codes it's been decided to prefix our codes wi
   * The API could not find the requested object
 * **4705** Missing (API8 HTTP 400)
   * This is a fatal error, the service requested a method that the API does not implement
-* **4706** Depreciated (API8 HTTP 410)
+* **4706** Deprecated (API8 HTTP 410)
   * This is a fatal error, the method requested is no longer available
 * **4710** Bad Request (API8 HTTP 400)
   * Used when you have specified a valid method but something about the input is incorrect, invalid or missing
@@ -62,7 +63,7 @@ To separate Ampache from the http codes it's been decided to prefix our codes wi
 
 ## Error Types
 
-There are three error types; two are static 'account' and 'system'
+There are three error types; two are static: 'account' and 'system'.
 
 Account errors are things that your user can't do. Either the permission level or something with the session is incorrect.
 
@@ -128,7 +129,7 @@ Error 4701: Received Invalid Handshake
 }
 ```
 
-Error 4703: Missing Feature
+Error 4703: Access Denied
 
 [Example XML](https://raw.githubusercontent.com/ampache/python3-ampache/api6/docs/xml-responses/error-4703.xml)
 
@@ -212,7 +213,7 @@ Error 4705: Missing Method
 }
 ```
 
-Error 4706: Depreciated Method
+Error 4706: Deprecated Method
 
 [Example XML](https://raw.githubusercontent.com/ampache/python3-ampache/api6/docs/xml-responses/error-4706.xml)
 
@@ -222,7 +223,7 @@ Error 4706: Depreciated Method
     <error errorCode="4706">
         <errorAction><![CDATA[tag_songs]]></errorAction>
         <errorType><![CDATA[removed]]></errorType>
-        <errorMessage><![CDATA[Depreciated]]></errorMessage>
+        <errorMessage><![CDATA[Deprecated]]></errorMessage>
     </error>
 </root>
 ```
@@ -235,7 +236,7 @@ Error 4706: Depreciated Method
         "errorCode": "4706",
         "errorAction": "tag_songs",
         "errorType": "removed",
-        "errorMessage": "Depreciated"
+        "errorMessage": "Deprecated"
     }
 }
 ```
