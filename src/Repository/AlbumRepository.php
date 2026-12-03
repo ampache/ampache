@@ -256,6 +256,17 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
         }
     }
 
+    public function deleteIfEmpty(int $albumId): bool
+    {
+        if ($this->connection->fetchOne('SELECT 1 FROM `song` WHERE `album` = ? LIMIT 1', [$albumId]) !== false) {
+            return false;
+        }
+
+        $this->deleteEmpty($albumId);
+
+        return true;
+    }
+
     /**
      * Finds the album that already carries exactly these properties, matching what create() would write
      *

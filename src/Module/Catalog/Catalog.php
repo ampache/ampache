@@ -3486,9 +3486,15 @@ abstract class Catalog extends database_object
             }
 
             if ($object_type === 'album') {
-                self::clean_empty_albums(false);
+                // only the album the song left can have become empty, and an empty one has no counts to update
+                if (self::getAlbumRepository()->deleteIfEmpty($old_object_id)) {
+                    self::getCatalogMapRepository()->deleteForObject('album', $old_object_id);
+                    debug_event(self::class, 'clean_empty_albums deleted ' . $old_object_id, 5);
+                } else {
+                    Album::update_album_count($old_object_id);
+                }
+
                 Album::update_album_count($new_object_id);
-                Album::update_album_count($old_object_id);
                 self::update_map($catalog_id, 'album', $new_object_id);
                 self::getCatalogMapRepository()->collectGarbageForObject(CatalogMapTableEnum::ALBUM, $old_object_id);
             }

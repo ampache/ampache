@@ -268,6 +268,29 @@ class AlbumRepositoryTest extends TestCase
         );
     }
 
+    public function testDeleteIfEmptyDeletesAnAlbumWithNoSongs(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('fetchOne')
+            ->willReturn(false);
+        $this->connection->expects(static::exactly(3))
+            ->method('query')
+            ->willReturn($this->createMock(PDOStatement::class));
+
+        self::assertTrue($this->subject->deleteIfEmpty(666));
+    }
+
+    public function testDeleteIfEmptyKeepsAnAlbumThatStillHasSongs(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('fetchOne')
+            ->with('SELECT 1 FROM `song` WHERE `album` = ? LIMIT 1', [666])
+            ->willReturn('1');
+        $this->connection->expects(static::never())->method('query');
+
+        self::assertFalse($this->subject->deleteIfEmpty(666));
+    }
+
     public function testFindByPropertiesCanDisableNameAndYearMatching(): void
     {
         // every column is configurable, including name/year - the admin can choose a value that merges albums

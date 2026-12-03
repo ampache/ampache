@@ -37,7 +37,7 @@ final class TagMapFilter
      */
     public static function all(string $map, string $objectType, string $column, array $ids): string
     {
-        $ids = array_values(array_unique(array_map('intval', array_filter($ids, 'is_numeric'))));
+        $ids = array_values(array_unique(array_map(intval(...), array_filter($ids, is_numeric(...)))));
         if ($ids === []) {
             return '';
         }

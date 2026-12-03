@@ -70,6 +70,11 @@ interface AlbumRepositoryInterface
     public function deleteEmpty(int $albumId): void;
 
     /**
+     * Removes the album when it has no songs left, and says whether it did
+     */
+    public function deleteIfEmpty(int $albumId): bool;
+
+    /**
      * Finds the album that already carries exactly these properties, matching what create() would write
      *
      * @param array{name: string, prefix: ?string, year: int, mbid: ?string, mbid_group: ?string, release_type: ?string, release_status: ?string, album_artist: ?int, original_year: ?string, barcode: ?string, catalog_number: ?string, version: ?string, catalog: int} $properties
