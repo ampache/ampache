@@ -719,6 +719,10 @@ final class ApiHandler implements ApiHandlerInterface
                 $action = $type . '_' . $action . 's';
             }
 
+            if ($type === 'podcast_episode' && $action === 'sync') {
+                $action = 'podcast_episode_update';
+            }
+
             if ($type === 'user' && ($action === 'playlist' || $action === 'smartlist')) {
                 $action = $type . '_' . $action . 's';
             }
@@ -727,6 +731,7 @@ final class ApiHandler implements ApiHandlerInterface
                 || ($type === 'smartlist' && $action === 'delete')
                 || ($type === 'bookmark' && $action === 'create')
                 || ($type === 'podcast' && $action === 'update')
+                || ($type === 'podcast_episode' && $action === 'update')
                 || ($type === 'song' && $action === 'tags')
             ) {
                 $action = $type . '_' . $action;

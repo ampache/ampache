@@ -245,6 +245,7 @@ class Api
         Method\AbstractUpdateArtistInfoMethod::ACTION => Method\Api8\UpdateArtistInfo8Method::class,
         Method\AbstractUpdateArtMethod::ACTION => Method\Api8\UpdateArt8Method::class,
         Method\AbstractUpdateFromTagsMethod::ACTION => Method\Api8\UpdateFromTags8Method::class,
+        Method\Api8\PodcastEpisodeUpdate8Method::ACTION => Method\Api8\PodcastEpisodeUpdate8Method::class,
         Method\UpdatePodcastMethod::ACTION => Method\UpdatePodcastMethod::class,
         Method\UpdatePodcastMethod::REST_ACTION => Method\UpdatePodcastMethod::class,
         Method\Api8\Upload8Method::ACTION => Method\Api8\Upload8Method::class,
@@ -321,7 +322,7 @@ class Api
                 echo Json8_Data::empty($empty_type);
                 break;
             default:
-                echo Xml8_Data::empty();
+                echo Xml8_Data::empty($empty_type);
         }
     }
 

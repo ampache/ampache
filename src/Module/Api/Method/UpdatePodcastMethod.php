@@ -68,13 +68,15 @@ final class UpdatePodcastMethod implements MethodInterface
      *
      * Sync and download new podcast episodes
      *
-     * filter = (string) UID of podcast
+     * filter   = (string) UID of podcast
+     * download = (integer) 0,1 //optional, API8 only: 0 refreshes the feed only, 1 also downloads every pending episode
      *
      * @param array{
      *     filter?: string,
      *     id?: string,
      *     type?: string,
      *     overwrite?: int,
+     *     download?: int|string,
      *     api_format: string,
      *     auth: string,
      * } $input
@@ -117,7 +119,10 @@ final class UpdatePodcastMethod implements MethodInterface
             );
         }
 
-        if (!$this->podcastSyncer->sync($podcast, true)) {
+        // API8 only; an omitted value keeps the config-limited download
+        $download = ($apiVersion === 8 && isset($input['download'])) ? (int) $input['download'] : null;
+
+        if (!$this->podcastSyncer->sync($podcast, $download === null)) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
@@ -129,6 +134,10 @@ final class UpdatePodcastMethod implements MethodInterface
             );
 
             return $response;
+        }
+
+        if ($download === 1) {
+            $this->podcastSyncer->syncPending($podcast);
         }
 
         Session::extend($input['auth'], 'api');

@@ -356,6 +356,7 @@ return [
     Method\ScrobbleMethod::class => autowire(),
     Method\StatsMethod::class => autowire(),
     Method\SystemUpdateMethod::class => autowire(),
+    Method\Api8\PodcastEpisodeUpdate8Method::class => autowire(),
     Method\UpdatePodcastMethod::class => autowire(),
     Method\UrlToSongMethod::class => autowire(),
     Method\CatalogCreateMethod::class => autowire(),
