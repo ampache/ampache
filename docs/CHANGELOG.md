@@ -22,6 +22,7 @@
   * Song "anywhere" search is several times faster and "does not match regular expression" works
   * Genre, mood, comment, label, lyrics and rating rules are faster
   * Album and album disk "genre count" rules on songs and artists skip the join that duplicated rows, so they are up to twice as fast
+  * "Possible duplicate" and "Possible duplicate album" scan the library once instead of twice, so they are about twice as fast
   * "My Last Play", "My Last Skip", "# Played by Me" and similar history rules finish on large libraries where album and artist ones timed out
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
