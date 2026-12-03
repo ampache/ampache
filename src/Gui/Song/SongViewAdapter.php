@@ -340,11 +340,6 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
         return $this->song->get_f_tags();
     }
 
-    public function getGlobalRating(): string
-    {
-        return Rating::show_global_rating($this->song->getId(), 'song');
-    }
-
     public function getHeader(): ObjectHeaderView
     {
         $bitrate = (int) ($this->song->bitrate / 1000);
@@ -367,7 +362,7 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
             tags: HeaderChip::genres($this->song->get_tags(), $this->configContainer->getWebPath() . '/browse.php?action=tag&type=song&show_tag='),
             rating: $this->getRating(),
             userflag: $this->getUserFlags(),
-            globalRating: $this->getGlobalRating(),
+            globalRating: Rating::show_global_rating($this->song->getId(), 'song'),
             ratingKey: $this->song->getId() . '_song',
             note: $this->getPlayNote(),
             links: $this->getExternalLinks(),

@@ -1580,11 +1580,6 @@ table.gridview td.cel_ratings {
     overflow: hidden;
 }
 
-.homedash table.gridview td.cel_ratings .global-rating,
-.personalfav table.gridview td.cel_ratings .global-rating {
-    display: none;
-}
-
 .homedash table.gridview td.cel_ratings,
 .personalfav table.gridview td.cel_ratings {
     justify-content: flex-start;
@@ -1716,9 +1711,7 @@ table.gridview td.cel_ratings {
 
 tr#search_item_count td,
 tr#search_length td,
-tr#search_size_limit td,
-tr#search_max_results td,
-tr#random_results td {
+tr#search_size_limit td {
     width: 150px;
     overflow: hidden;
     display: inline-block;
@@ -1730,7 +1723,291 @@ tr#random_results td {
 }
 
 div.box.box_rules {
-    margin: 30px 0 30px 0;
+    margin: 8px 0;
+}
+
+/* search/form.phtml: the result limits share one wrapping line so the results stay in view */
+.search-settings {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    margin: 10px 0 0;
+}
+
+.search-settings label {
+    align-items: center;
+    display: inline-flex;
+    font-size: 14px;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.searchgroup {
+    border: 1px solid var(--amp-border);
+    border-radius: 10px;
+    box-sizing: border-box;
+    margin: 8px 0;
+    padding: 8px;
+}
+
+/* the form's icon links (add, remove, new search, permalink) look the same, wherever they are */
+.search-rules a:has(> .material-symbol-add_circle),
+.search-rules a.search-remove,
+.formValidation a.search-reset,
+.formValidation a.search-permalink {
+    align-items: center;
+    color: var(--amp-accent);
+    display: inline-flex;
+    font-size: 14px;
+    gap: 6px;
+}
+
+.search-rules a > :is(.material-symbol-add_circle, .material-symbol-delete),
+.search-reset > .material-symbol-restart_alt,
+.search-permalink > .material-symbol-link {
+    height: 20px;
+    width: 20px;
+}
+
+/* the group's foot is its last line: no table margin left under it inside the frame */
+.searchgroup > .search-rules-table {
+    margin-bottom: 0;
+}
+
+.search-group-foot {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    justify-content: space-between;
+}
+
+.search-remove-label {
+    display: none;
+}
+
+.search-rules.single-rule td:nth-child(4) .search-remove {
+    display: none;
+}
+
+/* a rule is not a result row: no orange under the pointer */
+table.search-rules-table > tbody > tr:hover {
+    background-color: transparent;
+    background-image: none;
+}
+
+/* hovering a bin shows exactly what it would take away: the rule's card, or the whole group */
+.search-rules-table > tbody > tr:has(> td:nth-child(4) .search-remove:hover) > td,
+.searchgroup:has(.search-group-foot .search-remove:hover) {
+    background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent) !important;
+}
+
+.searchgroup:has(.search-group-foot .search-remove:hover) {
+    border-color: color-mix(in srgb, var(--amp-accent) 50%, transparent);
+}
+
+/* "match all groups" only means something once a second group exists, and the only group cannot go */
+#searchgroups > .searchgroup:only-child .search-group-foot .search-remove {
+    display: none;
+}
+
+.search-rules:not(:has(.searchgroup ~ .searchgroup)) .search-groups-operator {
+    display: none;
+}
+
+/* a rule under the buttons: what is the search above, what acts on its results below */
+#content .box_advanced_search {
+    border-bottom: 2px solid var(--amp-border);
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+}
+
+/* search results page (SearchAction): a summary button that unfolds the form, used on a narrow screen */
+.search-panel-toggle {
+    align-items: baseline;
+    background: var(--amp-raised);
+    border: none;
+    border-radius: 6px;
+    color: var(--amp-text);
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    font: inherit;
+    gap: 4px 12px;
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    text-align: left;
+    width: 100%;
+}
+
+.search-panel-edit {
+    color: var(--amp-accent);
+    white-space: nowrap;
+}
+
+.search-panel-edit::after {
+    content: " \25BE";
+}
+
+.search-panel.open .search-panel-edit::after {
+    content: " \25B4";
+}
+
+/* Wide enough for both: the form keeps a column of its own and the results start at the top */
+@media (min-width: 1400px) {
+    .search-page {
+        align-items: flex-start;
+        display: flex;
+        gap: 24px;
+    }
+
+    .search-panel {
+        border-right: 2px solid var(--amp-border);
+        flex: 0 0 280px;
+        padding-right: 20px;
+    }
+
+    .search-results {
+        flex: 1;
+        min-width: 0;
+        overflow-x: auto;
+    }
+
+    .search-panel-toggle {
+        display: none;
+    }
+
+    /* beats the display: none a fold on a narrower window left inline */
+    .search-panel-body {
+        display: block !important;
+    }
+
+    #content .search-panel .box_advanced_search {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .search-panel .category_options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+    }
+
+    .search-panel .category_options .category {
+        margin: 0;
+    }
+
+    /* the column is narrow: one setting per line, its value on the right */
+    .search-panel .search-settings {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .search-panel .search-settings label {
+        justify-content: space-between;
+    }
+
+    /* each rule: field, operator and value stacked, the remove icon beside them */
+    .search-panel .search-rules-table colgroup {
+        display: none;
+    }
+
+    .search-panel .search-rules-table,
+    .search-panel .search-rules-table > tbody {
+        display: block;
+        width: 100% !important;
+    }
+
+    .search-panel .search-rules-table > tbody > tr {
+        display: grid;
+        gap: 4px;
+        grid-template-columns: 1fr 24px;
+        margin-bottom: 8px;
+    }
+
+    .search-panel .search-rules-table > tbody > tr:has(> td:nth-child(3) > *) {
+        background: var(--amp-raised);
+        border-radius: 8px;
+        margin-bottom: 6px;
+        padding: 8px;
+    }
+
+    .search-panel .search-rules-table > tbody > tr:has(> td:nth-child(4) .search-remove:hover) {
+        background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent);
+    }
+
+    /* the row is the card here, its cells must not paint one of their own */
+    .search-panel .search-rules-table > tbody > tr:has(> td:nth-child(3) > *) > td:is(*, :first-child, :nth-child(4)) {
+        background: none !important;
+        border-radius: 0;
+        padding: 0;
+    }
+
+    /* min-width: table.tabledata gives every cell 50px, which pushed the bin out of its 24px column */
+    .search-panel .search-rules-table > tbody > tr > td {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        width: auto !important;
+    }
+
+    .search-panel .search-rules-table > tbody > tr > td:is(:nth-child(1), :nth-child(2), :nth-child(3)) {
+        grid-column: 1;
+    }
+
+    .search-panel .search-rules-table > tbody > tr > td[colspan] {
+        grid-column: 1 / 3;
+    }
+
+    .search-panel .search-rules-table > tbody > tr > td:nth-child(4) {
+        align-self: center;
+        grid-column: 2;
+        grid-row: 1 / 4;
+        text-align: center;
+    }
+
+    .search-panel .search-rules-table > tbody > tr > td:empty,
+    .search-panel .search-rules-table > tbody > tr > td:nth-child(5) {
+        display: none;
+    }
+
+    .search-panel .box_advanced_search .formValidation input[type="submit"] {
+        width: 100%;
+    }
+}
+
+.box_advanced_search .formValidation {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    float: none !important;
+    gap: 8px 12px;
+}
+
+.box_advanced_search .formValidation input {
+    font-size: 14px;
+    margin: 0;
+    max-width: 100%;
+    min-width: 0;
+    padding: 4px 12px;
+    white-space: normal;
+}
+
+/* the permalink trails the buttons instead of pushing them to the right edge */
+.box_advanced_search .formValidation a {
+    margin: 0;
+    order: 1;
+}
+
+/* right after the search button it belongs with, not pushed to the end with the permalink */
+.box_advanced_search .formValidation a.search-reset {
+    order: 0;
+}
+
+#content .info-box.search-actions {
+    margin: 0 0 12px;
 }
 
 #content .missing_art {
@@ -2410,9 +2687,64 @@ span.fatalerror {
     width: 95px;
 }
 
-/* a table cell has no room for the wording, and its title carries the count instead */
-.cel_ratings .global-rating-count {
+/* Rating::show()'s one-star summary, only used where a table is short of width (see below) */
+.rating-summary {
     display: none;
+}
+
+/* the five stars and their "no rating" icon take 140px: a narrower table shows "★ 3" and opens them over it;
+   a phone lists each row as a card, where they fit */
+@media (min-width: 769px) and (max-width: 1599px) {
+    /* overflow: the five stars open past the cell, which otherwise cut them after the third */
+    table.tabledata:not(.gridview) td.cel_ratings {
+        min-width: 0;
+        overflow: visible;
+        width: auto !important;
+    }
+
+    table.tabledata:not(.gridview) td.cel_ratings .cel_rating {
+        max-width: none;
+        width: auto;
+    }
+
+    table.tabledata:not(.gridview) td.cel_ratings .rating {
+        align-items: center;
+    }
+
+    table.tabledata:not(.gridview) td.cel_ratings .star-rating {
+        align-items: center;
+        display: flex;
+        position: relative;
+    }
+
+    table.tabledata:not(.gridview) td.cel_ratings .rating-summary {
+        align-items: center;
+        cursor: pointer;
+        display: inline-flex;
+        gap: 2px;
+        /* room for "★ 5" either way, so the heart lines up whether the song is rated or not */
+        min-width: 2.2em;
+        /* above .current-rating, which is positioned over the same spot */
+        position: relative;
+        white-space: nowrap;
+    }
+
+    table.tabledata:not(.gridview) td.cel_ratings .star-rating ul {
+        background: var(--amp-raised);
+        border: 1px solid var(--amp-border);
+        border-radius: 6px;
+        display: none;
+        left: -6px;
+        padding: 2px 4px;
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 10;
+    }
+
+    table.tabledata:not(.gridview) td.cel_ratings .star-rating:is(:hover, :focus-within) ul {
+        display: flex;
+    }
 }
 
 .star-rating .current-rating {
@@ -2730,6 +3062,29 @@ table.tabledata tbody tr.withdrawn > td:first-child {
 .search-rules-table {
     width: 100%;
     table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0 6px;
+}
+
+/* a rule is a card; the two-cell "match" rows are not rules and stay flat */
+.search-rules-table > tbody > tr:has(> td:nth-child(3) > *) > td {
+    background: var(--amp-raised);
+}
+
+.search-rules-table > tbody > tr:has(> td:nth-child(3) > *) > td:first-child {
+    border-radius: 8px 0 0 8px;
+    padding-left: 8px;
+}
+
+/* the bin closes the card on the right; the fifth cell only carries a hidden field */
+.search-rules-table > tbody > tr:has(> td:nth-child(3) > *) > td:nth-child(4) {
+    border-radius: 0 8px 8px 0;
+    padding-right: 8px;
+    text-align: right;
+}
+
+.search-rules-table > tbody > tr > td:nth-child(5) {
+    display: none;
 }
 
 /* a <select>/<input> sizes to its own content by default, which overflows a fixed-width cell and
@@ -3465,8 +3820,33 @@ table.tabledata tbody tr.withdrawn > td:first-child {
         margin-bottom: 10px;
     }
 
+    .search-rules-table > tbody > tr:has(> td:nth-child(3) > *) {
+        background: var(--amp-raised);
+        border-radius: 8px;
+        padding: 8px;
+    }
+
+    .search-rules-table > tbody > tr:has(> td:nth-child(4) .search-remove:hover) {
+        background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent);
+    }
+
+    .search-rules-table > tbody > tr:has(> td:nth-child(3) > *) > td:is(*, :first-child, :nth-child(4)) {
+        background: none !important;
+        border-radius: 0;
+        padding-left: 0;
+    }
+
     .search-rules-table > tbody > tr > td:empty {
         display: none;
+    }
+
+    /* the bin has a line of its own here: labeled and on the right, like the group's */
+    .search-rules-table > tbody > tr > td:nth-child(4) {
+        text-align: right;
+    }
+
+    .search-remove-label {
+        display: inline;
     }
 
     /* .formValidation's buttons wrap onto a second line on a narrow viewport with no vertical gap,
@@ -3685,12 +4065,18 @@ table.tabledata tbody tr.withdrawn > td:first-child {
     font-size: 12px;
 }
 
-.object-page #information_actions {
+.object-page #information_actions,
+.search-actions #information_actions {
     margin: 8px 0 24px;
     width: auto;
 }
 
-.object-page #information_actions ul {
+.search-actions #information_actions {
+    margin: 4px 0 0;
+}
+
+.object-page #information_actions ul,
+.search-actions #information_actions ul {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -3699,7 +4085,8 @@ table.tabledata tbody tr.withdrawn > td:first-child {
     padding: 0;
 }
 
-.object-page #information_actions li {
+.object-page #information_actions li,
+.search-actions #information_actions li {
     background-color: var(--amp-raised);
     border-radius: 6px;
     margin: 0;
@@ -3708,16 +4095,21 @@ table.tabledata tbody tr.withdrawn > td:first-child {
 }
 
 .object-page #information_actions li:hover,
-.object-page #information_actions li:focus-within {
+.object-page #information_actions li:focus-within,
+.search-actions #information_actions li:hover,
+.search-actions #information_actions li:focus-within {
     background-color: var(--amp-accent);
 }
 
 .object-page #information_actions li:hover a,
-.object-page #information_actions li:focus-within a {
+.object-page #information_actions li:focus-within a,
+.search-actions #information_actions li:hover a,
+.search-actions #information_actions li:focus-within a {
     color: var(--amp-accent-ink);
 }
 
-.object-page #information_actions li a {
+.object-page #information_actions li a,
+.search-actions #information_actions li a {
     align-items: center;
     display: flex;
     gap: 4px;
@@ -3728,7 +4120,8 @@ table.tabledata tbody tr.withdrawn > td:first-child {
 /* every icon in an action, not only a material symbol: an svg with no size of its own collapses with the label text */
 .object-page #information_actions li a > svg,
 .object-page #information_actions li a > img,
-.object-page #information_actions li label > svg {
+.object-page #information_actions li label > svg,
+.search-actions #information_actions li a > svg {
     flex: none;
     height: 18px;
     width: 18px;

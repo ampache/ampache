@@ -56,7 +56,11 @@ $songId = $this->getSongId(); ?>
     </div>
     <div class="np_cell cel_left">
         <label><?php echo T_('Year'); ?></label>
+        <?php if ($this->getYear() > 0) { ?>
         <a href="<?php echo $this->e($this->getYearUrl()); ?>"><?php echo $this->e($this->getYear()); ?></a>
+        <?php } else { ?>
+        -
+        <?php } ?>
     </div>
     <?php if ($this->hasGenres()) { ?>
     <div id="np_song_tags_<?php echo $songId; ?>" class="np_cell cel_left">

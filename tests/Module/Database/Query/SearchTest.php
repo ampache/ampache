@@ -447,7 +447,8 @@ class SearchTest extends MockeryTestCase
         ];
 
         $this->assertSame(
-            '<script>SearchRow.add("title","contain","Primary Rule Song", "", 0); </script>'
+            '<script>SearchRow.addGroup(0, "and"); </script>'
+            . '<script>SearchRow.add("title","contain","Primary Rule Song", "", 0); </script>'
             . '<script>SearchRow.addGroup(1, "or"); </script>'
             . '<script>SearchRow.add("title","contain","Grouped Rule Song", "", 1); </script>',
             $search->to_js()
@@ -475,8 +476,22 @@ class SearchTest extends MockeryTestCase
         );
     }
 
+    public function testToJsOpensThePrimaryGroupOnceForSeveralUngroupedRules(): void
+    {
+        $search                 = new Search(0, 'song');
+        $search->logic_operator = 'or';
+        $search->rules          = [['title', 'contain', 'Rock', null], ['title', 'contain', 'Punk', null]];
+
+        $this->assertSame(
+            '<script>SearchRow.addGroup(0, "or"); </script>'
+            . '<script>SearchRow.add("title","contain","Rock", "", 0); </script>'
+            . '<script>SearchRow.add("title","contain","Punk", "", 0); </script>',
+            $search->to_js()
+        );
+    }
+
     /**
-     * an ungrouped (legacy) rule reconstructs into the always-present primary group, id `0`
+     * an ungrouped (legacy) rule reconstructs into the primary group, id `0`
      */
     public function testToJsTargetsThePrimaryGroupForAnUngroupedRule(): void
     {
@@ -484,7 +499,8 @@ class SearchTest extends MockeryTestCase
         $search->rules = [['title', 'contain', 'Rock', null]];
 
         $this->assertSame(
-            '<script>SearchRow.add("title","contain","Rock", "", 0); </script>',
+            '<script>SearchRow.addGroup(0, "and"); </script>'
+            . '<script>SearchRow.add("title","contain","Rock", "", 0); </script>',
             $search->to_js()
         );
     }

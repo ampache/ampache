@@ -95,11 +95,6 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
             && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::SHARE);
     }
 
-    public function canShowYear(): bool
-    {
-        return $this->getDisplayYear() > 0;
-    }
-
     public function getAddToPlaylistIcon(): string
     {
         return Ui::get_material_symbol('playlist_add', Ui::get_add_to_list_label());
@@ -254,11 +249,6 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
     public function getGenre(): string
     {
         return $this->album->get_f_tags();
-    }
-
-    public function getGlobalRating(): string
-    {
-        return Rating::show_global_rating($this->album->getId(), 'album');
     }
 
     public function getId(): int

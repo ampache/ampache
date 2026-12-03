@@ -32,6 +32,7 @@ use Ampache\Module\System\Core;
 use Ampache\Module\System\Plugin\Plugin;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Module\User\Activity\UserActivityPosterInterface;
+use Ampache\Module\Util\Ui;
 use Ampache\Plugin\AmpacheRatingMatch;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\RatingRepositoryInterface;
@@ -256,23 +257,34 @@ class Rating extends database_object
             ? T_('not rated yet')
             : sprintf(T_('%s of 5'), $rate);
 
+        // where the stars do not fit, a narrow table shows this instead and opens the stars over it
+        $summaryIcon  = 'star';
+        $summaryCount = '';
+        if ($rate > 0) {
+            $summaryIcon  = 'star-fill';
+            $summaryCount = (string) $rate;
+        }
+
+        $summary = Ui::get_material_symbol($summaryIcon, T_('Current rating') . ': ' . $ratedText) . $summaryCount;
+
         return sprintf(
             '<div class="star-rating dynamic-star-rating">
                 <span class="current-rating">%s: %s</span>
+                <span class="rating-summary" tabindex="0" role="button">%s</span>
                 <ul>
                     %s
                 </ul>
             </div>',
             T_('Current rating'),
             $ratedText,
+            $summary,
             $ratings
         );
     }
 
     /**
      * show_global_rating
-     * The average rating from all users, standalone so callers can place it wherever the star-rating,
-     * userflag, global-rating order calls for it rather than having it embedded in the star list.
+     * The average rating from all users, for the object header: a list row only shows the user's own.
      */
     public static function show_global_rating(int $object_id, string $type): string
     {
@@ -290,7 +302,7 @@ class Rating extends database_object
         $counted = sprintf(nT_('%d vote', '%d votes', $voters), $voters);
 
         return sprintf(
-            '<span class="global-rating" title="%s">%s<span class="global-rating-count"> &middot; %s</span></span>',
+            '<span class="global-rating" title="%s">%s &middot; %s</span>',
             T_('Average from all users') . ' &middot; ' . $counted,
             $global_rating_value,
             $counted

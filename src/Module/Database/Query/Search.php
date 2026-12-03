@@ -1264,8 +1264,7 @@ class Search extends playlist_object
             }
         }
 
-        // append each non-empty group as one wrapper, stamping its own id so to_js() can tell the
-        // always-present primary group (id 0) apart from an explicit one without relying on position
+        // each non-empty group is one wrapper stamped with its own id, so to_js() rebuilds it under that id
         foreach ($grouped as $groupID => $groupRules) {
             $this->rules[] = [
                 'group_id' => $groupID,
@@ -1284,21 +1283,23 @@ class Search extends playlist_object
     {
         $javascript = "";
         $groupID    = 0;
+        $opened     = [];
         foreach ($this->rules as $rule) {
-            $isGroup    = array_key_exists('rules', $rule);
-            $groupRules = $isGroup ? $rule['rules'] : [$rule];
-            // an ungrouped rule belongs to the always-present primary group (id 0), which
-            // rules.phtml renders statically rather than via a SearchRow.addGroup() call
-            $thisGroup = 0;
-
-            if ($isGroup) {
+            // an ungrouped (legacy) rule belongs to the primary group, id 0
+            $thisGroup     = 0;
+            $groupOperator = $this->getPrimaryGroupOperator();
+            $groupRules    = [$rule];
+            if (array_key_exists('rules', $rule)) {
                 // a stamped id (new data) wins; a legacy wrapper with none is auto-numbered as before
-                $thisGroup = $rule['group_id'] ?? ++$groupID;
+                $thisGroup     = $rule['group_id'] ?? ++$groupID;
+                $groupOperator = $rule['group_operator'];
+                $groupRules    = $rule['rules'];
+            }
 
-                if ($thisGroup !== 0) {
-                    // @see search.js SearchRow.addGroup(groupId, groupOperator)
-                    $javascript .= '<script>SearchRow.addGroup(' . $thisGroup . ', "' . scrub_out($rule['group_operator']) . '"); </script>';
-                }
+            if (!isset($opened[$thisGroup])) {
+                // @see search.js SearchRow.addGroup(groupId, groupOperator)
+                $javascript .= '<script>SearchRow.addGroup(' . $thisGroup . ', "' . scrub_out($groupOperator) . '"); </script>';
+                $opened[$thisGroup] = true;
             }
 
             foreach ($groupRules as $innerRule) {
