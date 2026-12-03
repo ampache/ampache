@@ -83,10 +83,12 @@ final class AlbumSearch implements SearchInterface
 
         if ($join['catalog']) {
             $table['3_catalog'] = "LEFT JOIN `catalog` AS `catalog_se` ON `catalog_se`.`id` = `album`.`catalog`";
-            if ($where_sql !== '' && $where_sql !== '0') {
-                $where_sql = "(" . $where_sql . ") AND `catalog_se`.`enabled` = '1'";
-            } else {
-                $where_sql = "`catalog_se`.`enabled` = '1'";
+            if ($catalog_disable) {
+                if ($where_sql !== '' && $where_sql !== '0') {
+                    $where_sql = "(" . $where_sql . ") AND `catalog_se`.`enabled` = '1'";
+                } else {
+                    $where_sql = "`catalog_se`.`enabled` = '1'";
+                }
             }
         }
 
@@ -528,7 +530,7 @@ final class AlbumSearch implements SearchInterface
                     $table['myplayed'] .= (strpos($table['myplayed'], "myplayed_" . $my_type . "_" . $search_user_id))
                         ? ""
                         : "LEFT JOIN " . PlayHistorySubquery::count($my_type, ['stream'], $search_user_id) . " AS `myplayed_" . $my_type . "_" . $search_user_id . "` ON `album`.`id` = `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
-                    $where[]      = "`myplayed_" . $my_type . "_" . $search_user_id . sprintf('`.`total` %s ?', $operator_sql);
+                    $where[]      = "IFNULL(`myplayed_" . $my_type . "_" . $search_user_id . sprintf('`.`total`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'myskipped_times':

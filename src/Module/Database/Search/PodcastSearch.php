@@ -410,7 +410,7 @@ final class PodcastSearch implements SearchInterface
                     $table['myplayed'] .= (strpos($table['myplayed'], "myplayed_" . $my_type . "_" . $search_user_id))
                         ? ""
                         : "LEFT JOIN " . PlayHistorySubquery::count($my_type, ['stream'], $search_user_id) . " AS `myplayed_" . $my_type . "_" . $search_user_id . "` ON `podcast`.`id` = `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
-                    $where[]      = "`myplayed_" . $my_type . "_" . $search_user_id . sprintf('`.`total` %s ?', $operator_sql);
+                    $where[]      = "IFNULL(`myplayed_" . $my_type . "_" . $search_user_id . sprintf('`.`total`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'myskipped_times':

@@ -135,25 +135,11 @@ final class VideoQuery implements QueryInterface
                 $filter_sql = " (`video`.`id` NOT IN (SELECT `object_id` FROM `tag_map` WHERE `object_type`='video')) AND ";
                 break;
             case 'mood':
-                $query->set_join('LEFT', '`mood_map`', '`mood_map`.`object_id`', '`video`.`id`', 100);
-                $filter_sql = " `mood_map`.`object_type`='video' AND (";
-
-                foreach ($value as $mood_id) {
-                    $filter_sql .= "`mood_map`.`mood_id`='" . Dba::escape($mood_id) . "' AND ";
-                }
-
-                $filter_sql = rtrim($filter_sql, 'AND ') . ") AND ";
+                $filter_sql = TagMapFilter::all('mood_map', 'video', '`video`.`id`', $value);
                 break;
             case 'genre':
             case 'tag':
-                $query->set_join('LEFT', '`tag_map`', '`tag_map`.`object_id`', '`video`.`id`', 100);
-                $filter_sql = " `tag_map`.`object_type`='video' AND (";
-
-                foreach ($value as $tag_id) {
-                    $filter_sql .= "`tag_map`.`tag_id`='" . Dba::escape($tag_id) . "' AND ";
-                }
-
-                $filter_sql = rtrim($filter_sql, 'AND ') . ') AND ';
+                $filter_sql = TagMapFilter::all('tag_map', 'video', '`video`.`id`', $value);
                 break;
             case 'equal':
             case 'exact_match':

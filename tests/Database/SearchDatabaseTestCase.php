@@ -46,17 +46,37 @@ abstract class SearchDatabaseTestCase extends DatabaseTestCase
      */
     protected function search(string $type, string $rule, string $operator, string $input): array
     {
+        return $this->searchRules($type, [[$rule, $operator, $input]]);
+    }
+
+    /**
+     * @param list<array{0: string, 1: string, 2: string, 3?: int}> $rules rule, operator name, input and an optional group id
+     * @param array<int, string> $groupOperators 'and' or 'or' by group id
+     * @return int[]
+     */
+    protected function searchRules(string $type, array $rules, string $logic = 'and', array $groupOperators = []): array
+    {
         $user = Mockery::mock(User::class);
         $user->shouldReceive('getId')->andReturn(2);
 
         $search = new Search(0, $type, $user);
+        $data   = ['type' => $type, 'operator' => $logic];
+        foreach ($rules as $index => $rule) {
+            $number = $index + 1;
 
-        return Search::run([
-            'type' => $type,
-            'rule_1' => $rule,
-            'rule_1_operator' => $this->operatorIndex($search, $rule, $operator),
-            'rule_1_input' => $input,
-        ], $user);
+            $data['rule_' . $number]               = $rule[0];
+            $data['rule_' . $number . '_operator'] = $this->operatorIndex($search, $rule[0], $rule[1]);
+            $data['rule_' . $number . '_input']    = $rule[2];
+            if (isset($rule[3])) {
+                $data['rule_' . $number . '_group'] = $rule[3];
+            }
+        }
+
+        foreach ($groupOperators as $group => $operator) {
+            $data['group_' . $group . '_operator'] = $operator;
+        }
+
+        return Search::run($data, $user);
     }
 
     protected function setUp(): void

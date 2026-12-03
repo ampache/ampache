@@ -141,25 +141,11 @@ final class ArtistQuery implements QueryInterface
                 $filter_sql = " (`artist`.`id` NOT IN (SELECT `object_id` FROM `tag_map` WHERE `object_type`='artist')) AND ";
                 break;
             case 'mood':
-                $query->set_join('LEFT', '`mood_map`', '`mood_map`.`object_id`', '`artist`.`id`', 100);
-                $filter_sql = " `mood_map`.`object_type`='artist' AND (";
-
-                foreach ($value as $mood_id) {
-                    $filter_sql .= "`mood_map`.`mood_id`='" . Dba::escape($mood_id) . "' AND ";
-                }
-
-                $filter_sql = rtrim($filter_sql, 'AND ') . ") AND ";
+                $filter_sql = TagMapFilter::all('mood_map', 'artist', '`artist`.`id`', $value);
                 break;
             case 'genre':
             case 'tag':
-                $query->set_join('LEFT', '`tag_map`', '`tag_map`.`object_id`', '`artist`.`id`', 100);
-                $filter_sql = " `tag_map`.`object_type`='artist' AND (";
-
-                foreach ($value as $tag_id) {
-                    $filter_sql .= "`tag_map`.`tag_id`='" . Dba::escape($tag_id) . "' AND ";
-                }
-
-                $filter_sql = rtrim($filter_sql, 'AND ') . ') AND ';
+                $filter_sql = TagMapFilter::all('tag_map', 'artist', '`artist`.`id`', $value);
                 break;
             case 'equal':
             case 'exact_match':
@@ -185,36 +171,30 @@ final class ArtistQuery implements QueryInterface
 
                 break;
             case 'starts_with':
-                $query->set_join('LEFT', '`song`', '`artist`.`id`', '`song`.`artist`', 100);
                 $filter_sql = " `artist`.`name` LIKE '" . Dba::escape($value) . "%' AND ";
                 if ($query->catalog !== 0) {
-                    $filter_sql .= "`song`.`catalog` = '" . $query->catalog . "' AND ";
+                    $filter_sql .= " `artist`.`id` IN (SELECT `song`.`artist` FROM `song` WHERE `song`.`catalog` = '" . $query->catalog . "') AND ";
                 }
 
                 break;
             case 'not_starts_with':
-                $query->set_join('LEFT', '`song`', '`artist`.`id`', '`song`.`artist`', 100);
                 $filter_sql = " `artist`.`name` NOT LIKE '" . Dba::escape($value) . "%' AND ";
                 if ($query->catalog !== 0) {
-                    $filter_sql .= "`song`.`catalog` = '" . $query->catalog . "' AND ";
+                    $filter_sql .= " `artist`.`id` IN (SELECT `song`.`artist` FROM `song` WHERE `song`.`catalog` = '" . $query->catalog . "') AND ";
                 }
 
                 break;
             case 'add_lt':
-                $query->set_join('LEFT', '`song`', '`song`.`artist`', '`artist`.`id`', 100);
-                $filter_sql = " `song`.`addition_time` <= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `artist`.`id` IN (SELECT `song`.`artist` FROM `song` WHERE `song`.`addition_time` <= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'add_gt':
-                $query->set_join('LEFT', '`song`', '`song`.`artist`', '`artist`.`id`', 100);
-                $filter_sql = " `song`.`addition_time` >= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `artist`.`id` IN (SELECT `song`.`artist` FROM `song` WHERE `song`.`addition_time` >= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'update_lt':
-                $query->set_join('LEFT', '`song`', '`song`.`artist`', '`artist`.`id`', 100);
-                $filter_sql = " `song`.`update_time` <= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `artist`.`id` IN (SELECT `song`.`artist` FROM `song` WHERE `song`.`update_time` <= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'update_gt':
-                $query->set_join('LEFT', '`song`', '`song`.`artist`', '`artist`.`id`', 100);
-                $filter_sql = " `song`.`update_time` >= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `artist`.`id` IN (SELECT `song`.`artist` FROM `song` WHERE `song`.`update_time` >= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'label':
                 $query->set_join('LEFT', '`label_asso`', '`label_asso`.`artist`', '`artist`.`id`', 100);

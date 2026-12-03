@@ -298,7 +298,6 @@ class Query
             $results[] = $data;
         }
 
-        $results  = $this->_post_process($results);
         $filtered = [];
         foreach ($results as $data) {
             // Make sure that this object passes the logic filter
@@ -1351,39 +1350,6 @@ class Query
         //debug_event(self::class, "get_sql: " . $final_sql, 5);
 
         return $final_sql . $limit_sql;
-    }
-
-    /**
-     * _post_process
-     * This does some additional work on the results that we've received
-     * before returning them. TODO this is only for tags/genres? should do this in the select/return if possible
-     * @param array<int, array<string, mixed>> $data
-     * @return array<int, array<string, mixed>>
-     */
-    private function _post_process(array $data): array
-    {
-        $tags = $this->_state['filter']['tag'] ?? '';
-
-        if (!is_array($tags) || count($tags) < 2) {
-            return $data;
-        }
-
-        $tag_count = count($tags);
-        $count     = [];
-
-        foreach ($data as $row) {
-            ++$count[$row['id']];
-        }
-
-        $results = [];
-
-        foreach ($count as $key => $value) {
-            if ($value >= $tag_count) {
-                $results[] = ['id' => (int) $key];
-            }
-        }
-
-        return $results;
     }
 
     /**

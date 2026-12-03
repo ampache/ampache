@@ -73,10 +73,12 @@ final class VideoSearch implements SearchInterface
 
         if ($join['catalog']) {
             $table['1_catalog'] = "LEFT JOIN `catalog` AS `catalog_se` ON `catalog_se`.`id` = `video`.`catalog`";
-            if ($where_sql !== '' && $where_sql !== '0') {
-                $where_sql = "(" . $where_sql . ") AND `catalog_se`.`enabled` = '1' AND `video`.`enabled` = 1";
-            } else {
-                $where_sql = "`catalog_se`.`enabled` = '1' AND `video`.`enabled` = 1";
+            if ($catalog_disable) {
+                if ($where_sql !== '' && $where_sql !== '0') {
+                    $where_sql = "(" . $where_sql . ") AND `catalog_se`.`enabled` = '1' AND `video`.`enabled` = 1";
+                } else {
+                    $where_sql = "`catalog_se`.`enabled` = '1' AND `video`.`enabled` = 1";
+                }
             }
         }
 

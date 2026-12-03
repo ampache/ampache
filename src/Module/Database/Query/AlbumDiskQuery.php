@@ -46,6 +46,7 @@ final class AlbumDiskQuery implements QueryInterface
         'genre',
         'id',
         'like',
+        'mood',
         'no_genre',
         'no_tag',
         'not_like',
@@ -159,16 +160,12 @@ final class AlbumDiskQuery implements QueryInterface
             case 'no_tag':
                 $filter_sql = " (`album`.`id` NOT IN (SELECT `object_id` FROM `tag_map` WHERE `object_type`='album')) AND ";
                 break;
+            case 'mood':
+                $filter_sql = TagMapFilter::all('mood_map', 'album', '`album`.`id`', $value);
+                break;
             case 'genre':
             case 'tag':
-                $query->set_join('LEFT', '`tag_map`', '`tag_map`.`object_id`', '`album`.`id`', 100);
-                $filter_sql = " `tag_map`.`object_type`='album' AND (";
-
-                foreach ($value as $tag_id) {
-                    $filter_sql .= "`tag_map`.`tag_id`='" . Dba::escape($tag_id) . "' AND ";
-                }
-
-                $filter_sql = rtrim($filter_sql, 'AND ') . ") AND ";
+                $filter_sql = TagMapFilter::all('tag_map', 'album', '`album`.`id`', $value);
                 break;
             case 'equal':
             case 'exact_match':
@@ -194,18 +191,16 @@ final class AlbumDiskQuery implements QueryInterface
 
                 break;
             case 'starts_with':
-                $query->set_join('LEFT', '`song`', '`album`.`id`', '`song`.`album`', 100);
                 $filter_sql = " `album`.`name` LIKE '" . Dba::escape($value) . "%' AND ";
                 if ($query->catalog !== 0) {
-                    $filter_sql .= "`song`.`catalog` = '" . $query->catalog . "' AND ";
+                    $filter_sql .= " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`catalog` = '" . $query->catalog . "') AND ";
                 }
 
                 break;
             case 'not_starts_with':
-                $query->set_join('LEFT', '`song`', '`album`.`id`', '`song`.`album`', 100);
                 $filter_sql = " `album`.`name` NOT LIKE '" . Dba::escape($value) . "%' AND ";
                 if ($query->catalog !== 0) {
-                    $filter_sql .= "`song`.`catalog` = '" . $query->catalog . "' AND ";
+                    $filter_sql .= " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`catalog` = '" . $query->catalog . "') AND ";
                 }
 
                 break;
@@ -226,20 +221,16 @@ final class AlbumDiskQuery implements QueryInterface
                     : " `album`.`id` IN (SELECT `album_id` FROM `album_map` WHERE `album_map`.`object_id` = '" . Dba::escape($value) . "' AND `artist_map`.`object_type` = 'song') AND ";
                 break;
             case 'add_lt':
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $filter_sql = " `song`.`addition_time` <= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`addition_time` <= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'add_gt':
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $filter_sql = " `song`.`addition_time` >= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`addition_time` >= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'update_lt':
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $filter_sql = " `song`.`update_time` <= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`update_time` <= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'update_gt':
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $filter_sql = " `song`.`update_time` >= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`update_time` >= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog':
                 if ($value != 0) {
