@@ -87,6 +87,10 @@ final class UpdateRunner implements UpdateRunnerInterface
         // Prevent the script from timing out, which could be bad
         set_time_limit(0);
 
+        // Migration\V8\Migration851002 needs no rollback: Ampache7 ignores the generated `song`.`file_sort` column and its index.
+
+        // Migration\V8\Migration851001 needs no rollback: Ampache7 ignores the extra `tag_map` index.
+
         // Migration\V8\Migration850006 needs no rollback. It only corrects the `image`.`mime` values (and the art file
         // names) to the type read from the image data, which is what Ampache7 serves as the Content-Type too.
 
