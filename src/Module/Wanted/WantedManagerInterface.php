@@ -27,7 +27,6 @@ namespace Ampache\Module\Wanted;
 
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Wanted;
-use MusicBrainz\Exception;
 
 interface WantedManagerInterface
 {
@@ -52,8 +51,7 @@ interface WantedManagerInterface
     ): void;
 
     /**
-     * Delete a wanted release by mbid.
-     * @throws Exception
+     * Delete a wanted release by its release group mbid.
      */
-    public function delete(string $mbid, ?User $user = null): void;
+    public function delete(string $releaseGroupMbid, ?User $user = null): void;
 }

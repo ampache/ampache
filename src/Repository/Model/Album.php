@@ -365,13 +365,13 @@ class Album extends database_object implements
         }
 
         // Remove from wanted album list if any request on it
-        if (!empty($mbid) && AmpConfig::get('wanted')) {
+        if (!empty($mbid_group) && AmpConfig::get('wanted')) {
             $user = Core::get_global('user');
 
             try {
                 if ($user instanceof User) {
                     self::getWantedManager()->delete(
-                        $mbid,
+                        $mbid_group,
                         $user
                     );
                 }

@@ -35,14 +35,11 @@ use Ampache\Plugin\PluginProcessWantedInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Wanted;
 use Ampache\Repository\WantedRepositoryInterface;
-use MusicBrainz\Exception;
-use MusicBrainz\MusicBrainz;
 
 final readonly class WantedManager implements WantedManagerInterface
 {
     public function __construct(
         private WantedRepositoryInterface $wantedRepository,
-        private MusicBrainz $musicBrainz,
         private PluginRetrieverInterface $pluginRetriever,
     ) {}
 
@@ -95,23 +92,14 @@ final readonly class WantedManager implements WantedManagerInterface
     }
 
     /**
-     * Delete a wanted release by mbid.
-     * @throws Exception
+     * Delete a wanted release by its release group mbid.
      */
     public function delete(
-        string $mbid,
+        string $releaseGroupMbid,
         ?User $user = null,
     ): void {
         if ($this->wantedRepository->getAcceptedCount() > 0) {
-            /** @var object{error?: string, release-group?: string} $album */
-            $album = $this->musicBrainz->lookup('release', $mbid, ['release-groups']);
-
-            if (isset($album->{'release-group'})) {
-                $this->wantedRepository->deleteByMusicbrainzId(
-                    print_r($album->{'release-group'}, true),
-                    $user
-                );
-            }
+            $this->wantedRepository->deleteByMusicbrainzId($releaseGroupMbid, $user);
         }
     }
 }

@@ -39,6 +39,7 @@ Run large updates like this from the cli (`bin/cli admin:updateDatabase -e`) ins
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
   * Verifying or updating a song that moves to another album only checks the album it left, instead of scanning every album and recounting the library
+  * Adding a song clears its wanted request by the release group MBID in its tags, instead of a MusicBrainz lookup that cost about 2 seconds per new album
 * Browse
   * Filtering by several genres or moods returns the items that have all of them, instead of nothing
   * Filtering an album disk browse by mood works instead of showing every disk
