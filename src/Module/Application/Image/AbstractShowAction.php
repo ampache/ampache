@@ -111,7 +111,9 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
         $size  = ($thumb === 0)
             ? filter_input(INPUT_GET, 'size', FILTER_SANITIZE_SPECIAL_CHARS, FILTER_NULL_ON_FAILURE) ?? 'original'
             : 'original';
-        $kind = (array_key_exists('kind', $_GET) && $_GET['kind'] == 'preview')
+        // the image row an Art::url() or Art::display() url was built for; a new image gets a new row
+        $requestedId = (int) filter_input(INPUT_GET, 'id', FILTER_SANITIZE_NUMBER_INT);
+        $kind        = (array_key_exists('kind', $_GET) && $_GET['kind'] == 'preview')
             ? 'preview'
             : 'default';
 
@@ -142,6 +144,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
         $mime        = '';
         $filename    = '';
         $etag        = '';
+        $cacheHeader = 'private';
         $typeManaged = false;
         if (array_key_exists('type', $_GET)) {
             switch ($_GET['type']) {
@@ -239,6 +242,11 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
             } else {
                 // show the original image or thumbnail
                 $etag       = $type . '_' . $art->id . '_' . $size;
+                // a url naming the row it gets changes along with the image, so the browser never has to ask again
+                if ($requestedId === $art->id) {
+                    $cacheHeader = 'private, max-age=31536000, immutable';
+                }
+
                 $thumb_data = [];
                 if ($has_size) {
                     if ($art->thumb && $art->thumb_mime) {
@@ -264,7 +272,8 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
 
         if (!empty($image)) {
             $extension = Art::extension((string) $mime);
-            $filename  = scrub_out($filename . '.' . $extension);
+            // a header, not html: getDownloadHeaders() already strips what could break out of it
+            $filename  = $filename . '.' . $extension;
 
             // Send the headers and output the image
             if ($etag !== '' && $etag !== '0') {
@@ -276,7 +285,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
                     gmdate('D, d M Y H:i:s \G\M\T', time() + (60 * 60 * 24 * 7)) // 7 day
                 )->withHeader(
                     'Cache-Control',
-                    'private'
+                    $cacheHeader
                 )->withHeader(
                     'Last-Modified',
                     gmdate('D, d M Y H:i:s \G\M\T', time())
@@ -342,7 +351,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
             ->withHeader('Content-Type', 'image/svg+xml')
             ->withHeader('Content-Length', (string) strlen($generated['svg']))
             ->withHeader('ETag', $generated['etag'])
-            ->withHeader('Cache-Control', 'private, max-age=3600')
+            ->withHeader('Cache-Control', 'private, max-age=86400')
             ->withHeader('Access-Control-Allow-Origin', '*')
             ->withBody($this->streamFactory->createStream($generated['svg']));
     }

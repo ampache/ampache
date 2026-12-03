@@ -31,22 +31,6 @@ use Ampache\Module\Database\Query\Search;
 final class SongSearch implements SearchInterface
 {
     /**
-     * Whether an item with no rating, which reads as 0, fails the comparison.
-     */
-    private static function unratedCannotMatch(string $operatorSql, mixed $input): bool
-    {
-        return match ($operatorSql) {
-            '>=' => 0 < (float) $input,
-            '<=' => 0 > (float) $input,
-            '>' => 0 <= (float) $input,
-            '<' => 0 >= (float) $input,
-            '=', '<=>' => 0 != (float) $input,
-            '<>' => 0 == (float) $input,
-            default => false,
-        };
-    }
-
-    /**
      * Handles the generation of the SQL for song searches.
      * @return array{
      *     base: string,
@@ -654,7 +638,7 @@ final class SongSearch implements SearchInterface
                     }
 
                     // grouped albums rate `song`.`album` directly, so the matching ratings can be read first
-                    if ($album_group && self::unratedCannotMatch($operator_sql, $input)) {
+                    if ($album_group && $this->unratedCannotMatch($operator_sql, $input)) {
                         $where[]      = sprintf("(`song`.`album` IN (SELECT `object_id` FROM `rating` WHERE `user` = %d AND `object_type` = 'album' AND `rating` %s ?)) IS TRUE", $search_user_id, $operator_sql);
                         $parameters[] = $input;
                         break;
@@ -696,7 +680,7 @@ final class SongSearch implements SearchInterface
                     }
 
                     // when an unrated item cannot match, read the matching ratings first instead of joining every song
-                    if (self::unratedCannotMatch($operator_sql, $input)) {
+                    if ($this->unratedCannotMatch($operator_sql, $input)) {
                         $where[]      = sprintf("(`song`.`%s` IN (SELECT `object_id` FROM `rating` WHERE `user` = %d AND `object_type` = '%s' AND `rating` %s ?)) IS TRUE", $column, $search_user_id, $my_type, $operator_sql);
                         $parameters[] = $input;
                         break;
@@ -933,5 +917,21 @@ final class SongSearch implements SearchInterface
         } // foreach over rules
 
         return ['where' => $where, 'having' => []];
+    }
+
+    /**
+     * Whether an item with no rating, which reads as 0, fails the comparison.
+     */
+    private function unratedCannotMatch(string $operatorSql, mixed $input): bool
+    {
+        return match ($operatorSql) {
+            '>=' => 0 < (float) $input,
+            '<=' => 0 > (float) $input,
+            '>' => 0 <= (float) $input,
+            '<' => 0 >= (float) $input,
+            '=', '<=>' => 0 != (float) $input,
+            '<>' => 0 == (float) $input,
+            default => false,
+        };
     }
 }
