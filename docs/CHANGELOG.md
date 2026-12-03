@@ -2,60 +2,53 @@
 
 ## Ampache 8.5.1
 
-**WARNING:** this update adds a stored column and index to the `song` table, which can take a while on a large library.
+**WARNING:** this update adds a column and index to `song`, which can take a while on a large library.
 
-Run large updates like this from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updater, which may time out.
+Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updater, which may time out.
 
 ### Added (8.5.1)
 
 * Database 851002
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
   * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
-  * `admin:updateDatabase` reports a column or index that a migration added and is now missing, and `-e` restores it
+  * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
 
 ### Changed (8.5.1)
 
 * Generated art tiles are cached a day instead of an hour
-* Art urls name their image, so browsers keep the image a year instead of asking again on every page; a new image gets a new url
-  * `stream_beautiful_url` art urls carry it as an extra path segment (`/play/art/{sid}/album/12/{image id}/size400x400.png`): update `public/play/.htaccess` from its `.dist`, or the art rewrite rule of your nginx, Caddy or lighttpd site, before upgrading
+* Art urls name their image, so browsers cache it a year and a new image gets a new url
+  * `stream_beautiful_url` art urls gain an image id segment: update `public/play/.htaccess` from its `.dist` before upgrading
+  * Nginx, Caddy and lighttpd sites need the same change to the art rewrite rule
 
 ### Fixed (8.5.1)
 
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Search
-  * "is not" and "does not match regular expression" on a genre or mood exclude every item that has it, instead of returning items with any other genre (#4602)
-  * "Does not" operators on artist, album, playlist, genre, file, MusicBrainz id and podcast episode rules exclude every item with a match, and return items that have none
-  * "# Played by Me", "# Skipped by Me" and "# Played or Skipped by Me" count an item you never played as 0, so "less than 1" and "equals 0" find it
-  * Song, album, album disk, artist and video searches hide items of a disabled catalog only when `catalog_disable` is on, as the other searches and browses do
-  * "# Skipped by Me", "# Played or Skipped by Me", "My Last Skip" and "My Last Play or Skip" on albums, album disks and artists total or date all the songs under them, so "less than 1" finds an album or artist with nothing skipped; an artist counts the songs it sings and the songs on albums it is album artist of
-  * Song searches on artist, artist genre, playlist and artist MusicBrainz id list a song once when several of its artists or playlists match
-  * "Recently Played" is faster and keeps the exact number of items asked for
-  * "Played/Skipped ratio" finds songs, episodes and podcasts that were never skipped, instead of hiding them
-  * Song "anywhere" search is several times faster and "does not match regular expression" works
-  * Genre, mood, comment, label, lyrics and rating rules are faster
-  * Album and album disk "genre count" rules on songs and artists skip the join that duplicated rows, so they are up to twice as fast
-  * "Possible duplicate" and "Possible duplicate album" scan the library once instead of twice, so they are about twice as fast
-  * "My Last Play", "My Last Skip", "# Played by Me" and similar history rules finish on large libraries where album and artist ones timed out
+  * "Not" and "does not" rules exclude every item with a match (#4602)
+  * "# Played", "# Skipped" and "# Played or Skipped by Me" count an item you never played as 0
+  * Skip and last play rules on albums, album disks and artists cover all the songs under them
+  * Song searches list a song once when several of its artists or playlists match
+  * Items of a disabled catalog are hidden only when `catalog_disable` is on
+  * "Played/Skipped ratio" and "does not match regular expression" work as expected
+  * Play history, genre, mood, rating and "Possible duplicate" rules are faster
+  * Song searches sort by an indexed `file_sort` column
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
-  * Verifying or updating a song that moves to another album only checks the album it left, instead of scanning every album and recounting the library
-  * Adding a song clears its wanted request by the release group MBID in its tags, instead of a MusicBrainz lookup that cost about 2 seconds per new album
+  * Verifying or updating a song is faster, and no longer waits on MusicBrainz for wanted releases
 * Browse
-  * Filtering by several genres or moods returns the items that have all of them, instead of nothing
-  * Filtering an album disk browse by mood works instead of showing every disk
-  * Album, album disk and artist browses filtered by first letter or by when their songs were added or updated list each item once and are several times faster
-  * Sorting albums and album disks by artist is several times faster and lists each once
-  * Sorting songs by artist is about twice as fast
+  * Filtering by several genres or moods returns items that have all of them
+  * An album disk browse filtered by mood works
+  * Album, album disk and artist browses are faster and list each item once
 * Subsonic
   * `getVideoInfo` answers "not found" for a video that does not exist
   * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song
-  * `getSimilarSongs` and `getSimilarSongs2` answer "not supported" (code 30) when similar items are disabled instead of a generic error
+  * `getSimilarSongs` and `getSimilarSongs2` answer "not supported" (code 30) when similar items are disabled
   * A wrong `apiKey` is refused as an invalid API key instead of a missing parameter
   * `getAlbumInfo` returns an empty `musicBrainzId` instead of `null` for an album without one
   * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
-  * `getSongsByGenre` returns 10 songs when no `count` is given, as the specification says, instead of the whole genre
+  * `getSongsByGenre` returns 10 songs when no `count` is given
 * UPnP
-  * Browsing a container no longer fails with a server error, and the artist, album and song lists are no longer empty
+  * Browsing a container works, and the artist, album and song lists are no longer empty
   * Songs stream when `use_auth` is on instead of being refused as a disabled user
 * DAAP
   * Logging in no longer fails with a server error, and logging out ends the session
