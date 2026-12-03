@@ -21,6 +21,7 @@
   * "Does not" operators on artist, album, playlist, genre, file, MusicBrainz id and podcast episode rules exclude every item with a match, and return items that have none
   * Song "anywhere" search is several times faster and "does not match regular expression" works
   * Genre, mood, comment, label, lyrics and rating rules are faster
+  * Album and album disk "genre count" rules on songs and artists skip the join that duplicated rows, so they are up to twice as fast
   * "My Last Play", "My Last Skip", "# Played by Me" and similar history rules finish on large libraries where album and artist ones timed out
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on

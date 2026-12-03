@@ -38,6 +38,21 @@ final class TagFilter
     ];
 
     /**
+     * The albums with a song or an artist that has a genre carried by that many of its own kind, without joining the children.
+     *
+     * @param 'song'|'artist' $childType
+     */
+    public static function albumCountCondition(string $childType, string $operatorSql): string
+    {
+        $match = self::subquery($childType, sprintf('`tag`.`%s` %s ?', $childType, $operatorSql));
+        if ($childType === 'song') {
+            return sprintf('`album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`id` IN (%s))', $match);
+        }
+
+        return sprintf('`album`.`id` IN (SELECT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` IN (%s))', $match);
+    }
+
+    /**
      * A negative operator excludes every item that has a match: a Rock and Pop album is not "is not Rock".
      * `$searched` is true when `$objectType` is the table the search selects from.
      */

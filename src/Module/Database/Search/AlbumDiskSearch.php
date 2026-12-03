@@ -589,14 +589,12 @@ final class AlbumDiskSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'genre_count_artist':
-                    $where[]           = TagFilter::countCondition('artist', $operator_sql);
-                    $parameters[]      = $input;
-                    $join['album_map'] = true;
+                    $where[]      = TagFilter::albumCountCondition('artist', $operator_sql);
+                    $parameters[] = $input;
                     break;
                 case 'genre_count_song':
-                    $where[]      = TagFilter::countCondition('song', $operator_sql);
+                    $where[]      = TagFilter::albumCountCondition('song', $operator_sql);
                     $parameters[] = $input;
-                    $join['song'] = true;
                     break;
                 case 'no_genre':
                     $where[] = sprintf('`album`.`id` NOT IN (%s)', TagFilter::subquery('album'));
