@@ -146,6 +146,7 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
 
         $this->connection->query('DELETE FROM `playlist_data` WHERE `playlist` = ?', $params);
         $this->connection->query('DELETE FROM `playlist` WHERE `id` = ?', $params);
+        $this->connection->query("DELETE FROM `playlist_folder_map` WHERE `object_type` = 'playlist' AND `object_id` = ?", $params);
 
         foreach (['object_count', 'object_count_summary', 'object_count_archive'] as $table) {
             $this->connection->query(

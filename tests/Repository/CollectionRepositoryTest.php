@@ -129,16 +129,17 @@ class CollectionRepositoryTest extends TestCase
         self::assertNull($this->subject->create('some-collection', $user));
     }
 
-    public function testDeleteDropsTheMembersBeforeTheCollection(): void
+    public function testDeleteDropsTheMembersBeforeTheCollectionAndItsFolderPlacement(): void
     {
         $collectionId = 666;
 
-        $this->connection->expects(static::exactly(2))
+        $this->connection->expects(static::exactly(3))
             ->method('query')
             ->with(
                 ...self::withConsecutive(
                     ['DELETE FROM `collection_map` WHERE `collection` = ?;', [$collectionId]],
-                    ['DELETE FROM `collection` WHERE `id` = ?;', [$collectionId]]
+                    ['DELETE FROM `collection` WHERE `id` = ?;', [$collectionId]],
+                    ["DELETE FROM `playlist_folder_map` WHERE `object_type` = 'collection' AND `object_id` = ?;", [$collectionId]]
                 )
             );
 

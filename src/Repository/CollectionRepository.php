@@ -111,6 +111,7 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
     {
         $this->connection->query('DELETE FROM `collection_map` WHERE `collection` = ?;', [$collectionId]);
         $this->connection->query('DELETE FROM `collection` WHERE `id` = ?;', [$collectionId]);
+        $this->connection->query("DELETE FROM `playlist_folder_map` WHERE `object_type` = 'collection' AND `object_id` = ?;", [$collectionId]);
 
         $this->invalidate($collectionId);
     }
