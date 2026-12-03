@@ -1743,9 +1743,7 @@ div.box.box_rules {
     white-space: nowrap;
 }
 
-/* the first group is framed like the ones added after it */
-.searchgroup,
-.search-rules > .search-rules-table:has(> #searchtable) {
+.searchgroup {
     border: 1px solid var(--amp-border);
     border-radius: 10px;
     box-sizing: border-box;
@@ -1755,7 +1753,8 @@ div.box.box_rules {
 
 /* adding and removing rules and groups look the same, wherever they are */
 .search-rules a:has(> .material-symbol-add_circle),
-.search-rules a.search-remove {
+.search-rules a.search-remove,
+.formValidation a.search-reset {
     align-items: center;
     color: var(--amp-accent);
     display: inline-flex;
@@ -1763,21 +1762,30 @@ div.box.box_rules {
     gap: 6px;
 }
 
-.search-rules a > :is(.material-symbol-add_circle, .material-symbol-delete) {
+.search-rules a > :is(.material-symbol-add_circle, .material-symbol-delete),
+.search-reset > .material-symbol-restart_alt {
     height: 20px;
     width: 20px;
 }
 
-/* just under the last rule, so it reads as part of the group */
+/* the group's foot is its last line: no table margin left under it inside the frame */
 .searchgroup > .search-rules-table {
-    margin-bottom: 4px;
+    margin-bottom: 0;
 }
 
-.search-remove-group-line {
-    text-align: right;
+.search-group-foot {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    justify-content: space-between;
 }
 
 .search-remove-label {
+    display: none;
+}
+
+.search-rules.single-rule td:nth-child(4) .search-remove {
     display: none;
 }
 
@@ -1788,17 +1796,21 @@ table.search-rules-table > tbody > tr:hover {
 }
 
 /* hovering a bin shows exactly what it would take away: the rule's card, or the whole group */
-.search-rules-table > tbody > tr:has(.search-remove:hover) > td,
-.searchgroup:has(> .search-remove-group-line .search-remove:hover) {
+.search-rules-table > tbody > tr:has(> td:nth-child(4) .search-remove:hover) > td,
+.searchgroup:has(.search-group-foot .search-remove:hover) {
     background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent) !important;
 }
 
-.searchgroup:has(> .search-remove-group-line .search-remove:hover) {
+.searchgroup:has(.search-group-foot .search-remove:hover) {
     border-color: color-mix(in srgb, var(--amp-accent) 50%, transparent);
 }
 
-/* "match all groups" only means something once a second group exists */
-.search-rules:not(:has(.searchgroup)) .search-groups-operator {
+/* "match all groups" only means something once a second group exists, and the only group cannot go */
+#searchgroups > .searchgroup:only-child .search-group-foot .search-remove {
+    display: none;
+}
+
+.search-rules:not(:has(.searchgroup ~ .searchgroup)) .search-groups-operator {
     display: none;
 }
 
@@ -1920,7 +1932,7 @@ table.search-rules-table > tbody > tr:hover {
         padding: 8px;
     }
 
-    .search-panel .search-rules-table > tbody > tr:has(.search-remove:hover) {
+    .search-panel .search-rules-table > tbody > tr:has(> td:nth-child(4) .search-remove:hover) {
         background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent);
     }
 
@@ -1986,6 +1998,11 @@ table.search-rules-table > tbody > tr:hover {
 .box_advanced_search .formValidation a {
     margin: 0;
     order: 1;
+}
+
+/* right after the search button it belongs with, not pushed to the end with the permalink */
+.box_advanced_search .formValidation a.search-reset {
+    order: 0;
 }
 
 #content .info-box.search-actions {
@@ -3808,7 +3825,7 @@ table.tabledata tbody tr.withdrawn > td:first-child {
         padding: 8px;
     }
 
-    .search-rules-table > tbody > tr:has(.search-remove:hover) {
+    .search-rules-table > tbody > tr:has(> td:nth-child(4) .search-remove:hover) {
         background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent);
     }
 

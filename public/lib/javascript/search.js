@@ -23,6 +23,12 @@
 var rowIter = 1;
 var rowCount = 0;
 var groupIter = 0;
+
+// the last rule cannot be removed, so it shows no bin
+function updateRemovable() {
+    $(".search-rules").toggleClass("single-rule", rowCount <= 1);
+}
+
 // A search row is the js selection menu created for the search pages
 var SearchRow = {
     add(ruleType, operator, input, subtype, groupId) {
@@ -67,26 +73,22 @@ var SearchRow = {
         cells[2].appendChild(SearchRow.constructInput(ruleType, rowIter, input));
         cells[3].innerHTML = removeIcon;
 
-        // a group id targets this row's hidden field and its tbody; omitted it behaves exactly as before
-        var hasGroup = (typeof groupId !== "undefined" && groupId !== null);
-        if (hasGroup) {
-            var groupField = document.createElement("input");
-            groupField.type = "hidden";
-            groupField.name = "rule_" + rowIter + "_group";
-            groupField.value = groupId;
-            cells[4].appendChild(groupField);
-        }
+        var groupField = document.createElement("input");
+        groupField.type = "hidden";
+        groupField.name = "rule_" + rowIter + "_group";
+        groupField.value = groupId;
+        cells[4].appendChild(groupField);
 
         jQuery.each(cells, function(i) {
             row.appendChild(cells[i]);
         });
 
-        // group 0 is the primary group, rendered statically as #searchtable rather than a group tbody
-        var target = (hasGroup && groupId !== 0) ? $("#searchtable_group_" + groupId) : $("#searchtable");
-        target.append(row);
+        // above the group's "add another rule" line, which stays last
+        $("#searchtable_group_" + groupId).children(".search-add-rule-row").before(row);
         rowCount++;
+        updateRemovable();
 
-        $(cells[3]).children("a").on("click", function(){if(rowCount > 1) { $(this).closest("tr").remove(); rowCount--; }});
+        $(cells[3]).children("a").on("click", function(){if(rowCount > 1) { $(this).closest("tr").remove(); rowCount--; updateRemovable(); }});
 
         rowIter++;
     },
@@ -123,9 +125,11 @@ var SearchRow = {
         });
 
         var addRuleRow = document.createElement("tr");
+        addRuleRow.className = "search-add-rule-row";
         var addRuleCell = document.createElement("td");
         addRuleCell.colSpan = 5;
-        addRuleCell.innerHTML = addRuleIcon;
+        // the group's foot: add a rule on the left, remove the whole group on the right
+        addRuleCell.innerHTML = '<div class="search-group-foot">' + addRuleIcon + removeGroupIcon + '</div>';
         addRuleRow.appendChild(addRuleCell);
 
         tbody.appendChild(headerRow);
@@ -147,20 +151,16 @@ var SearchRow = {
         container.className = "searchgroup";
         container.id = "searchgroup_" + groupId;
         container.appendChild(table);
-        // below its rules, so it reads as removing the whole group
-        var removeGroup = document.createElement("div");
-        removeGroup.className = "search-remove-group-line";
-        removeGroup.innerHTML = removeGroupIcon;
-        container.appendChild(removeGroup);
 
         $("#searchgroups").append(container);
 
-        $(addRuleCell).on("click", function () { SearchRow.add(undefined, undefined, undefined, undefined, groupId); });
-        $(removeGroup).children("a").on("click", function () {
+        $(addRuleCell).find("a").first().on("click", function () { SearchRow.add(undefined, undefined, undefined, undefined, groupId); });
+        $(addRuleCell).find(".search-remove").on("click", function () {
             var ruleRows = tbody.children.length - 2;
             if (rowCount - ruleRows > 0) {
                 rowCount -= ruleRows;
                 $(container).remove();
+                updateRemovable();
             }
         });
 

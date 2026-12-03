@@ -77,7 +77,20 @@ final readonly class SearchAction implements ApplicationActionInterface
             }
         }
 
-        if ($rule_1 !== 'missing_artist') {
+        // the header bar sent with nothing typed would list everything: the blank form is what was asked for
+        $emptyBarSearch = $this->requestParser->getFromRequest('rule_1_input') === ''
+            && $this->requestParser->getFromRequest('rule_2') === ''
+            && in_array($rule_1, ['anywhere', 'title', 'album', 'album_disk', 'artist', 'playlist', 'label'], true);
+        if ($emptyBarSearch) {
+            echo new SearchFormView(
+                null,
+                null,
+                $searchType,
+                $this->videoRepository,
+                AmpConfig::get_web_path(),
+                $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)
+            )->render();
+        } elseif ($rule_1 !== 'missing_artist') {
             $browse = $this->browseFactory->create();
             // the form sits beside its results on a wide screen and folds into a one-line summary on a phone
             printf(

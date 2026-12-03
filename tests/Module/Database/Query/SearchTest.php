@@ -447,7 +447,8 @@ class SearchTest extends MockeryTestCase
         ];
 
         $this->assertSame(
-            '<script>SearchRow.add("title","contain","Primary Rule Song", "", 0); </script>'
+            '<script>SearchRow.addGroup(0, "and"); </script>'
+            . '<script>SearchRow.add("title","contain","Primary Rule Song", "", 0); </script>'
             . '<script>SearchRow.addGroup(1, "or"); </script>'
             . '<script>SearchRow.add("title","contain","Grouped Rule Song", "", 1); </script>',
             $search->to_js()
@@ -484,7 +485,8 @@ class SearchTest extends MockeryTestCase
         $search->rules = [['title', 'contain', 'Rock', null]];
 
         $this->assertSame(
-            '<script>SearchRow.add("title","contain","Rock", "", 0); </script>',
+            '<script>SearchRow.addGroup(0, "and"); </script>'
+            . '<script>SearchRow.add("title","contain","Rock", "", 0); </script>',
             $search->to_js()
         );
     }
