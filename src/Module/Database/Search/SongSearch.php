@@ -490,7 +490,7 @@ final class SongSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'play_skip_ratio':
-                    $where[]      = sprintf('(((`song`.`total_count`/`song`.`total_skip`) * 100) %s ?)', $operator_sql);
+                    $where[]      = sprintf('(((`song`.`total_count`/GREATEST(`song`.`total_skip`, 1)) * 100) %s ?)', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'myplayed_times':

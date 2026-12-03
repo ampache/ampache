@@ -420,7 +420,7 @@ final class PodcastEpisodeSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'play_skip_ratio':
-                    $where[]      = sprintf('(((`podcast_episode`.`total_count`/`podcast_episode`.`total_skip`) * 100) %s ?)', $operator_sql);
+                    $where[]      = sprintf('(((`podcast_episode`.`total_count`/GREATEST(`podcast_episode`.`total_skip`, 1)) * 100) %s ?)', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'other_user':
