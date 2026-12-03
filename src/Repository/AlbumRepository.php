@@ -146,14 +146,18 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
 
     /**
      * Removes the album_map rows whose album, artist or song has gone, leaving the albums themselves alone
+     *
+     * @param list<int>|null $albumIds only sweep these albums, or every album when null
      */
-    public function collectOrphanedAlbumMaps(): void
+    public function collectOrphanedAlbumMaps(?array $albumIds = null): void
     {
+        // the scanner sweeps only the albums a song touched, garbage collection sweeps them all
+        $scope   = ($albumIds === null) ? '' : ' AND `album_map`.`album_id` IN (' . implode(',', array_map(intval(...), $albumIds)) . ')';
         $queries = [
-            "DELETE FROM `album_map` WHERE `object_type` = 'album' AND `album_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL)",
-            'DELETE FROM `album_map` WHERE `object_id` NOT IN (SELECT `id` FROM `artist`)',
-            'DELETE FROM `album_map` WHERE `album_map`.`album_id` NOT IN (SELECT DISTINCT `song`.`album` FROM `song`)',
-            "DELETE FROM `album_map` WHERE `album_map`.`album_id` IN (SELECT `album_id` FROM (SELECT DISTINCT `album_map`.`album_id` FROM `album_map` LEFT JOIN `artist_map` ON `artist_map`.`object_type` = `album_map`.`object_type` AND `artist_map`.`artist_id` = `album_map`.`object_id` AND `artist_map`.`object_id` = `album_map`.`album_id` WHERE `artist_map`.`artist_id` IS NULL AND `album_map`.`object_type` = 'album') AS `null_album`)",
+            "DELETE FROM `album_map` WHERE `object_type` = 'album' AND `album_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL)" . $scope,
+            'DELETE FROM `album_map` WHERE `object_id` NOT IN (SELECT `id` FROM `artist`)' . $scope,
+            'DELETE FROM `album_map` WHERE `album_map`.`album_id` NOT IN (SELECT DISTINCT `song`.`album` FROM `song`)' . $scope,
+            "DELETE FROM `album_map` WHERE `album_map`.`album_id` IN (SELECT `album_id` FROM (SELECT DISTINCT `album_map`.`album_id` FROM `album_map` LEFT JOIN `artist_map` ON `artist_map`.`object_type` = `album_map`.`object_type` AND `artist_map`.`artist_id` = `album_map`.`object_id` AND `artist_map`.`object_id` = `album_map`.`album_id` WHERE `artist_map`.`artist_id` IS NULL AND `album_map`.`object_type` = 'album'" . $scope . ") AS `null_album`)",
         ];
 
         foreach ($queries as $sql) {
@@ -167,7 +171,7 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
             }
         }
 
-        $this->forgetCachedArtists();
+        $this->forgetCachedArtists($albumIds === null ? null : array_values($albumIds));
     }
 
     /**

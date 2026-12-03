@@ -109,13 +109,20 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
      *
      * The album half is one statement rather than collectGarbage()'s two, because the scanner sweeps
      * an album with no album_artist and an album with no songs together.
+     *
+     * @param list<int>|null $albumIds only sweep these albums, or every album and song row when null
      */
-    public function collectOrphanedMaps(): void
+    public function collectOrphanedMaps(?array $albumIds = null): void
     {
-        $queries = [
-            "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'album' AND (`artist_map`.`object_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL) OR `artist_map`.`object_id` NOT IN (SELECT `album` FROM `song`));",
-            "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`object_id` NOT IN (SELECT `id` FROM `song`);",
-        ];
+        // a song update removes its own song rows, so the scoped sweep only looks at the albums it touched
+        $queries = ($albumIds === null)
+            ? [
+                "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'album' AND (`artist_map`.`object_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL) OR `artist_map`.`object_id` NOT IN (SELECT `album` FROM `song`));",
+                "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`object_id` NOT IN (SELECT `id` FROM `song`);",
+            ]
+            : [
+                "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'album' AND `artist_map`.`object_id` IN (" . implode(',', array_map(intval(...), $albumIds)) . ") AND (`artist_map`.`object_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL) OR `artist_map`.`object_id` NOT IN (SELECT `album` FROM `song`));",
+            ];
 
         foreach ($queries as $sql) {
             try {

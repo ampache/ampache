@@ -76,6 +76,23 @@ class ArtistRepositoryTest extends TestCase
         $this->subject->collectGarbage();
     }
 
+    public function testCollectOrphanedMapsCanBeLimitedToAlbums(): void
+    {
+        $calls = [];
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->willReturnCallback(function (string $sql) use (&$calls): PDOStatement {
+                $calls[] = $sql;
+
+                return $this->createMock(PDOStatement::class);
+            });
+
+        $this->subject->collectOrphanedMaps([12, 34]);
+
+        self::assertStringContainsString("`artist_map`.`object_type` = 'album' AND `artist_map`.`object_id` IN (12,34)", $calls[0]);
+    }
+
     public function testCollectOrphanedMapsSweepsBothHalvesAndCarriesOnAfterAFailure(): void
     {
         $calls = [];

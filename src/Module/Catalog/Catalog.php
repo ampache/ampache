@@ -3222,12 +3222,12 @@ abstract class Catalog extends database_object
 
         if ($artist_change) {
             debug_event(self::class, "delete bad artist_map rows", 5);
-            self::getArtistRepository()->collectOrphanedMaps();
+            self::getArtistRepository()->collectOrphanedMaps([$song->album, $new_song->album]);
         }
 
         if ($album_change) {
             debug_event(self::class, "delete bad album_map rows", 5);
-            self::getAlbumRepository()->collectOrphanedAlbumMaps();
+            self::getAlbumRepository()->collectOrphanedAlbumMaps([$song->album, $new_song->album]);
         }
 
         if ($map_change) {
