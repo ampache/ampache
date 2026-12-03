@@ -84,8 +84,8 @@ Ui::show_box_top(T_('Search Ampache') . '...', 'box box_advanced_search'); ?>
         <?php } ?>
         <input class="button" type="submit" value="<?php echo $this->e(T_('Search')); ?>" />
         <?php if ($this->showPermalink()) { ?>
-        <?php // action=show: a posted search leaves the address bar on search.php?type=, where navigating again does nothing?>
-        <a class="search-reset" href="javascript:NavigateTo('<?php echo $this->e($webPath); ?>/search.php?action=show&type=<?php echo $this->e($currentType); ?>');" data-confirm="<?php echo $this->e(T_('Clear the whole search?')); ?>"><?php echo $this->raw(Ui::get_material_symbol('restart_alt')); ?> <?php echo $this->e(T_('New Search')); ?></a>
+        <?php // action=show: after a post the address bar is already search.php?type=, a link there does nothing?>
+        <a class="search-reset" href="javascript:NavigateTo('<?php echo $this->e($webPath); ?>/search.php?action=show&type=<?php echo $this->e($currentType); ?>');" data-confirm="<?php echo $this->e(T_('Start a new search?')); ?>"><?php echo $this->raw(Ui::get_material_symbol('restart_alt')); ?> <?php echo $this->e(T_('New Search')); ?></a>
         <?php } ?>
         <?php if ($this->showSaveButtons()) { ?>
         <input id="savesearchbutton" class="button" type="submit" value="<?php echo $this->e(T_('Save as Smart Playlist')); ?>" onClick="$('#hiddenaction').val('save_as_smartplaylist');" />

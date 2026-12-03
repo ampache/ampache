@@ -55,13 +55,6 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
         private readonly LibraryItemLoaderInterface $libraryItemLoader,
     ) {}
 
-    public function canMultiselect(): bool
-    {
-        return !$this->getBrowse()->is_grid_view()
-            && $this->getRows() !== []
-            && ($this->mayRemove() || $this->mayAdd() || $this->isDirectPlay());
-    }
-
     /**
      * @return list<array{class: string, label: string, header: bool}>
      */
@@ -255,7 +248,10 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
 
     public function showMultiselect(): bool
     {
-        return $this->canMultiselect() && $this->getBrowse()->is_use_select();
+        return $this->getBrowse()->is_use_select()
+            && !$this->getBrowse()->is_grid_view()
+            && $this->getRows() !== []
+            && ($this->mayRemove() || $this->mayAdd() || $this->isDirectPlay());
     }
 
     public function showParent(): bool

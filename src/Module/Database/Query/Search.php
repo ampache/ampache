@@ -1264,8 +1264,7 @@ class Search extends playlist_object
             }
         }
 
-        // append each non-empty group as one wrapper, stamping its own id so to_js() can tell the
-        // always-present primary group (id 0) apart from an explicit one without relying on position
+        // each non-empty group is one wrapper stamped with its own id, so to_js() rebuilds it under that id
         foreach ($grouped as $groupID => $groupRules) {
             $this->rules[] = [
                 'group_id' => $groupID,

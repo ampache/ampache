@@ -54,13 +54,6 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
         private readonly LibraryItemLoaderInterface $libraryItemLoader,
     ) {}
 
-    public function canMultiselect(): bool
-    {
-        return !$this->getBrowse()->is_grid_view()
-            && $this->getRows() !== []
-            && ($this->canRemove() || $this->mayAdd() || $this->isDirectPlay());
-    }
-
     /**
      * A collaborator curates the contents, the same rule the API and the playlist item list use.
      */
@@ -221,7 +214,10 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
 
     public function showMultiselect(): bool
     {
-        return $this->canMultiselect() && $this->getBrowse()->is_use_select();
+        return $this->getBrowse()->is_use_select()
+            && !$this->getBrowse()->is_grid_view()
+            && $this->getRows() !== []
+            && ($this->canRemove() || $this->mayAdd() || $this->isDirectPlay());
     }
 
     public function showRatings(): bool

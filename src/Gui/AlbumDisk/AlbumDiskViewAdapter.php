@@ -95,11 +95,6 @@ final readonly class AlbumDiskViewAdapter implements AlbumDiskViewAdapterInterfa
             && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::SHARE);
     }
 
-    public function canShowYear(): bool
-    {
-        return $this->getDisplayYear() > 0;
-    }
-
     public function getAddToPlaylistIcon(): string
     {
         return Ui::get_material_symbol('playlist_add', Ui::get_add_to_list_label());

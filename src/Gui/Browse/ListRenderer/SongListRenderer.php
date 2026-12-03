@@ -57,16 +57,6 @@ final class SongListRenderer extends AbstractBrowseListRenderer implements Sorta
     ) {}
 
     /**
-     * Grid view has no room for a checkbox column and an empty browse has nothing to act on.
-     */
-    public function canMultiselect(): bool
-    {
-        return !$this->getBrowse()->is_grid_view()
-            && $this->getSongs() !== []
-            && ($this->isDirectPlay() || $this->mayAdd() || $this->mayBatchDownload());
-    }
-
-    /**
      * @return list<array{class: string, label: string, sort: null|string, id: null|string, footer: bool}>
      */
     public function getColumns(): array
@@ -279,9 +269,15 @@ final class SongListRenderer extends AbstractBrowseListRenderer implements Sorta
         return $this->configContainer->get('licensing') && $this->configContainer->get('show_license');
     }
 
+    /**
+     * Grid view has no room for a checkbox column and an empty browse has nothing to act on.
+     */
     public function showMultiselect(): bool
     {
-        return $this->canMultiselect() && $this->getBrowse()->is_use_select();
+        return $this->getBrowse()->is_use_select()
+            && !$this->getBrowse()->is_grid_view()
+            && $this->getSongs() !== []
+            && ($this->isDirectPlay() || $this->mayAdd() || $this->mayBatchDownload());
     }
 
     public function showPlayedTimes(): bool

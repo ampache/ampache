@@ -77,11 +77,8 @@ final readonly class SearchAction implements ApplicationActionInterface
             }
         }
 
-        // the header bar sent with nothing typed would list everything: the blank form is what was asked for
-        $emptyBarSearch = $this->requestParser->getFromRequest('rule_1_input') === ''
-            && $this->requestParser->getFromRequest('rule_2') === ''
-            && in_array($rule_1, ['anywhere', 'title', 'album', 'album_disk', 'artist', 'playlist', 'label'], true);
-        if ($emptyBarSearch) {
+        // the header bar, the only form sending object_type, sent empty would list everything: show the blank form
+        if ($this->requestParser->getFromRequest('object_type') !== '' && $this->requestParser->getFromRequest('rule_1_input') === '') {
             echo new SearchFormView(
                 null,
                 null,

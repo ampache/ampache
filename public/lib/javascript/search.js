@@ -41,6 +41,10 @@ var SearchRow = {
                     return false;
                 }
             });
+            // a rule this kind of item does not have (an old or hand-written link) is left out instead of breaking the form
+            if (typeof(ruleType) == "string") {
+                return;
+            }
         }
 
         if (typeof(operator) != "string") {
@@ -156,12 +160,9 @@ var SearchRow = {
 
         $(addRuleCell).find("a").first().on("click", function () { SearchRow.add(undefined, undefined, undefined, undefined, groupId); });
         $(addRuleCell).find(".search-remove").on("click", function () {
-            var ruleRows = tbody.children.length - 2;
-            if (rowCount - ruleRows > 0) {
-                rowCount -= ruleRows;
-                $(container).remove();
-                updateRemovable();
-            }
+            rowCount -= tbody.children.length - 2;
+            $(container).remove();
+            updateRemovable();
         });
 
         return groupId;
@@ -245,17 +246,17 @@ var SearchRow = {
 
         return inputNode;
     },
-    // genre and mood inputs offer the names already in the library; one datalist per kind, shared by every row
+    // genre and mood inputs offer the names already in the library: one datalist per kind, shared by all rows
     suggestionList(ruleName) {
-        if (typeof suggestionRules === "undefined" || !suggestionRules[ruleName]) {
+        var kind = suggestionRules[ruleName];
+        if (!kind) {
             return null;
         }
-        var kind = suggestionRules[ruleName];
         var listId = "search_suggest_" + kind;
         if (!document.getElementById(listId)) {
             var datalist = document.createElement("datalist");
             datalist.id = listId;
-            (suggestionLists[kind] || []).forEach(function (name) {
+            suggestionLists[kind].forEach(function (name) {
                 var option = document.createElement("option");
                 option.value = name;
                 datalist.appendChild(option);

@@ -39,8 +39,6 @@ interface AlbumViewAdapterInterface
 
     public function canShare(): bool;
 
-    public function canShowYear(): bool;
-
     public function getAddToPlaylistIcon(): string;
 
     public function getAddToTemporaryPlaylistButton(): string;

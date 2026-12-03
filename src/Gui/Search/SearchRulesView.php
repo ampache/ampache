@@ -76,7 +76,7 @@ final class SearchRulesView extends AbstractView
             $out = $search->to_js();
         }
 
-        // @see search.js SearchRow.addGroup(groupId, groupOperator) and SearchRow.add(ruleType, operator, input, subtype, groupId)
+        // @see search.js SearchRow.addGroup() and SearchRow.add(): a blank form still needs its first group and rule
         return ($out) ?: '<script>SearchRow.addGroup(0, "and"); SearchRow.add(undefined, undefined, undefined, undefined, 0);</script>';
     }
 

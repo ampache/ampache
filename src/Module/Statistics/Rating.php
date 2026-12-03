@@ -284,8 +284,7 @@ class Rating extends database_object
 
     /**
      * show_global_rating
-     * The average rating from all users, standalone so callers can place it wherever the star-rating,
-     * userflag, global-rating order calls for it rather than having it embedded in the star list.
+     * The average rating from all users, for the object header: a list row only shows the user's own.
      */
     public static function show_global_rating(int $object_id, string $type): string
     {
@@ -303,7 +302,7 @@ class Rating extends database_object
         $counted = sprintf(nT_('%d vote', '%d votes', $voters), $voters);
 
         return sprintf(
-            '<span class="global-rating" title="%s">%s<span class="global-rating-count"> &middot; %s</span></span>',
+            '<span class="global-rating" title="%s">%s &middot; %s</span>',
             T_('Average from all users') . ' &middot; ' . $counted,
             $global_rating_value,
             $counted

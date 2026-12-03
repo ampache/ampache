@@ -64,16 +64,16 @@ final readonly class ShowAction implements ApplicationActionInterface
         $content .= $this->suggestions($ruleTypes);
         $content .= 'var basetypes = ';
         $content .= $this->arrayToJSON($search->get_basetypes(true)) . ";\n";
-        // a rule and a group are removed by the same bin; the rule's label only shows where it has a line of its own
+        // a rule and a group share one bin; the rule's label only shows where it has a line of its own
         $content .= 'removeIcon = ' . json_encode(sprintf(
             '<a href="javascript:void(0)" class="search-remove" title="%1$s">%2$s <span class="search-remove-label">%1$s</span></a>',
             scrub_out(T_('Remove')),
             Ui::get_material_symbol('delete', T_('Remove'))
         )) . ";\n";
-        // spelled out at the bottom of the group: a bare icon beside its "match" select read as clearing that select
+        // spelled out at the foot of the group: a bare icon beside its "match" select read as clearing it
         $content .= 'removeGroupIcon = ' . json_encode(sprintf(
             '<a href="javascript:void(0)" class="search-remove">%s %s</a>',
-            Ui::get_material_symbol('delete'),
+            Ui::get_material_symbol('delete', T_('Remove Group')),
             scrub_out(T_('Remove Group'))
         )) . ";\n";
         // a group's own "add rule" link, built client-side so it survives both a fresh group and a reloaded one
@@ -126,7 +126,7 @@ final readonly class ShowAction implements ApplicationActionInterface
     }
 
     /**
-     * The genre and mood inputs suggest the names already in the library, so a typo does not silently match nothing.
+     * Genre and mood inputs suggest the names already in the library, so a typo does not silently match nothing.
      *
      * @param array<array{name: string}> $ruleTypes
      */
