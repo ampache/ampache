@@ -1,8 +1,8 @@
 # API CHANGELOG
 
-## API 8.5.1
+## API 8.6.0
 
-### Added (851000)
+### Added (860000)
 
 * `smartlist_create`, `smartlist_edit` (API8)
   * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
@@ -14,7 +14,7 @@
 * `update_podcast` (API8)
   * Optional `download`: `0` refreshes the feed only, `1` also downloads every pending episode
 
-### Changed (851000)
+### Changed (860000)
 
 * `collection`, `collection_create`, `collection_edit`, `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)
   * A single item is now one object, as for the other types, not a one-element list under `collection` or `playlist_folder`
@@ -27,7 +27,7 @@
 * `playlist_folder_items` (API8)
   * JSON includes `total_count` and `md5`, as XML does
 
-### Fixed (851000)
+### Fixed (860000)
 
 * `collection_delete`, `playlist_delete`, `smartlist_delete` (API8)
   * A deleted item no longer stays counted in its playlist folder, which stopped the folder being deleted

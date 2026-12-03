@@ -59,7 +59,7 @@ final class PodcastEpisodeUpdate8Method implements MethodInterface
     ) {}
 
     /**
-     * MINIMUM_API_VERSION=851000
+     * MINIMUM_API_VERSION=860000
      *
      * Download a podcast_episode that is pending or skipped; an episode that already has its file is returned as is
      *

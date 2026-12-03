@@ -1,27 +1,32 @@
 # CHANGELOG
 
-## Ampache 8.5.1
+## Ampache 8.6.0
 
 **WARNING:** this update adds a column and index to `song`, which can take a while on a large library.
 
 Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updater, which may time out.
 
-### Added (8.5.1)
+### Added (8.6.0)
 
 * Database 851002
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
   * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
+* API
+  * `podcast_episode_update` downloads one podcast episode, and `update_podcast` takes `download` to fetch every pending one
 
-### Changed (8.5.1)
+### Changed (8.6.0)
 
 * Generated art tiles are cached a day instead of an hour
 * Art urls name their image, so browsers cache it a year and a new image gets a new url
   * `stream_beautiful_url` art urls gain an image id segment: update `public/play/.htaccess` from its `.dist` before upgrading
   * Nginx, Caddy and lighttpd sites need the same change to the art rewrite rule
 
-### Fixed (8.5.1)
+### Fixed (8.6.0)
 
+* Podcast
+  * Failed episode downloads are logged
+  * A sync where every download fails keeps the old episodes
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Search
   * "Not" and "does not" rules exclude every item with a match (#4602)

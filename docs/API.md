@@ -374,6 +374,7 @@ All Data methods return HTTP 200 on success; see [API Errors](https://ampache.or
 * podcast_episodes
 * podcast_episode
 * podcast_episode_delete
+* podcast_episode_update **Ampache 8.6.0+**
 * preference_create
 * preference_delete
 * preference_edit
@@ -392,9 +393,9 @@ All Data methods return HTTP 200 on success; see [API Errors](https://ampache.or
 * smartlists **Ampache 7.8.0+**
 * smartlist **Ampache 7.8.0+**
 * smartlist_songs **Ampache 7.8.0+**
-* smartlist_create **Ampache 8.5.1+**
+* smartlist_create **Ampache 8.6.0+**
 * smartlist_delete **Ampache 7.8.0+**
-* smartlist_edit **Ampache 8.5.1+**
+* smartlist_edit **Ampache 8.6.0+**
 * songs
 * song
 * song_delete

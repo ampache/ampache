@@ -268,8 +268,8 @@ class Api
     ];
 
     public static ?Browse $browse         = null;
-    public static string $version         = '8.5.1'; // AMPACHE_VERSION
-    public static string $version_numeric = '851000'; // AMPACHE_VERSION
+    public static string $version         = '8.6.0'; // AMPACHE_VERSION
+    public static string $version_numeric = '860000'; // AMPACHE_VERSION
 
     /**
      * check_access
