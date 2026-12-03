@@ -131,8 +131,10 @@ class PodcastSyncerTest extends TestCase
 
         $fetched = [];
         $this->podcastEpisodeDownloader->method('fetch')->willReturnCallback(
-            function (Podcast_Episode $episode) use (&$fetched): void {
+            function (Podcast_Episode $episode) use (&$fetched): bool {
                 $fetched[] = $episode->getId();
+
+                return true;
             }
         );
 

@@ -79,7 +79,7 @@ class PodcastEpisodeDownloaderTest extends TestCase
                 [LegacyLogger::CONTEXT_TYPE => PodcastEpisodeDownloader::class]
             );
 
-        $this->subject->fetch($episode);
+        static::assertFalse($this->subject->fetch($episode));
     }
 
     public function testFetchFailsIfPodcastBaseUrlDoesNotExist(): void
@@ -122,6 +122,6 @@ class PodcastEpisodeDownloaderTest extends TestCase
             ->with($podcast)
             ->willThrowException(new PodcastFolderException($errorMessage));
 
-        $this->subject->fetch($episode);
+        static::assertFalse($this->subject->fetch($episode));
     }
 }
