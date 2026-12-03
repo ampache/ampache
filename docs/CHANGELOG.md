@@ -21,6 +21,12 @@
 * Search
   * "is not" and "does not match regular expression" on a genre or mood exclude every item that has it, instead of returning items with any other genre (#4602)
   * "Does not" operators on artist, album, playlist, genre, file, MusicBrainz id and podcast episode rules exclude every item with a match, and return items that have none
+  * "# Played by Me", "# Skipped by Me" and "# Played or Skipped by Me" count an item you never played as 0, so "less than 1" and "equals 0" find it
+  * Song, album, album disk, artist and video searches hide items of a disabled catalog only when `catalog_disable` is on, as the other searches and browses do
+  * "# Skipped by Me", "# Played or Skipped by Me", "My Last Skip" and "My Last Play or Skip" on albums, album disks and artists total or date all the songs under them, so "less than 1" finds an album or artist with nothing skipped; an artist counts the songs it sings and the songs on albums it is album artist of
+  * Song searches on artist, artist genre, playlist and artist MusicBrainz id list a song once when several of its artists or playlists match
+  * "Recently Played" is faster and keeps the exact number of items asked for
+  * "Played/Skipped ratio" finds songs, episodes and podcasts that were never skipped, instead of hiding them
   * Song "anywhere" search is several times faster and "does not match regular expression" works
   * Genre, mood, comment, label, lyrics and rating rules are faster
   * Album and album disk "genre count" rules on songs and artists skip the join that duplicated rows, so they are up to twice as fast
@@ -28,6 +34,13 @@
   * "My Last Play", "My Last Skip", "# Played by Me" and similar history rules finish on large libraries where album and artist ones timed out
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
+  * Verifying or updating a song that moves to another album only checks the album it left, instead of scanning every album and recounting the library
+* Browse
+  * Filtering by several genres or moods returns the items that have all of them, instead of nothing
+  * Filtering an album disk browse by mood works instead of showing every disk
+  * Album, album disk and artist browses filtered by first letter or by when their songs were added or updated list each item once and are several times faster
+  * Sorting albums and album disks by artist is several times faster and lists each once
+  * Sorting songs by artist is about twice as fast
 * Subsonic
   * `getVideoInfo` answers "not found" for a video that does not exist
   * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song
