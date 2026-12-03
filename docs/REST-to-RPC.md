@@ -215,6 +215,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | POST   | `podcast-episodes/{episode_id}/rate`                 | `?action=rate&filter={episode_id}&type=podcast_episode`                          |                    |
 | POST   | `podcast-episodes/{episode_id}/share`                | `?action=share_create&filter={episode_id}&type=podcast_episode`                  |                    |
 | GET    | `podcast-episodes/{episode_id}/stream`               | `?action=stream&filter={episode_id}&type=podcast_episode`                        |                    |
+| POST   | `podcast-episodes/{episode_id}/sync`                 | `?action=podcast_episode_update&filter={episode_id}`                             |                    |
 | GET    | `podcast-episodes/{episode_id}`                      | `?action=podcast_episode&filter={episode_id}`                                    |                    |
 | DELETE | `podcast-episodes/{episode_id}`                      | `?action=podcast_episode_delete&filter={episode_id}`                             |                    |
 | GET    | `podcast-episodes/deleted`                           | `?action=deleted_podcast_episodes`                                               |                    |

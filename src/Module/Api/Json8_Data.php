@@ -1241,8 +1241,7 @@ final class Json8_Data
         $md5         = md5(serialize($objects));
         $JSON        = $this->collections_array($objects, $user);
 
-        // a single collection is still keyed, but carries no list metadata
-        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "collection" => $JSON] : ["collection" => $JSON];
+        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "collection" => $JSON] : ($JSON[0] ?? []);
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
     }
@@ -2378,7 +2377,7 @@ final class Json8_Data
             "contents" => $this->playlist_folder_contents($items, $user, $auth),
         ];
 
-        $output = ($object) ? ["playlist_folder" => $JSON] : $JSON;
+        $output = ($object) ? ["total_count" => $this->count, "md5" => md5(serialize($items)), "playlist_folder" => $JSON] : $JSON;
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
     }
@@ -2405,8 +2404,7 @@ final class Json8_Data
                 "playlist_folder" => $JSON
             ];
         } else {
-            // a single folder is still keyed, but carries no list metadata
-            $output = ["playlist_folder" => $JSON];
+            $output = $JSON[0] ?? [];
         }
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
@@ -3389,7 +3387,8 @@ final class Json8_Data
             $rating      = new Rating((int) $song_id, 'song');
             $user_rating = $rating->get_user_rating($user->getId());
             $flag        = new Userflag((int) $song_id, 'song');
-            $art_url     = Art::url($song->album, 'album', $auth);
+            $song_art    = AmpConfig::get('show_song_art', false) && Art::has_db($song->id, 'song');
+            $art_url     = Art::url(($song_art) ? $song->id : $song->album, ($song_art) ? 'song' : 'album', $auth);
             $songType    = $song->type;
             $songMime    = $song->mime;
             $songBitrate = $song->bitrate;

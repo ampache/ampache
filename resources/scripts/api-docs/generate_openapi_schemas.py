@@ -155,8 +155,8 @@ def build_playlist_folder_items_schema(folder: dict) -> dict:
     }
     return {
         "type": "object",
-        "properties": {"playlist_folder": node},
-        "required": ["playlist_folder"],
+        "properties": {"total_count": {"type": "integer"}, "md5": {"type": "string"}, "playlist_folder": node},
+        "required": ["total_count", "md5", "playlist_folder"],
         "additionalProperties": True,
     }
 
@@ -316,13 +316,11 @@ WIRING: dict[str, str] = {
     # Catalogs
     "catalogs": "CatalogsResponse",
     "catalog": "CatalogObject",
-    # Collections (the single-collection read answers with the same list envelope as the list read)
     "collections": "CollectionsResponse",
-    "collection": "CollectionResponse",
+    "collection": "CollectionObject",
     "collection_items": "CollectionItemsResponse",
-    # the single-folder read answers with the same list envelope as the tree read
     "playlist_folders": "PlaylistFoldersResponse",
-    "playlist_folder": "PlaylistFolderResponse",
+    "playlist_folder": "PlaylistFolderObject",
     "playlist_folder_items": "PlaylistFolderItemsResponse",
     # Licenses
     "licenses": "LicensesResponse",
@@ -507,12 +505,11 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     ("put", "playlist_create"): "PlaylistObject",
     ("put", "podcast_create"): "PodcastObject",
     ("put", "catalog_create"): "CatalogObject",
-    # both collection writers echo the collection back, keyed like the list but without its metadata
-    ("put", "collection_create"): "CollectionResponse",
-    ("patch", "collection_edit"): "CollectionResponse",
-    # both playlist folder writers echo the folder back, keyed like the list but without its metadata
-    ("put", "playlist_folder_create"): "PlaylistFolderResponse",
-    ("patch", "playlist_folder_edit"): "PlaylistFolderResponse",
+    # the collection and playlist folder writers echo the item back as one flat object
+    ("put", "collection_create"): "CollectionObject",
+    ("patch", "collection_edit"): "CollectionObject",
+    ("put", "playlist_folder_create"): "PlaylistFolderObject",
+    ("patch", "playlist_folder_edit"): "PlaylistFolderObject",
     ("post", "register"): "SuccessResponse",
     ("post", "player"): "NowPlayingResponse",
     ("post", "localplay"): "LocalplayResponse",
@@ -1231,11 +1228,6 @@ def build_schemas(sources: dict[str, dict[str, str]]) -> dict[str, dict]:
             schemas[cfg["list"]] = build_list_response(
                 cfg["key"], cfg["object"], cfg.get("envelope", "standard")
             )
-    # a single collection or folder is keyed like its list but carries no total_count or md5
-    schemas["CollectionResponse"] = build_list_response("collection", "CollectionObject", "bare")
-    schemas["PlaylistFolderResponse"] = build_list_response("playlist_folder", "PlaylistFolderObject", "bare")
-    for single, key in (("CollectionResponse", "collection"), ("PlaylistFolderResponse", "playlist_folder")):
-        schemas[single]["description"] = f"A single item, as a one-element list under `{key}`. Other types return a single object; this becomes one in API9."
     schemas.update(build_deleted_schemas(docblocks))
 
     # Api::server_details() marks every field optional because `ping` shares it: an unauthenticated

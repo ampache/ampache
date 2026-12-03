@@ -124,7 +124,7 @@ final class XmlOutput implements ApiOutputInterface
         return match ($apiVersion) {
             5 => $this->xml5Data->bookmarks($bookmarks),
             6 => $this->xml6Data->bookmarks($bookmarks, $auth, $include),
-            8 => $this->xml8Data->bookmarks($bookmarks, $auth, $include),
+            8 => $this->xml8Data->bookmarks($bookmarks, $auth, $include, $asObject),
         };
     }
 
@@ -860,7 +860,7 @@ final class XmlOutput implements ApiOutputInterface
         return match ($apiVersion) {
             5 => Xml5_Data::empty(),
             6 => Xml6_Data::empty(),
-            8 => Xml8_Data::empty(),
+            8 => Xml8_Data::empty($emptyType),
         };
     }
 }

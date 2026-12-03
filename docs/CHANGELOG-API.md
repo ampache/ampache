@@ -8,8 +8,31 @@
   * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
   * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`
 
+* `podcast_episode_update` (API8)
+  * Download one podcast episode, whatever its state; the episode is returned once its file exists
+  * REST: `POST /podcast-episodes/{episode_id}/sync`
+* `update_podcast` (API8)
+  * Optional `download`: `0` refreshes the feed only, `1` also downloads every pending episode
+
+### Changed (851000)
+
+* `collection`, `collection_create`, `collection_edit`, `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)
+  * A single item is now one object, as for the other types, not a one-element list under `collection` or `playlist_folder`
+* XML (API8)
+  * `total_count` is the size of the result, as in JSON, not the size of the whole library
+  * `bookmarks`, `deleted_songs`, `deleted_videos` and `deleted_podcast_episodes` lists include `total_count` and `md5`
+  * An empty list answers with `total_count` 0 and `md5`, as JSON does
+* `bookmarks` (API8)
+  * Accepts `limit` and `offset`
+* `playlist_folder_items` (API8)
+  * JSON includes `total_count` and `md5`, as XML does
+
 ### Fixed (851000)
 
+* `collection_delete`, `playlist_delete`, `smartlist_delete` (API8)
+  * A deleted item no longer stays counted in its playlist folder, which stopped the folder being deleted
+* `songs`, `song` and the other song lists (API8)
+  * JSON `art` follows the `show_song_art` setting, as XML does
 * XML (API4, API5, API6 and API8)
   * A song with custom metadata whose field name isn't a valid XML name (like `~length`) made the whole response unreadable; the name is now made valid
 * `stats` (API4, API5, API6 and API8)

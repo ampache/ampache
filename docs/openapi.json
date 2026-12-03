@@ -5423,6 +5423,12 @@
       "PlaylistFolderItemsResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "playlist_folder": {
             "type": "object",
             "properties": {
@@ -5468,6 +5474,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "playlist_folder"
         ],
         "additionalProperties": true
@@ -5857,38 +5865,6 @@
         ],
         "additionalProperties": true
       },
-      "CollectionResponse": {
-        "type": "object",
-        "properties": {
-          "collection": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CollectionObject"
-            }
-          }
-        },
-        "required": [
-          "collection"
-        ],
-        "additionalProperties": true,
-        "description": "A single item, as a one-element list under `collection`. Other types return a single object; this becomes one in API9."
-      },
-      "PlaylistFolderResponse": {
-        "type": "object",
-        "properties": {
-          "playlist_folder": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PlaylistFolderObject"
-            }
-          }
-        },
-        "required": [
-          "playlist_folder"
-        ],
-        "additionalProperties": true,
-        "description": "A single item, as a one-element list under `playlist_folder`. Other types return a single object; this becomes one in API9."
-      },
       "SmartlistsRequest": {
         "type": "object",
         "properties": {
@@ -6079,6 +6055,20 @@
           "rule_1_input",
           "rule_1_operator"
         ],
+        "additionalProperties": true
+      },
+      "UpdatePodcastRequest": {
+        "type": "object",
+        "properties": {
+          "download": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Omitted keeps the configured download limit. 0 refreshes the feed only. 1 also downloads every pending episode, ignoring the limit."
+          }
+        },
         "additionalProperties": true
       }
     },
@@ -6967,7 +6957,8 @@
     "PUT /users": "action=user_create",
     "PUT /videos/{video_id}/bookmark": "action=bookmark_create&filter={video_id}&type=video",
     "POST /quickconnect/initiate": "action=quickconnect_initiate",
-    "POST /quickconnect/status": "action=quickconnect_status"
+    "POST /quickconnect/status": "action=quickconnect_status",
+    "POST /podcast-episodes/{episode_id}/sync": "action=podcast_episode_update&filter={episode_id}"
   },
   "paths": {
     "/album-disks/search": {
@@ -10977,6 +10968,12 @@
               ],
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
           }
         ],
         "responses": {
@@ -13508,7 +13505,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionResponse"
+                  "$ref": "#/components/schemas/CollectionObject"
                 }
               }
             },
@@ -13613,7 +13610,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionResponse"
+                  "$ref": "#/components/schemas/CollectionObject"
                 }
               }
             },
@@ -13712,7 +13709,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionResponse"
+                  "$ref": "#/components/schemas/CollectionObject"
                 }
               }
             },
@@ -21947,7 +21944,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFolderResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderObject"
                 }
               }
             },
@@ -22054,7 +22051,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFolderResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderObject"
                 }
               }
             },
@@ -22147,7 +22144,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFolderResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderObject"
                 }
               }
             },
@@ -81465,6 +81462,48 @@
         "description": "Streams a given media file. Takes the file id in parameter with optional max bit rate, file format, time offset, size and estimate content length option."
       }
     },
+    "/podcast-episodes/{episode_id}/sync": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EpisodeId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PodcastEpisodeObject"
+                }
+              }
+            },
+            "description": "The podcast episode, with its file downloaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Download a podcast episode",
+        "tags": [
+          "Podcasts"
+        ],
+        "operationId": "podcastEpisodeUpdateSync",
+        "description": "Download the file of a pending or skipped podcast episode, ignoring the configured download limit. An episode that already has its file is returned unchanged."
+      }
+    },
     "/podcasts": {
       "get": {
         "parameters": [
@@ -82873,6 +82912,19 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/PodcastId"
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "description": "Omitted keeps the configured download limit. 0 refreshes the feed only. 1 also downloads every pending episode, ignoring the limit.",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
           }
         ],
         "responses": {
@@ -82912,7 +82964,23 @@
           "Podcasts"
         ],
         "operationId": "updatePodcastSync",
-        "description": "Sync and download new podcast episodes"
+        "description": "Sync and download new podcast episodes",
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePodcastRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePodcastRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/preferences": {

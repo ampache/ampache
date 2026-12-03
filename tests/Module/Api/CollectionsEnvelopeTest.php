@@ -41,14 +41,65 @@ use Ampache\Repository\SongRepositoryInterface;
  */
 class CollectionsEnvelopeTest extends MockeryTestCase
 {
-    public function testJsonSingleItemIsKeyedWithoutListMetadata(): void
+    public function testFolderItemsCarryTheCountAndMd5InJsonAndXml(): void
+    {
+        $folders = $this->mock(PlaylistFolderRepositoryInterface::class);
+        $folders->shouldReceive('getHiddenFolders')->andReturn([]);
+        $user = $this->mock(User::class);
+        $user->shouldReceive('getId')->andReturn(1);
+
+        $repositories    = $this->repositories();
+        $repositories[4] = $folders;
+        $json            = new Json8_Data(...$repositories);
+        $xml             = new Xml8_Data(...$repositories);
+        $json->set_count(3);
+        $xml->set_count(3);
+
+        $decoded = json_decode($json->playlist_folder_items(null, [], $user, 'some-auth'), true);
+
+        self::assertSame(['total_count', 'md5', 'playlist_folder'], array_keys($decoded));
+        self::assertSame(3, $decoded['total_count']);
+        self::assertSame(md5(serialize([])), $decoded['md5']);
+        self::assertStringContainsString('<total_count>3</total_count>', $xml->playlist_folder_items(null, [], $user, 'some-auth'));
+    }
+
+    public function testJsonListIsStillKeyedWithListMetadata(): void
+    {
+        $subject = new Json8_Data(...$this->repositories());
+        $subject->set_count(7);
+
+        $decoded = json_decode($subject->collections([], $this->mock(User::class), 'some-auth'), true);
+
+        self::assertSame(['total_count', 'md5', 'collection'], array_keys($decoded));
+    }
+
+    public function testJsonSingleCollectionIsAnObjectNotAKeyedList(): void
     {
         $subject = new Json8_Data(...$this->repositories());
         $subject->set_count(7);
 
         $decoded = json_decode($subject->collections([], $this->mock(User::class), 'some-auth', false), true);
 
-        self::assertSame(['collection'], array_keys($decoded));
+        self::assertSame([], $decoded);
+    }
+
+    public function testJsonSingleFolderIsAnObjectNotAKeyedList(): void
+    {
+        $folders = $this->mock(PlaylistFolderRepositoryInterface::class);
+        $folders->shouldReceive('getItemCounts')->andReturn([]);
+        $folders->shouldReceive('getHiddenFolders')->andReturn([]);
+        $user = $this->mock(User::class);
+        $user->shouldReceive('getId')->andReturn(1);
+
+        $repositories    = $this->repositories();
+        $repositories[4] = $folders;
+        $subject         = new Json8_Data(...$repositories);
+
+        $decoded = json_decode($subject->playlist_folders([null], $user, false), true);
+
+        self::assertArrayNotHasKey('playlist_folder', $decoded);
+        self::assertArrayNotHasKey('total_count', $decoded);
+        self::assertSame('0', $decoded['id']);
     }
 
     /**

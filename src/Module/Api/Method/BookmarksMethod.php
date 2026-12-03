@@ -52,10 +52,14 @@ final class BookmarksMethod implements MethodInterface
      *
      * client  = (string) filter by the agent/client name //optional
      * include = (integer) 0,1, if true include the object in the bookmark //optional
+     * offset  = (integer) //optional (API8)
+     * limit   = (integer) //optional (API8)
      *
      * @param array{
      *     client?: string,
      *     include?: int|bool,
+     *     offset?: int,
+     *     limit?: int,
      *     api_format: string,
      *     auth: string,
      * } $input
@@ -83,6 +87,12 @@ final class BookmarksMethod implements MethodInterface
             );
 
             return $response;
+        }
+
+        if ($apiVersion === 8) {
+            $output->setOffset($apiVersion, $input['offset'] ?? 0);
+            $output->setLimit($apiVersion, $input['limit'] ?? 0);
+            $output->setCount($apiVersion, count($results));
         }
 
         $response->getBody()->write(

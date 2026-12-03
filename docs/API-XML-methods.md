@@ -1291,10 +1291,12 @@ Each `song` entry ([SongObject](#url_to_song)):
 
 Get information about bookmarked media this user is allowed to manage.
 
-| Input     | Type    | Description                                     | Optional |
-|-----------|---------|-------------------------------------------------|---------:|
-| 'client'  | string  | filter by the agent/client name                 |      YES |
-| 'include' | integer | 0,1, if true include the object in the bookmark |      YES |
+| Input     | Type    | Description                                      | Optional |
+|-----------|---------|--------------------------------------------------|---------:|
+| 'client'  | string  | filter by the agent/client name                  |      YES |
+| 'include' | integer | 0,1, if true include the object in the bookmark  |      YES |
+| 'offset'  | integer | Return results starting from this index position |      YES |
+| 'limit'   | integer | Maximum number of results to return              |      YES |
 
 * return
 
@@ -1860,13 +1862,13 @@ This returns every collection you own, plus every public collection on the serve
 
 Returns a list of `collection`.
 
-| Field       | Type                                          | Nullable | Optional | Notes                                       |
-|-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| total_count | integer                                       |    NO    |    NO    |                                             |
-| md5         | string                                        |    NO    |    NO    |                                             |
-| collection  | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
+| Field       | Type                                         | Nullable | Optional | Notes                                      |
+|-------------|----------------------------------------------|:--------:|:--------:|--------------------------------------------|
+| total_count | integer                                      |    NO    |    NO    |                                            |
+| md5         | string                                       |    NO    |    NO    |                                            |
+| collection  | array&lt;[CollectionObject](#collection)&gt; |    NO    |    NO    | see [CollectionObject](#collection) fields |
 
-Each `collection` entry ([CollectionObject](#collections)):
+Each `collection` entry ([CollectionObject](#collection)):
 
 | Field                      | Type    | Nullable | Optional | Notes |
 |----------------------------|---------|:--------:|:--------:|-------|
@@ -1891,8 +1893,6 @@ Each `collection` entry ([CollectionObject](#collections)):
 
 Return a collection by UID, without its contents.
 
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
-
 | Input    | Type   | Description       | Optional |
 |----------|--------|-------------------|---------:|
 | 'filter' | string | UID of Collection |       NO |
@@ -1906,13 +1906,7 @@ Return a collection by UID, without its contents.
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a list of `collection`.
-
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
-
-Each `collection` entry ([CollectionObject](#collections)):
+Returns a single object.
 
 | Field                      | Type    | Nullable | Optional | Notes |
 |----------------------------|---------|:--------:|:--------:|-------|
@@ -1986,8 +1980,6 @@ Returns a single object.
 
 Create a new, empty collection.
 
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
-
 Leave `object_type` out for a mixed collection, or set it to pin the collection to a single type so anything else is refused when it is added.
 
 | Input         | Type   | Description                                | Optional |
@@ -2005,13 +1997,7 @@ Leave `object_type` out for a mixed collection, or set it to pin the collection 
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a list of `collection`.
-
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
-
-Each `collection` entry ([CollectionObject](#collections)):
+Returns a single object.
 
 | Field                      | Type    | Nullable | Optional | Notes |
 |----------------------------|---------|:--------:|:--------:|-------|
@@ -2035,8 +2021,6 @@ Each `collection` entry ([CollectionObject](#collections)):
 ### collection_edit
 
 Change a collection's name, visibility, pinned type, collaborators or member order.
-
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
 
 Only the values you send are changed. Send an empty `object_type` to un-pin a collection back to mixed; pinning is refused while the collection still holds a different type.
 
@@ -2072,13 +2056,7 @@ The two lists must name the same number of entries or the call is refused. Pairs
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a list of `collection`.
-
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
-
-Each `collection` entry ([CollectionObject](#collections)):
+Returns a single object.
 
 | Field                      | Type    | Nullable | Optional | Notes |
 |----------------------------|---------|:--------:|:--------:|-------|
@@ -4482,13 +4460,13 @@ This returns the whole tree as a flat list; rebuild the hierarchy from each fold
 
 Returns a list of `playlist_folder`.
 
-| Field           | Type                                                   | Nullable | Optional | Notes                                                |
-|-----------------|--------------------------------------------------------|:--------:|:--------:|------------------------------------------------------|
-| total_count     | integer                                                |    NO    |    NO    |                                                      |
-| md5             | string                                                 |    NO    |    NO    |                                                      |
-| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folders)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folders) fields |
+| Field           | Type                                                  | Nullable | Optional | Notes                                               |
+|-----------------|-------------------------------------------------------|:--------:|:--------:|-----------------------------------------------------|
+| total_count     | integer                                               |    NO    |    NO    |                                                     |
+| md5             | string                                                |    NO    |    NO    |                                                     |
+| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folder)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folder) fields |
 
-Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
+Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folder)):
 
 | Field      | Type    | Nullable | Optional | Notes |
 |------------|---------|:--------:|:--------:|-------|
@@ -4511,8 +4489,6 @@ Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
 
 One folder's own details, without its contents. A folder belonging to another user reports as not found rather than forbidden, so a tree cannot be probed from outside.
 
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
-
 | Input    | Type   | Description                                                                     | Optional |
 |----------|--------|---------------------------------------------------------------------------------|---------:|
 | 'filter' | string | The folder, as an id or a name path such as `/Rock/Live`; the root when omitted |      YES |
@@ -4526,13 +4502,7 @@ One folder's own details, without its contents. A folder belonging to another us
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a list of `playlist_folder`.
-
-| Field           | Type                                                   | Nullable | Optional | Notes                                                |
-|-----------------|--------------------------------------------------------|:--------:|:--------:|------------------------------------------------------|
-| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folders)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folders) fields |
-
-Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
+Returns a single object.
 
 | Field      | Type    | Nullable | Optional | Notes |
 |------------|---------|:--------:|:--------:|-------|
@@ -4555,8 +4525,6 @@ Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
 
 Create a folder in the calling user's tree. The name may not contain a `/`, because that is the path separator, and must be unique among its siblings; the comparison is case-insensitive, so `Rock` and `rock` collide.
 
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
-
 | Input        | Type    | Description                           | Optional |
 |--------------|---------|---------------------------------------|---------:|
 | 'name'       | string  | Folder name                           |       NO |
@@ -4575,13 +4543,7 @@ Create a folder in the calling user's tree. The name may not contain a `/`, beca
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a list of `playlist_folder`.
-
-| Field           | Type                                                   | Nullable | Optional | Notes                                                |
-|-----------------|--------------------------------------------------------|:--------:|:--------:|------------------------------------------------------|
-| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folders)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folders) fields |
-
-Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
+Returns a single object.
 
 | Field      | Type    | Nullable | Optional | Notes |
 |------------|---------|:--------:|:--------:|-------|
@@ -4604,8 +4566,6 @@ Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
 
 Change a folder's name, parent, position or visibility. Anything not sent is left as it is; at least one of `name`, `parent`, `sort_order` or `type` must be sent. Moving a folder into its own subtree is refused, because it would detach the branch from the tree.
 
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
-
 | Input        | Type    | Description                                                                      | Optional |
 |--------------|---------|----------------------------------------------------------------------------------|---------:|
 | 'filter'     | string  | The folder, as an id or a name path                                              |       NO |
@@ -4623,13 +4583,7 @@ Change a folder's name, parent, position or visibility. Anything not sent is lef
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a list of `playlist_folder`.
-
-| Field           | Type                                                   | Nullable | Optional | Notes                                                |
-|-----------------|--------------------------------------------------------|:--------:|:--------:|------------------------------------------------------|
-| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folders)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folders) fields |
-
-Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
+Returns a single object.
 
 | Field      | Type    | Nullable | Optional | Notes |
 |------------|---------|:--------:|:--------:|-------|
@@ -4689,9 +4643,11 @@ The playlists, smartlists and collections filed in one folder. The root is not a
 
 Returns a single object.
 
-| Field           | Type   | Nullable | Optional | Notes                                                           |
-|-----------------|--------|:--------:|:--------:|-----------------------------------------------------------------|
-| playlist_folder | object |    NO    |    NO    | `{id, name, parent, sort_order, type, hidden, items, contents}` |
+| Field           | Type    | Nullable | Optional | Notes                                                           |
+|-----------------|---------|:--------:|:--------:|-----------------------------------------------------------------|
+| total_count     | integer |    NO    |    NO    |                                                                 |
+| md5             | string  |    NO    |    NO    |                                                                 |
+| playlist_folder | object  |    NO    |    NO    | `{id, name, parent, sort_order, type, hidden, items, contents}` |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -5138,6 +5094,72 @@ Delete an existing podcast_episode.
 ```
 
 [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/podcast_episode_delete.xml)
+
+### podcast_episode_update
+
+Download the file of a pending or skipped podcast_episode, ignoring the configured download limit. An episode that already has its file is returned unchanged.
+
+**ACCESS REQUIRED:** 50 (Content Manager)
+
+| Input    | Type   | Description                      | Optional |
+|----------|--------|----------------------------------|---------:|
+| 'filter' | string | UID of podcast_episode to update |       NO |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field          | Type    | Nullable | Optional | Notes        |
+|----------------|---------|:--------:|:--------:|--------------|
+| id             | string  |    NO    |    NO    |              |
+| title          | string  |   YES    |    NO    |              |
+| name           | string  |   YES    |    NO    |              |
+| podcast        | object  |    NO    |    NO    | `{id, name}` |
+| description    | string  |    NO    |    NO    |              |
+| category       | string  |   YES    |    NO    |              |
+| author         | string  |   YES    |    NO    |              |
+| author_full    | string  |   YES    |    NO    |              |
+| website        | string  |    NO    |    NO    |              |
+| pubdate        | string  |   YES    |    NO    |              |
+| state          | string  |    NO    |    NO    |              |
+| filelength     | string  |    NO    |    NO    |              |
+| filesize       | string  |    NO    |    NO    |              |
+| filename       | string  |    NO    |    NO    |              |
+| mime           | string  |   YES    |    NO    |              |
+| time           | integer |    NO    |    NO    |              |
+| size           | integer |    NO    |    NO    |              |
+| bitrate        | integer |    NO    |    NO    |              |
+| stream_bitrate | integer |    NO    |    NO    |              |
+| rate           | integer |    NO    |    NO    |              |
+| mode           | string  |   YES    |    NO    |              |
+| channels       | integer |   YES    |    NO    |              |
+| public_url     | string  |    NO    |    NO    |              |
+| url            | string  |    NO    |    NO    |              |
+| catalog        | string  |    NO    |    NO    |              |
+| art            | string  |   YES    |    NO    |              |
+| has_art        | boolean |    NO    |    NO    |              |
+| flag           | boolean |    NO    |    NO    |              |
+| rating         | integer |   YES    |    NO    |              |
+| averagerating  | number  |   YES    |    NO    |              |
+| playcount      | integer |    NO    |    NO    |              |
+| last_played    | string  |   YES    |    NO    |              |
+| played         | string  |    NO    |    NO    |              |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws
+
+```XML
+<root><error></root>
+```
+
+[Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/podcast_episode_update.xml)
 
 ### preference_create
 
@@ -6783,10 +6805,11 @@ Sync and download new podcast episodes
 
 **NOTE** There was an error in documentation listing `id` as a valid parameter. (`id` will work in Ampache 7.9.0 / API 6.9.1+)
 
-| Input    | Type   | Description                        | Optional |
-|----------|--------|------------------------------------|---------:|
-| 'filter' | string | $object_id                         |       NO |
-| 'id'     | string | Alias of `filter` (Ampache 7.9.0+) |      YES |
+| Input      | Type    | Description                                                                                                          | Optional |
+|------------|---------|----------------------------------------------------------------------------------------------------------------------|---------:|
+| 'filter'   | string  | $object_id                                                                                                           |       NO |
+| 'id'       | string  | Alias of `filter` (Ampache 7.9.0+)                                                                                   |      YES |
+| 'download' | integer | 0,1 (API8) `0` refreshes the feed only, `1` also downloads every pending episode, omitted keeps the configured limit |      YES |
 
 * return
 
