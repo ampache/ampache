@@ -444,39 +444,11 @@ function check_config_writable(): bool
 }
 
 /**
- * check_htaccess_rest_writable
+ * An htaccess can be written when the file is writable, or when it does not exist yet and its folder is.
  */
-function check_htaccess_rest_writable(): bool
+function check_htaccess_writable(string $file): bool
 {
-    return ((file_exists(__DIR__ . '/../../public/rest/.htaccess') && is_writeable(__DIR__ . '/../../public/rest/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/rest/.htaccess') && is_writeable(__DIR__ . '/../../public/rest/')));
-}
-
-/**
- * check_htaccess_play_writable
- */
-function check_htaccess_play_writable(): bool
-{
-    return ((file_exists(__DIR__ . '/../../public/play/.htaccess') && is_writeable(__DIR__ . '/../../public/play/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/play/.htaccess') && is_writeable(__DIR__ . '/../../public/play/')));
-}
-
-/**
- * check_htaccess_jellyfin_writable
- */
-function check_htaccess_jellyfin_writable(): bool
-{
-    return ((file_exists(__DIR__ . '/../../public/jellyfin/.htaccess') && is_writeable(__DIR__ . '/../../public/jellyfin/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/jellyfin/.htaccess') && is_writeable(__DIR__ . '/../../public/jellyfin/')));
-}
-
-/**
- * check_htaccess_public_writable
- */
-function check_htaccess_public_writable(): bool
-{
-    return ((file_exists(__DIR__ . '/../../public/.htaccess') && is_writeable(__DIR__ . '/../../public/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/.htaccess') && is_writeable(__DIR__ . '/../../public/')));
+    return (file_exists($file) && is_writeable($file)) || (!file_exists($file) && is_writeable(dirname($file)));
 }
 
 /**

@@ -2,6 +2,11 @@
 
 ## Ampache 8.5.1
 
+### Added (8.5.1)
+
+* Database 851001
+  * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
+
 ### Changed (8.5.1)
 
 * Generated art tiles are cached a day instead of an hour
@@ -11,6 +16,11 @@
 ### Fixed (8.5.1)
 
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
+* Search
+  * "is not" and "does not match regular expression" on a genre or mood exclude every item that has it, instead of returning items with any other genre (#4602)
+  * "Does not" operators on artist, album, playlist, genre, file, MusicBrainz id and podcast episode rules exclude every item with a match, and return items that have none
+  * Song "anywhere" search is several times faster and "does not match regular expression" works
+  * Genre, mood, comment, label, lyrics and rating rules are faster
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
 * Subsonic

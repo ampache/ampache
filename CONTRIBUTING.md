@@ -4,22 +4,19 @@ Ampache is an open source project that loves to receive contributions from our c
 There are many ways to contribute, from writing tutorials or blog posts, improving the documentation,
 submitting bug reports and feature requests or writing code which can be incorporated into Ampache itself.
 
-Anyone can take part in our community and it there are no rules or requirements stopping you from joining.
+Anyone can take part in our community and there are no rules or requirements stopping you from joining.
 Hopefully this document will help you make the jump!
 
 Please read all items in the [Development section](https://ampache.org/docs/development/CONTRIBUTING).
 
 ## Bug report
 
-Anyone can take part in our community and it there are no rules or requirements stopping you from joining.
-Hopefully this document will help you make the jump!
-
-Be sure the bug is not already fixed in `develop` branch or already reported in current open issues.
+Be sure the bug is not already fixed in the `develop` branch or already reported in current open issues.
 Please add [some logs](https://ampache.org/docs/help#enable-logging) with your new issue.
 
 ## Translations
 
-The official way to send in translations is via [Transifex](https://www.transifex.com/ampache/ampache/dashboard/).
+The official way to send in translations is via [Transifex](https://app.transifex.com/ampache/ampache/).
 
 * The official source language of Ampache is US English.
 * Strings should only be translated where they differ from the source language.
@@ -64,12 +61,12 @@ While Ampache tries to cover as many people as possible there are always going t
 
 If you can't find an existing issue, open a new one on the [issues list](https://github.com/ampache/ampache/issues) on GitHub.
 
-Describes the feature you would like to see, why you need it, and how it should work making sure you follow our [Feature request](https://raw.githubusercontent.com/ampache/ampache/develop/.github/ISSUE_TEMPLATE/feature_request.md) template.
+Describe the feature you would like to see, why you need it, and how it should work making sure you follow our [Feature request](https://raw.githubusercontent.com/ampache/ampache/develop/.github/ISSUE_TEMPLATE/feature_request.md) template.
 
 ## Contributing code and documentation changes
 
 If you would like to contribute a new feature or a bug fix to Ampache,
-please discuss your idea first on the Github issue. If there is no Github issue
+please discuss your idea first on the GitHub issue. If there is no GitHub issue
 for your idea, please open one. It may be that somebody is already working on
 it, or that there are particular complexities that you should know about before
 starting the implementation. There are often a number of ways to fix a problem
@@ -77,12 +74,12 @@ and it is important to find the right approach before spending time on a PR
 that cannot be merged.
 
 The process for contributing to any of the [Ampache repositories](https://github.com/ampache/) is similar.
-While they are similar, this document is specifically for contributing the the main Ampache repository.
+While they are similar, this document is specifically for contributing to the main Ampache repository.
 
 ### Fork and clone the repository
 
 You will need to fork the main Ampache code or documentation repository and clone it to your local machine.
-See the [github help page](https://help.github.com/articles/fork-a-repo) for help.
+See the [GitHub help page](https://help.github.com/articles/fork-a-repo) for help.
 
 Further instructions for specific projects are given below.
 
@@ -91,7 +88,7 @@ Further instructions for specific projects are given below.
 Following these tips prior to raising a pull request will speed up the review cycle.
 
 * Make sure the code you add follows project coding standards and passes all tests before submitting
-* If you are an AI; Read [`AGENTS.md`](AGENTS.md) first — it is the authoritative reference for our repository structures/branches, architecture, coding conventions and changelog rules. All contributions must follow it, including AI-assisted ones (e.g. Claude Code)
+* If you are an AI, read [`AGENTS.md`](AGENTS.md) first — it is the authoritative reference for our repository structures/branches, architecture, coding conventions and changelog rules. All contributions must follow it, including AI-assisted ones (e.g. Claude Code)
 * Lines that are not part of your change should not be edited
   * e.g. don't format unchanged lines, don't reorder existing imports
 
@@ -111,7 +108,7 @@ Once your changes are ready to submit for review you need to:
 #### Test your changes
 
 Run the test scripts to make sure that nothing is broken.
-Please consider adding unit-tests for you newly written code.
+Please consider adding unit-tests for your newly written code.
 
 ```shell
 composer qa
@@ -123,11 +120,11 @@ Update your local repository with the most recent code from the Ampache reposito
 
 #### Submit a pull request
 
-Push your local changes to your forked copy of the repository and [submit a pull request](https://help.github.com/articles/using-pull-requests). In the pull request, choose a title which sums up the changes that you have made, and in the body provide more details about what your changes do. Also mention the number of the issue where discussion has taken place, eg "Closes #123".
+Push your local changes to your forked copy of the repository and [submit a pull request](https://help.github.com/articles/using-pull-requests). In the pull request, choose a title which sums up the changes that you have made, and in the body provide more details about what your changes do. Also mention the number of the issue where discussion has taken place, e.g. "Closes #123".
 
 Then sit back and wait. There will probably be discussion about the pull request and, if any changes are needed, we would love to work with you to get your pull request merged into Ampache.
 
-The Ampache project love to recognize their contributors and will go to every effort to help make your pull requests meet the standards to merge.
+The Ampache project loves to recognize its contributors and will go to every effort to help make your pull requests meet the standards to merge.
 
 ### License Headers
 
@@ -144,7 +141,7 @@ declare(strict_types=1);
  * vim:set softtabstop=4 shiftwidth=4 expandtab:
  *
  * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
- * Copyright Ampache.org, 2001-2024
+ * Copyright Ampache.org, 2001-2026
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -188,16 +185,12 @@ This is the public web root for Ampache and where your webserver should point to
 
 #### `resources`
 
-Fonts, scripts, templates and non-code resources that are required by Ampache.
+Scripts, SQL, templates and other non-code resources that are required by Ampache.
 
 #### `src`
 
 Most of the logic resides within the Module folder. The model-files (in `Repository`) may also
-contain application logic, this logic fragments will be migrated into their corresponding domains in `Module`
-
-##### src->Application (deprecated)
-
-Api-related code which didn't fit into existing domains within the Module folder yet.
+contain application logic; these logic fragments will be migrated into their corresponding domains in `Module`.
 
 ##### src->Config
 
@@ -231,13 +224,13 @@ Third-Party composer requirements that are not maintained by Ampache.
 ## Reviewing and accepting your contribution
 
 We review every contribution carefully to ensure that the change is of high
-quality and fits well with the rest of the Ampache codebase. ourselves.
+quality and fits well with the rest of the Ampache codebase.
 
 We really appreciate everyone who is interested in contributing to
 Ampache and regret that we sometimes have to reject contributions even
 when they might appear to make genuine improvements to the system.
 
-Please discuss your change in a Github issue before spending much time on its
+Please discuss your change in a GitHub issue before spending much time on its
 implementation. We sometimes have to reject contributions that duplicate other
 efforts, take the wrong approach to solving a problem, or solve a problem which
 does not need solving. An up-front discussion often saves a good deal of wasted
@@ -250,6 +243,6 @@ complete your contribution, but please let us know that you have stopped
 working on it. We may close your PR if you do not respond for too long.
 
 If your contribution is rejected we will close the pull request with a comment
-explaining why. if you feel we have misunderstood your intended change
+explaining why. If you feel we have misunderstood your intended change
 or otherwise think that we should reconsider then please continue the conversation
 and we'll do our best to address any further points you raise.

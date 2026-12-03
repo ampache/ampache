@@ -35,7 +35,7 @@ use Ampache\Repository\Model\User;
 class AmpacheExample extends AmpachePlugin
 {
     // avatar, geolocation, home, lyrics, metadata, preview, save_rating, scrobbling, share,
-    // shortener, slideshow, stats, stream_control, user, wanted
+    // shortener, slideshow, sonic_analysis, stats, stream_control, user, wanted
     public string $categories  = 'home';
     public string $description = 'Example Plugin';
     public string $max_ampache = '999999';
@@ -90,13 +90,14 @@ class AmpacheExample extends AmpachePlugin
      * get_lyrics(Song $song): ?array                                              PluginGetLyricsInterface
      * get_metadata(array $gather_types, array $media_info): array                 PluginGetMetadataInterface
      * get_photos(string $search, string $category = 'concert'): array             (no interface)
+     * get_sonic_similar_songs(Song $song, int $limit): array                       PluginSonicAnalysisInterface (with get_sonic_path)
      * get_song_preview(string $track_mbid, string $artist_name, string $title): list<SongPreviewResult>  PluginSongPreviewInterface
      * process_wanted(Wanted $wanted): bool                                        PluginProcessWantedInterface
-     * save_mediaplay(Song $song): bool                                            PluginSaveMediaplayInterface
+     * save_mediaplay(Song $song, ?int $date = null): bool                         PluginSaveMediaplayInterface
      * save_rating(Rating $rating, int $new_rating): void                          (no interface)
      * set_flag(Song $song, bool $flagged): void                                   PluginSaveMediaplayInterface
      * shortener(string $url): ?string                                             PluginShortenerInterface
-     * stream_control(array $media_ids): bool                                      PluginStreamControlInterface
+     * stream_control(array $media_ids, ?string $ip = null, bool $isGuest = false): bool  PluginStreamControlInterface (with tracksIp)
      */
     public function PLUGIN_FUNCTION(): void
     {

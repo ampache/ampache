@@ -967,7 +967,7 @@ class Search extends playlist_object
         $ruleType = match ($name) {
             'anywhere', 'title', 'album', 'song', 'song_artist', 'album_artist', 'composer', 'comment', 'lyrics',
             'label', 'file', 'path', 'parent_name', 'parent_path', 'playlist_name', 'mbid', 'mbid_album', 'mbid_artist', 'mbid_song', 'genre', 'album_genre',
-            'artist_genre', 'song_genre', 'podcast', 'podcast_episode', 'category', 'name', 'username', 'fullname',
+            'artist_genre', 'song_genre', 'mood', 'podcast', 'podcast_episode', 'category', 'name', 'username', 'fullname',
             'email', 'summary',
             'placeformed', 'release_type', 'release_status', 'version', 'barcode', 'catalog_number', 'favorite',
             'favorite_album', 'favorite_artist' => 'text',

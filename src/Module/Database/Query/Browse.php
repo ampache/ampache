@@ -602,7 +602,8 @@ class Browse extends Query
         $start       = $this->get_start();
         $total       = $this->get_total();
         $next_offset = $start + $limit;
-        if ($next_offset <= $total) {
+        // an offset of 0 already shows everything, it would only reload the same list again and again
+        if ($limit > 0 && $next_offset < $total) {
             echo '<a class="jscroll-next" href="' . $this->ajaxUriRetriever->getAjaxUri() . '?page=browse&action=page&browse_id=' . $this->id . '&start=' . $next_offset . '&xoutput=raw&xoutputnode=' . $this->get_content_div() . '&show_header=false' . $argument_param . '">' . T_('More') . '</a>';
         }
     }
