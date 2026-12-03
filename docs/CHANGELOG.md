@@ -4,8 +4,10 @@
 
 ### Added (8.5.1)
 
-* Database 851001
+* Database 851002
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
+  * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
+  * `admin:updateDatabase` reports a column or index that a migration added and is now missing, and `-e` restores it
 
 ### Changed (8.5.1)
 

@@ -172,9 +172,10 @@ class Search extends playlist_object
         ],
     ];
 
-    public ?int $catalog_id        = null; // filter a search for a single catalog
-    public int $limit              = 0;
-    public ?string $logic_operator = 'and';
+    private static ?bool $hasFileSort = null;
+    public ?int $catalog_id           = null; // filter a search for a single catalog
+    public int $limit                 = 0;
+    public ?string $logic_operator    = 'and';
     public string $objectType; // the type of object you want to return (self::VALID_TYPES)
     public ?int $random = 0;
 
@@ -335,7 +336,7 @@ class Search extends playlist_object
                 break;
             case 'song':
                 $this->searchType = new SongSearch();
-                $this->order_by   = '`song`.`file`';
+                $this->order_by   = $this->hasFileSort() ? '`song`.`file_sort`' : '`song`.`file`';
                 break;
             case 'tag':
             case 'genre':
@@ -2673,5 +2674,14 @@ class Search extends playlist_object
         global $dic;
 
         return $dic->get(UserRepositoryInterface::class);
+    }
+
+    /**
+     * Whether `song.file_sort` exists, which a server without generated columns never gets.
+     */
+    private function hasFileSort(): bool
+    {
+        // @todo Ampache9 requires generated columns, so `file_sort` always exists and this check goes
+        return self::$hasFileSort ??= Dba::has_column('song', 'file_sort');
     }
 }

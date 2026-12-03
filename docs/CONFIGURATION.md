@@ -9,6 +9,8 @@ Ampache strives to have sane defaults while providing the ability to change the 
 Ampache runs against MySQL 5.x, MySQL 8.x or MariaDB 10.x and later. Beyond the credentials in the config file
 it expects two things of the server itself.
 
+A server older than MySQL 5.7.6 or MariaDB 10.2.1 has no generated columns, so it never gets `song.file_sort` and song searches sort by `file` instead (slower on a large library). `bin/cli admin:updateDatabase -e` adds the column once the server is upgraded.
+
 ### autocommit must be on
 
 `autocommit` is on by default in both MySQL and MariaDB, and Ampache expects that. It opens an explicit
