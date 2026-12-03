@@ -546,7 +546,7 @@ final readonly class ArtistSearch implements SearchInterface
 
                     $table['last_skip'] .= (strpos($table['last_skip'], "last_skip_" . $my_type . "_" . $search_user_id))
                         ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::lastDate('song', ['skip'], $search_user_id) . " AS `last_skip_" . $my_type . "_" . $search_user_id . "` ON `song`.`id` = `last_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `last_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = 'song'";
+                        : "LEFT JOIN " . PlayHistorySubquery::lastDateByParent('artist', ['skip'], $search_user_id) . " AS `last_skip_" . $my_type . "_" . $search_user_id . "` ON `artist`.`id` = `last_skip_" . $my_type . "_" . $search_user_id . "`.`object_id`";
                     $column       = "`last_skip_" . $my_type . "_" . $search_user_id . "`.`date`";
                     $where[]      = match ($operator_sql) {
                         '!<' => "($column IS NULL OR $column >= (UNIX_TIMESTAMP() - (? * 86400)))",
@@ -554,7 +554,6 @@ final readonly class ArtistSearch implements SearchInterface
                         default => "$column $operator_sql (UNIX_TIMESTAMP() - (? * 86400))",
                     };
                     $parameters[] = $input;
-                    $join['song'] = true;
                     break;
                 case 'last_play_or_skip':
                 case 'last_play_or_skip_artist':
@@ -566,7 +565,7 @@ final readonly class ArtistSearch implements SearchInterface
 
                     $table['last_play_or_skip'] .= (strpos($table['last_play_or_skip'], "last_play_or_skip_" . $my_type . "_" . $search_user_id))
                         ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::lastDate('song', ['stream', 'skip'], $search_user_id) . " AS `last_play_or_skip_" . $my_type . "_" . $search_user_id . "` ON `song`.`id` = `last_play_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `last_play_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = 'song'";
+                        : "LEFT JOIN " . PlayHistorySubquery::lastDateByParent('artist', ['stream', 'skip'], $search_user_id) . " AS `last_play_or_skip_" . $my_type . "_" . $search_user_id . "` ON `artist`.`id` = `last_play_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_id`";
                     $column       = "`last_play_or_skip_" . $my_type . "_" . $search_user_id . "`.`date`";
                     $where[]      = match ($operator_sql) {
                         '!<' => "($column IS NULL OR $column >= (UNIX_TIMESTAMP() - (? * 86400)))",
@@ -574,7 +573,6 @@ final readonly class ArtistSearch implements SearchInterface
                         default => "$column $operator_sql (UNIX_TIMESTAMP() - (? * 86400))",
                     };
                     $parameters[] = $input;
-                    $join['song'] = true;
                     break;
                 case 'days_added':
                     $cutoff  = "(UNIX_TIMESTAMP() - (" . (int) $input . " * 86400))";
@@ -610,16 +608,15 @@ final readonly class ArtistSearch implements SearchInterface
                     break;
                 case 'myskipped_times':
                     $my_type = 'artist';
-                    if (!array_key_exists('last_skip', $table)) {
-                        $table['last_skip'] = '';
+                    if (!array_key_exists('myskipped', $table)) {
+                        $table['myskipped'] = '';
                     }
 
-                    $table['last_skip'] .= (strpos($table['last_skip'], "last_skip_" . $my_type . "_" . $search_user_id))
+                    $table['myskipped'] .= (strpos($table['myskipped'], "myskipped_" . $my_type . "_" . $search_user_id))
                         ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::count('song', ['skip'], $search_user_id) . " AS `last_skip_" . $my_type . "_" . $search_user_id . "` ON `song`.`id` = `last_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `last_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = 'song'";
-                    $where[]      = "`last_skip_" . $my_type . "_" . $search_user_id . sprintf('`.`total` %s ?', $operator_sql);
+                        : "LEFT JOIN " . PlayHistorySubquery::countByParent('artist', ['skip'], $search_user_id) . " AS `myskipped_" . $my_type . "_" . $search_user_id . "` ON `artist`.`id` = `myskipped_" . $my_type . "_" . $search_user_id . "`.`object_id`";
+                    $where[]      = "IFNULL(`myskipped_" . $my_type . "_" . $search_user_id . sprintf('`.`total`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
-                    $join['song'] = true;
                     break;
                 case 'myplayed_or_skipped_times':
                     $my_type = 'artist';
@@ -629,10 +626,9 @@ final readonly class ArtistSearch implements SearchInterface
 
                     $table['myplayed_or_skip'] .= (strpos($table['myplayed_or_skip'], "myplayed_or_skip_" . $my_type . "_" . $search_user_id))
                         ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::count('song', ['stream', 'skip'], $search_user_id) . " AS `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "` ON `song`.`id` = `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = 'song'";
-                    $where[]      = "`myplayed_or_skip_" . $my_type . "_" . $search_user_id . sprintf('`.`total` %s ?', $operator_sql);
+                        : "LEFT JOIN " . PlayHistorySubquery::countByParent('artist', ['stream', 'skip'], $search_user_id) . " AS `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "` ON `artist`.`id` = `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_id`";
+                    $where[]      = "IFNULL(`myplayed_or_skip_" . $my_type . "_" . $search_user_id . sprintf('`.`total`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
-                    $join['song'] = true;
                     break;
                 case 'song_count':
                     $where[]      = sprintf('`artist`.`song_count` %s ?', $operator_sql);
@@ -698,7 +694,8 @@ final readonly class ArtistSearch implements SearchInterface
                 case 'recent_played':
                     $key                     = md5($input . $operator_sql);
                     $where[]                 = sprintf('`played_%s`.`object_id` IS NOT NULL', $key);
-                    $table['played_' . $key] = sprintf("LEFT JOIN (SELECT `object_id` FROM `object_count` WHERE `object_type` = 'artist' ORDER BY %s DESC LIMIT ", $operator_sql) . (int) $input . sprintf(') AS `played_%s` ON `artist`.`id` = `played_%s`.`object_id`', $key, $key);
+                    // the newest streams of each item once, read from the maintained `last_played` instead of the history rows
+                    $table['played_' . $key] = sprintf('LEFT JOIN (SELECT `id` AS `object_id` FROM `artist` WHERE `last_played` > 0 ORDER BY `last_played` DESC LIMIT %d) AS `played_%s` ON `artist`.`id` = `played_%s`.`object_id`', (int) $input, $key, $key);
                     break;
                 case 'catalog':
                     $where[]         = sprintf('`catalog_se`.`id` %s ?', $operator_sql);

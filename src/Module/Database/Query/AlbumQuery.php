@@ -325,9 +325,8 @@ final class AlbumQuery implements QueryInterface
                 $query->set_join('LEFT', '`artist`', '`album`.`album_artist`', '`artist`.`id`', 100);
                 break;
             case 'artist':
-                $sql = "`artist`.`name`";
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 50);
-                $query->set_join('LEFT', '`artist`', '`song`.`artist`', '`artist`.`id`', 100);
+                // the first artist by name among the album's songs, without joining every song of the library
+                $sql = "(SELECT MIN(`song_artist_sort`.`name`) FROM `song` AS `song_sort` INNER JOIN `artist` AS `song_artist_sort` ON `song_artist_sort`.`id` = `song_sort`.`artist` WHERE `song_sort`.`album` = `album`.`id`)";
                 break;
             case 'rating':
                 $sql = sprintf('`rating`.`rating` %s, `rating`.`date`', $order);

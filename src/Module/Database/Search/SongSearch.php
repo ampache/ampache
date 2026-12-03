@@ -243,8 +243,7 @@ final class SongSearch implements SearchInterface
                         break;
                     }
 
-                    $where[]        = TagFilter::condition('artist', $operator_sql);
-                    $join['artist'] = true;
+                    $where[] = sprintf("`song`.`id` IN (SELECT `artist_map`.`object_id` FROM `artist_map` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`artist_id` IN (%s))", TagFilter::subquery('artist', sprintf('`tag`.`name` %s ?', $positive)));
                     break;
                 case 'genre_count_album':
                     $where[]       = TagFilter::countCondition('album', $operator_sql);
@@ -278,8 +277,7 @@ final class SongSearch implements SearchInterface
                         break;
                     }
 
-                    $where[]        = SetFilter::nameMatch('artist', $operator_sql);
-                    $join['artist'] = true;
+                    $where[] = sprintf("`song`.`id` IN (SELECT `artist_map`.`object_id` FROM `artist_map` JOIN `artist` ON `artist_map`.`artist_id` = `artist`.`id` WHERE `artist_map`.`object_type` = 'song' AND %s)", SetFilter::nameMatch('artist', $positive));
                     break;
                 case 'album_artist':
                     $where[]               = SetFilter::nameMatch('album_artist', $operator_sql);
@@ -769,8 +767,7 @@ final class SongSearch implements SearchInterface
                         break;
                     }
 
-                    $where[]          = sprintf('`playlist`.`name` %s ?', $operator_sql);
-                    $join['playlist'] = true;
+                    $where[] = sprintf("`song`.`id` IN (SELECT `playlist_data`.`object_id` FROM `playlist_data` JOIN `playlist` ON `playlist_data`.`playlist` = `playlist`.`id` WHERE `playlist_data`.`object_type` = 'song' AND `playlist`.`name` %s ?)", $operator_sql);
                     break;
                 case 'playlist':
                     $where[]      = sprintf("`song`.`id` %s IN (SELECT `object_id` FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? AND `playlist_data`.`object_type` = 'song' AND `playlist_data`.`playlist` IN (SELECT `id` FROM `playlist` WHERE `type` = 'public' OR `user` = " . $search_user_id . " OR FIND_IN_SET(" . $search_user_id . ", `collaborate`) > 0))", $operator_sql);
@@ -804,7 +801,8 @@ final class SongSearch implements SearchInterface
                 case 'recent_played':
                     $key                     = md5($input . $operator_sql);
                     $where[]                 = sprintf('`played_%s`.`object_id` IS NOT NULL', $key);
-                    $table['played_' . $key] = sprintf("LEFT JOIN (SELECT `object_id` FROM `object_count` WHERE `object_type` = 'song' ORDER BY %s DESC LIMIT ", $operator_sql) . (int) $input . sprintf(') AS `played_%s` ON `song`.`id` = `played_%s`.`object_id`', $key, $key);
+                    // the newest streams of each item once, read from the maintained `last_played` instead of the history rows
+                    $table['played_' . $key] = sprintf('LEFT JOIN (SELECT `id` AS `object_id` FROM `song` WHERE `last_played` > 0 ORDER BY `last_played` DESC LIMIT %d) AS `played_%s` ON `song`.`id` = `played_%s`.`object_id`', (int) $input, $key, $key);
                     break;
                 case 'recent_added':
                     $key                       = md5($input . $operator_sql);
@@ -876,8 +874,7 @@ final class SongSearch implements SearchInterface
                         break;
                     }
 
-                    $where[]        = sprintf('`artist`.`mbid` %s ?', $operator_sql);
-                    $join['artist'] = true;
+                    $where[] = sprintf("`song`.`id` IN (SELECT `artist_map`.`object_id` FROM `artist_map` JOIN `artist` ON `artist_map`.`artist_id` = `artist`.`id` WHERE `artist_map`.`object_type` = 'song' AND `artist`.`mbid` %s ?)", $operator_sql);
                     break;
                 case 'possible_duplicate':
                     $where[]               = "(`dupe_search1`.`dupe_id1` IS NOT NULL OR `dupe_search2`.`dupe_id2` IS NOT NULL)";

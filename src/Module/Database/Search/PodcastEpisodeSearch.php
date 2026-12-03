@@ -298,7 +298,8 @@ final class PodcastEpisodeSearch implements SearchInterface
                 case 'recent_played':
                     $key                     = md5($input . $operator_sql);
                     $where[]                 = sprintf('`played_%s`.`object_id` IS NOT NULL', $key);
-                    $table['played_' . $key] = sprintf("LEFT JOIN (SELECT `object_id` FROM `object_count` WHERE `object_type` = 'podcast_episode' ORDER BY %s DESC LIMIT ", $operator_sql) . (int) $input . sprintf(') AS `played_%s` ON `podcast_episode`.`id` = `played_%s`.`object_id`', $key, $key);
+                    // the newest streams of each item once, read from the maintained `last_played` instead of the history rows
+                    $table['played_' . $key] = sprintf('LEFT JOIN (SELECT `id` AS `object_id` FROM `podcast_episode` WHERE `last_played` > 0 ORDER BY `last_played` DESC LIMIT %d) AS `played_%s` ON `podcast_episode`.`id` = `played_%s`.`object_id`', (int) $input, $key, $key);
                     break;
                 case 'played':
                     $where[] = sprintf("`podcast_episode`.`played` = '%s'", $operator_sql);
