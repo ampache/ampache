@@ -166,7 +166,7 @@ class SongSearchTest extends MockeryTestCase
     public function testGenreIsNotExcludesTheObjectsThatHaveIt(): void
     {
         $this->assertStringContainsString('`album`.`id` NOT IN', $this->ruleSql([['album_genre', 'not equal', 'Rock']])['where_sql']);
-        $this->assertStringContainsString('`artist`.`id` NOT IN', $this->ruleSql([['artist_genre', 'not equal', 'Rock']])['where_sql']);
+        $this->assertStringContainsString(') IS NOT TRUE', $this->ruleSql([['artist_genre', 'not equal', 'Rock']])['where_sql']);
     }
 
     /**
@@ -254,6 +254,32 @@ class SongSearchTest extends MockeryTestCase
         $this->assertStringNotContainsString('LEFT JOIN', $atLeast['table_sql']);
         $this->assertStringContainsString('IFNULL(`rating_song_2`.`rating`, 0) <= ?', $atMost['where_sql']);
         $this->assertStringContainsString('LEFT JOIN', $atMost['table_sql']);
+    }
+
+    /**
+     * "album is not" negates the name and the prefixed name together, so a prefixed album does not slip through the second half
+     */
+    public function testNegativeAlbumOperatorNegatesTheNameAndThePrefixedNameTogether(): void
+    {
+        $where = $this->ruleSql([['album', 'not equal', 'The Quiet']])['where_sql'];
+
+        $this->assertStringContainsString("NOT (`album`.`name` = ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) = ?)", $where);
+    }
+
+    /**
+     * a song with several artists or playlists is excluded when any of them matches, so the rule tests the song's ids as a set
+     */
+    public function testNegativeOperatorsOnArtistAndPlaylistNameNegateTheSet(): void
+    {
+        $artist   = $this->ruleSql([['song_artist', 'notcontain', 'rock']]);
+        $playlist = $this->ruleSql([['playlist_name', 'not equal', 'Favorites']]);
+
+        $this->assertStringContainsString('(`song`.`id` IN (SELECT `artist_map`.`object_id` FROM `artist_map` JOIN `artist`', $artist['where_sql']);
+        $this->assertStringContainsString(') IS NOT TRUE', $artist['where_sql']);
+        $this->assertStringNotContainsString('NOT LIKE', $artist['where_sql']);
+        $this->assertStringContainsString('`playlist`.`name` = ?', $playlist['where_sql']);
+        $this->assertStringContainsString(') IS NOT TRUE', $playlist['where_sql']);
+        $this->assertStringNotContainsString('`artist_map`', $artist['table_sql']);
     }
 
     /**

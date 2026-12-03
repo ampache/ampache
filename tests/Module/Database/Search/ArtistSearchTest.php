@@ -50,7 +50,7 @@ class ArtistSearchTest extends MockeryTestCase
     public function testGenreIsNotExcludesTheObjectsThatHaveIt(): void
     {
         $this->assertStringContainsString('`artist`.`id` NOT IN', $this->ruleSql([['genre', 'not equal', 'Rock']])['where_sql']);
-        $this->assertStringContainsString('`song`.`id` NOT IN', $this->ruleSql([['song_genre', 'not equal', 'Rock']])['where_sql']);
+        $this->assertStringContainsString(') IS NOT TRUE', $this->ruleSql([['song_genre', 'not equal', 'Rock']])['where_sql']);
     }
 
     /**

@@ -176,14 +176,17 @@ final class PodcastSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'podcast_episode':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast_episode`.`title` SOUNDS LIKE ?)";
+                case 'file':
+                    $column                   = ($rule[0] === 'file') ? 'file' : 'title';
+                    [$negative, $positiveSql] = TagFilter::split($operator_sql);
+                    if ($negative) {
+                        $where[] = SetFilter::notIn('`podcast`.`id`', sprintf('SELECT `podcast_episode`.`podcast` FROM `podcast_episode` WHERE `podcast_episode`.`%s` %s ?', $column, $positiveSql));
                     } else {
-                        $where[] = sprintf('`podcast_episode`.`title` %s ?', $operator_sql);
+                        $where[]                 = sprintf('`podcast_episode`.`%s` %s ?', $column, $operator_sql);
+                        $join['podcast_episode'] = true;
                     }
 
-                    $parameters[]            = $input;
-                    $join['podcast_episode'] = true;
+                    $parameters[] = $input;
                     break;
                 case 'time':
                     $input                   = ((int) $input) * 60;
@@ -490,16 +493,6 @@ final class PodcastSearch implements SearchInterface
                 case 'updated':
                     $input                   = strtotime((string) $input);
                     $where[]                 = sprintf('`podcast_episode`.`update_time` %s ?', $operator_sql);
-                    $parameters[]            = $input;
-                    $join['podcast_episode'] = true;
-                    break;
-                case 'file':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast_episode`.`file` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`podcast_episode`.`file` %s ?', $operator_sql);
-                    }
-
                     $parameters[]            = $input;
                     $join['podcast_episode'] = true;
                     break;

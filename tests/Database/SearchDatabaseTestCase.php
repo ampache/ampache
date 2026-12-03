@@ -29,7 +29,9 @@ use Ampache\Config\AmpConfig;
 use Ampache\DatabaseTestCase;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Database\Query\Search;
+use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\PlaylistRepositoryInterface;
 use Mockery;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -69,6 +71,10 @@ abstract class SearchDatabaseTestCase extends DatabaseTestCase
         $logger->shouldReceive('log')->andReturnNull();
         $dic = Mockery::mock(ContainerInterface::class);
         $dic->shouldReceive('get')->with(LoggerInterface::class)->andReturn($logger);
+        $dic->shouldReceive('get')->with(PlaylistRepositoryInterface::class)->andReturn(Mockery::mock(PlaylistRepositoryInterface::class)->shouldIgnoreMissing());
+        $catalogs = Mockery::mock(CatalogRepositoryInterface::class)->shouldIgnoreMissing();
+        $catalogs->shouldReceive('getIds')->andReturn([]);
+        $dic->shouldReceive('get')->with(CatalogRepositoryInterface::class)->andReturn($catalogs);
         $dic->shouldReceive('get')->andReturn($privilegeChecker);
         $GLOBALS['dic'] = $dic;
     }
