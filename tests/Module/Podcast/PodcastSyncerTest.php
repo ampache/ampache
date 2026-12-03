@@ -25,11 +25,10 @@ declare(strict_types=1);
 namespace Ampache\Module\Podcast;
 
 use Ampache\Config\ConfigContainerInterface;
-use Ampache\Module\Podcast\PodcastEpisodeStateEnum;
-use Ampache\Repository\Model\Catalog;
-use Ampache\Repository\Model\Podcast;
 use Ampache\Module\Util\WebFetcher\WebFetcherInterface;
+use Ampache\Repository\Model\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\PodcastRepositoryInterface;
@@ -94,14 +93,14 @@ class PodcastSyncerTest extends TestCase
     {
         // setting => episodes that should be fetched out of 5 pending
         return [
-            'zero downloads all'        => [0, 5],
+            'zero downloads all' => [0, 5],
             'string zero downloads all' => ['0', 5],
-            'unset downloads all'       => [null, 5],
-            'three newest'              => [3, 3],
-            'string three newest'       => ['3', 3],
-            'one newest'                => [1, 1],
-            'more than pending'         => [10, 5],
-            'minus one downloads none'  => [-1, 0],
+            'unset downloads all' => [null, 5],
+            'three newest' => [3, 3],
+            'string three newest' => ['3', 3],
+            'one newest' => [1, 1],
+            'more than pending' => [10, 5],
+            'minus one downloads none' => [-1, 0],
         ];
     }
 
