@@ -61,25 +61,27 @@ final readonly class SaveAsPlaylistAction implements ApplicationActionInterface
         $this->ui->showHeader();
         $medias = $this->browseFactory->create((int) $this->requestParser->getFromRequest('browse_id'))->get_medias();
 
-        $playlist_name = (isset($_POST['playlist_name']))
-            ? htmlspecialchars_decode($this->requestParser->getFromPost('playlist_name'))
-            : Core::get_global('user')?->username . ' - ' . get_datetime(time());
         // keep the same public/private type as the search
         $playlist_type = (isset($_POST['playlist_type']))
             ? $this->requestParser->getFromPost('playlist_type')
             : 'public';
 
-        if ($medias !== []) {
-            // a taken name, like a second save in the same minute, is numbered instead of emptying that playlist
-            $base_name = $playlist_name;
-            $copy      = 1;
+        // a smartlist's page posts its name to refresh its copy; the default name is numbered so it never empties one
+        $playlist_name = htmlspecialchars_decode($this->requestParser->getFromPost('playlist_name'));
+        if ($playlist_name === '') {
+            $base_name     = Core::get_global('user')?->username . ' - ' . get_datetime(time());
+            $playlist_name = $base_name;
+            $copy          = 1;
             while (Playlist::check($playlist_name, $playlist_type) > 0) {
                 ++$copy;
                 $playlist_name = sprintf('%s (%d)', $base_name, $copy);
             }
+        }
 
+        if ($medias !== []) {
             $playlist_id = (int) Playlist::create($playlist_name, $playlist_type);
             $playlist    = $this->modelFactory->createPlaylist($playlist_id);
+            $playlist->delete_all();
             $playlist->add_medias($medias);
 
             $this->ui->showConfirmation(

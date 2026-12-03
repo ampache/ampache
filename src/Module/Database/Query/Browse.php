@@ -249,7 +249,7 @@ class Browse extends Query
     }
 
     /**
-     * The saved song, album, album disk or artist results as songs, since a playlist or the queue holds songs only.
+     * The saved rows as songs for a queue or playlist: an album, disk or artist row becomes its songs.
      * @return list<array{object_type: LibraryItemEnum, object_id: int}>
      */
     public function get_medias(): array
@@ -271,9 +271,7 @@ class Browse extends Query
 
             switch ($itemType) {
                 case LibraryItemEnum::SONG:
-                case LibraryItemEnum::VIDEO:
-                case LibraryItemEnum::PODCAST_EPISODE:
-                    $medias[] = ['object_type' => $itemType, 'object_id' => $objectId];
+                    $medias[] = ['object_type' => LibraryItemEnum::SONG, 'object_id' => $objectId];
                     break;
                 case LibraryItemEnum::ALBUM:
                     $medias = array_merge($medias, new Album($objectId)->get_medias());

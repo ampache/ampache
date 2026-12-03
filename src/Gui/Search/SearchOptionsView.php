@@ -38,9 +38,9 @@ use Override;
 final class SearchOptionsView extends AbstractView
 {
     /**
-     * Only these can be queued or played; anything else the search returns is not streamable.
+     * Only these can be queued, played or saved as a playlist; nothing else a search returns is streamable.
      */
-    private const array PLAYABLE_TYPES = ['song', 'album', 'album_disk', 'artist'];
+    public const array PLAYABLE_TYPES = ['song', 'album', 'album_disk', 'artist'];
 
     public function __construct(
         private readonly Browse $browse,

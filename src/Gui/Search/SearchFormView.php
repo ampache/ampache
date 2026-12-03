@@ -206,11 +206,11 @@ final class SearchFormView extends AbstractView
     }
 
     /**
-     * Song, album, album disk and artist results are saved as a playlist of their songs.
+     * What can be queued can be saved too, as a playlist of the songs behind the albums, disks or artists.
      */
     public function showSaveAsPlaylist(): bool
     {
-        return in_array($this->getCurrentType(), ['song', 'album', 'album_disk', 'artist'], true) && $this->mayUse;
+        return in_array($this->getCurrentType(), SearchOptionsView::PLAYABLE_TYPES, true) && $this->mayUse;
     }
 
     /**
