@@ -116,6 +116,22 @@ final class AdminUpdateDatabaseCommand extends Command
                     );
                 }
             }
+
+            $missingSchema = $this->updater->checkSchema($execute, $build);
+            if ($missingSchema->valid()) {
+                $interactor->info(
+                    ($execute)
+                        ? T_('Missing database columns and indexes have been created')
+                        : T_('Your database is missing these columns or indexes. Use -e|--execute to recreate them'),
+                    true
+                );
+                foreach ($missingSchema as $schema_name) {
+                    $interactor->info(
+                        sprintf(T_('Missing: %s'), $schema_name),
+                        true
+                    );
+                }
+            }
         } catch (UpdateFailedException $updateFailedException) {
             $interactor->error(
                 sprintf(

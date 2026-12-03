@@ -26,6 +26,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Add weight columns to folder table
@@ -34,6 +35,15 @@ final class Migration800009 extends AbstractMigration
 {
     protected array $changelog = ['Add weight columns to folder table'];
     protected bool $warning    = true;
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800009) {
+            return;
+        }
+
+        yield 'column folder.weight' => "ALTER TABLE `folder` ADD COLUMN `weight` int(11) SIGNED NOT NULL DEFAULT '0';";
+    }
 
     public function migrate(): void
     {

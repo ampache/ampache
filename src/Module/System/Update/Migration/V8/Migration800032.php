@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Record what a client reported about its playback, for OpenSubsonic `NowPlayingEntry`
@@ -47,6 +48,17 @@ final class Migration800032 extends AbstractMigration
     ];
 
     protected array $changelog = ['Add `position_ms`, `playback_rate` and `state` to `now_playing` for OpenSubsonic playback reports'];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800032) {
+            return;
+        }
+
+        foreach (self::REPORT_COLUMNS as $column => $definition) {
+            yield 'column now_playing.' . $column => sprintf('ALTER TABLE `now_playing` ADD COLUMN `%s` %s;', $column, $definition);
+        }
+    }
 
     public function migrate(): void
     {

@@ -439,6 +439,19 @@ class Dba
     }
 
     /**
+     * supports_generated_columns
+     *
+     * Whether the server can add a stored generated column: MySQL 5.7.6 and later, MariaDB 10.2.1 and later.
+     */
+    public static function supports_generated_columns(): bool
+    {
+        $db_results = self::read('SELECT VERSION() AS `version`;');
+        $row        = self::fetch_assoc($db_results);
+
+        return self::version_supports_generated_columns((string) ($row['version'] ?? ''));
+    }
+
+    /**
      * translate_to_mysqlcharset
      *
      * This translates the specified charset to a mysql charset.
@@ -491,6 +504,22 @@ class Dba
             'charset' => $target_charset,
             'collation' => $target_collation,
         ];
+    }
+
+    /**
+     * version_supports_generated_columns
+     *
+     * Reads a `VERSION()` string, which MariaDB can prefix with a replication-compatible `5.5.5-`.
+     */
+    public static function version_supports_generated_columns(string $version): bool
+    {
+        $mariadb = stripos($version, 'mariadb') !== false;
+        $version = (string) preg_replace('/^5\.5\.5-/', '', $version);
+        if (preg_match('/\d+\.\d+\.\d+/', $version, $match) !== 1) {
+            return false;
+        }
+
+        return version_compare($match[0], $mariadb ? '10.2.1' : '5.7.6', '>=');
     }
 
     /**

@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Index the columns the play history and flag lists are read by.
@@ -37,6 +38,16 @@ final class Migration800044 extends AbstractMigration
         'Add an index on `object_count`.`geo_latitude`, `geo_longitude` so a cached place name is a lookup',
         'Add an index on `user_flag`.`object_type`, `date` so the newest flagged lists stop at the rows they show',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800044) {
+            return;
+        }
+
+        yield 'index object_count.object_count_geo_IDX' => 'ALTER TABLE `object_count` ADD KEY `object_count_geo_IDX` (`geo_latitude`, `geo_longitude`);';
+        yield 'index user_flag.object_type_date_IDX' => 'ALTER TABLE `user_flag` ADD KEY `object_type_date_IDX` (`object_type`, `date`);';
+    }
 
     public function migrate(): void
     {

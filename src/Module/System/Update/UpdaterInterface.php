@@ -34,6 +34,17 @@ use Iterator;
 interface UpdaterInterface
 {
     /**
+     * Checks for columns and indexes a migration added that are missing, and restores them when asked
+     *
+     * @param bool $migrate Set to `true` if the system should try to add the missing columns and indexes
+     * @param int $build Current Ampache database build number
+     * @return Iterator<string> The `column table.name` or `index table.name` of each missing item
+     *
+     * @throws UpdateFailedException
+     */
+    public function checkSchema(bool $migrate = false, int $build = 0): Iterator;
+
+    /**
      * Checks for missing database tables
      *
      * @param bool $migrate Set to `true` if the system should try to create the missing tables

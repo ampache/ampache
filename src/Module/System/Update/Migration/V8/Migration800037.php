@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Index the columns the newest lists are sorted by.
@@ -36,6 +37,16 @@ final class Migration800037 extends AbstractMigration
     protected array $changelog = [
         'Add an index on `album`.`addition_time` and `artist`.`addition_time` so the newest lists can stop at the rows they show',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800037) {
+            return;
+        }
+
+        yield 'index album.addition_time' => 'ALTER TABLE `album` ADD KEY `addition_time` (`addition_time`);';
+        yield 'index artist.addition_time' => 'ALTER TABLE `artist` ADD KEY `addition_time` (`addition_time`);';
+    }
 
     public function migrate(): void
     {

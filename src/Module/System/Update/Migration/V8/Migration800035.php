@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Let a collection hold the same object twice, which makes `track` the only unambiguous address for a member
@@ -41,6 +42,15 @@ final class Migration800035 extends AbstractMigration
     protected array $changelog = [
         'Drop the unique key on `collection_map` so `unique_playlist` decides whether a collection allows duplicates',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800035) {
+            return;
+        }
+
+        yield 'index collection_map.collection_object_IDX' => 'ALTER TABLE `collection_map` ADD KEY `collection_object_IDX` (`collection`,`object_type`,`object_id`);';
+    }
 
     public function migrate(): void
     {

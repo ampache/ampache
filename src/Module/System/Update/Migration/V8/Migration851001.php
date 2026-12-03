@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Look up the items of a tag by tag id, which the object-first unique key cannot do
@@ -34,6 +35,15 @@ use Ampache\Module\System\Update\Migration\AbstractMigration;
 final class Migration851001 extends AbstractMigration
 {
     protected array $changelog = ['Add an index on `tag_map` to find the items of a genre or mood without scanning the table'];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 851001) {
+            return;
+        }
+
+        yield 'index tag_map.tag_object_IDX' => 'ALTER TABLE `tag_map` ADD KEY `tag_object_IDX` (`tag_id`, `object_type`, `object_id`);';
+    }
 
     public function migrate(): void
     {
