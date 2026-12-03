@@ -256,11 +256,6 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
         return $this->album->get_f_tags();
     }
 
-    public function getGlobalRating(): string
-    {
-        return Rating::show_global_rating($this->album->getId(), 'album');
-    }
-
     public function getId(): int
     {
         return $this->album->getId();

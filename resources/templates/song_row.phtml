@@ -94,7 +94,7 @@ $songId = $song->getId(); ?>
     }
 }
 if (!$this->isHideYear()) { ?>
-    <td data-label="<?php echo $this->e(T_('Year')); ?>" class="cel_year"><?php echo $this->e($song->getYear()); ?></td>
+    <td data-label="<?php echo $this->e(T_('Year')); ?>" class="cel_year"><?php echo $this->e($song->getYear() ?: '-'); ?></td>
 <?php }
 if ($this->isTableView()) {
     if (!$this->isHideGenre()) { ?>
@@ -136,7 +136,6 @@ if ($this->isUsingRatings()) { ?>
             <div class="rating">
                 <span class="cel_rating" id="rating_<?php echo $songId; ?>_song"><?php echo $this->raw($song->getRating()); ?></span>
                 <span class="cel_userflag" id="userflag_<?php echo $songId; ?>_song"><?php echo $this->raw($song->getUserFlags()); ?></span>
-                <span class="cel_global_rating" id="global_rating_<?php echo $songId; ?>_song"><?php echo $this->raw($song->getGlobalRating()); ?></span>
             </div>
         </td>
 <?php } ?>

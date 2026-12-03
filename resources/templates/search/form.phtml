@@ -47,55 +47,45 @@ Ui::show_box_top(T_('Search Ampache') . '...', 'box box_advanced_search'); ?>
         <a class="category <?php echo ($category['current']) ? 'current' : ''; ?>" href="<?php echo $this->e($webPath); ?>/search.php?type=<?php echo $this->e($category['type']); ?>"><?php echo $this->e($category['label']); ?></a>
         <?php } ?>
     </div>
-    <table class="tabledata">
-        <tr id="search_max_results">
-            <td><?php echo T_('Maximum Results'); ?></td>
-            <td>
-                <select name="limit">
-                    <option value="0"><?php echo T_('Unlimited'); ?></option>
-                    <?php foreach ($this->getLimits() as $limit) { ?>
-                    <option value="<?php echo $limit; ?>"<?php echo ($limit === $selected) ? ' selected="selected"' : ''; ?>><?php echo $limit; ?></option>
-                    <?php } ?>
-                </select>
-            </td>
-        </tr>
-        <tr id="random_results">
-            <td><?php echo T_('Random'); ?></td>
+    <div class="search-settings">
+        <label id="search_max_results"><?php echo T_('Maximum Results'); ?>
+            <select name="limit">
+                <option value="0"><?php echo T_('Unlimited'); ?></option>
+                <?php foreach ($this->getLimits() as $limit) { ?>
+                <option value="<?php echo $limit; ?>"<?php echo ($limit === $selected) ? ' selected="selected"' : ''; ?>><?php echo $limit; ?></option>
+                <?php } ?>
+            </select>
+        </label>
+        <label id="random_results"><?php echo T_('Random'); ?>
             <?php // the hidden zero posts first so unchecking is a value rather than a missing key?>
-            <td><input type="hidden" name="random" value="0" /><input type="checkbox" name="random" value="1" <?php echo ($this->isRandom()) ? 'checked' : ''; ?> /></td>
-        </tr>
+            <input type="hidden" name="random" value="0" /><input type="checkbox" name="random" value="1" <?php echo ($this->isRandom()) ? 'checked' : ''; ?> />
+        </label>
         <?php if ($this->showLengthLimit()) { ?>
-        <tr id="search_length">
-            <td><?php echo T_('Length'); ?></td>
-            <td>
-                <select name="length">
-                    <?php foreach ($this->getLengths() as $option) { ?>
-                    <option value="<?php echo $option['value']; ?>"<?php echo ($option['value'] === $this->getSelectedLength()) ? ' selected="selected"' : ''; ?>><?php echo $this->e($option['label']); ?></option>
-                    <?php } ?>
-                </select>
-            </td>
-        </tr>
-        <tr id="search_size_limit">
-            <td><?php echo T_('Size Limit'); ?></td>
-            <td>
-                <select name="size_limit">
-                    <?php foreach ($this->getSizes() as $option) { ?>
-                    <option value="<?php echo $option['value']; ?>"<?php echo ($option['value'] === $this->getSelectedSize()) ? ' selected="selected"' : ''; ?>><?php echo $this->e($option['label']); ?></option>
-                    <?php } ?>
-                </select>
-            </td>
-        </tr>
+        <label id="search_length"><?php echo T_('Length'); ?>
+            <select name="length">
+                <?php foreach ($this->getLengths() as $option) { ?>
+                <option value="<?php echo $option['value']; ?>"<?php echo ($option['value'] === $this->getSelectedLength()) ? ' selected="selected"' : ''; ?>><?php echo $this->e($option['label']); ?></option>
+                <?php } ?>
+            </select>
+        </label>
+        <label id="search_size_limit"><?php echo T_('Size Limit'); ?>
+            <select name="size_limit">
+                <?php foreach ($this->getSizes() as $option) { ?>
+                <option value="<?php echo $option['value']; ?>"<?php echo ($option['value'] === $this->getSelectedSize()) ? ' selected="selected"' : ''; ?>><?php echo $this->e($option['label']); ?></option>
+                <?php } ?>
+            </select>
+        </label>
         <?php } ?>
-    </table>
+    </div>
     <?php echo $this->raw((new SearchRulesView($this->getPlaylist(), $currentType, $webPath))->render()); ?>
     <div class="formValidation">
         <?php if ($this->showPermalink()) { ?>
         <a href="<?php echo $this->e($this->getPermalink()); ?>" target="_blank"><?php echo T_('Permalink'); ?></a>
         <?php } ?>
-        <input class="button" type="submit" value="<?php echo $this->e(T_('Search')); ?>" />&nbsp;&nbsp;
+        <input class="button" type="submit" value="<?php echo $this->e(T_('Search')); ?>" />
         <?php if ($this->showSaveButtons()) { ?>
-        <input id="savesearchbutton" class="button" type="submit" value="<?php echo $this->e(T_('Save as Smart Playlist')); ?>" onClick="$('#hiddenaction').val('save_as_smartplaylist');" />&nbsp;&nbsp;
-        <input id="saveasplaylistbutton" class="button" type="submit" value="<?php echo $this->e(T_('Save as Playlist')); ?>" onClick="$('#hiddenaction').val('save_as_playlist');" />&nbsp;&nbsp;
+        <input id="savesearchbutton" class="button" type="submit" value="<?php echo $this->e(T_('Save as Smart Playlist')); ?>" onClick="$('#hiddenaction').val('save_as_smartplaylist');" />
+        <input id="saveasplaylistbutton" class="button" type="submit" value="<?php echo $this->e(T_('Save as Playlist')); ?>" onClick="$('#hiddenaction').val('save_as_playlist');" />
         <?php } ?>
         <input type="hidden" id="hiddenaction" name="action" value="search" />
         <input type="hidden" name="browse_id" value="<?php echo $this->e($this->getBrowseId()); ?>" />

@@ -64,7 +64,7 @@ if ($browse->is_show_header()) {
                 <tr class="th-top">
                     <?php foreach ($columns as $column) { ?>
                     <th class="<?php echo $this->e($column['class']); ?>"><?php
-                        if ($column['class'] === 'cel_select essential persist' && $showMultiselect) {
+                        if ($column['class'] === 'cel_select essential persist') {
                             echo '<input type="checkbox" class="multiselect-all" title="' . $this->e(T_('Select')) . '" />';
                         } elseif ($column['header']) {
                             echo $this->e($column['label']);

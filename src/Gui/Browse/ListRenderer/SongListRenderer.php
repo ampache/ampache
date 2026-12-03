@@ -73,7 +73,8 @@ final class SongListRenderer extends AbstractBrowseListRenderer implements Sorta
     {
         $browseId = $this->getBrowse()->id;
         $columns  = [];
-        if ($this->canMultiselect()) {
+        // only with its checkboxes: an empty column would sit before the play buttons with nothing to click
+        if ($this->showMultiselect()) {
             $columns[] = ['class' => 'cel_select essential persist', 'label' => '', 'sort' => null, 'id' => null, 'footer' => false];
         }
 

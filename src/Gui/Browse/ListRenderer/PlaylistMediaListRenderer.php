@@ -68,7 +68,8 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
     public function getColumns(): array
     {
         $columns = [];
-        if ($this->canMultiselect()) {
+        // only with its checkboxes: an empty column would sit before the play buttons with nothing to click
+        if ($this->showMultiselect()) {
             $columns[] = ['class' => 'cel_select essential persist', 'label' => '', 'header' => false];
         }
 
@@ -236,7 +237,6 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
             $this->showParent(),
             $this->showComposer(),
             (bool) $this->configContainer->get('extended_playlist_links'),
-            $this->canMultiselect(),
             $this->showMultiselect(),
             $this->isDirectPlay(),
             Stream_Playlist::check_autoplay_next(),

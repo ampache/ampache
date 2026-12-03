@@ -88,9 +88,6 @@ if ($this->isShowRatings()) { ?>
                 <span class="cel_userflag" id="userflag_<?php echo $itemId; ?>_artist">
                     <?php echo $this->raw(Userflag::show($itemId, 'artist')); ?>
                 </span>
-                <span class="cel_global_rating" id="global_rating_<?php echo $itemId; ?>_artist">
-                    <?php echo $this->raw(Rating::show_global_rating($itemId, 'artist')); ?>
-                </span>
             </div>
         </td>
     <?php } ?>

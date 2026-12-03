@@ -62,6 +62,8 @@ $albumId = $album->getId(); ?>
     <td class="cel_year">
 <?php if ($album->canShowYear()) {
     echo $this->e($album->getDisplayYear());
+} else {
+    echo '-';
 } ?>
     </td>
 <?php if ($this->isShowPlayedTimes()) { ?>
@@ -78,7 +80,6 @@ if ($this->isUsingRatings()) { ?>
         <div class="rating">
             <span class="cel_rating" id="rating_<?php echo $albumId; ?>_album_disk"><?php echo $this->raw($album->getRating()); ?></span>
             <span class="cel_userflag" id="userflag_<?php echo $albumId; ?>_album_disk"><?php echo $this->raw($album->getUserFlags()); ?></span>
-            <span class="cel_global_rating" id="global_rating_<?php echo $albumId; ?>_album_disk"><?php echo $this->raw($album->getGlobalRating()); ?></span>
         </div>
     </td>
 <?php } ?>

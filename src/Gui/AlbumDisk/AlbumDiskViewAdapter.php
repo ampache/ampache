@@ -263,11 +263,6 @@ final readonly class AlbumDiskViewAdapter implements AlbumDiskViewAdapterInterfa
         return $this->albumDisk->get_f_tags();
     }
 
-    public function getGlobalRating(): string
-    {
-        return Rating::show_global_rating($this->albumDisk->getId(), 'album_disk');
-    }
-
     public function getId(): int
     {
         return $this->albumDisk->getId();

@@ -52,7 +52,7 @@ if ($browse->is_show_header()) {
                 <?php foreach ($columns as $column) { ?>
                 <th class="<?php echo $this->e($column['class']); ?>"><?php
                     if ($column['class'] === 'cel_select essential persist') {
-                        echo ($showMultiselect) ? '<input type="checkbox" class="multiselect-all" title="' . $this->e(T_('Select')) . '" />' : '';
+                        echo '<input type="checkbox" class="multiselect-all" title="' . $this->e(T_('Select')) . '" />';
                     } elseif ($column['sort'] === null) {
                         echo $this->e($column['label']);
                     } elseif ($column['id'] === 'song_sort_track' . $browse->id && !$this->showTrack()) {
@@ -66,8 +66,8 @@ if ($browse->is_show_header()) {
         <tbody id="sortableplaylist_<?php echo $this->e($tableKey); ?>">
             <?php foreach ($songs as $song) { ?>
             <tr id="song_<?php echo $this->e($song->getId()); ?>"<?php echo ($song->isEnabled()) ? '' : ' class="withdrawn"'; ?>>
-                <?php if ($this->canMultiselect()) { ?>
-                <td class="cel_select"><?php echo ($showMultiselect) ? '<input type="checkbox" class="multiselect-item" title="' . $this->e(T_('Select')) . '" data-id="' . $this->e($song->getId()) . '" data-type="song" />' : ''; ?></td>
+                <?php if ($showMultiselect) { ?>
+                <td class="cel_select"><input type="checkbox" class="multiselect-item" title="<?php echo $this->e(T_('Select')); ?>" data-id="<?php echo $this->e($song->getId()); ?>" data-type="song" /></td>
                 <?php } ?>
                 <?php echo $this->raw($this->renderRow($song)); ?>
             </tr>
