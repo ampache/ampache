@@ -1751,10 +1751,11 @@ div.box.box_rules {
     padding: 8px;
 }
 
-/* adding and removing rules and groups look the same, wherever they are */
+/* the form's icon links (add, remove, new search, permalink) look the same, wherever they are */
 .search-rules a:has(> .material-symbol-add_circle),
 .search-rules a.search-remove,
-.formValidation a.search-reset {
+.formValidation a.search-reset,
+.formValidation a.search-permalink {
     align-items: center;
     color: var(--amp-accent);
     display: inline-flex;
@@ -1763,7 +1764,8 @@ div.box.box_rules {
 }
 
 .search-rules a > :is(.material-symbol-add_circle, .material-symbol-delete),
-.search-reset > .material-symbol-restart_alt {
+.search-reset > .material-symbol-restart_alt,
+.search-permalink > .material-symbol-link {
     height: 20px;
     width: 20px;
 }

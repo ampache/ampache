@@ -80,7 +80,7 @@ Ui::show_box_top(T_('Search Ampache') . '...', 'box box_advanced_search'); ?>
     <?php echo $this->raw((new SearchRulesView($this->getPlaylist(), $currentType, $webPath))->render()); ?>
     <div class="formValidation">
         <?php if ($this->showPermalink()) { ?>
-        <a href="<?php echo $this->e($this->getPermalink()); ?>" target="_blank"><?php echo T_('Permalink'); ?></a>
+        <a class="search-permalink" href="<?php echo $this->e($this->getPermalink()); ?>" target="_blank"><?php echo $this->raw(Ui::get_material_symbol('link')); ?> <?php echo T_('Permalink'); ?></a>
         <?php } ?>
         <input class="button" type="submit" value="<?php echo $this->e(T_('Search')); ?>" />
         <?php if ($this->showPermalink()) { ?>
