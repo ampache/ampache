@@ -35,12 +35,12 @@ class SearchRuleCoverageTest extends MockeryTestCase
     /** @var array<string, list<string>> rules with no database test, by search class */
     private const array UNCOVERED = [
         'AlbumDiskSearch' => ['duplicate_mbid_group', 'duplicate_tracks', 'genre_count_album', 'my_flagged_album', 'my_flagged_artist', 'my_flagged_song', 'myplayedartist', 'no_genre', 'smartplaylist', 'songrating', 'weight_album', 'weight_artist', 'weight_song'],
-        'AlbumSearch' => ['duplicate_mbid_group', 'duplicate_tracks', 'genre_count_album', 'last_play_album', 'last_play_artist', 'last_play_or_skip_album', 'last_play_or_skip_artist', 'last_play_or_skip_song', 'last_play_song', 'last_skip_album', 'last_skip_artist', 'last_skip_song', 'my_flagged_album', 'my_flagged_artist', 'my_flagged_song', 'myplayedartist', 'no_genre', 'smartplaylist', 'songrating', 'weight_album', 'weight_artist', 'weight_song'],
-        'ArtistSearch' => ['genre_count_album', 'last_play_album', 'last_play_artist', 'last_play_or_skip_album', 'last_play_or_skip_artist', 'last_play_or_skip_song', 'last_play_song', 'last_skip_album', 'last_skip_artist', 'last_skip_song', 'my_flagged_album', 'my_flagged_artist', 'my_flagged_song', 'no_genre', 'songrating', 'weight_album', 'weight_artist', 'weight_song'],
+        'AlbumSearch' => ['duplicate_mbid_group', 'duplicate_tracks', 'genre_count_album', 'my_flagged_album', 'my_flagged_artist', 'my_flagged_song', 'myplayedartist', 'no_genre', 'smartplaylist', 'songrating', 'weight_album', 'weight_artist', 'weight_song'],
+        'ArtistSearch' => ['genre_count_album', 'my_flagged_album', 'my_flagged_artist', 'my_flagged_song', 'no_genre', 'songrating', 'weight_album', 'weight_artist', 'weight_song'],
         'FolderSearch' => ['my_flagged_folder', 'parent_id', 'parent_name', 'parent_path', 'path', 'playable'],
         'PodcastEpisodeSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating', 'weight_podcast', 'weight_podcast_episode'],
         'PodcastSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating', 'weight_podcast', 'weight_podcast_episode'],
-        'SongSearch' => ['album_genre', 'duplicate_tracks', 'genre_count_album', 'last_play_album', 'last_play_artist', 'last_play_or_skip_album', 'last_play_or_skip_artist', 'last_skip_album', 'last_skip_artist', 'license', 'metadata', 'my_flagged_album', 'my_flagged_artist', 'my_flagged_song', 'myplayedalbum', 'myplayedartist', 'no_genre', 'no_license', 'recent_updated', 'smartplaylist', 'weight_album', 'weight_artist', 'weight_song'],
+        'SongSearch' => ['album_genre', 'duplicate_tracks', 'genre_count_album', 'license', 'metadata', 'my_flagged_album', 'my_flagged_artist', 'my_flagged_song', 'myplayedalbum', 'myplayedartist', 'no_genre', 'no_license', 'recent_updated', 'smartplaylist', 'weight_album', 'weight_artist', 'weight_song'],
         'TagSearch' => ['video_count'],
     ];
 

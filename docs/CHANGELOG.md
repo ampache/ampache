@@ -29,7 +29,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * A sync where every download fails keeps the old episodes
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Search
-  * "Not" and "does not" rules exclude every item with a match, and also list items with no value (#4602)
+  * "Not" and "does not" rules exclude every item with a match, and also list items with no value (#4602), including artist song history rules
   * "# Played", "# Skipped" and "# Played or Skipped by Me" count an item you never played as 0
   * Skip and last play rules on albums, album disks and artists cover all the songs under them
   * Song searches list a song once when several of its artists or playlists match

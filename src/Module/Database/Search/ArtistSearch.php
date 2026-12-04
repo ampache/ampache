@@ -81,7 +81,8 @@ final readonly class ArtistSearch implements SearchInterface
         $join['catalog_map'] = $catalog_filter;
 
         if (array_key_exists('song', $join)) {
-            $table['0_artist_map'] = "LEFT JOIN `artist_map` ON `artist_map`.`artist_id` = `artist`.`id`";
+            // only song maps are read unless an album join shares the table, or an album-only map would pass an "is not" rule as a song with no value
+            $table['0_artist_map'] = "LEFT JOIN `artist_map` ON `artist_map`.`artist_id` = `artist`.`id`" . (array_key_exists('album', $join) ? '' : " AND `artist_map`.`object_type` = 'song'");
             $table['1_song']       = "LEFT JOIN `song` ON `artist_map`.`object_id` = `song`.`id` AND `artist_map`.`object_type` = 'song'";
         }
 
