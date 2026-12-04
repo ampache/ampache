@@ -9,6 +9,7 @@
 
 ### Fixed (7.10.6)
 
+* Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
 * Adding, syncing or deleting a podcast or episode now updates the podcast totals, including each user's own totals
 * IP-based access control (`access_control`) could be bypassed by sending a spoofed `X-Forwarded-For` header; it is now only trusted from a configured `trusted_proxies` peer
 * Subsonic/OpenSubsonic `scrobble` without a `submission` parameter is a finished stream, not a now playing notification; it was never scrobbled to Last.fm/ListenBrainz (#4544)

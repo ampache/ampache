@@ -49,11 +49,11 @@ final class Migration700020 extends AbstractMigration
         // Ensure valid prefs are set
         User::rebuild_all_preferences();
 
-        // delete duplicates before setting the unique key
-        $sql        = "SELECT `user`, `name` FROM `user_preference` GROUP BY `user`, `name` HAVING COUNT(CONCAT(`user`, `name`)) > 1;";
+        // delete duplicates before setting the unique key, leaving one row of each user and name
+        $sql        = "SELECT `user`, `name`, COUNT(*) AS `copies` FROM `user_preference` WHERE `name` IS NOT NULL GROUP BY `user`, `name` HAVING COUNT(*) > 1;";
         $db_results = Dba::read($sql);
         while ($row = Dba::fetch_assoc($db_results)) {
-            $sql = "DELETE FROM `user_preference` WHERE `user` = ? AND `name` = ? LIMIT 1;";
+            $sql = sprintf("DELETE FROM `user_preference` WHERE `user` = ? AND `name` = ? LIMIT %d;", (int) $row['copies'] - 1);
             Dba::write($sql, [$row['user'], $row['name']]);
         }
 
