@@ -102,7 +102,7 @@ class RatingRepositoryTest extends TestCase
         self::assertSame(
             [
                 'DELETE FROM `rating` WHERE `object_type` = ? AND `object_id` = ?',
-                'DELETE FROM `rating` WHERE `rating`.`rating` = 0;',
+                'DELETE FROM `rating` WHERE `object_type` = ? AND `object_id` = ? AND `rating`.`rating` = 0;',
             ],
             $calls
         );

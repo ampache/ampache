@@ -108,8 +108,10 @@ final readonly class RatingRepository implements RatingRepositoryInterface
             }
         }
 
-        // delete 'empty' ratings
-        $statements[] = ['DELETE FROM `rating` WHERE `rating`.`rating` = 0;', []];
+        // delete 'empty' ratings, only the object's own when one was named
+        $statements[] = ($objectType !== null && $objectType !== '')
+            ? ['DELETE FROM `rating` WHERE `object_type` = ? AND `object_id` = ? AND `rating`.`rating` = 0;', [$objectType, $objectId]]
+            : ['DELETE FROM `rating` WHERE `rating`.`rating` = 0;', []];
 
         // one type that cannot be swept must not take the rest of the sweep down with it
         foreach ($statements as $statement) {

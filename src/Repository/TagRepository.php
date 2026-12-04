@@ -497,19 +497,28 @@ final readonly class TagRepository implements TagRepositoryInterface
     public function removeAllMaps(string $objectType, int $objectId, ?int $userId = null): void
     {
         // a null user clears the lot, which is what deleting the object wants; an id keeps everybody else's, so a scan cannot drop a hand-set genre
-        if ($userId === null) {
-            $this->connection->query(
-                'DELETE FROM `tag_map` WHERE `object_type` = ? AND `object_id` = ?',
-                [$objectType, $objectId]
-            );
+        $where  = ($userId === null) ? '`object_type` = ? AND `object_id` = ?' : '`object_type` = ? AND `object_id` = ? AND `user` = ?';
+        $params = ($userId === null) ? [$objectType, $objectId] : [$objectType, $objectId, $userId];
 
+        $tagIds = array_map(intval(...), $this->connection->query('SELECT DISTINCT `tag_id` FROM `tag_map` WHERE ' . $where, $params)->fetchAll(PDO::FETCH_COLUMN));
+        if ($tagIds === []) {
             return;
         }
 
-        $this->connection->query(
-            'DELETE FROM `tag_map` WHERE `object_type` = ? AND `object_id` = ? AND `user` = ?',
-            [$objectType, $objectId, $userId]
-        );
+        $this->connection->query('DELETE FROM `tag_map` WHERE ' . $where, $params);
+
+        // only the four counted types have a column to put back in step, and only for the tags that lost a map
+        $countType = TagCountTypeEnum::tryFrom($objectType);
+        if ($countType instanceof TagCountTypeEnum) {
+            $this->connection->query(
+                sprintf(
+                    'UPDATE `tag` SET `tag`.`%1$s` = (SELECT COUNT(*) FROM `tag_map` WHERE `tag_map`.`tag_id` = `tag`.`id` AND `tag_map`.`object_type` = ?) WHERE `tag`.`id` IN (%2$s)',
+                    $countType->value,
+                    implode(',', $tagIds)
+                ),
+                [$countType->value]
+            );
+        }
     }
 
     public function removeMap(int $tagId, string $objectType, int $objectId, ?int $userId = null): void

@@ -223,11 +223,20 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
      */
     public function findIdByName(string $name, string $fullName, bool $withMbid): ?int
     {
-        $sql = ($withMbid)
-            ? "SELECT `id` FROM `artist` WHERE `mbid` IS NOT NULL AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) ORDER BY `id` LIMIT 1;"
-            : "SELECT `id` FROM `artist` WHERE `mbid` IS NULL AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) ORDER BY `id` LIMIT 1;";
+        // `name` is indexed, so the prefixed form only has to be checked on the rows whose name is a tail of it
+        $candidates = [$name, $fullName];
+        for ($offset = strpos($fullName, ' '); $offset !== false; $offset = strpos($fullName, ' ', $offset + 1)) {
+            $candidates[] = substr($fullName, $offset + 1);
+        }
 
-        $artistId = $this->connection->fetchOne($sql, [$name, $fullName]);
+        $candidates = array_values(array_unique($candidates));
+        $sql        = sprintf(
+            "SELECT `id` FROM `artist` WHERE `mbid` IS %s NULL AND `artist`.`name` IN (%s) AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) ORDER BY `id` LIMIT 1;",
+            ($withMbid) ? 'NOT' : '',
+            implode(',', array_fill(0, count($candidates), '?'))
+        );
+
+        $artistId = $this->connection->fetchOne($sql, [...$candidates, $name, $fullName]);
 
         return ($artistId === false)
             ? null
@@ -241,9 +250,19 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
      */
     public function findIdsByNameWithoutMbid(string $name, string $fullName): array
     {
+        $candidates = [$name, $fullName];
+        for ($offset = strpos($fullName, ' '); $offset !== false; $offset = strpos($fullName, ' ', $offset + 1)) {
+            $candidates[] = substr($fullName, $offset + 1);
+        }
+
+        $candidates = array_values(array_unique($candidates));
+
         $result = $this->connection->query(
-            "SELECT `id` FROM `artist` WHERE (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) AND `mbid` IS NULL;",
-            [$name, $fullName]
+            sprintf(
+                "SELECT `id` FROM `artist` WHERE `artist`.`name` IN (%s) AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) AND `mbid` IS NULL;",
+                implode(',', array_fill(0, count($candidates), '?'))
+            ),
+            [...$candidates, $name, $fullName]
         );
 
         $artistIds = [];
