@@ -30,6 +30,14 @@ namespace Ampache\Repository;
  */
 interface UserPlaylistRepositoryInterface
 {
+    /** @var list<string> the media types a play queue may hold */
+    public const array VALID_TYPES = [
+        'song',
+        'live_stream',
+        'video',
+        'podcast_episode',
+    ];
+
     /**
      * Appends items to a client's queue in one statement
      *

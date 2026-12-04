@@ -75,6 +75,8 @@ TYPES: dict[str, dict[str, str]] = {
     "folder": {"builder": "folders_array", "object": "FolderObject", "list": "FoldersResponse", "key": "folder"},
     # collections use the same list envelope as the other types; the contents live on a separate endpoint
     "collection": {"builder": "collections_array", "object": "CollectionObject", "list": "CollectionsResponse", "key": "collection"},
+    # a saved play queue is a list row, plus the contents when one queue is read
+    "play_queue": {"builder": "play_queues_array", "object": "PlayQueueObject", "list": "PlayQueuesResponse", "key": "play_queue"},
     # a playlist folder is a node of the per-user tree; its contents live on a separate endpoint
     "playlist_folder": {"builder": "playlist_folders_array", "object": "PlaylistFolderObject", "list": "PlaylistFoldersResponse", "key": "playlist_folder"},
     "license": {"builder": "licenses_array", "object": "LicenseObject", "list": "LicensesResponse", "key": "license"},
@@ -319,6 +321,8 @@ WIRING: dict[str, str] = {
     "collections": "CollectionsResponse",
     "collection": "CollectionObject",
     "collection_items": "CollectionItemsResponse",
+    "play_queues": "PlayQueuesResponse",
+    "play_queue": "PlayQueueObject",
     "playlist_folders": "PlaylistFoldersResponse",
     "playlist_folder": "PlaylistFolderObject",
     "playlist_folder_items": "PlaylistFolderItemsResponse",
@@ -508,6 +512,10 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     # the collection and playlist folder writers echo the item back as one flat object
     ("put", "collection_create"): "CollectionObject",
     ("patch", "collection_edit"): "CollectionObject",
+    # the play queue writers echo the queue back as one flat object
+    ("put", "play_queue_save"): "PlayQueueObject",
+    ("patch", "play_queue_edit"): "PlayQueueObject",
+    ("delete", "play_queue_remove"): "PlayQueueObject",
     ("put", "playlist_folder_create"): "PlaylistFolderObject",
     ("patch", "playlist_folder_edit"): "PlaylistFolderObject",
     ("post", "register"): "SuccessResponse",
@@ -527,6 +535,7 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "collection_delete",
         "collection_remove",
         "live_stream_delete",
+        "play_queue_delete",
         "playlist_delete",
         "playlist_folder_delete",
         "playlist_folder_remove",

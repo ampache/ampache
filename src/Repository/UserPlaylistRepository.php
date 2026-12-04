@@ -30,14 +30,6 @@ use PDO;
 
 final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInterface
 {
-    /** @var list<string> the media types a play queue may hold */
-    private const array VALID_TYPES = [
-        'song',
-        'live_stream',
-        'video',
-        'podcast_episode',
-    ];
-
     public function __construct(private DatabaseConnectionInterface $connection) {}
 
     /**

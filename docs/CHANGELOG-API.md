@@ -4,6 +4,10 @@
 
 ### Added (860000)
 
+* `play_queue_save`, `play_queue`, `play_queues`, `play_queue_edit`, `play_queue_remove`, `play_queue_delete` (API8)
+  * Save the queue a client is playing with its current item and second, and restore it from any client, as Subsonic `savePlayQueue` does
+  * A queue can be named and held per client, with no limit on its size
+  * REST: `/play-queues`, `/play-queues/{play_queue_id}` and `/play-queues/{play_queue_id}/items`
 * `smartlist_create`, `smartlist_edit` (API8)
   * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
   * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`

@@ -195,6 +195,12 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `playlists/stats`                                    | `?action=stats&type=playlist`                                                    |                    |
 | GET    | `playlists`                                          | `?action=playlists`                                                              |                    |
 | PUT    | `playlists`                                          | `?action=playlist_create`                                                        |                    |
+| DELETE | `play-queues/{play_queue_id}/items`                  | `?action=play_queue_remove&filter={play_queue_id}`                               |                    |
+| DELETE | `play-queues/{play_queue_id}`                        | `?action=play_queue_delete&filter={play_queue_id}`                               |                    |
+| GET    | `play-queues/{play_queue_id}`                        | `?action=play_queue&filter={play_queue_id}`                                      |                    |
+| PATCH  | `play-queues/{play_queue_id}`                        | `?action=play_queue_edit&filter={play_queue_id}`                                 |                    |
+| GET    | `play-queues`                                        | `?action=play_queues`                                                            |                    |
+| PUT    | `play-queues`                                        | `?action=play_queue_save`                                                        |                    |
 | GET    | `playlist-folders/{playlist_folder_id}/items`        | `?action=playlist_folder_items&filter={playlist_folder_id}`                      |                    |
 | PUT    | `playlist-folders/{playlist_folder_id}/items`        | `?action=playlist_folder_add&filter={playlist_folder_id}`                        |                    |
 | DELETE | `playlist-folders/{playlist_folder_id}/items`        | `?action=playlist_folder_remove&filter={playlist_folder_id}`                     |                    |
