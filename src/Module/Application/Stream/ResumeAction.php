@@ -112,6 +112,11 @@ final class ResumeAction extends AbstractStreamAction
             }
         }
 
+        // the queue moves into the player like a basket play does under the clear setting
+        if ($this->configContainer->get(ConfigurationKeyEnum::PLAYLIST_METHOD) === 'clear') {
+            $user->getPlaylist()->clear();
+        }
+
         $this->streamPlaylist($playlist, $streamType, null, true);
 
         return null;
