@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
 
 class BrowseGetMediasTest extends TestCase
 {
-    // a private list sitting in a browse must not unroll for whoever queues or saves that browse, nor a video
+    // a private list sitting in a browse must not unroll for whoever queues, plays, saves or zips that browse
     public function testARowThatIsNotAMediaAlbumDiskOrArtistIsLeftOut(): void
     {
         $browse = $this->subject('playlist');
@@ -72,6 +72,15 @@ class BrowseGetMediasTest extends TestCase
             ],
             $browse->get_medias()
         );
+    }
+
+    // a video search is zipped by the batch download, its ids stay videos
+    public function testAVideoSearchKeepsItsVideos(): void
+    {
+        $browse = $this->subject('video');
+        $browse->save_objects([5]);
+
+        self::assertSame([['object_type' => LibraryItemEnum::VIDEO, 'object_id' => 5]], $browse->get_medias());
     }
 
     private function subject(string $type): Browse

@@ -55,11 +55,6 @@ final class SearchOptionsView extends AbstractView
         return (int) $this->browse->id;
     }
 
-    public function getSearchType(): string
-    {
-        return $this->searchType;
-    }
-
     public function getWebPath(): string
     {
         return $this->webPath;
