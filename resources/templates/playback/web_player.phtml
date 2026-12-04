@@ -806,6 +806,12 @@ if ($this->showSongPageTitle()) {
         eqFilters = [];
         replaygainEnabled = false;
         <?php echo $this->raw(WebPlayer::add_media_js($this->getPlaylist(), '', $this->autoplays())); ?>
+        <?php $resume = $this->getResume();
+if ($resume !== null) { ?>
+        // a resumed queue selects its saved item, then plays it from the saved second
+        jplaylist.select(<?php echo $this->e((string) $resume['index']); ?>);
+        $("#jquery_jplayer_1").jPlayer("play", <?php echo $this->e((string) $resume['time']); ?>);
+        <?php } ?>
     });
 </script>
 <?php if ($this->showShareVideoStyle()) { ?>

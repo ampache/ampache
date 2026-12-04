@@ -52,7 +52,9 @@ final class WebPlayerFrameView extends AbstractView
 
     public function getEmbedUrl(): string
     {
-        return $this->webPath . '/web_player_embedded.php?playlist_id=' . $this->playlist->id;
+        $resume = ($this->playlist->resume !== null) ? '&resume=' . $this->playlist->resume : '';
+
+        return $this->webPath . '/web_player_embedded.php?playlist_id=' . $this->playlist->id . $resume;
     }
 
     public function getPlaylist(): Stream_Playlist
