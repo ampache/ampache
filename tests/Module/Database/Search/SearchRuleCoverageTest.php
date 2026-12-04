@@ -33,16 +33,7 @@ use Ampache\MockeryTestCase;
 class SearchRuleCoverageTest extends MockeryTestCase
 {
     /** @var array<string, list<string>> rules with no database test, by search class */
-    private const array UNCOVERED = [
-        'AlbumDiskSearch' => [],
-        'AlbumSearch' => [],
-        'ArtistSearch' => [],
-        'FolderSearch' => ['my_flagged_folder', 'parent_id', 'parent_name', 'parent_path', 'path', 'playable'],
-        'PodcastEpisodeSearch' => [],
-        'PodcastSearch' => [],
-        'SongSearch' => [],
-        'TagSearch' => ['video_count'],
-    ];
+    private const array UNCOVERED = [];
 
     public function testEveryRuleIsCoveredOrListed(): void
     {

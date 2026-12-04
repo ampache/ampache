@@ -149,39 +149,43 @@ final class FolderSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`folder`.`name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`folder`.`name` %s ?', $operator_sql);
-                    }
+                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? "COALESCE(`folder`.`name`, '')"
+                        : '`folder`.`name`';
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
+                        : sprintf('%s %s ?', $column, $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'path':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`folder`.`path_name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`folder`.`path_name` %s ?', $operator_sql);
-                    }
+                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? "COALESCE(`folder`.`path_name`, '')"
+                        : '`folder`.`path_name`';
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
+                        : sprintf('%s %s ?', $column, $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'parent_name':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`folder_parent`.`name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`folder_parent`.`name` %s ?', $operator_sql);
-                    }
+                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? "COALESCE(`folder_parent`.`name`, '')"
+                        : '`folder_parent`.`name`';
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
+                        : sprintf('%s %s ?', $column, $operator_sql);
 
                     $parameters[]   = $input;
                     $join['parent'] = true;
                     break;
                 case 'parent_path':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`folder_parent`.`path_name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`folder_parent`.`path_name` %s ?', $operator_sql);
-                    }
+                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? "COALESCE(`folder_parent`.`path_name`, '')"
+                        : '`folder_parent`.`path_name`';
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
+                        : sprintf('%s %s ?', $column, $operator_sql);
 
                     $parameters[]   = $input;
                     $join['parent'] = true;
@@ -193,7 +197,10 @@ final class FolderSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'parent_id':
-                    $where[]      = sprintf('`folder`.`parent` %s ?', $operator_sql);
+                    // a folder with no parent is not the parent that was named
+                    $where[]      = ($operator_sql === '<>')
+                        ? '(`folder`.`parent` <> ? OR `folder`.`parent` IS NULL)'
+                        : sprintf('`folder`.`parent` %s ?', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'time':
