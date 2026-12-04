@@ -2692,9 +2692,9 @@ span.fatalerror {
     display: none;
 }
 
-/* the five stars and their "no rating" icon take 140px: a narrower table shows "★ 3" and opens them over it;
-   a phone lists each row as a card, where they fit */
-@media (min-width: 769px) and (max-width: 1599px) {
+/* the five stars and their "no rating" icon take 140px: a narrow table shows "★ 3" and opens them over it;
+   a desktop window, fullscreen included, keeps the stars inline and a phone lists each row as a card */
+@media (min-width: 769px) and (max-width: 1279px) {
     /* overflow: the five stars open past the cell, which otherwise cut them after the third */
     table.tabledata:not(.gridview) td.cel_ratings {
         min-width: 0;
