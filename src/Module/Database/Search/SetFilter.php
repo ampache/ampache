@@ -49,6 +49,54 @@ final class SetFilter
     }
 
     /**
+     * An empty or wildcard input tests for a missing value; null when the rule must match the input instead.
+     */
+    public static function emptyMatch(string $column, string $operatorSql, bool|int|string|null $input): ?string
+    {
+        if ($input && $input !== '%' && $input !== '%%') {
+            return null;
+        }
+
+        return match ($operatorSql) {
+            '=', 'LIKE', 'SOUNDS LIKE' => $column . ' IS NULL',
+            '!=', 'NOT LIKE', 'NOT SOUNDS LIKE' => $column . ' IS NOT NULL',
+            default => null,
+        };
+    }
+
+    /**
+     * Joins the flags of `$userId` on `$on` once, however many rules ask for them.
+     *
+     * @param array<string, string> $table
+     */
+    public static function joinFavorite(array &$table, string $on, string $objectType, int $userId): void
+    {
+        $alias = sprintf('favorite_%s_%d', $objectType, $userId);
+        $table['favorite'] ??= '';
+        if (str_contains($table['favorite'], '`' . $alias . '`')) {
+            return;
+        }
+
+        $table['favorite'] .= sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %1\$d) AS `%2\$s` ON %3\$s = `%2\$s`.`object_id` AND `%2\$s`.`object_type` = '%4\$s'", $userId, $alias, $on, $objectType);
+    }
+
+    /**
+     * Joins the `$objectType` flags of `$userId` on `$on` once, one row per item however the flags repeat.
+     *
+     * @param array<string, string> $table
+     */
+    public static function joinMyFlagged(array &$table, string $on, string $objectType, int $userId): void
+    {
+        $alias = sprintf('my_flagged__%s_%d', $objectType, $userId);
+        $table['my_flagged_'] ??= '';
+        if (str_contains($table['my_flagged_'], '`' . $alias . '`')) {
+            return;
+        }
+
+        $table['my_flagged_'] .= sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = '%4\$s' AND `user_flag`.`user` = %1\$d GROUP BY `object_id`, `object_type`, `user`) AS `%2\$s` ON %3\$s = `%2\$s`.`object_id` AND `%2\$s`.`object_type` = '%4\$s'", $userId, $alias, $on, $objectType);
+    }
+
+    /**
      * A name, or its prefixed form, matching; a negative operator negates the whole pair, not each half.
      */
     public static function nameMatch(string $alias, string $operatorSql): string

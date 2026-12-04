@@ -225,14 +225,7 @@ final class PodcastSearch implements SearchInterface
                     }
 
                     $parameters = array_merge($parameters, [$input]);
-                    // flag once per user
-                    if (!array_key_exists('favorite', $table)) {
-                        $table['favorite'] = '';
-                    }
-
-                    $table['favorite'] .= (strpos($table['favorite'], "favorite_podcast_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = " . $search_user_id . ") AS `favorite_podcast_" . $search_user_id . "` ON `podcast`.`id` = `favorite_podcast_" . $search_user_id . "`.`object_id` AND `favorite_podcast_" . $search_user_id . "`.`object_type` = 'podcast'";
+                    SetFilter::joinFavorite($table, '`podcast`.`id`', 'podcast', $search_user_id);
                     break;
                 case 'myrating':
                 case 'podcastrating':
@@ -277,14 +270,7 @@ final class PodcastSearch implements SearchInterface
                     $column       = 'id';
                     $my_type      = $looking;
                     $operator_sql = ((int) $operator_sql === 0) ? 'IS NULL' : 'IS NOT NULL';
-                    // played once per user
-                    if (!array_key_exists('my_flagged_', $table)) {
-                        $table['my_flagged_'] = '';
-                    }
-
-                    $table['my_flagged_'] .= (strpos($table['my_flagged_'], "my_flagged__" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = '" . $my_type . "' AND `user_flag`.`user` = " . $search_user_id . " GROUP BY `object_id`, `object_type`, `user`) AS `my_flagged__" . $my_type . "_" . $search_user_id . "` ON `" . $my_type . sprintf('`.`%s` = `my_flagged__', $column) . $my_type . "_" . $search_user_id . "`.`object_id` AND `my_flagged__" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
+                    SetFilter::joinMyFlagged($table, sprintf('`%s`.`%s`', $my_type, $column), $my_type, $search_user_id);
                     // "not flagged" must hold for every episode of the podcast, so it cannot be a NULL test on a joined row
                     $where[] = ($operator_sql === 'IS NULL' && $my_type === 'podcast_episode')
                         ? "`podcast`.`id` NOT IN (SELECT `podcast_episode`.`podcast` FROM `podcast_episode` INNER JOIN `user_flag` ON `user_flag`.`object_id` = `podcast_episode`.`id` AND `user_flag`.`object_type` = 'podcast_episode' AND `user_flag`.`user` = " . $search_user_id . ")"
@@ -447,14 +433,7 @@ final class PodcastSearch implements SearchInterface
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
                         $where[] = sprintf("`favorite_podcast_%s`.`user` = %s AND `favorite_podcast_%s`.`object_type` = 'podcast'", $other_userid, $other_userid, $other_userid);
-                        // flag once per user
-                        if (!array_key_exists('favorite', $table)) {
-                            $table['favorite'] = '';
-                        }
-
-                        $table['favorite'] .= (strpos($table['favorite'], 'favorite_podcast_' . $other_userid))
-                            ? ""
-                            : sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %s) AS `favorite_podcast_%s` ON `podcast`.`id` = `favorite_podcast_%s`.`object_id` AND `favorite_podcast_%s`.`object_type` = 'podcast'", $other_userid, $other_userid, $other_userid, $other_userid);
+                        SetFilter::joinFavorite($table, '`podcast`.`id`', 'podcast', $other_userid);
                     } else {
                         $column  = 'id';
                         $my_type = 'podcast';

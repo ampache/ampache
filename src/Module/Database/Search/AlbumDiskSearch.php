@@ -220,14 +220,7 @@ final class AlbumDiskSearch implements SearchInterface
                     $where[] = '(' . SetFilter::nameMatch('album', $operator_sql) . " AND `favorite_album_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_album_" . $search_user_id . "`.`object_type` = 'album')";
 
                     $parameters = array_merge($parameters, [$input, $input]);
-                    // flag once per user
-                    if (!array_key_exists('favorite', $table)) {
-                        $table['favorite'] = '';
-                    }
-
-                    $table['favorite'] .= (strpos($table['favorite'], "favorite_album_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = " . $search_user_id . ") AS `favorite_album_" . $search_user_id . "` ON `album`.`id` = `favorite_album_" . $search_user_id . "`.`object_id` AND `favorite_album_" . $search_user_id . "`.`object_type` = 'album'";
+                    SetFilter::joinFavorite($table, '`album`.`id`', 'album', $search_user_id);
                     break;
                 case 'myrating':
                 case 'albumrating':
@@ -302,14 +295,7 @@ final class AlbumDiskSearch implements SearchInterface
                     $column       = 'id';
                     $my_type      = ($looking == 'album') ? 'album_disk' : $looking;
                     $operator_sql = ((int) $operator_sql === 0) ? 'IS NULL' : 'IS NOT NULL';
-                    // played once per user
-                    if (!array_key_exists('my_flagged_', $table)) {
-                        $table['my_flagged_'] = '';
-                    }
-
-                    $table['my_flagged_'] .= (strpos($table['my_flagged_'], "my_flagged__" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = '" . $my_type . "' AND `user_flag`.`user` = " . $search_user_id . " GROUP BY `object_id`, `object_type`, `user`) AS `my_flagged__" . $my_type . "_" . $search_user_id . "` ON `" . $my_type . sprintf('`.`%s` = `my_flagged__', $column) . $my_type . "_" . $search_user_id . "`.`object_id` AND `my_flagged__" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
+                    SetFilter::joinMyFlagged($table, sprintf('`%s`.`%s`', $my_type, $column), $my_type, $search_user_id);
                     // "not flagged" must hold for every song, album or artist under the item, so it cannot be a NULL test on a joined row
                     $where[] = ($operator_sql === 'IS NULL')
                         ? match ($my_type) {
@@ -501,14 +487,7 @@ final class AlbumDiskSearch implements SearchInterface
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
                         $where[] = sprintf("`favorite_album_%s`.`user` = %s AND `favorite_album_%s`.`object_type` = 'album'", $other_userid, $other_userid, $other_userid);
-                        // flag once per user
-                        if (!array_key_exists('favorite', $table)) {
-                            $table['favorite'] = '';
-                        }
-
-                        $table['favorite'] .= (strpos($table['favorite'], 'favorite_album_' . $other_userid))
-                            ? ""
-                            : sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %s) AS `favorite_album_%s` ON `album`.`id` = `favorite_album_%s`.`object_id` AND `favorite_album_%s`.`object_type` = 'album'", $other_userid, $other_userid, $other_userid, $other_userid);
+                        SetFilter::joinFavorite($table, '`album`.`id`', 'album', $other_userid);
                     } else {
                         $column  = 'id';
                         $my_type = 'album';
@@ -674,16 +653,10 @@ final class AlbumDiskSearch implements SearchInterface
                     $join['album_map'] = true;
                     break;
                 case 'mbid':
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`album`.`mbid` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`album`.`mbid` IS NOT NULL";
-                            break;
-                        }
+                    $empty = SetFilter::emptyMatch('`album`.`mbid`', $operator_sql, $input);
+                    if ($empty !== null) {
+                        $where[] = $empty;
+                        break;
                     }
 
                     $where[] = SetFilter::columnMatch('`album`.`mbid`', $operator_sql);
@@ -691,16 +664,10 @@ final class AlbumDiskSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'mbid_song':
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`song`.`mbid` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`song`.`mbid` IS NOT NULL";
-                            break;
-                        }
+                    $empty = SetFilter::emptyMatch('`song`.`mbid`', $operator_sql, $input);
+                    if ($empty !== null) {
+                        $where[] = $empty;
+                        break;
                     }
 
                     [$negate, $positive] = TagFilter::split($operator_sql);
@@ -715,16 +682,10 @@ final class AlbumDiskSearch implements SearchInterface
                     $join['song'] = true;
                     break;
                 case 'mbid_artist':
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`artist`.`mbid` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`artist`.`mbid` IS NOT NULL";
-                            break;
-                        }
+                    $empty = SetFilter::emptyMatch('`artist`.`mbid`', $operator_sql, $input);
+                    if ($empty !== null) {
+                        $where[] = $empty;
+                        break;
                     }
 
                     [$negate, $positive] = TagFilter::split($operator_sql);

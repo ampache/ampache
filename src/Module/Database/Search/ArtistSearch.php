@@ -281,14 +281,7 @@ final readonly class ArtistSearch implements SearchInterface
                     $where[] = '(' . SetFilter::nameMatch('artist', $operator_sql) . " AND `favorite_artist_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_artist_" . $search_user_id . "`.`object_type` = 'artist')";
 
                     $parameters = array_merge($parameters, [$input, $input]);
-                    // flag once per user
-                    if (!array_key_exists('favorite', $table)) {
-                        $table['favorite'] = '';
-                    }
-
-                    $table['favorite'] .= (strpos($table['favorite'], "favorite_artist_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = " . $search_user_id . ") AS `favorite_artist_" . $search_user_id . "` ON `artist`.`id` = `favorite_artist_" . $search_user_id . "`.`object_id` AND `favorite_artist_" . $search_user_id . "`.`object_type` = 'artist'";
+                    SetFilter::joinFavorite($table, '`artist`.`id`', 'artist', $search_user_id);
                     break;
                 case 'file':
                     [$negate, $positive] = TagFilter::split($operator_sql);
@@ -390,14 +383,7 @@ final readonly class ArtistSearch implements SearchInterface
                     $column       = 'id';
                     $my_type      = ($looking === 'album' && !AmpConfig::get('album_group')) ? 'album_disk' : $looking;
                     $operator_sql = ((int) $operator_sql === 0) ? 'IS NULL' : 'IS NOT NULL';
-                    // played once per user
-                    if (!array_key_exists('my_flagged_', $table)) {
-                        $table['my_flagged_'] = '';
-                    }
-
-                    $table['my_flagged_'] .= (strpos($table['my_flagged_'], "my_flagged__" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = '" . $my_type . "' AND `user_flag`.`user` = " . $search_user_id . " GROUP BY `object_id`, `object_type`, `user`) AS `my_flagged__" . $my_type . "_" . $search_user_id . "` ON `" . $my_type . sprintf('`.`%s` = `my_flagged__', $column) . $my_type . "_" . $search_user_id . "`.`object_id` AND `my_flagged__" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
+                    SetFilter::joinMyFlagged($table, sprintf('`%s`.`%s`', $my_type, $column), $my_type, $search_user_id);
                     // "not flagged" must hold for every song, album or artist under the item, so it cannot be a NULL test on a joined row
                     $where[] = ($operator_sql === 'IS NULL')
                         ? match ($my_type) {
@@ -663,14 +649,7 @@ final readonly class ArtistSearch implements SearchInterface
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
                         $where[] = sprintf("`favorite_artist_%s`.`user` = %s AND `favorite_artist_%s`.`object_type` = 'artist'", $other_userid, $other_userid, $other_userid);
-                        // flag once per user
-                        if (!array_key_exists('favorite', $table)) {
-                            $table['favorite'] = '';
-                        }
-
-                        $table['favorite'] .= (strpos($table['favorite'], 'favorite_artist_' . $other_userid))
-                            ? ""
-                            : sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %s) AS `favorite_artist_%s` ON `artist`.`id` = `favorite_artist_%s`.`object_id` AND `favorite_artist_%s`.`object_type` = 'artist'", $other_userid, $other_userid, $other_userid, $other_userid);
+                        SetFilter::joinFavorite($table, '`artist`.`id`', 'artist', $other_userid);
                     } else {
                         $column  = 'id';
                         $my_type = 'artist';
@@ -699,16 +678,10 @@ final readonly class ArtistSearch implements SearchInterface
                     $join['catalog'] = true;
                     break;
                 case 'mbid':
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`artist`.`mbid` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`artist`.`mbid` IS NOT NULL";
-                            break;
-                        }
+                    $empty = SetFilter::emptyMatch('`artist`.`mbid`', $operator_sql, $input);
+                    if ($empty !== null) {
+                        $where[] = $empty;
+                        break;
                     }
 
                     $where[] = SetFilter::columnMatch('`artist`.`mbid`', $operator_sql);
@@ -716,16 +689,10 @@ final readonly class ArtistSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'mbid_album':
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`album`.`mbid` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`album`.`mbid` IS NOT NULL";
-                            break;
-                        }
+                    $empty = SetFilter::emptyMatch('`album`.`mbid`', $operator_sql, $input);
+                    if ($empty !== null) {
+                        $where[] = $empty;
+                        break;
                     }
 
                     [$negate, $positive] = TagFilter::split($operator_sql);
@@ -740,16 +707,10 @@ final readonly class ArtistSearch implements SearchInterface
                     $join['album'] = true;
                     break;
                 case 'mbid_song':
-                    if (!$input || $input == '%%' || $input == '%') {
-                        if (in_array($operator_sql, ['=', 'LIKE', 'SOUNDS LIKE'])) {
-                            $where[] = "`song`.`mbid` IS NULL";
-                            break;
-                        }
-
-                        if (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE'])) {
-                            $where[] = "`song`.`mbid` IS NOT NULL";
-                            break;
-                        }
+                    $empty = SetFilter::emptyMatch('`song`.`mbid`', $operator_sql, $input);
+                    if ($empty !== null) {
+                        $where[] = $empty;
+                        break;
                     }
 
                     [$negate, $positive] = TagFilter::split($operator_sql);
