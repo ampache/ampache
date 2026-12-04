@@ -117,7 +117,7 @@ composer qa
 ##### Database tests
 
 Tests under `tests/Database` run against a real MariaDB or MySQL server and are skipped unless `AMPACHE_TEST_DB_HOST` is set.
-Each test class builds its own database (`ampache_phpunit_<pid>`) from `resources/sql/ampache.sql` and drops it afterwards, so the account needs create and drop rights.
+Each test class builds its own database (`ampache_phpunit_<pid>_<uniqid>`) from `resources/sql/ampache.sql` and drops it afterwards, so the account needs create and drop rights.
 
 | Variable                   | Default                         |
 |----------------------------|---------------------------------|

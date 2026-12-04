@@ -56,7 +56,8 @@ abstract class DatabaseTestCase extends TestCase
         // fixtures only set the columns a test cares about
         self::$pdo->exec("SET SESSION sql_mode = ''");
 
-        self::$database = 'ampache_phpunit_' . getmypid();
+        // php runs as pid 1 in every container, so two suites at once would share and drop one database
+        self::$database = 'ampache_phpunit_' . getmypid() . '_' . uniqid();
         self::$pdo->exec(sprintf('DROP DATABASE IF EXISTS `%1$s`; CREATE DATABASE `%1$s` CHARACTER SET utf8mb4; USE `%1$s`', self::$database));
         self::$pdo->exec((string) file_get_contents(__DIR__ . '/../resources/sql/ampache.sql'));
 
