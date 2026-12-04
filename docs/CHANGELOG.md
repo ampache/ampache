@@ -44,6 +44,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Browse
   * Filtering by several genres or moods returns items that have all of them
   * An album disk browse filtered by mood works
+  * An album disk browse filtered by album artist or song artist works
+  * Sorting the share browse by expiry works
   * Album, album disk and artist browses are faster and list each item once
 * Subsonic
   * `getVideoInfo` answers "not found" for a video that does not exist
