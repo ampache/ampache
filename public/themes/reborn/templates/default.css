@@ -914,16 +914,24 @@ span#sidebar-header-content::after {
 
 #rightbar #rb_action {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, 30px);
+    justify-content: center;
     gap: 6px;
     list-style-type: none;
 }
 
 #rightbar #rb_action li {
+    width: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
     padding-bottom: 3px;
+}
+
+/* Continue sits on its own centered row under the buttons so it never shifts their equal columns */
+#rightbar #rb_action li.rb_resume {
+    grid-column: 1 / -1;
+    width: auto;
 }
 
 #rightbar li #rb_add,
