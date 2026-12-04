@@ -288,15 +288,9 @@ final class AlbumDiskQuery implements QueryInterface
                 $order = '';
                 break;
             case 'generic_artist':
-                $sql = "`artist`.`name`";
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $query->set_join(
-                    'LEFT',
-                    '`artist`',
-                    'COALESCE(`album`.`album_artist`, `song`.`artist`)',
-                    '`artist`.`id`',
-                    100
-                );
+                // the album artist, or the first song artist by name, without joining every song of the disk
+                $sql = "COALESCE(`artist`.`name`, (SELECT MIN(`song_artist_sort`.`name`) FROM `song` AS `song_sort` INNER JOIN `artist` AS `song_artist_sort` ON `song_artist_sort`.`id` = `song_sort`.`artist` WHERE `song_sort`.`album` = `album`.`id`))";
+                $query->set_join('LEFT', '`artist`', '`album`.`album_artist`', '`artist`.`id`', 100);
                 break;
             case 'album_artist_album_sort':
                 $sql = sprintf('`artist`.`name` %s, ', $order);
