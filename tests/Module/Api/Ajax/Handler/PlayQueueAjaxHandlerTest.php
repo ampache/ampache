@@ -34,6 +34,8 @@ use Ampache\Repository\UserPlaylistRepositoryInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class PlayQueueAjaxHandlerTest extends TestCase
 {
@@ -112,7 +114,7 @@ class PlayQueueAjaxHandlerTest extends TestCase
         $uri                     = $this->createMock(AjaxUriRetrieverInterface::class);
         $uri->method('getAjaxUri')->willReturn('/server/ajax.server.php');
         $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')->willReturn($uri);
+        $container->method('get')->willReturnCallback(static fn(string $id): object => $id === LoggerInterface::class ? new NullLogger() : $uri);
         $GLOBALS['dic']   = $container;
         $this->repository = $this->createMock(UserPlaylistRepositoryInterface::class);
         $this->user       = $this->createMock(User::class);
