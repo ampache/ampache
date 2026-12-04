@@ -218,14 +218,9 @@ final class PodcastSearch implements SearchInterface
                     $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='podcast' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `podcast`.`id` ";
                     break;
                 case 'favorite':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast`.`title` SOUNDS LIKE ? AND `favorite_podcast_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_podcast_" . $search_user_id . "`.`object_type` = 'podcast')";
-                    } else {
-                        $where[] = sprintf('`podcast`.`title` %s ? AND `favorite_podcast_', $operator_sql) . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_podcast_" . $search_user_id . "`.`object_type` = 'podcast'";
-                    }
+                    $where[] = '(' . SetFilter::columnMatch('`podcast`.`title`', $operator_sql) . ' AND ' . SetFilter::joinFavorite($table, '`podcast`.`id`', 'podcast', $search_user_id) . ')';
 
                     $parameters = array_merge($parameters, [$input]);
-                    SetFilter::joinFavorite($table, '`podcast`.`id`', 'podcast', $search_user_id);
                     break;
                 case 'myrating':
                 case 'podcastrating':
@@ -389,8 +384,7 @@ final class PodcastSearch implements SearchInterface
                 case 'other_user':
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
-                        $where[] = sprintf("`favorite_podcast_%s`.`user` = %s AND `favorite_podcast_%s`.`object_type` = 'podcast'", $other_userid, $other_userid, $other_userid);
-                        SetFilter::joinFavorite($table, '`podcast`.`id`', 'podcast', $other_userid);
+                        $where[] = SetFilter::joinFavorite($table, '`podcast`.`id`', 'podcast', $other_userid);
                     } else {
                         $column  = 'id';
                         $my_type = 'podcast';

@@ -267,8 +267,7 @@ final class FolderSearch implements SearchInterface
                 case 'other_user':
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
-                        $where[] = sprintf("`favorite_folder_%s`.`user` = %s AND `favorite_folder_%s`.`object_type` = 'folder'", $other_userid, $other_userid, $other_userid);
-                        SetFilter::joinFavorite($table, '`folder`.`id`', 'folder', $other_userid);
+                        $where[] = SetFilter::joinFavorite($table, '`folder`.`id`', 'folder', $other_userid);
                     } else {
                         $unrated = ($operator_sql == 'unrated');
                         $where[] = ($unrated)

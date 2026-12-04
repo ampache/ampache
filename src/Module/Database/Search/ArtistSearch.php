@@ -278,10 +278,9 @@ final readonly class ArtistSearch implements SearchInterface
                     $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='artist' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `artist`.`id` ";
                     break;
                 case 'favorite':
-                    $where[] = '(' . SetFilter::nameMatch('artist', $operator_sql) . " AND `favorite_artist_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_artist_" . $search_user_id . "`.`object_type` = 'artist')";
+                    $where[] = '(' . SetFilter::nameMatch('artist', $operator_sql) . ' AND ' . SetFilter::joinFavorite($table, '`artist`.`id`', 'artist', $search_user_id) . ')';
 
                     $parameters = array_merge($parameters, [$input, $input]);
-                    SetFilter::joinFavorite($table, '`artist`.`id`', 'artist', $search_user_id);
                     break;
                 case 'file':
                     [$negate, $positive] = TagFilter::split($operator_sql);
@@ -585,8 +584,7 @@ final readonly class ArtistSearch implements SearchInterface
                 case 'other_user':
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
-                        $where[] = sprintf("`favorite_artist_%s`.`user` = %s AND `favorite_artist_%s`.`object_type` = 'artist'", $other_userid, $other_userid, $other_userid);
-                        SetFilter::joinFavorite($table, '`artist`.`id`', 'artist', $other_userid);
+                        $where[] = SetFilter::joinFavorite($table, '`artist`.`id`', 'artist', $other_userid);
                     } else {
                         $column  = 'id';
                         $my_type = 'artist';

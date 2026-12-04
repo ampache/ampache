@@ -217,10 +217,9 @@ final class AlbumDiskSearch implements SearchInterface
                     $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='album' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `album`.`id` ";
                     break;
                 case 'favorite':
-                    $where[] = '(' . SetFilter::nameMatch('album', $operator_sql) . " AND `favorite_album_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_album_" . $search_user_id . "`.`object_type` = 'album')";
+                    $where[] = '(' . SetFilter::nameMatch('album', $operator_sql) . ' AND ' . SetFilter::joinFavorite($table, '`album`.`id`', 'album', $search_user_id) . ')';
 
                     $parameters = array_merge($parameters, [$input, $input]);
-                    SetFilter::joinFavorite($table, '`album`.`id`', 'album', $search_user_id);
                     break;
                 case 'myrating':
                 case 'albumrating':
@@ -429,8 +428,7 @@ final class AlbumDiskSearch implements SearchInterface
                 case 'other_user':
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
-                        $where[] = sprintf("`favorite_album_%s`.`user` = %s AND `favorite_album_%s`.`object_type` = 'album'", $other_userid, $other_userid, $other_userid);
-                        SetFilter::joinFavorite($table, '`album`.`id`', 'album', $other_userid);
+                        $where[] = SetFilter::joinFavorite($table, '`album`.`id`', 'album', $other_userid);
                     } else {
                         $column  = 'id';
                         $my_type = 'album';

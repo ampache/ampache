@@ -204,14 +204,9 @@ final class PodcastEpisodeSearch implements SearchInterface
                     $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='podcast' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `podcast_episode`.`id` ";
                     break;
                 case 'favorite':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast_episode`.`title` SOUNDS LIKE ? AND `favorite_podcast_episode_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_podcast_episode_" . $search_user_id . "`.`object_type` = 'podcast_episode')";
-                    } else {
-                        $where[] = sprintf('`podcast_episode`.`title` %s ? AND `favorite_podcast_episode_', $operator_sql) . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_podcast_episode_" . $search_user_id . "`.`object_type` = 'podcast_episode'";
-                    }
+                    $where[] = '(' . SetFilter::columnMatch('`podcast_episode`.`title`', $operator_sql) . ' AND ' . SetFilter::joinFavorite($table, '`podcast_episode`.`id`', 'podcast_episode', $search_user_id) . ')';
 
                     $parameters = array_merge($parameters, [$input]);
-                    SetFilter::joinFavorite($table, '`podcast_episode`.`id`', 'podcast_episode', $search_user_id);
                     break;
                 case 'myrating':
                 case 'podcastrating':
@@ -361,8 +356,7 @@ final class PodcastEpisodeSearch implements SearchInterface
                 case 'other_user':
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
-                        $where[] = sprintf("`favorite_podcast_episode_%s`.`user` = %s AND `favorite_podcast_episode_%s`.`object_type` = 'podcast_episode'", $other_userid, $other_userid, $other_userid);
-                        SetFilter::joinFavorite($table, '`podcast_episode`.`id`', 'podcast_episode', $other_userid);
+                        $where[] = SetFilter::joinFavorite($table, '`podcast_episode`.`id`', 'podcast_episode', $other_userid);
                     } else {
                         $column  = 'id';
                         $my_type = 'podcast_episode';

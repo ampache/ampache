@@ -65,14 +65,16 @@ final class SetFilter
     }
 
     /**
-     * Joins the flags of `$userId` on `$on` once, however many rules ask for them.
+     * Joins the flags of `$userId` on `$on` once, however many rules ask for them, and returns the test that the item is one.
      *
      * @param array<string, string> $table
      */
-    public static function joinFavorite(array &$table, string $on, string $objectType, int $userId): void
+    public static function joinFavorite(array &$table, string $on, string $objectType, int $userId): string
     {
         $alias = sprintf('favorite_%s_%d', $objectType, $userId);
         self::joinOnce($table, 'favorite', $alias, sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %1\$d) AS `%2\$s` ON %3\$s = `%2\$s`.`object_id` AND `%2\$s`.`object_type` = '%4\$s'", $userId, $alias, $on, $objectType));
+
+        return sprintf("`%1\$s`.`user` = %2\$d AND `%1\$s`.`object_type` = '%3\$s'", $alias, $userId, $objectType);
     }
 
     /**
