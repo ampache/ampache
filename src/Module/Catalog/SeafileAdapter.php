@@ -30,6 +30,7 @@ use Ampache\Module\System\Core;
 use Exception;
 use stdClass;
 use WpOrg\Requests\Exception\Http as HttpException;
+use WpOrg\Requests\Hooks;
 use WpOrg\Requests\Requests;
 use WpOrg\Requests\Response;
 
@@ -57,23 +58,17 @@ class SeafileAdapter
      */
     public static function request_api_key(string $server_uri, string $username, string $password): string
     {
-        $options = [
-            'http' => [
-                'header' => "Content-type: application/x-www-form-urlencoded\r\n",
-                'method' => 'POST',
-                'content' => http_build_query(['username' => $username, 'password' => $password])
-            ]
-        ];
-
-        $result = file_get_contents($server_uri . '/api2/auth-token/', false, stream_context_create($options));
-
-        if (!$result) {
+        $response = Requests::post(
+            rtrim($server_uri, '/') . '/api2/auth-token/',
+            [],
+            ['username' => $username, 'password' => $password],
+            Core::requests_options(['timeout' => 60])
+        );
+        if (!$response->success) {
             throw new Exception(T_("Could not authenticate with Seafile"));
         }
 
-        $token = json_decode($result);
-
-        return $token->token;
+        return json_decode($response->body)->token;
     }
 
     /**
@@ -88,8 +83,14 @@ class SeafileAdapter
             $headers['Range'] = 'bytes=0-2097152';
         }
 
+        // a big file on a slow link takes what it takes, only a transfer stalled for a minute is dropped
+        $hooks = new Hooks();
+        $hooks->register('curl.before_send', static function ($handle): void {
+            curl_setopt_array($handle, [CURLOPT_TIMEOUT => 0, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 60]);
+        });
+
         $tempfilename = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . $file->name;
-        file_put_contents($tempfilename, $this->get((string) $url, $headers)->body);
+        file_put_contents($tempfilename, $this->get((string) $url, $headers, ['hooks' => $hooks])->body);
 
         return $tempfilename;
     }
@@ -216,11 +217,12 @@ class SeafileAdapter
     /**
      * GETs a url; a throttled call waits the seconds Seafile asks and retries, any other error status throws
      * @param array<string, string> $headers
+     * @param array<string, mixed> $options
      */
-    private function get(string $url, array $headers = []): Response
+    private function get(string $url, array $headers = [], array $options = []): Response
     {
         while (true) {
-            $response = Requests::get($url, $headers, Core::requests_options(['timeout' => 300]));
+            $response = Requests::get($url, $headers, Core::requests_options($options + ['timeout' => 60]));
             if ($response->status_code !== 429) {
                 $response->throw_for_status();
 

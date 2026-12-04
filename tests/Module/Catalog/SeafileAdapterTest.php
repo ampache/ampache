@@ -27,6 +27,7 @@ namespace Ampache\Module\Catalog;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\System\AmpError;
+use Exception;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use WpOrg\Requests\Exception\Http\Status401;
@@ -91,6 +92,14 @@ class SeafileAdapterTest extends TestCase
         self::assertSame(3000000, filesize($adapter->download($file)));
         self::assertSame(2097153, filesize($adapter->download($file, true)));
         self::assertSame('bytes=0-2097152', array_slice($this->requests(), -1)[0][2]);
+    }
+
+    public function testALoginGetsTheApiTokenAndAWrongPasswordThrows(): void
+    {
+        self::assertSame('secret', SeafileAdapter::request_api_key('http://127.0.0.1:' . self::$port . '/', 'me@example.com', 'pass'));
+
+        $this->expectException(Exception::class);
+        SeafileAdapter::request_api_key('http://127.0.0.1:' . self::$port, 'me@example.com', 'wrong');
     }
 
     public function testAMissingFolderHasNoFile(): void

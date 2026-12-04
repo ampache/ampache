@@ -55,6 +55,19 @@ if (str_starts_with($path, '/files/')) {
 }
 
 header('Content-Type: application/json');
+if ($path === '/api2/auth-token/') {
+    if (($_POST['username'] ?? '') !== 'me@example.com' || ($_POST['password'] ?? '') !== 'pass') {
+        http_response_code(400);
+        echo json_encode(['non_field_errors' => ['Unable to login with provided credentials.']]);
+
+        return;
+    }
+
+    echo json_encode(['token' => 'secret']);
+
+    return;
+}
+
 if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Token secret') {
     http_response_code(401);
     echo json_encode(['detail' => 'Invalid token']);
