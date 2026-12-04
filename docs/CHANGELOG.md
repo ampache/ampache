@@ -66,7 +66,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * "Played/Skipped ratio" and "does not match regular expression" work as expected
   * Play history, genre, mood, rating and "Possible duplicate" rules are faster
   * Song searches sort by an indexed `file_sort` column
-  * Album disk searches apply the song, album and artist last play and skip rules instead of ignoring them
+  * Album disk searches apply the song, album and artist last play and skip rules
   * "Album Rating" in an album search reads the album's rating, not its artist's
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
