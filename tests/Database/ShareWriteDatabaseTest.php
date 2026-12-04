@@ -84,6 +84,20 @@ class ShareWriteDatabaseTest extends SearchDatabaseTestCase
         self::assertNotContains((string) $spent, $left);
     }
 
+    public function testGarbageCollectionDropsSharesOfDeletedObjects(): void
+    {
+        self::$pdo->exec('DELETE FROM `share`');
+        $song = self::insert('song', ['file' => '/sh1.mp3', 'catalog' => 1]);
+        $kept = $this->share(['object_type' => 'song', 'object_id' => $song]);
+        $this->share(['object_type' => 'song', 'object_id' => 990020]);
+        $this->share(['object_type' => 'album_disk', 'object_id' => 990021]);
+        $this->share(['object_type' => 'playlist', 'object_id' => 990022]);
+
+        $this->repository()->collectGarbage();
+
+        self::assertSame([$kept], array_map(intval(...), self::$pdo->query('SELECT `id` FROM `share`')->fetchAll(\PDO::FETCH_COLUMN)));
+    }
+
     public function testIdsByUserScopeToTheOwnerUnlessManager(): void
     {
         self::$pdo->exec('DELETE FROM `share`');
@@ -148,7 +162,12 @@ class ShareWriteDatabaseTest extends SearchDatabaseTestCase
      */
     private function share(array $columns = []): int
     {
-        return self::insert('share', $columns + ['user' => 1, 'object_type' => 'song', 'object_id' => 1, 'creation_date' => time()]);
+        return self::insert('share', $columns + ['user' => 1, 'object_type' => 'song', 'object_id' => $this->song(), 'creation_date' => time()]);
+    }
+
+    private function song(): int
+    {
+        return self::insert('song', ['file' => '/share-' . uniqid() . '.mp3', 'catalog' => 1]);
     }
 
     private function user(int $id, bool $manager): User

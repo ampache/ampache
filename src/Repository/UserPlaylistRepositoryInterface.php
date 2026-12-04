@@ -48,6 +48,11 @@ interface UserPlaylistRepositoryInterface
     public function clearCurrent(int $userId): void;
 
     /**
+     * Drops the queue entries whose media no longer exists
+     */
+    public function collectGarbage(): void;
+
+    /**
      * The highest track position in a client's queue, which is what the queue length is counted by
      */
     public function getCount(int $userId, string $client): int;

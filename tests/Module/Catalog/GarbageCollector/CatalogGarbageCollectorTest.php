@@ -34,6 +34,7 @@ use Ampache\Repository\ArtistRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\BroadcastRepositoryInterface;
 use Ampache\Repository\CatalogMapRepositoryInterface;
+use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\DeletedPodcastEpisodeRepositoryInterface;
 use Ampache\Repository\FolderRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
@@ -49,6 +50,7 @@ use Ampache\Repository\SongRepositoryInterface;
 use Ampache\Repository\TagRepositoryInterface;
 use Ampache\Repository\UserActivityRepositoryInterface;
 use Ampache\Repository\UserflagRepositoryInterface;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Ampache\Repository\VideoRepositoryInterface;
 use Ampache\Repository\WantedRepositoryInterface;
@@ -66,6 +68,7 @@ class CatalogGarbageCollectorTest extends TestCase
     private BroadcastRepositoryInterface&MockObject $broadcastRepository;
     private CatalogCounterInterface&MockObject $catalogCounter;
     private CatalogMapRepositoryInterface&MockObject $catalogMapRepository;
+    private CollectionRepositoryInterface&MockObject $collectionRepository;
     private ConfigContainerInterface&MockObject $configContainer;
     private DeletedPodcastEpisodeRepositoryInterface&MockObject $deletedPodcastEpisodeRepository;
     private ContainerInterface&MockObject $dic;
@@ -84,6 +87,7 @@ class CatalogGarbageCollectorTest extends TestCase
     private CatalogGarbageCollector $subject;
     private TagRepositoryInterface&MockObject $tagRepository;
     private UserActivityRepositoryInterface&MockObject $userActivityRepository;
+    private UserPlaylistRepositoryInterface&MockObject $userPlaylistRepository;
     private UserRepositoryInterface&MockObject $userRepository;
     private VideoRepositoryInterface&MockObject $videoRepository;
     private WantedRepositoryInterface&MockObject $wantedRepository;
@@ -127,6 +131,8 @@ class CatalogGarbageCollectorTest extends TestCase
         $this->bookmarkRepository->expects(static::once())->method('collectGarbage');
         $this->broadcastRepository->expects(static::once())->method('collectGarbage');
         $this->shoutRepository->expects(static::once())->method('collectGarbage');
+        $this->collectionRepository->expects(static::once())->method('collectGarbage');
+        $this->userPlaylistRepository->expects(static::once())->method('collectGarbage');
         $this->userActivityRepository->expects(static::once())->method('collectGarbage');
         $this->userRepository->expects(static::once())->method('collectGarbage');
         $this->metadataManager->expects(static::once())->method('collectGarbage');
@@ -197,6 +203,8 @@ class CatalogGarbageCollectorTest extends TestCase
         $this->bookmarkRepository              = $this->createMock(BookmarkRepositoryInterface::class);
         $this->broadcastRepository             = $this->createMock(BroadcastRepositoryInterface::class);
         $this->shoutRepository                 = $this->createMock(ShoutRepositoryInterface::class);
+        $this->collectionRepository            = $this->createMock(CollectionRepositoryInterface::class);
+        $this->userPlaylistRepository          = $this->createMock(UserPlaylistRepositoryInterface::class);
         $this->userActivityRepository          = $this->createMock(UserActivityRepositoryInterface::class);
         $this->userRepository                  = $this->createMock(UserRepositoryInterface::class);
         $this->metadataManager                 = $this->createMock(MetadataManagerInterface::class);
@@ -262,6 +270,8 @@ class CatalogGarbageCollectorTest extends TestCase
             $this->configContainer,
             $this->deletedPodcastEpisodeRepository,
             $this->catalogMapRepository,
+            $this->collectionRepository,
+            $this->userPlaylistRepository,
         );
     }
 }

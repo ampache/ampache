@@ -45,6 +45,9 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class ShareRepository implements ShareRepositoryInterface
 {
+    /** @var list<string> the object types a share may point at */
+    private const array SHAREABLE_TYPES = ['album', 'album_disk', 'artist', 'playlist', 'podcast', 'podcast_episode', 'search', 'song', 'video'];
+
     public function __construct(
         private DatabaseConnectionInterface $connection,
         private ConfigContainerInterface $configContainer,
@@ -56,15 +59,22 @@ final readonly class ShareRepository implements ShareRepositoryInterface
      */
     public function collectGarbage(): void
     {
-        try {
-            $this->connection->query(
-                'DELETE FROM `share` WHERE (`expire_days` > 0 AND (`creation_date` + (`expire_days` * 86400)) < UNIX_TIMESTAMP()) OR (`max_counter` > 0 AND `counter` >= `max_counter`)',
-            );
-        } catch (DatabaseException) {
-            $this->logger->debug(
-                'collectGarbage error',
-                [LegacyLogger::CONTEXT_TYPE => self::class]
-            );
+        $statements = ['DELETE FROM `share` WHERE (`expire_days` > 0 AND (`creation_date` + (`expire_days` * 86400)) < UNIX_TIMESTAMP()) OR (`max_counter` > 0 AND `counter` >= `max_counter`)'];
+        // a share whose object is gone points at nothing
+        foreach (self::SHAREABLE_TYPES as $type) {
+            $statements[] = sprintf("DELETE FROM `share` WHERE `object_type` = '%s' AND `object_id` NOT IN (SELECT `%s`.`id` FROM `%s`)", $type, $type, $type);
+        }
+
+        // one statement that cannot run must not take the rest of the sweep down with it
+        foreach ($statements as $sql) {
+            try {
+                $this->connection->query($sql);
+            } catch (DatabaseException) {
+                $this->logger->debug(
+                    'collectGarbage error: ' . $sql,
+                    [LegacyLogger::CONTEXT_TYPE => self::class]
+                );
+            }
         }
     }
 

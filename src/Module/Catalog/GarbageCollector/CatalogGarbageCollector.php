@@ -42,6 +42,7 @@ use Ampache\Repository\ArtistRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\BroadcastRepositoryInterface;
 use Ampache\Repository\CatalogMapRepositoryInterface;
+use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\DeletedPodcastEpisodeRepositoryInterface;
 use Ampache\Repository\FolderRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
@@ -57,6 +58,7 @@ use Ampache\Repository\SearchRepositoryInterface;
 use Ampache\Repository\ShoutRepositoryInterface;
 use Ampache\Repository\SongRepositoryInterface;
 use Ampache\Repository\UserActivityRepositoryInterface;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Ampache\Repository\VideoRepositoryInterface;
 use Ampache\Repository\WantedRepositoryInterface;
@@ -92,6 +94,8 @@ final readonly class CatalogGarbageCollector implements CatalogGarbageCollectorI
         private ConfigContainerInterface $configContainer,
         private DeletedPodcastEpisodeRepositoryInterface $deletedPodcastEpisodeRepository,
         private CatalogMapRepositoryInterface $catalogMapRepository,
+        private CollectionRepositoryInterface $collectionRepository,
+        private UserPlaylistRepositoryInterface $userPlaylistRepository,
     ) {}
 
     public function collect(): void
@@ -119,6 +123,8 @@ final readonly class CatalogGarbageCollector implements CatalogGarbageCollectorI
         $this->searchRepository->collectGarbage();
         $this->playlistFolderRepository->collectGarbage();
         $this->shoutRepository->collectGarbage();
+        $this->collectionRepository->collectGarbage();
+        $this->userPlaylistRepository->collectGarbage();
         Tag::garbage_collection();
         Mood::garbage_collection();
         Catalog::clear_catalog_cache();

@@ -87,6 +87,16 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
         );
     }
 
+    public function collectGarbage(): void
+    {
+        foreach (self::VALID_TYPES as $type) {
+            $this->connection->query(
+                sprintf('DELETE FROM `user_playlist` WHERE `object_type` = ? AND `object_id` NOT IN (SELECT `%s`.`id` FROM `%s`)', $type, $type),
+                [$type]
+            );
+        }
+    }
+
     public function getCount(int $userId, string $client): int
     {
         return (int) $this->connection->fetchOne(
