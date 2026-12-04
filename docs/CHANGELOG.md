@@ -28,6 +28,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Podcast
   * Failed episode downloads are logged
   * A sync where every download fails keeps the old episodes
+* Ratings and flags of a deleted collection are removed by garbage collection
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Search
   * "Not" and "does not" rules exclude every item with a match, and also list items with no value (#4602)

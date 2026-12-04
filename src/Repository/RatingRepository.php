@@ -44,6 +44,7 @@ final readonly class RatingRepository implements RatingRepositoryInterface
         'album',
         'artist',
         'catalog',
+        'collection',
         'folder',
         'label',
         'live_stream',

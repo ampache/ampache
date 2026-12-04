@@ -43,6 +43,7 @@ final readonly class UserflagRepository implements UserflagRepositoryInterface
         'album',
         'artist',
         'catalog',
+        'collection',
         'folder',
         'label',
         'live_stream',
