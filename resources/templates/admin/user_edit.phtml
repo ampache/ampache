@@ -45,7 +45,7 @@ echo $this->raw(AmpError::display('general')); ?>
         </tr>
         <tr>
             <td><?php echo T_('Username'); ?></td>
-            <td><input type="text" name="username" maxlength="128" value="<?php echo $this->e($this->getUsername()); ?>" autocomplete="off" autofocus />
+            <td><input type="text" name="username" autocapitalize="none" spellcheck="false" maxlength="128" value="<?php echo $this->e($this->getUsername()); ?>" autocomplete="off" autofocus />
                 <?php echo $this->raw(AmpError::display('username')); ?>
             </td>
         </tr>
@@ -58,13 +58,13 @@ echo $this->raw(AmpError::display('general')); ?>
         </tr>
         <tr>
             <td><?php echo T_('E-mail'); ?></td>
-            <td><input type="text" name="email" maxlength="128" value="<?php echo $this->e($this->getEmail()); ?>" />
+            <td><input type="text" name="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="128" value="<?php echo $this->e($this->getEmail()); ?>" />
                 <?php echo $this->raw(AmpError::display('email')); ?>
             </td>
         </tr>
         <tr>
             <td><?php echo T_('Website'); ?></td>
-            <td><input type="text" name="website" maxlength="255" value="<?php echo $this->e($this->getWebsite()); ?>" />
+            <td><input type="text" name="website" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="255" value="<?php echo $this->e($this->getWebsite()); ?>" />
                 <?php echo $this->raw(AmpError::display('website')); ?>
             </td>
         </tr>

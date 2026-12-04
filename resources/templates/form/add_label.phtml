@@ -39,7 +39,7 @@ Ui::show_box_top(T_('Add Label'), 'box box_add_label'); ?>
 </tr>
     <tr>
         <td><?php echo T_('MusicBrainz ID'); ?></td>
-        <td><input type="text" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" />
+        <td><input type="text" name="mbid" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbid()); ?>" />
             <?php echo $this->raw($this->getError('mbid')); ?>
         </td>
     </tr>
@@ -107,13 +107,13 @@ Ui::show_box_top(T_('Add Label'), 'box box_add_label'); ?>
     </tr>
 <tr>
     <td><?php echo T_('E-mail'); ?></td>
-    <td><input type="text" name="email" value="<?php echo $this->e($this->getEmail()); ?>" />
+    <td><input type="text" name="email" inputmode="email" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getEmail()); ?>" />
         <?php echo $this->raw($this->getError('email')); ?>
     </td>
 </tr>
 <tr>
     <td><?php echo T_('Website'); ?></td>
-    <td><input type="text" name="website" value="<?php echo $this->e($this->getWebsite()); ?>" />
+    <td><input type="text" name="website" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getWebsite()); ?>" />
         <?php echo $this->raw($this->getError('website')); ?>
     </td>
 </tr>

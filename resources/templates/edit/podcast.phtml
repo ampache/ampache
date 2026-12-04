@@ -32,7 +32,7 @@ declare(strict_types=1);
         <table class="tabledata">
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Feed'); ?></td>
-                <td><input type="text" name="feed" value="<?php echo $this->e($this->getFeedUrl()); ?>" autofocus /></td>
+                <td><input type="text" name="feed" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getFeedUrl()); ?>" autofocus /></td>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Title'); ?></td>
@@ -52,7 +52,7 @@ declare(strict_types=1);
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Website'); ?></td>
-                <td><input type="text" name="website" value="<?php echo $this->e($this->getWebsite()); ?>" /></td>
+                <td><input type="text" name="website" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getWebsite()); ?>" /></td>
             </tr>
         </table>
         <input type="hidden" name="id" value="<?php echo $this->e($this->getPodcastId()); ?>" />

@@ -42,19 +42,19 @@ Ui::show_box_top(T_('Create Share'), 'box box_add_share'); ?>
         </tr>
         <tr>
             <td><?php echo T_('Secret'); ?></td>
-            <td><input type="text" name="secret" maxlength="20" value="<?php echo $this->e($this->getSecret()); ?>" />
+            <td><input type="text" name="secret" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" value="<?php echo $this->e($this->getSecret()); ?>" />
                 <?php echo $this->raw(AmpError::display('secret')); ?>
             </td>
         </tr>
         <tr>
             <td><?php echo T_('Max Counter'); ?></td>
-            <td><input type="text" name="max_counter" value="<?php echo $this->e($this->getMaxCounter()); ?>" />
+            <td><input type="text" name="max_counter" inputmode="numeric" value="<?php echo $this->e($this->getMaxCounter()); ?>" />
                 <?php echo $this->raw(AmpError::display('max_counter')); ?>
             </td>
         </tr>
         <tr>
             <td><?php echo T_('Expiry Days'); ?></td>
-            <td><input type="text" name="expire" value="<?php echo $this->e($this->getExpire()); ?>" /></td>
+            <td><input type="text" name="expire" inputmode="numeric" value="<?php echo $this->e($this->getExpire()); ?>" /></td>
         </tr>
         <tr>
             <td><?php echo T_('Allow Stream'); ?></td>

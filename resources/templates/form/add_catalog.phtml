@@ -119,11 +119,11 @@ echo "function catalogTypeChanged() {var sel = document.getElementById('catalog_
         </tr>
         <tr>
             <td><?php echo T_('Filename Pattern'); ?>: </td>
-            <td><input type="text" name="rename_pattern" value="<?php echo $default_rename; ?>" /></td>
+            <td><input type="text" name="rename_pattern" autocapitalize="none" spellcheck="false" value="<?php echo $default_rename; ?>" /></td>
         </tr>
         <tr>
             <td><?php echo T_('Folder Pattern'); ?>:<br /><?php echo T_("(no leading or ending '/')"); ?></td>
-            <td><input type="text" name="sort_pattern" value="<?php echo $default_sort; ?>" /></td>
+            <td><input type="text" name="sort_pattern" autocapitalize="none" spellcheck="false" value="<?php echo $default_sort; ?>" /></td>
         </tr>
         <tr>
             <td><?php echo T_('Gather Art'); ?>:</td>

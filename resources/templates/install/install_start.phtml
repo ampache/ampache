@@ -57,25 +57,25 @@ use Ampache\Module\System\AmpError;
     <div class="row mb-3">
         <label for="local_db" class="col-sm-4 form-label text-end"><?php echo $this->e(T_('Desired Database Name')); ?></label>
         <div class="col-sm-8">
-            <input type="text" class="form-control" id="local_db" name="local_db" value="ampache">
+            <input type="text" class="form-control" id="local_db" name="local_db" autocapitalize="none" spellcheck="false" value="ampache">
         </div>
     </div>
     <div class="row mb-3">
         <label for="local_host" class="col-sm-4 form-label text-end"><?php echo $this->e(T_('MySQL Hostname')); ?></label>
         <div class="col-sm-8">
-            <input type="text" class="form-control" id="local_host" name="local_host" value="localhost">
+            <input type="text" class="form-control" id="local_host" name="local_host" autocapitalize="none" spellcheck="false" value="localhost">
         </div>
     </div>
     <div class="row mb-3">
         <label for="local_port" class="col-sm-4 form-label text-end"><?php echo $this->e(T_('MySQL Port (optional)')); ?></label>
         <div class="col-sm-8">
-            <input type="text" class="form-control" id="local_port" name="local_port"/>
+            <input type="text" class="form-control" id="local_port" name="local_port" inputmode="numeric"/>
        </div>
    </div>
     <div class="row mb-3">
         <label for="local_username" class="col-sm-4 form-label text-end"><?php echo $this->e(T_('MySQL Administrative Username')); ?></label>
         <div class="col-sm-8">
-            <input type="text" class="form-control" id="local_username" name="local_username" value="root">
+            <input type="text" class="form-control" id="local_username" name="local_username" autocapitalize="none" spellcheck="false" value="root">
         </div>
     </div>
     <div class="row mb-3">
@@ -125,7 +125,7 @@ use Ampache\Module\System\AmpError;
     <div class="row mb-3" style="display: none;" id="specificuser">
         <label for="db_username" class="col-sm-4 form-label text-end"><?php echo $this->e(T_('Ampache Database Username')); ?></label>
         <div class="col-sm-8">
-            <input type="text" class="form-control" id="db_username" name="db_username" value="ampache">
+            <input type="text" class="form-control" id="db_username" name="db_username" autocapitalize="none" spellcheck="false" value="ampache">
         </div>
     </div>
     <div class="row mb-3" style="display: none;" id="specificpass">

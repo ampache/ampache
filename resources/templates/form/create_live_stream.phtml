@@ -40,19 +40,19 @@ Ui::show_box_top(T_('Add Radio Station'), 'box box_add_live_stream'); ?>
 </tr>
 <tr>
     <td><?php echo T_('Website'); ?></td>
-    <td><input type="text" name="site_url" value="<?php echo $this->e($this->getSiteUrl()); ?>" />
+    <td><input type="text" name="site_url" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getSiteUrl()); ?>" />
         <?php echo $this->raw($this->getError('site_url')); ?>
     </td>
 </tr>
 <tr>
     <td><?php echo T_('Stream URL'); ?></td>
-    <td><input type="text" name="url" value="<?php echo $this->e($this->getUrl()); ?>" />
+    <td><input type="text" name="url" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getUrl()); ?>" />
         <?php echo $this->raw($this->getError('url')); ?>
     </td>
 </tr>
 <tr>
     <td><?php echo T_('Codec'); ?></td>
-    <td><input type="text" name="codec" value="<?php echo $this->e($this->getCodec()); ?>" />
+    <td><input type="text" name="codec" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getCodec()); ?>" />
         <?php echo $this->raw($this->getError('codec')); ?>
     </td>
 </tr>

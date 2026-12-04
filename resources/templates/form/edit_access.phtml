@@ -79,11 +79,11 @@ $all          = T_('All'); ?>
             <td><?php echo T_('Start') . ':'; ?></td>
             <td>
                 <?php echo $this->raw($this->getError('start')); ?>
-                <input type="text" name="start" value="<?php echo $this->e($this->getAccess()->getStartIp()); ?>" /></td>
+                <input type="text" name="start" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getAccess()->getStartIp()); ?>" /></td>
             <td><?php echo T_('End') . ':'; ?></td>
             <td>
                 <?php echo $this->raw($this->getError('end')); ?>
-                <input type="text" name="end" value="<?php echo $this->e($this->getAccess()->getEndIp()); ?>" /></td>
+                <input type="text" name="end" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getAccess()->getEndIp()); ?>" /></td>
         </tr>
     </table>
     <div class="formValidation">

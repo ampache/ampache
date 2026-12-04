@@ -72,60 +72,60 @@ $values = $this->getFieldValues(); ?>
                     </div>
                     <div class="registerfield require">
                         <label for="username"><?php echo $this->e(T_('Username')); ?>:</label>
-                        <input id="username" type="text" name="username" maxlength="128" value="<?php echo $this->e($values['username']); ?>" />
+                        <input id="username" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="128" value="<?php echo $this->e($values['username']); ?>" />
                         <?php echo $this->raw(AmpError::display('username'));
 echo $this->raw(AmpError::display('duplicate_user')); ?>
                     </div>
                     <?php if ($this->isDisplayed('fullname')) { ?>
                         <div class="registerfield <?php echo ($this->isMandatory('fullname')) ? 'require' : ''; ?>">
                             <label for="fullname"><?php echo $this->e(T_('Full Name')); ?>:</label>
-                            <input id="fullname" type="text" name="fullname" maxlength="255" value="<?php echo $this->e($values['fullname']); ?>" />
+                            <input id="fullname" type="text" name="fullname" autocomplete="name" maxlength="255" value="<?php echo $this->e($values['fullname']); ?>" />
                             <?php echo $this->raw(AmpError::display('fullname')); ?>
                         </div>
                     <?php } ?>
 
                     <div class="registerfield require">
                         <label for="email"><?php echo $this->e(T_('E-mail')); ?>:</label>
-                        <input id="email" type="text" name="email" maxlength="128" value="<?php echo $this->e($values['email']); ?>" />
+                        <input id="email" type="text" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="128" value="<?php echo $this->e($values['email']); ?>" />
                         <?php echo $this->raw(AmpError::display('email')); ?>
                     </div>
                     <?php if ($this->isDisplayed('website')) { ?>
                         <div class="registerfield <?php echo ($this->isMandatory('website')) ? 'require' : ''; ?>">
                             <label for="website"><?php echo $this->e(T_('Website')); ?>:</label>
-                            <input id="website" type="text" name="website" maxlength="255" value="<?php echo $this->e($values['website']); ?>" />
+                            <input id="website" type="text" name="website" autocomplete="url" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="255" value="<?php echo $this->e($values['website']); ?>" />
                             <?php echo $this->raw(AmpError::display('website')); ?>
                         </div>
                     <?php } ?>
                     <?php if ($this->isDisplayed('state')) { ?>
                         <div class="registerfield <?php echo ($this->isMandatory('state')) ? 'require' : ''; ?>">
                             <label for="state"><?php echo $this->e(T_('State')); ?>:</label>
-                            <input id="state" type="text" name="state" maxlength="64" value="<?php echo $this->e($values['state']); ?>" />
+                            <input id="state" type="text" name="state" autocomplete="address-level1" maxlength="64" value="<?php echo $this->e($values['state']); ?>" />
                             <?php echo $this->raw(AmpError::display('state')); ?>
                         </div>
                     <?php } ?>
                     <?php if ($this->isDisplayed('city')) { ?>
                         <div class="registerfield <?php echo ($this->isMandatory('city')) ? 'require' : ''; ?>">
                             <label for="city"><?php echo $this->e(T_('City')); ?>:</label>
-                            <input id="city" type="text" name="city" maxlength="64" value="<?php echo $this->e($values['city']); ?>" />
+                            <input id="city" type="text" name="city" autocomplete="address-level2" maxlength="64" value="<?php echo $this->e($values['city']); ?>" />
                             <?php echo $this->raw(AmpError::display('city')); ?>
                         </div>
                     <?php } ?>
 
                     <div class="registerfield require">
                         <label for="password_1"><?php echo $this->e(T_('Password')); ?>:</label>
-                        <input id="password_1" type="password" name="password_1" maxlength="64" />
+                        <input id="password_1" type="password" name="password_1" autocomplete="new-password" maxlength="64" />
                         <?php echo $this->raw(AmpError::display('password')); ?>
                     </div>
 
                     <div class="registerfield require">
                         <label for="password_2"><?php echo $this->e(T_('Confirm Password')); ?>:</label>
-                        <input id="password_2" type="password" name="password_2" maxlength="64" />
+                        <input id="password_2" type="password" name="password_2" autocomplete="new-password" maxlength="64" />
                     </div>
 
                     <?php if ($this->showCaptcha()) { ?>
                     <div class="registerfield require">
                         <label for="captcha_user"><?php echo $this->e(T_('Captcha is required')); ?>:</label>
-                        <input id="captcha_user" type="text" name="captcha_user" maxlength="20" />
+                        <input id="captcha_user" type="text" name="captcha_user" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" />
                         <?php echo $this->raw(AmpError::display('captcha_user')); ?>
                     </div>
                     <div class="registerfield center">
