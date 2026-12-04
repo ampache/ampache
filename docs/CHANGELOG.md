@@ -40,6 +40,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
   * Adding, updating, verifying and deleting songs is faster on a large library
+  * Catalog clean and the genre, mood and album disk maintenance runs are faster on a large library
   * Verifying or updating a song no longer waits on MusicBrainz for wanted releases
 * Playlist
   * Adding many songs to a playlist and renumbering its tracks is much faster
