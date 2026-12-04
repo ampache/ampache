@@ -42,6 +42,7 @@ use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\Broadcast;
 use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\displayable_item;
+use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Live_Stream;
@@ -255,7 +256,7 @@ final class RightbarView extends AbstractView
             : null;
 
         return $this->wrapLabel(
-            ($object !== null)
+            ($object instanceof library_item)
                 ? $label . ': ' . scrub_out($object->get_fullname())
                 : $label
         );
