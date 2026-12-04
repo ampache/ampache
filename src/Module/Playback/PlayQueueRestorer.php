@@ -51,14 +51,20 @@ final readonly class PlayQueueRestorer implements PlayQueueRestorerInterface
             return false;
         }
 
-        // random and democratic items are not rows of the play queue, so only the Resume control restarts them
-        foreach ($this->userPlaylistRepository->getItems($user->getId(), $client) as $row) {
+        $rows = $this->userPlaylistRepository->getQueueItems($user->getId(), $client);
+        foreach ($rows as $row) {
+            $id = (int) $row['object_id'];
+            if ($row['object_type'] === 'random') {
+                $playlist->add_random((string) $row['random_type'], $id);
+                continue;
+            }
+
             $type = LibraryItemEnum::tryFrom((string) $row['object_type']);
             if ($type !== null) {
-                $playlist->add_object((int) $row['object_id'], $type);
+                $playlist->add_object($id, $type);
             }
         }
 
-        return array_any($this->userPlaylistRepository->getQueueItems($user->getId(), $client), fn($row) => (int) $row['current_track'] === 1);
+        return array_any($rows, fn($row) => (int) $row['current_track'] === 1);
     }
 }

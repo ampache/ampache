@@ -50,13 +50,10 @@ class PlayQueueRestorerTest extends TestCase
     {
         $this->repository->method('getLatestClient')->willReturn('Ampache Web');
         $this->playlist->method('has_items')->willReturn(false);
-        $this->repository->method('getItems')->willReturn([
-            ['object_type' => 'song', 'object_id' => '5'],
-            ['object_type' => 'podcast_episode', 'object_id' => '7'],
-        ]);
         $this->repository->method('getQueueItems')->willReturn([
-            ['object_type' => 'song', 'object_id' => '5', 'current_track' => '0'],
-            ['object_type' => 'random', 'object_id' => '2', 'current_track' => '1'],
+            ['object_type' => 'song', 'object_id' => '5', 'random_type' => null, 'current_track' => '0'],
+            ['object_type' => 'random', 'object_id' => '2', 'random_type' => 'album', 'current_track' => '1'],
+            ['object_type' => 'podcast_episode', 'object_id' => '7', 'random_type' => null, 'current_track' => '0'],
         ]);
 
         $added = [];
@@ -65,6 +62,8 @@ class PlayQueueRestorerTest extends TestCase
 
             return true;
         });
+
+        $this->playlist->expects($this->once())->method('add_random')->with('album', 2);
 
         self::assertTrue($this->subject->restore($this->user));
         self::assertSame([['song', 5], ['podcast_episode', 7]], $added);
