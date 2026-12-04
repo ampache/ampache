@@ -76,15 +76,15 @@ class SeafileAdapter
         return $token->token;
     }
 
-    // download a file, optionally limited to just enough to be able to read its metadata tags(currently 2MB)
-
+    /**
+     * Downloads a file to the tmp dir; partial keeps its first 2 MB, enough for tags with embedded art
+     */
     public function download(stdClass $file, bool $partial = false): string
     {
         $path    = implode('/', array_map(rawurlencode(...), explode('/', $file->dir . $file->name)));
         $url     = json_decode($this->api('/api2/repos/' . $this->library?->id . '/file/?reuse=1&p=' . $path)->body);
         $headers = [];
         if ($partial) {
-            // grab a full 2 meg in case meta has image in it or something
             $headers['Range'] = 'bytes=0-2097152';
         }
 
@@ -95,9 +95,7 @@ class SeafileAdapter
     }
 
     /**
-     * run a function for all files in the Seafile library, listed in one recursive call
-     * the function receives a directory item (type, name, size, dir...) and should return 1 if the file was added, 0 otherwise
-     * Returns number added, or -1 on failure
+     * Runs $func on every file of the library and returns how many it added, -1 when prepare() has not run
      * @param callable(stdClass): int $func
      */
     public function for_all_files(callable $func): int
@@ -114,9 +112,8 @@ class SeafileAdapter
         return $count;
     }
 
-    // given a database-stored "virtual" path, return the path & filename
-
     /**
+     * Splits a virtual path stored in the database into the folder and the file name
      * @return array{
      *     path: string,
      *     filename: string
@@ -151,10 +148,8 @@ class SeafileAdapter
         return 'Seafile server "' . $this->server . '", library "' . $this->library_name . '"';
     }
 
-    // find the library
-
     /**
-     * prepare
+     * Finds the library by name, once; false, with an error to show, when the server has no such library
      */
     public function prepare(): bool
     {
@@ -187,10 +182,8 @@ class SeafileAdapter
         return false;
     }
 
-    // do we have all the info we need?
-
     /**
-     * ready
+     * Whether the catalog has everything needed to reach the Seafile library
      */
     public function ready(): bool
     {
@@ -202,8 +195,9 @@ class SeafileAdapter
         );
     }
 
-    // given a given path & filename, return the "virtual" path string which will be stored in the database
-
+    /**
+     * The "library|/folder/|name" path stored in the database for a Seafile file
+     */
     public function to_virtual_path(stdClass $file): string
     {
         return ($this->library->name ?? '') . '|' . $file->dir . '|' . $file->name;
@@ -276,7 +270,7 @@ class SeafileAdapter
     }
 
     /**
-     * the items of a folder, or every file under it when recursive; each item gets the folder it sits in as dir
+     * The items of a folder, or every file under it when recursive, each with the folder it sits in as dir
      * @return stdClass[]
      */
     private function list_directory(string $path, bool $recursive = false): array
