@@ -42,6 +42,7 @@ use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserActivityRepositoryInterface;
 use Ampache\Repository\UserFollowerRepositoryInterface;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -60,6 +61,7 @@ final readonly class ShowUserAction implements ApplicationActionInterface
         private UserFollowStateRendererInterface $userFollowStateRenderer,
         private LibraryItemLoaderInterface $libraryItemLoader,
         private BrowseFactoryInterface $browseFactory,
+        private UserPlaylistRepositoryInterface $userPlaylistRepository,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
@@ -88,6 +90,7 @@ final readonly class ShowUserAction implements ApplicationActionInterface
                 $this->userActivityRenderer,
                 $this->userFollowStateRenderer,
                 $this->libraryItemLoader,
+                $this->userPlaylistRepository,
                 AmpConfig::get_web_path(),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER),

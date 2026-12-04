@@ -116,6 +116,9 @@ Ui::show_box_top($this->e($this->getFullname())); ?>
             <li><a href="#artists"><?php echo T_('Artists'); ?></a></li>
             <?php } ?>
             <li><a href="#playlists"><?php echo T_('Playlists'); ?></a></li>
+            <?php if ($this->showPlayQueues()) { ?>
+            <li><a href="#play_queues"><?php echo T_('Play Queues'); ?></a></li>
+            <?php } ?>
             <?php if ($isSociable) { ?>
             <li><a href="#following"><?php echo T_('Following'); ?></a></li>
             <li><a href="#followers"><?php echo T_('Followers'); ?></a></li>
@@ -174,6 +177,13 @@ $browse->set_simple_browse(false);
 $browse->show_objects($this->getPlaylistIds());
 $browse->store(); ?>
         </div>
+        <?php if ($this->showPlayQueues()) { ?>
+        <div id="play_queues" class="tab_content">
+            <div id="play_queues_content">
+                <?php echo $this->raw($this->getPlayQueues()); ?>
+            </div>
+        </div>
+        <?php } ?>
         <?php if ($isSociable) { ?>
         <div id="following" class="tab_content">
             <?php $browse = $this->createBrowse();

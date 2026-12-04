@@ -170,10 +170,10 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
     /**
      * @return list<array{client: string, name: ?string, time: int, count: int}>
      */
-    public function getQueues(int $userId): array
+    public function getQueues(int $userId, bool $withStreams = false): array
     {
         $result = $this->connection->query(
-            "SELECT `playqueue_client` AS `client`, MAX(`name`) AS `name`, MAX(`playqueue_time`) AS `time`, COUNT(*) AS `count` FROM `user_playlist` WHERE `user` = ? AND `object_type` IN ('song', 'live_stream', 'video', 'podcast_episode') GROUP BY `playqueue_client` ORDER BY `time` DESC, `client`",
+            'SELECT `playqueue_client` AS `client`, MAX(`name`) AS `name`, MAX(`playqueue_time`) AS `time`, COUNT(*) AS `count` FROM `user_playlist` WHERE `user` = ?' . ($withStreams ? '' : " AND `object_type` IN ('song', 'live_stream', 'video', 'podcast_episode')") . ' GROUP BY `playqueue_client` ORDER BY `time` DESC, `client`',
             [$userId]
         );
 

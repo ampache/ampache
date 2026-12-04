@@ -19,6 +19,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `podcast_episode_update` downloads one podcast episode, and `update_podcast` takes `download` to fetch every pending one
 * The web player saves its queue and position to the server as the `Ampache Web` play queue, with random and democratic items kept as streams to restart
 * Logging in refills an empty play queue from your latest saved queue, and Continue resumes it at the saved item and time
+* The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
 
 ### Changed (8.6.0)
 

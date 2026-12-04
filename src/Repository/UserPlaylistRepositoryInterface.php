@@ -104,7 +104,7 @@ interface UserPlaylistRepositoryInterface
     /**
      * @return list<array{client: string, name: ?string, time: int, count: int}>
      */
-    public function getQueues(int $userId): array;
+    public function getQueues(int $userId, bool $withStreams = false): array;
 
     public function getTime(int $userId, string $client): ?int;
 

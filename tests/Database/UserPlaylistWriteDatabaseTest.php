@@ -92,6 +92,7 @@ class UserPlaylistWriteDatabaseTest extends DatabaseTestCase
         self::assertSame([['song', 10]], array_map(static fn(array $row): array => [$row['object_type'], (int) $row['object_id']], $repository->getItems(1, 'web')));
         self::assertSame([], $repository->getCurrentRow(1, 'web'));
         self::assertSame(1, $repository->getQueues(1)[0]['count']);
+        self::assertSame(3, $repository->getQueues(1, true)[0]['count']);
 
         $all = $repository->getQueueItems(1, 'web');
         self::assertSame(['song', 'random', 'democratic'], array_column($all, 'object_type'));
