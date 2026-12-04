@@ -28,6 +28,7 @@ namespace Ampache\Database;
 use Ampache\DatabaseTestCase;
 use Ampache\Module\Database\DbaDatabaseConnection;
 use Ampache\Module\System\Update\Migration\V8\Migration851004;
+use Ampache\Module\System\Update\Migration\V8\Migration851005;
 use Ampache\Repository\UserPlaylistRepository;
 
 /**
@@ -42,6 +43,8 @@ class UserPlaylistWriteDatabaseTest extends DatabaseTestCase
         // the seed schema predates the name column, so the test applies the migration that adds it, twice
         (new Migration851004(new DbaDatabaseConnection()))->migrate();
         (new Migration851004(new DbaDatabaseConnection()))->migrate();
+        (new Migration851005(new DbaDatabaseConnection()))->migrate();
+        (new Migration851005(new DbaDatabaseConnection()))->migrate();
     }
 
     public function testClearingOneQueueLeavesTheOthers(): void
@@ -74,6 +77,29 @@ class UserPlaylistWriteDatabaseTest extends DatabaseTestCase
 
         $repository->setName(1, 'web', '');
         self::assertNull($repository->getName(1, 'web'));
+    }
+
+    public function testRandomAndDemocraticItemsAreKeptButHiddenFromMediaReaders(): void
+    {
+        $repository = $this->repository();
+        $repository->addItems(1, 'web', 100, [
+            $this->item(10, 1),
+            ['object_type' => 'random', 'object_id' => 7, 'track' => 2, 'random_type' => 'album'],
+            ['object_type' => 'democratic', 'object_id' => 3, 'track' => 3],
+        ]);
+        $repository->setCurrentByTrack(1, 'web', 'random', 2, 0);
+
+        self::assertSame([['song', 10]], array_map(static fn(array $row): array => [$row['object_type'], (int) $row['object_id']], $repository->getItems(1, 'web')));
+        self::assertSame([], $repository->getCurrentRow(1, 'web'));
+        self::assertSame(1, $repository->getQueues(1)[0]['count']);
+
+        $all = $repository->getQueueItems(1, 'web');
+        self::assertSame(['song', 'random', 'democratic'], array_column($all, 'object_type'));
+        self::assertSame([null, 'album', null], array_column($all, 'random_type'));
+        self::assertSame(1, (int) $all[1]['current_track']);
+
+        $repository->addItems(1, 'solo', 300, [['object_type' => 'random', 'object_id' => 0, 'track' => 1, 'random_type' => 'catalog']]);
+        self::assertSame('web', $repository->getLatestClient(1));
     }
 
     public function testRemovingAnItemClosesTheGapAndKeepsTheCurrentOne(): void

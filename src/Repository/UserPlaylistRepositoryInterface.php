@@ -30,6 +30,11 @@ namespace Ampache\Repository;
  */
 interface UserPlaylistRepositoryInterface
 {
+    /** @var list<string> the streams a web queue can hold that resolve to a different song each time */
+    public const array STREAM_TYPES = [
+        'random',
+        'democratic',
+    ];
     /** @var list<string> the media types a play queue may hold */
     public const array VALID_TYPES = [
         'song',
@@ -41,7 +46,7 @@ interface UserPlaylistRepositoryInterface
     /**
      * Appends items to a client's queue in one statement
      *
-     * @param list<array{object_type: string, object_id: int|string, track: int|string}> $items
+     * @param list<array{object_type: string, object_id: int|string, track: int|string, random_type?: ?string}> $items
      */
     public function addItems(int $userId, string $client, int $time, array $items): void;
 
@@ -85,6 +90,13 @@ interface UserPlaylistRepositoryInterface
     public function getLatestClient(int $userId): string;
 
     public function getName(int $userId, string $client): ?string;
+
+    /**
+     * The queue of one client including its random and democratic items, in track order
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getQueueItems(int $userId, string $client): array;
 
     /**
      * The time a client's queue was stored, or `null` when it holds nothing

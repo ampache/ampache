@@ -33,24 +33,25 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
     public function __construct(private DatabaseConnectionInterface $connection) {}
 
     /**
-     * @param list<array{object_type: string, object_id: int|string, track: int|string}> $items
+     * @param list<array{object_type: string, object_id: int|string, track: int|string, random_type?: ?string}> $items
      */
     public function addItems(int $userId, string $client, int $time, array $items): void
     {
         $placeholders = [];
         $values       = [];
         foreach ($items as $item) {
-            if (!in_array($item['object_type'], self::VALID_TYPES, true)) {
+            if (!in_array($item['object_type'], [...self::VALID_TYPES, ...self::STREAM_TYPES], true)) {
                 continue;
             }
 
-            $placeholders[] = '(?, ?, ?, ?, ?, ?)';
+            $placeholders[] = '(?, ?, ?, ?, ?, ?, ?)';
             $values[]       = $time;
             $values[]       = $client;
             $values[]       = $userId;
             $values[]       = $item['object_type'];
             $values[]       = $item['object_id'];
             $values[]       = $item['track'];
+            $values[]       = ($item['object_type'] === 'random') ? ($item['random_type'] ?? null) : null;
         }
 
         if ($placeholders === []) {
@@ -58,7 +59,7 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
         }
 
         $this->connection->query(
-            'INSERT INTO `user_playlist` (`playqueue_time`, `playqueue_client`, `user`, `object_type`, `object_id`, `track`) VALUES ' . implode(',', $placeholders) . ';',
+            'INSERT INTO `user_playlist` (`playqueue_time`, `playqueue_client`, `user`, `object_type`, `object_id`, `track`, `random_type`) VALUES ' . implode(',', $placeholders) . ';',
             $values
         );
     }
@@ -103,7 +104,7 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
     public function getCurrentRow(int $userId, string $client): array
     {
         $row = $this->connection->fetchRow(
-            'SELECT `object_type`, `object_id`, `track`, `current_track`, `current_time` FROM `user_playlist` WHERE `user` = ? AND `playqueue_client` = ? AND `current_track` = 1 LIMIT 1',
+            "SELECT `object_type`, `object_id`, `track`, `current_track`, `current_time` FROM `user_playlist` WHERE `user` = ? AND `playqueue_client` = ? AND `current_track` = 1 AND `object_type` IN ('song', 'live_stream', 'video', 'podcast_episode') LIMIT 1",
             [$userId, $client]
         );
 
@@ -118,7 +119,7 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
     public function getItems(int $userId, string $client): array
     {
         $result = $this->connection->query(
-            'SELECT `object_type`, `object_id`, `track`, `current_track`, `current_time` FROM `user_playlist` WHERE `user` = ? AND `playqueue_client` = ? ORDER BY `track`',
+            "SELECT `object_type`, `object_id`, `track`, `current_track`, `current_time` FROM `user_playlist` WHERE `user` = ? AND `playqueue_client` = ? AND `object_type` IN ('song', 'live_stream', 'video', 'podcast_episode') ORDER BY `track`",
             [$userId, $client]
         );
 
@@ -133,7 +134,7 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
     public function getLatestClient(int $userId): string
     {
         return (string) $this->connection->fetchOne(
-            'SELECT `playqueue_client` FROM `user_playlist` WHERE `user` = ? ORDER BY `playqueue_time` DESC, `playqueue_client` LIMIT 1',
+            "SELECT `playqueue_client` FROM `user_playlist` WHERE `user` = ? AND `object_type` IN ('song', 'live_stream', 'video', 'podcast_episode') ORDER BY `playqueue_time` DESC, `playqueue_client` LIMIT 1",
             [$userId]
         );
     }
@@ -149,12 +150,30 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
     }
 
     /**
+     * @return list<array<string, mixed>>
+     */
+    public function getQueueItems(int $userId, string $client): array
+    {
+        $result = $this->connection->query(
+            'SELECT `object_type`, `object_id`, `random_type`, `track`, `current_track`, `current_time` FROM `user_playlist` WHERE `user` = ? AND `playqueue_client` = ? ORDER BY `track`',
+            [$userId, $client]
+        );
+
+        $items = [];
+        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
+            $items[] = $row;
+        }
+
+        return $items;
+    }
+
+    /**
      * @return list<array{client: string, name: ?string, time: int, count: int}>
      */
     public function getQueues(int $userId): array
     {
         $result = $this->connection->query(
-            'SELECT `playqueue_client` AS `client`, MAX(`name`) AS `name`, MAX(`playqueue_time`) AS `time`, COUNT(*) AS `count` FROM `user_playlist` WHERE `user` = ? GROUP BY `playqueue_client` ORDER BY `time` DESC, `client`',
+            "SELECT `playqueue_client` AS `client`, MAX(`name`) AS `name`, MAX(`playqueue_time`) AS `time`, COUNT(*) AS `count` FROM `user_playlist` WHERE `user` = ? AND `object_type` IN ('song', 'live_stream', 'video', 'podcast_episode') GROUP BY `playqueue_client` ORDER BY `time` DESC, `client`",
             [$userId]
         );
 

@@ -39,6 +39,7 @@ use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\DbaDatabaseConnection;
 use Ampache\Module\System\Update\Migration\V8\Migration851004;
+use Ampache\Module\System\Update\Migration\V8\Migration851005;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserPlaylistRepository;
 use Mockery;
@@ -57,6 +58,7 @@ class PlayQueueApiDatabaseTest extends DatabaseTestCase
         parent::setUpBeforeClass();
 
         (new Migration851004(new DbaDatabaseConnection()))->migrate();
+        (new Migration851005(new DbaDatabaseConnection()))->migrate();
     }
 
     public function testEditRenamesAndMovesTheResumePointRemoveClosesTheGapAndDeleteEndsIt(): void

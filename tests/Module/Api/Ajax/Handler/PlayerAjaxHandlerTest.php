@@ -54,7 +54,7 @@ class PlayerAjaxHandlerTest extends TestCase
 
     public function testSaveQueueStoresValidItemsAndCurrentPosition(): void
     {
-        $this->request(['action' => 'save_queue', 'items' => 'song:5,bogus:9,video:x,podcast_episode:7,song:0', 'current' => '2', 'time' => '99999']);
+        $this->request(['action' => 'save_queue', 'items' => 'song:5,bogus:9,video:x,podcast_episode:7,song:0,random:album:12,random:Bad!:3,democratic:4', 'current' => '2', 'time' => '99999']);
 
         $this->repository->method('getName')->willReturn('Mine');
         $this->repository->expects($this->once())->method('clear')->with(3, 'Ampache Web');
@@ -65,12 +65,14 @@ class PlayerAjaxHandlerTest extends TestCase
             [
                 ['object_type' => 'song', 'object_id' => 5, 'track' => 1],
                 ['object_type' => 'podcast_episode', 'object_id' => 7, 'track' => 2],
+                ['object_type' => 'random', 'object_id' => 12, 'track' => 3, 'random_type' => 'album'],
+                ['object_type' => 'democratic', 'object_id' => 4, 'track' => 4],
             ]
         );
         $this->repository->expects($this->once())->method('setName')->with(3, 'Ampache Web', 'Mine');
         $this->repository->expects($this->once())->method('setCurrentByTrack')->with(3, 'Ampache Web', 'podcast_episode', 2, 65535);
 
-        $this->assertSame('{"saved":2}', $this->handleRequest());
+        $this->assertSame('{"saved":4}', $this->handleRequest());
     }
 
     public function testSaveQueueWithNoItemsClearsTheQueue(): void

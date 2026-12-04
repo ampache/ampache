@@ -279,7 +279,7 @@ $labels = $this->getLabels(); ?>
         $.getJSON(jsAjaxUrl + '?page=player&action=' + state + '&oid=' + obj.oid + '&type=' + obj.type + '&time=' + Math.round(position || 0));
     }
 
-    // Stores the queue and position on the server so the next login can offer to resume it; placeholders have no id to store.
+    // Stores the queue and position on the server so the next login can offer to resume it; random and democratic items are kept as the stream to restart.
     var queueSaveTimer = null;
     function saveQueueState()
     {
@@ -288,20 +288,34 @@ $labels = $this->getLabels(); ?>
         }
         var tokens = [];
         var current = 0;
+        var currentIsStream = false;
         $(".jp-playlist li").each(function (index) {
-            var type = jplaylist.playlist[index] ? jplaylist.playlist[index]['media_type'] : '';
+            var item = jplaylist.playlist[index];
+            var type = item ? item['media_type'] : '';
             var mediaId = jpItemAttr($(this), 'data-media_id');
+            var token = '';
             if (['song', 'video', 'live_stream', 'podcast_episode'].indexOf(type) !== -1 && mediaId !== '') {
-                tokens.push(type + ':' + mediaId);
+                token = type + ':' + mediaId;
+            } else if (type === 'democratic' && mediaId !== '') {
+                token = 'democratic:' + mediaId;
+            } else if (type === 'random' && mediaId !== '') {
+                // the item url names what the random pick draws from, and a random pick has no song to return to
+                var randomType = /random_type[=\/]([a-z_]+)/.exec(item['url'] || '');
+                token = randomType ? 'random:' + randomType[1] + ':' + mediaId : '';
+            }
+            if (token !== '') {
+                tokens.push(token);
                 if (index === jplaylist.current) {
+                    // a random or democratic item resumes by starting again, so no position is kept for it
                     current = tokens.length;
+                    currentIsStream = (type === 'random' || type === 'democratic');
                 }
             }
         });
         $.post(jsAjaxUrl + '?page=player&action=save_queue', {
             items: tokens.join(','),
             current: current,
-            time: Math.round($("#jquery_jplayer_1").data("jPlayer").status.currentTime || 0)
+            time: currentIsStream ? 0 : Math.round($("#jquery_jplayer_1").data("jPlayer").status.currentTime || 0)
         });
     }
 

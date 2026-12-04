@@ -166,12 +166,20 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                     return;
                 }
 
-                // items arrive as comma-separated `type:id` tokens; anything else is dropped rather than stored
+                // tokens are `type:id`, `democratic:id` or `random:random_type:id`; anything else is dropped rather than stored
                 $items = [];
                 foreach (explode(',', (string) $this->requestParser->getFromRequest('items')) as $token) {
-                    [$type, $id] = array_pad(explode(':', trim($token), 2), 2, '');
-                    if (in_array($type, UserPlaylistRepositoryInterface::VALID_TYPES, true) && ctype_digit($id) && (int) $id > 0) {
-                        $items[] = ['object_type' => $type, 'object_id' => (int) $id, 'track' => count($items) + 1];
+                    $parts = explode(':', trim($token));
+                    $type  = $parts[0];
+                    if ($type === 'random' && count($parts) === 3 && preg_match('/^[a-z_]{1,32}$/', $parts[1]) === 1 && ctype_digit($parts[2])) {
+                        $items[] = ['object_type' => 'random', 'object_id' => (int) $parts[2], 'track' => count($items) + 1, 'random_type' => $parts[1]];
+                    } elseif (
+                        count($parts) === 2
+                        && ctype_digit($parts[1])
+                        && (int) $parts[1] > 0
+                        && in_array($type, [...UserPlaylistRepositoryInterface::VALID_TYPES, 'democratic'], true)
+                    ) {
+                        $items[] = ['object_type' => $type, 'object_id' => (int) $parts[1], 'track' => count($items) + 1];
                     }
                 }
 
