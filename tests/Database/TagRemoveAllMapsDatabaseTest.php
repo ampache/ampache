@@ -70,6 +70,21 @@ class TagRemoveAllMapsDatabaseTest extends SearchDatabaseTestCase
         self::assertSame(1, (int) self::$pdo->query("SELECT COUNT(*) FROM `tag_map` WHERE `object_type` = 'song'")->fetchColumn());
     }
 
+    public function testGarbageCollectionDropsOrphanAndHiddenMapsOfPresentTypes(): void
+    {
+        $rock   = self::insert('tag', ['name' => 'Kept', 'is_hidden' => 0, 'song' => 0]);
+        $hidden = self::insert('tag', ['name' => 'Hidden', 'is_hidden' => 1, 'song' => 0]);
+        $song   = self::insert('song', ['file' => '/tmp/gc.mp3', 'catalog' => 1]);
+        self::insert('tag_map', ['tag_id' => $rock, 'object_id' => $song, 'object_type' => 'song', 'user' => 1]);
+        self::insert('tag_map', ['tag_id' => $rock, 'object_id' => 987654, 'object_type' => 'song', 'user' => 1]);
+        self::insert('tag_map', ['tag_id' => $hidden, 'object_id' => $song, 'object_type' => 'song', 'user' => 1]);
+
+        $this->repository()->collectGarbage();
+
+        self::assertSame(1, (int) self::$pdo->query('SELECT COUNT(*) FROM `tag_map`')->fetchColumn());
+        self::assertSame(1, $this->counts($rock)['song']);
+    }
+
     /**
      * @return array<string, int>
      */
