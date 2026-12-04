@@ -313,7 +313,9 @@ final class SongSearch implements SearchInterface
                 case 'track':
                 case 'catalog':
                 case 'license':
-                    $where[]      = sprintf('`song`.`%s` %s ?', $rule[0], $operator_sql);
+                    $where[]      = ($operator_sql === '<>' && $rule[0] === 'license')
+                        ? '(`song`.`license` <> ? OR `song`.`license` IS NULL)'
+                        : sprintf('`song`.`%s` %s ?', $rule[0], $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'no_license':
@@ -895,9 +897,14 @@ final class SongSearch implements SearchInterface
                     $where[]           = '`song_data`.`waveform` ' . $operator_sql;
                     break;
                 case 'metadata':
-                    $field = (int) $rule[3];
+                    $field               = (int) $rule[3];
+                    [$negate, $positive] = TagFilter::split($operator_sql);
                     if ($operator_sql === '=' && (string) $input === '') {
                         $where[] = sprintf('NOT EXISTS (SELECT NULL FROM `metadata` WHERE `metadata`.`object_id` = `song`.`id` AND `metadata`.`field` = %d)', $field);
+                    } elseif ($negate) {
+                        // "is not" leaves out a song with any matching value, and lists one with none
+                        $where[]      = sprintf('NOT EXISTS (SELECT NULL FROM `metadata` WHERE `metadata`.`object_id` = `song`.`id` AND `metadata`.`field` = %d AND `metadata`.`data` %s ?)', $field, $positive);
+                        $parameters[] = $input;
                     } else {
                         if (!array_key_exists($field, $metadata)) {
                             $metadata[$field] = [];

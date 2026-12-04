@@ -55,7 +55,7 @@ abstract class SearchDatabaseTestCase extends DatabaseTestCase
     }
 
     /**
-     * @param list<array{0: string, 1: string, 2: string, 3?: int}> $rules rule, operator name, input and an optional group id
+     * @param list<array{0: string, 1: string, 2: string, 3?: int, 4?: string}> $rules rule, operator name, input, an optional group id and an optional subtype
      * @param array<int, string> $groupOperators 'and' or 'or' by group id
      * @return int[]
      */
@@ -74,6 +74,10 @@ abstract class SearchDatabaseTestCase extends DatabaseTestCase
             $data['rule_' . $number . '_input']    = $rule[2];
             if (isset($rule[3])) {
                 $data['rule_' . $number . '_group'] = $rule[3];
+            }
+
+            if (isset($rule[4])) {
+                $data['rule_' . $number . '_subtype'] = $rule[4];
             }
         }
 

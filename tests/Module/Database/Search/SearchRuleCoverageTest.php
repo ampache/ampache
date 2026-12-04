@@ -40,7 +40,7 @@ class SearchRuleCoverageTest extends MockeryTestCase
         'FolderSearch' => ['my_flagged_folder', 'parent_id', 'parent_name', 'parent_path', 'path', 'playable'],
         'PodcastEpisodeSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating'],
         'PodcastSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating'],
-        'SongSearch' => ['license', 'metadata', 'no_license', 'recent_updated'],
+        'SongSearch' => [],
         'TagSearch' => ['video_count'],
     ];
 
