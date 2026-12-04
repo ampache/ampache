@@ -134,6 +134,15 @@ docker run -d --rm --name ampache-test-db -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1
 AMPACHE_TEST_DB_HOST=127.0.0.1 AMPACHE_TEST_DB_PORT=33995 vendor/bin/phpunit
 ```
 
+To run them every time, export the variables from your shell profile (`~/.bash_profile`, `~/.bashrc` or `~/.zshrc`) and open a new shell:
+
+```shell
+export AMPACHE_TEST_DB_HOST=127.0.0.1
+export AMPACHE_TEST_DB_PORT=33995
+```
+
+`composer qa` and `vendor/bin/phpunit` then include the database tests whenever the server is up.
+
 #### Rebase your changes
 
 Update your local repository with the most recent code from the Ampache repository using the latest develop branch.
