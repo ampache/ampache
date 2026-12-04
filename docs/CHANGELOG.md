@@ -34,6 +34,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Update phpmailer/phpmailer to 7.4 for 8 security advisories (header and address injection, STARTTLS buffer, ReDoS)
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
