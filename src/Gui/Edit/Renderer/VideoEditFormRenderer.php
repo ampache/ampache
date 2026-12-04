@@ -53,7 +53,7 @@ final class VideoEditFormRenderer extends AbstractEditFormRenderer
             return '';
         }
 
-        // the value a date field reads; a localised 04/12/2026 came back from strtotime() as April 12
+        // the value a date field reads; a localized 04/12/2026 came back from strtotime() as April 12
         return date('Y-m-d', $released);
     }
 
