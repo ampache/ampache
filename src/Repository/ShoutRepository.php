@@ -59,10 +59,19 @@ final readonly class ShoutRepository extends BaseRepository implements ShoutRepo
         ?int $objectId = null,
     ): void {
         $types = [
+            'album_disk',
             'album',
             'artist',
+            'folder',
             'label',
+            'live_stream',
+            'playlist',
+            'podcast_episode',
+            'podcast',
+            'search',
             'song',
+            'tag',
+            'video',
         ];
 
         if ($objectType !== null) {

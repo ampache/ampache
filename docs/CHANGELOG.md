@@ -28,7 +28,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Podcast
   * Failed episode downloads are logged
   * A sync where every download fails keeps the old episodes
-* Garbage collection removes shares, collection members and saved play queue entries of deleted items
+* Garbage collection removes shares, collection members, play queue entries and shouts of deleted items
+* Deleting an album disk removes its shouts
 * Play history
   * Deleting a play recorded with no agent removes it, and taking back plays no longer gives an item a negative weight
   * Garbage collection removes the history of deleted album disks

@@ -34,6 +34,22 @@ use Psr\Log\NullLogger;
  */
 class DeletionLeftoversDatabaseTest extends SearchDatabaseTestCase
 {
+    public function testBulkSongDeleteArchivesEachSongAndReportsTheAlbumsAndArtistsItTouched(): void
+    {
+        $one  = self::insert('song', ['file' => '/a1.mp3', 'title' => 'One', 'catalog' => 1, 'album' => 501, 'artist' => 601, 'total_count' => 3, 'total_skip' => 1]);
+        $two  = self::insert('song', ['file' => '/a2.mp3', 'title' => 'Two', 'catalog' => 1, 'album' => 501, 'artist' => 602]);
+        $kept = self::insert('song', ['file' => '/a3.mp3', 'title' => 'Kept', 'catalog' => 1, 'album' => 0, 'artist' => 0]);
+
+        $touched = (new \Ampache\Repository\SongRepository(new DbaDatabaseConnection(), new NullLogger()))->deleteByIdsWithArchive([$one, $two]);
+
+        self::assertSame([501], $touched['albums']);
+        self::assertEqualsCanonicalizing([601, 602], $touched['artists']);
+        self::assertSame([$kept], array_map(intval(...), self::$pdo->query("SELECT `id` FROM `song` WHERE `file` LIKE '/a_.mp3'")->fetchAll(\PDO::FETCH_COLUMN)));
+        $archived = self::$pdo->query('SELECT `title`, `total_count`, `total_skip`, `album`, `artist` FROM `deleted_song` WHERE `id` = ' . $one)->fetch(\PDO::FETCH_ASSOC);
+        self::assertSame(['title' => 'One', 'total_count' => 3, 'total_skip' => 1, 'album' => 501, 'artist' => 601], array_map(static fn($v) => is_numeric($v) ? (int) $v : $v, $archived));
+        self::assertSame(2, (int) self::$pdo->query('SELECT COUNT(*) FROM `deleted_song` WHERE `id` IN (' . $one . ', ' . $two . ')')->fetchColumn());
+    }
+
     public function testCollectionMembersOfDeletedObjectsAreDropped(): void
     {
         $song       = self::insert('song', ['file' => '/q2.mp3', 'catalog' => 1]);
@@ -47,6 +63,16 @@ class DeletionLeftoversDatabaseTest extends SearchDatabaseTestCase
         self::assertSame([$song], array_map(intval(...), self::$pdo->query('SELECT `object_id` FROM `collection_map` WHERE `collection` = ' . $collection)->fetchAll(\PDO::FETCH_COLUMN)));
     }
 
+    public function testDeletingAnAlbumDiskRemovesItsShouts(): void
+    {
+        self::insert('user_shout', ['user' => 1, 'object_type' => 'album_disk', 'object_id' => 990060, 'text' => 'c', 'date' => 1]);
+        self::insert('user_shout', ['user' => 1, 'object_type' => 'album_disk', 'object_id' => 990061, 'text' => 'c', 'date' => 1]);
+
+        (new \Ampache\Repository\ShoutRepository(new DbaDatabaseConnection(), \Mockery::mock(\Ampache\Repository\UserRepositoryInterface::class), new NullLogger()))->collectGarbage('album_disk', 990060);
+
+        self::assertSame([990061], array_map(intval(...), self::$pdo->query("SELECT `object_id` FROM `user_shout` WHERE `object_type` = 'album_disk' AND `object_id` IN (990060, 990061)")->fetchAll(\PDO::FETCH_COLUMN)));
+    }
+
     public function testPlayQueueEntriesOfDeletedMediaAreDropped(): void
     {
         $song = self::insert('song', ['file' => '/q1.mp3', 'catalog' => 1]);
@@ -57,5 +83,17 @@ class DeletionLeftoversDatabaseTest extends SearchDatabaseTestCase
         (new UserPlaylistRepository(new DbaDatabaseConnection()))->collectGarbage();
 
         self::assertSame([$song], array_map(intval(...), self::$pdo->query('SELECT `object_id` FROM `user_playlist`')->fetchAll(\PDO::FETCH_COLUMN)));
+    }
+
+    public function testShoutsOnDeletedPodcastsVideosAndPlaylistsAreDropped(): void
+    {
+        $song = self::insert('song', ['file' => '/q3.mp3', 'catalog' => 1]);
+        foreach ([['song', $song], ['song', 990050], ['podcast', 990051], ['podcast_episode', 990052], ['video', 990053], ['playlist', 990054], ['album_disk', 990055]] as [$type, $id]) {
+            self::insert('user_shout', ['user' => 1, 'object_type' => $type, 'object_id' => $id, 'text' => 'c', 'date' => 1]);
+        }
+
+        (new \Ampache\Repository\ShoutRepository(new DbaDatabaseConnection(), \Mockery::mock(\Ampache\Repository\UserRepositoryInterface::class), new NullLogger()))->collectGarbage();
+
+        self::assertSame([$song], array_map(intval(...), self::$pdo->query('SELECT `object_id` FROM `user_shout`')->fetchAll(\PDO::FETCH_COLUMN)));
     }
 }
