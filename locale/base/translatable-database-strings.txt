@@ -831,10 +831,6 @@ msgid "Transcoding"
 msgstr ""
 
 #: Ampache preference subcategory
-msgid "Upnp"
-msgstr ""
-
-#: Ampache preference subcategory
 msgid "Vlc"
 msgstr ""
 

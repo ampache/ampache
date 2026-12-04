@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-11-30 14:59+1000\n"
+"POT-Creation-Date: 2026-12-05 07:28+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -153,6 +153,9 @@ msgstr "E-post"
 
 msgid "Website"
 msgstr "Webbplats"
+
+msgid "A full address with its scheme, such as https://example.org"
+msgstr ""
 
 msgid "State"
 msgstr "Län"
@@ -601,6 +604,9 @@ msgstr "Grundspellista"
 msgid "Cooldown Time"
 msgstr "Tid för lugn"
 
+msgid "Digits only"
+msgstr ""
+
 msgid "minutes"
 msgstr "minuter"
 
@@ -894,6 +900,9 @@ msgstr "IPv4 eller IPv6-adresser"
 msgid "Start"
 msgstr "Start"
 
+msgid "An IPv4 or IPv6 address"
+msgstr ""
+
 msgid "End"
 msgstr "Slut"
 
@@ -964,6 +973,9 @@ msgstr "Musik"
 
 msgid "Add Label"
 msgstr "Lägg till etikett"
+
+msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
+msgstr ""
 
 msgid "Personal"
 msgstr "Personlig"
@@ -2067,6 +2079,35 @@ msgstr ""
 "och att vi kan komma till indexsidan. Om du inte ser ett kryssmärka här så "
 "är din web_path inte korrekt inställd."
 
+msgid ""
+"These URLs reached the web server but not Ampache, so their rewrite rules "
+"are not in place:"
+msgstr ""
+
+msgid "URL rewriting"
+msgstr ""
+
+msgid ""
+"This requests one rewritten URL for each of play, rest, rss and jellyfin. "
+"Ampache answers each of them, even for a feature you turned off; a 404 from "
+"the web server means the rules are missing: no .htaccess in that folder, "
+"Apache ignoring it (AllowOverride), or an nginx/other server config without "
+"them."
+msgstr ""
+
+msgid ".htaccess files"
+msgstr ""
+
+msgid ""
+"This compares each .htaccess under public/ with the .htaccess.dist shipped "
+"with this version. An upgrade only replaces the .dist files, so new rules "
+"never reach an installed .htaccess on their own. Missing files are skipped, "
+"as only Apache uses them."
+msgstr ""
+
+msgid "Update these files from their .htaccess.dist:"
+msgstr ""
+
 msgid "Date"
 msgstr "Datum"
 
@@ -2539,8 +2580,11 @@ msgstr "Storleksgräns"
 msgid "Permalink"
 msgstr "Permalänk"
 
-msgid "Options"
-msgstr "Inställningar"
+msgid "Start a new search?"
+msgstr ""
+
+msgid "New Search"
+msgstr ""
 
 msgid "Play Random Selection"
 msgstr "Spela upp slumpmässigt val"
@@ -2551,9 +2595,6 @@ msgstr "Kölägg"
 msgid "Item Limit"
 msgstr "Objektgräns"
 
-msgid "Rules"
-msgstr "Regler"
-
 msgid "Match"
 msgstr "Match"
 
@@ -2562,15 +2603,6 @@ msgstr ""
 
 msgid "any groups"
 msgstr ""
-
-msgid "all rules"
-msgstr "alla regler"
-
-msgid "any rule"
-msgstr "någon regel"
-
-msgid "Add Another Rule"
-msgstr "Lägg till en ny regel"
 
 msgid "Add Group"
 msgstr ""
@@ -2800,6 +2832,12 @@ msgstr "Validering misslyckades"
 msgid "The validation key used isn't correct"
 msgstr "Valideringsnyckeln som användes är inte korrekt"
 
+msgid "Do you really want to delete this Play Queue?"
+msgstr ""
+
+msgid "Remove"
+msgstr "Ta bort"
+
 msgid "Send private message"
 msgstr "Skicka privat meddelande"
 
@@ -2826,6 +2864,9 @@ msgstr "Användaren än nu ansluten"
 
 msgid "User is Offline Now"
 msgstr "Användaren är nu frånkopplad"
+
+msgid "Play Queues"
+msgstr ""
 
 msgid "Following"
 msgstr "Följer"
@@ -3541,6 +3582,11 @@ msgid ""
 "Pauses this tab when another tab starts playing, so two players do not talk "
 "over each other. Tabs agree through browser storage, so it only covers the "
 "same browser profile."
+msgstr ""
+
+msgid ""
+"Saves what the web player is playing so you can continue it after signing in"
+" again. Off stops saving and hides Continue."
 msgstr ""
 
 msgid ""
@@ -4413,9 +4459,6 @@ msgstr "tryck för att försöka igen"
 msgid "tap to undo"
 msgstr "tryck för att ångra"
 
-msgid "Remove"
-msgstr "Ta bort"
-
 msgid "Abort"
 msgstr "Avbryt"
 
@@ -5118,6 +5161,9 @@ msgstr "Fyll i din stat"
 msgid "Please fill in your city"
 msgstr "Fyll i din stad"
 
+msgid "Invalid e-mail address"
+msgstr "Ogiltig e-postadress"
+
 msgid "Update failed"
 msgstr "Uppdatering misslyckades"
 
@@ -5161,14 +5207,23 @@ msgstr "Du måste godkänna användaravtalet"
 msgid "You must enter a Username"
 msgstr "Du måste ange ett användarnamn"
 
-msgid "Invalid e-mail address"
-msgstr "Ogiltig e-postadress"
-
 msgid "You must enter a password"
 msgstr "Du måste ange ett lösenord"
 
 msgid "Failed to create user"
 msgstr "Kunde inte att skapa användare"
+
+msgid "Remove Group"
+msgstr ""
+
+msgid "Add Another Rule"
+msgstr "Lägg till en ny regel"
+
+msgid "all rules"
+msgstr "alla regler"
+
+msgid "any rule"
+msgstr "någon regel"
 
 #, php-format
 msgid "Your search has been saved as a Playlist with the name %s"
@@ -5805,6 +5860,15 @@ msgstr "Skapade %s användare %s med lösenord %s"
 msgid "User creation failed"
 msgstr "Skapande av användare misslyckades"
 
+msgid "Check the .htaccess files against their .htaccess.dist"
+msgstr ""
+
+msgid "List the .htaccess files that need updating"
+msgstr ""
+
+msgid "The .htaccess files are up to date"
+msgstr ""
+
 msgid ""
 "Clear a cache. Only `perpetual_api_session` persists; object caches live for"
 " one process"
@@ -5937,6 +6001,10 @@ msgstr "Uppdatera konfigurationsfilen för Ampache"
 msgid "Update the config file"
 msgstr "Uppdatera konfigurationsfilen"
 
+msgid ""
+"Some .htaccess files are out of date, run admin:checkHtaccess to list them"
+msgstr ""
+
 msgid "Running in Write Mode. Make sure you've tested first!"
 msgstr "Körs i skrivläge. Se till att du har testat först!"
 
@@ -5962,6 +6030,14 @@ msgid ""
 "Your database is missing these tables. Use -e|--execute to recreate them"
 msgstr ""
 "Din databas saknar dessa tabeller. Använd -e|--execute för att återskapa dem"
+
+msgid "Missing database columns and indexes have been created"
+msgstr ""
+
+msgid ""
+"Your database is missing these columns or indexes. Use -e|--execute to "
+"recreate them"
+msgstr ""
 
 #, php-format
 msgid "Update failed! %s"
@@ -8254,9 +8330,141 @@ msgstr "ping"
 msgid "Home Dashboard"
 msgstr "Hempanel"
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
-msgstr "MPD"
+#: Search::BASE_TYPES
+msgid "after"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "contains"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not contain"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not equal"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not match regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not sound like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "ends with"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "equals"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has loved"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has not rated"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 1 star"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 5 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is false"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is true"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "matches regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "sounds like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "starts with"
+msgstr ""
 
 # This file lists all translatable strings from the Ampache preference table
 # (descriptions and subcategories). It is generated from the source code by
@@ -9042,6 +9250,10 @@ msgid "Auto-pause between tabs"
 msgstr "Auto-paus mellan flikar"
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid ""
 "Remove tracks before the current playlist item in the webplayer when played"
 msgstr ""
@@ -9093,6 +9305,10 @@ msgid "Metadata"
 msgstr "Metadata"
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr "MPD"
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr "Avisering"
 
@@ -9119,3 +9335,15 @@ msgstr "Sidofält"
 #: Ampache preference subcategory
 msgid "Transcoding"
 msgstr "Omkodning"
+
+#: Ampache preference subcategory
+msgid "Upnp"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
+msgstr ""

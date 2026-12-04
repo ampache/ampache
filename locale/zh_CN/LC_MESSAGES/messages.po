@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-11-05 14:14+1000\n"
+"POT-Creation-Date: 2026-12-05 07:28+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: lachlan <lachlan.00@gmail.com>, 2026\n"
 "Language-Team: Chinese (China) (https://app.transifex.com/ampache/teams/40984/zh_CN/)\n"
@@ -152,6 +152,9 @@ msgstr "邮件"
 
 msgid "Website"
 msgstr "站点"
+
+msgid "A full address with its scheme, such as https://example.org"
+msgstr ""
 
 msgid "State"
 msgstr "州"
@@ -336,6 +339,9 @@ msgstr "编辑艺术家"
 
 msgid "Albums"
 msgstr "专辑"
+
+msgid "Playlists"
+msgstr "播放列表"
 
 msgid "Top Tracks"
 msgstr ""
@@ -595,6 +601,9 @@ msgstr "基本播放列表"
 msgid "Cooldown Time"
 msgstr "冷却时间"
 
+msgid "Digits only"
+msgstr ""
+
 msgid "minutes"
 msgstr "分"
 
@@ -807,6 +816,9 @@ msgstr "评论"
 msgid "Label"
 msgstr "标签"
 
+msgid "Lyrics"
+msgstr "歌词"
+
 msgid "Music License"
 msgstr "音乐授权"
 
@@ -885,6 +897,9 @@ msgstr "IPv4 或 IPV6 地址"
 msgid "Start"
 msgstr "开始"
 
+msgid "An IPv4 or IPv6 address"
+msgstr ""
+
 msgid "End"
 msgstr "及结束"
 
@@ -948,6 +963,9 @@ msgstr "音乐"
 
 msgid "Add Label"
 msgstr "添加标签"
+
+msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
+msgstr ""
 
 msgid "Personal"
 msgstr "私人的"
@@ -1117,9 +1135,6 @@ msgstr "外部链接"
 
 msgid "Top Rated"
 msgstr "最高评价"
-
-msgid "Playlists"
-msgstr "播放列表"
 
 msgid "Importing a Playlist from a File"
 msgstr "从文件中导入播放列表"
@@ -1922,6 +1937,35 @@ msgid ""
 "then your web_path is not set correctly."
 msgstr "此项测试将确保您的 web 路径参数的设置是正确的以让网站能够正常跳转到主页。如果没有看到正确的标识则表明您的 web 路径没有设置正确。"
 
+msgid ""
+"These URLs reached the web server but not Ampache, so their rewrite rules "
+"are not in place:"
+msgstr ""
+
+msgid "URL rewriting"
+msgstr ""
+
+msgid ""
+"This requests one rewritten URL for each of play, rest, rss and jellyfin. "
+"Ampache answers each of them, even for a feature you turned off; a 404 from "
+"the web server means the rules are missing: no .htaccess in that folder, "
+"Apache ignoring it (AllowOverride), or an nginx/other server config without "
+"them."
+msgstr ""
+
+msgid ".htaccess files"
+msgstr ""
+
+msgid ""
+"This compares each .htaccess under public/ with the .htaccess.dist shipped "
+"with this version. An upgrade only replaces the .dist files, so new rules "
+"never reach an installed .htaccess on their own. Missing files are skipped, "
+"as only Apache uses them."
+msgstr ""
+
+msgid "Update these files from their .htaccess.dist:"
+msgstr ""
+
 msgid "Date"
 msgstr "日期"
 
@@ -1946,8 +1990,26 @@ msgstr ""
 msgid "Song Lyrics"
 msgstr ""
 
+msgid "Get Lyrics"
+msgstr ""
+
+msgid "Song Edit"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "User set"
+msgstr ""
+
 msgid "Show more"
 msgstr "显示更多"
+
+msgid "Plugins"
+msgstr ""
+
+msgid "No lyrics found."
+msgstr "未发现歌词"
 
 msgid "Primary"
 msgstr "首要"
@@ -2028,6 +2090,15 @@ msgstr "随机播放列表"
 msgid "No items"
 msgstr "没有项目"
 
+msgid "Link copied"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Advanced Share"
+msgstr "高级共享"
+
 msgid "This player is no longer available"
 msgstr ""
 
@@ -2039,11 +2110,11 @@ msgstr ""
 msgid "Log out"
 msgstr "退出"
 
-msgid "Show Lyrics"
-msgstr "显示歌词"
-
 msgid "Playback failed"
 msgstr ""
+
+msgid "Show Lyrics"
+msgstr "显示歌词"
 
 msgid "Add All to playlist"
 msgstr ""
@@ -2208,9 +2279,6 @@ msgstr ""
 msgid "Filter by name, description or key"
 msgstr ""
 
-msgid "Clear"
-msgstr ""
-
 msgid "Differs from default"
 msgstr ""
 
@@ -2365,8 +2433,11 @@ msgstr "大小限制"
 msgid "Permalink"
 msgstr ""
 
-msgid "Options"
-msgstr "选项"
+msgid "Start a new search?"
+msgstr ""
+
+msgid "New Search"
+msgstr ""
 
 msgid "Play Random Selection"
 msgstr "播放随机选项"
@@ -2377,9 +2448,6 @@ msgstr "进入队列"
 msgid "Item Limit"
 msgstr "项目数限制"
 
-msgid "Rules"
-msgstr "规则"
-
 msgid "Match"
 msgstr "符合"
 
@@ -2388,15 +2456,6 @@ msgstr ""
 
 msgid "any groups"
 msgstr ""
-
-msgid "all rules"
-msgstr "所有规则"
-
-msgid "any rule"
-msgstr "任意规则"
-
-msgid "Add Another Rule"
-msgstr "添加新规则"
 
 msgid "Add Group"
 msgstr ""
@@ -2624,6 +2683,12 @@ msgstr "验证失败"
 msgid "The validation key used isn't correct"
 msgstr "当前使用的验证密钥不正确"
 
+msgid "Do you really want to delete this Play Queue?"
+msgstr ""
+
+msgid "Remove"
+msgstr "移除"
+
 msgid "Send private message"
 msgstr "发送私密信息"
 
@@ -2650,6 +2715,9 @@ msgstr "用户在线"
 
 msgid "User is Offline Now"
 msgstr "用户离线"
+
+msgid "Play Queues"
+msgstr ""
 
 msgid "Following"
 msgstr "关注中"
@@ -3250,8 +3318,8 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Adds a lyrics link to the web player control bar. The lyrics page itself "
-"stays reachable either way."
+"Adds a lyrics button to the web player, opening a panel that follows the "
+"playing song. The lyrics page itself stays reachable either way."
 msgstr ""
 
 msgid ""
@@ -3314,8 +3382,8 @@ msgstr ""
 
 msgid ""
 "Seconds of inactivity before the web player fades into a full-screen artist "
-"slideshow. 0 turns it off, and it needs the Flickr plugin key to have "
-"anything to show."
+"slideshow. 0 turns it off. Uses the Flickr plugin key if set, otherwise the "
+"artist and album art already in the catalog."
 msgstr ""
 
 msgid ""
@@ -3358,6 +3426,11 @@ msgid ""
 "Pauses this tab when another tab starts playing, so two players do not talk "
 "over each other. Tabs agree through browser storage, so it only covers the "
 "same browser profile."
+msgstr ""
+
+msgid ""
+"Saves what the web player is playing so you can continue it after signing in"
+" again. Off stops saving and hides Continue."
 msgstr ""
 
 msgid ""
@@ -3711,8 +3784,21 @@ msgid ""
 msgstr ""
 
 msgid ""
+"Lowest access level shown sharing links on song, album and artist pages, "
+"Disabled hides it. Set it to Guest to let visitors of an instance without "
+"logins share too."
+msgstr ""
+
+msgid ""
 "Days a new share link stays valid, used when the person creating it picks no"
 " date. 0 creates links that never expire."
+msgstr ""
+
+msgid ""
+"The sentence posted with a shared link, using any of {title}, {artist}, "
+"{album}, {site}, {tags} (as hashtags), {user} and {license} in any order. A "
+"part in [brackets] is left out when one of its variables is empty, as in "
+"{title}[ by {artist}]. Empty keeps the built-in sentences."
 msgstr ""
 
 msgid ""
@@ -4034,10 +4120,10 @@ msgstr "拒绝访问"
 msgid "Localplay Controller Not Defined"
 msgstr "未定已本地播放"
 
-msgid "No lyrics found."
-msgstr "未发现歌词"
+msgid "These lyrics were set by hand and will be lost. Clear them?"
+msgstr ""
 
-msgid "Song Edit"
+msgid "Clear the stored lyrics?"
 msgstr ""
 
 #, php-format
@@ -4079,9 +4165,6 @@ msgstr ""
 
 msgid "Last Updated"
 msgstr "最后更新"
-
-msgid "Lyrics"
-msgstr "歌词"
 
 msgid "Licensing"
 msgstr "许可"
@@ -4206,9 +4289,6 @@ msgstr ""
 
 msgid "tap to undo"
 msgstr ""
-
-msgid "Remove"
-msgstr "移除"
 
 msgid "Abort"
 msgstr ""
@@ -4892,6 +4972,9 @@ msgstr "请填入您所处的州"
 msgid "Please fill in your city"
 msgstr "请填入您所处的城市"
 
+msgid "Invalid e-mail address"
+msgstr "无效的邮件地址"
+
 msgid "Update failed"
 msgstr ""
 
@@ -4935,14 +5018,23 @@ msgstr "你必须接受用户协议"
 msgid "You must enter a Username"
 msgstr "你必须输入一个用户名"
 
-msgid "Invalid e-mail address"
-msgstr "无效的邮件地址"
-
 msgid "You must enter a password"
 msgstr "您必须输入密码"
 
 msgid "Failed to create user"
 msgstr "创建用户失败"
+
+msgid "Remove Group"
+msgstr ""
+
+msgid "Add Another Rule"
+msgstr "添加新规则"
+
+msgid "all rules"
+msgstr "所有规则"
+
+msgid "any rule"
+msgstr "任意规则"
 
 #, php-format
 msgid "Your search has been saved as a Playlist with the name %s"
@@ -4977,6 +5069,31 @@ msgstr ""
 
 msgid "Share has been deleted"
 msgstr "分享已删除"
+
+#. HINT: %1 video title, %3 site name
+#, php-format
+msgid "I'm watching %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 playlist name, %3 site name
+#, php-format
+msgid "I'm listening to the playlist %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 artist, or a song or album without one, %3 site name
+#, php-format
+msgid "I'm listening to %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 album title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to the album %1$s by %2$s on %3$s"
+msgstr ""
+
+#. HINT: %1 song title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to %1$s by %2$s on %3$s"
+msgstr ""
 
 msgid "The Share will be deleted and no longer accessible to others"
 msgstr ""
@@ -5525,6 +5642,15 @@ msgstr ""
 msgid "User creation failed"
 msgstr "用户创建失败"
 
+msgid "Check the .htaccess files against their .htaccess.dist"
+msgstr ""
+
+msgid "List the .htaccess files that need updating"
+msgstr ""
+
+msgid "The .htaccess files are up to date"
+msgstr ""
+
 msgid ""
 "Clear a cache. Only `perpetual_api_session` persists; object caches live for"
 " one process"
@@ -5596,9 +5722,6 @@ msgstr ""
 msgid "List all pluggable modules and their installed state"
 msgstr ""
 
-msgid "Plugins"
-msgstr ""
-
 msgid "Users List"
 msgstr ""
 
@@ -5657,6 +5780,10 @@ msgstr ""
 msgid "Update the config file"
 msgstr ""
 
+msgid ""
+"Some .htaccess files are out of date, run admin:checkHtaccess to list them"
+msgstr ""
+
 msgid "Running in Write Mode. Make sure you've tested first!"
 msgstr ""
 
@@ -5679,6 +5806,14 @@ msgstr ""
 
 msgid ""
 "Your database is missing these tables. Use -e|--execute to recreate them"
+msgstr ""
+
+msgid "Missing database columns and indexes have been created"
+msgstr ""
+
+msgid ""
+"Your database is missing these columns or indexes. Use -e|--execute to "
+"recreate them"
 msgstr ""
 
 #, php-format
@@ -6526,9 +6661,6 @@ msgstr "播放列表“%s”已创建"
 msgid "Ampache podcast subscriptions"
 msgstr ""
 
-msgid "Advanced Share"
-msgstr "高级共享"
-
 msgid "Temporary direct link"
 msgstr "暂时直接链接"
 
@@ -6876,9 +7008,6 @@ msgstr ""
 msgid "Catalog favorites media row display"
 msgstr ""
 
-msgid "Get lyrics from ChartLyrics"
-msgstr ""
-
 msgid "Song preview from Deezer"
 msgstr ""
 
@@ -7181,13 +7310,19 @@ msgstr ""
 msgid "Stream control maximal time per IP (minutes)"
 msgstr ""
 
+msgid "Telegram share"
+msgstr ""
+
 msgid "TheAudioDb metadata integration"
 msgstr ""
 
 msgid "TheAudioDb API key"
 msgstr ""
 
-msgid "Twitter share"
+msgid "X (Twitter) share"
+msgstr ""
+
+msgid "WhatsApp share"
 msgstr ""
 
 msgid "URL shorteners on shared links with YOURLS"
@@ -7223,9 +7358,6 @@ msgstr "无效目录"
 msgid "URL is invalid, must be mms://, https:// or http://"
 msgstr ""
 
-msgid "User set"
-msgstr ""
-
 msgid "Share Edit"
 msgstr "编辑共享"
 
@@ -7234,9 +7366,6 @@ msgstr "音乐（track） 的 MusicBrainzID"
 
 msgid "User avatar"
 msgstr "用户头像"
-
-msgid "Username is required"
-msgstr ""
 
 msgid "Afar"
 msgstr "阿法尔语（Afar）"
@@ -7932,8 +8061,140 @@ msgstr ""
 msgid "Home Dashboard"
 msgstr ""
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
+#: Search::BASE_TYPES
+msgid "after"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "contains"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not contain"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not equal"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not match regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not sound like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "ends with"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "equals"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has loved"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has not rated"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 1 star"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 5 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is false"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is true"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "matches regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "sounds like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "starts with"
 msgstr ""
 
 # This file lists all translatable strings from the Ampache preference table
@@ -8414,11 +8675,31 @@ msgid "Download Rate Limit"
 msgstr ""
 
 #: Ampache preference description
+msgid "Hide low rated albums and artists from browse, random picks and stats"
+msgstr ""
+
+#: Ampache preference description
+msgid "Hide albums and artists rated this many stars or fewer"
+msgstr ""
+
+#: Ampache preference description
 msgid "Always show the rightbar"
 msgstr ""
 
 #: Ampache preference description
+msgid "Rotate the api key and stream token when the account password changes"
+msgstr ""
+
+#: Ampache preference description
 msgid "Share links default expiration days (0=never)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share Access Level"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share text posted with the link"
 msgstr ""
 
 #: Ampache preference description
@@ -8550,6 +8831,11 @@ msgid "Website Title"
 msgstr ""
 
 #: Ampache preference description
+msgid ""
+"Skip songs rated this many stars or fewer when playing an album (0 is off)"
+msgstr ""
+
+#: Ampache preference description
 msgid "Artist slideshow inactivity time"
 msgstr ""
 
@@ -8672,6 +8958,10 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid ""
 "Remove tracks before the current playlist item in the webplayer when played"
 msgstr ""
@@ -8721,6 +9011,10 @@ msgid "Metadata"
 msgstr "元数据"
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr ""
 
@@ -8737,9 +9031,25 @@ msgid "Query"
 msgstr ""
 
 #: Ampache preference subcategory
+msgid "Security"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Sidebar"
 msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Upnp"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
 msgstr ""
