@@ -34,13 +34,13 @@ class SearchRuleCoverageTest extends MockeryTestCase
 {
     /** @var array<string, list<string>> rules with no database test, by search class */
     private const array UNCOVERED = [
-        'AlbumDiskSearch' => ['duplicate_mbid_group', 'duplicate_tracks', 'genre_count_album', 'myplayedartist', 'no_genre', 'smartplaylist', 'songrating'],
-        'AlbumSearch' => ['duplicate_mbid_group', 'duplicate_tracks', 'genre_count_album', 'myplayedartist', 'no_genre', 'smartplaylist', 'songrating'],
-        'ArtistSearch' => ['genre_count_album', 'no_genre', 'songrating'],
+        'AlbumDiskSearch' => ['duplicate_mbid_group', 'duplicate_tracks', 'myplayedartist', 'smartplaylist'],
+        'AlbumSearch' => ['duplicate_mbid_group', 'duplicate_tracks', 'myplayedartist', 'smartplaylist'],
+        'ArtistSearch' => [],
         'FolderSearch' => ['my_flagged_folder', 'parent_id', 'parent_name', 'parent_path', 'path', 'playable'],
         'PodcastEpisodeSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating'],
         'PodcastSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating'],
-        'SongSearch' => ['album_genre', 'duplicate_tracks', 'genre_count_album', 'license', 'metadata', 'myplayedalbum', 'myplayedartist', 'no_genre', 'no_license', 'recent_updated', 'smartplaylist'],
+        'SongSearch' => ['album_genre', 'duplicate_tracks', 'license', 'metadata', 'myplayedalbum', 'myplayedartist', 'no_license', 'recent_updated', 'smartplaylist'],
         'TagSearch' => ['video_count'],
     ];
 
