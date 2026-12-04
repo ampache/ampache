@@ -199,12 +199,7 @@ final readonly class ArtistSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "(NOT (`artist`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) SOUNDS LIKE ?))";
-                    } else {
-                        $where[] = sprintf("(`artist`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) %s ?)", $operator_sql, $operator_sql);
-                    }
-
+                    $where[]    = SetFilter::nameMatch('artist', $operator_sql);
                     $parameters = array_merge($parameters, [$input, $input]);
                     break;
                 case 'placeformed':

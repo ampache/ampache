@@ -184,12 +184,7 @@ final class AlbumDiskSearch implements SearchInterface
             $group[]      = "`album`.`name`";
             switch ($rule[0]) {
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "(NOT (`album`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) SOUNDS LIKE ?))";
-                    } else {
-                        $where[] = sprintf("(`album`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) %s ?)", $operator_sql, $operator_sql);
-                    }
-
+                    $where[]    = SetFilter::nameMatch('album', $operator_sql);
                     $parameters = array_merge($parameters, [$input, $input]);
                     break;
                 case 'release_type':

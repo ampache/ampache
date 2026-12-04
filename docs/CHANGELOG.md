@@ -30,6 +30,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Search
   * "Not" and "does not" rules exclude every item with a match (#4602)
+  * "Not" title rules on albums, album disks and artists also check the name with its prefix
   * "# Played", "# Skipped" and "# Played or Skipped by Me" count an item you never played as 0
   * Skip and last play rules on albums, album disks and artists cover all the songs under them
   * Song searches list a song once when several of its artists or playlists match
