@@ -38,8 +38,8 @@ class SearchRuleCoverageTest extends MockeryTestCase
         'AlbumSearch' => [],
         'ArtistSearch' => [],
         'FolderSearch' => ['my_flagged_folder', 'parent_id', 'parent_name', 'parent_path', 'path', 'playable'],
-        'PodcastEpisodeSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating'],
-        'PodcastSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating'],
+        'PodcastEpisodeSearch' => [],
+        'PodcastSearch' => [],
         'SongSearch' => [],
         'TagSearch' => ['video_count'],
     ];
