@@ -31,6 +31,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Art urls name their image, so browsers cache it a year and a new image gets a new url
   * `stream_beautiful_url` art urls gain an image id segment: update `public/play/.htaccess` from its `.dist` before upgrading
   * Nginx, Caddy and lighttpd sites need the same change to the art rewrite rule
+* Kodi localplay sends its JSON-RPC calls itself, without `krixon/xbmc-php-rpc` (unmaintained since 2016, pulled from an unpinned branch)
 
 ### Fixed (8.6.0)
 

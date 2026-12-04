@@ -34,9 +34,9 @@ use Ampache\Module\System\Dba;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
-use XBMC_RPC_ConnectionException;
-use XBMC_RPC_Exception;
-use XBMC_RPC_HTTPClient;
+use RuntimeException;
+use WpOrg\Requests\Exception as RequestsException;
+use WpOrg\Requests\Requests;
 
 /**
  * This is the class for the XBMC Localplay method to remote control
@@ -46,9 +46,12 @@ class AmpacheXbmc extends localplay_controller
 {
     protected const string ACTIVE_PREF = 'xbmc_active';
 
+    /** @var string[] */
+    private array $_auth        = [];
+
     private int $_playerId      = 0;
     private int $_playlistId    = 0;
-    private mixed $_xbmc        = null;
+    private string $_uri        = '';
     private string $description = 'Controls a XBMC instance';
     private string $version     = '000001';
 
@@ -78,12 +81,13 @@ class AmpacheXbmc extends localplay_controller
      */
     public function add_url(Stream_Url $url): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Playlist->Add(
+            $this->rpc(
+                'Playlist.Add',
                 [
                     'playlistid' => $this->_playlistId,
                     'item' => ['file' => $url->url]
@@ -91,8 +95,8 @@ class AmpacheXbmc extends localplay_controller
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'add_url failed: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'add_url failed: ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -104,14 +108,15 @@ class AmpacheXbmc extends localplay_controller
      */
     public function clear_playlist(): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
             $this->stop();
 
-            $this->_xbmc->Playlist->Clear(
+            $this->rpc(
+                'Playlist.Clear',
                 ['playlistid' => $this->_playlistId]
             );
 
@@ -119,8 +124,8 @@ class AmpacheXbmc extends localplay_controller
             sleep(1);
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'clear_playlist failed: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'clear_playlist failed: ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -134,15 +139,22 @@ class AmpacheXbmc extends localplay_controller
      */
     public function connect(): bool
     {
-        $options = self::get_instance();
+        $options     = self::get_instance();
+        $this->_uri  = 'http://' . ($options['host'] ?? '') . ':' . ($options['port'] ?? '') . '/jsonrpc';
+        $this->_auth = [];
+        if (!empty($options['user'])) {
+            $this->_auth = [$options['user'], $options['pass'] ?? ''];
+        }
+
         try {
             debug_event(self::class, 'Trying to connect xbmc instance ' . ($options['host'] ?? '') . ':' . ($options['port'] ?? '') . '.', 5);
-            $this->_xbmc = new XBMC_RPC_HTTPClient($options);
+            $this->rpc('JSONRPC.Ping');
             debug_event(self::class, 'Connected.', 5);
 
             return true;
-        } catch (XBMC_RPC_ConnectionException $xBMCRPCConnectionException) {
-            debug_event(self::class, 'xbmc connection failed: ' . $xBMCRPCConnectionException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'xbmc connection failed: ' . $runtimeException->getMessage(), 1);
+            $this->_uri = '';
 
             return false;
         }
@@ -164,12 +176,13 @@ class AmpacheXbmc extends localplay_controller
      */
     public function delete_track(int $object_id): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Playlist->Remove(
+            $this->rpc(
+                'Playlist.Remove',
                 [
                     'playlistid' => $this->_playlistId,
                     'position' => $object_id
@@ -177,8 +190,8 @@ class AmpacheXbmc extends localplay_controller
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'delete_track failed: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'delete_track failed: ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -200,12 +213,13 @@ class AmpacheXbmc extends localplay_controller
     public function get(): array
     {
         $results = [];
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return $results;
         }
 
         try {
-            $playlist = $this->_xbmc->Playlist->GetItems(
+            $playlist = $this->rpc(
+                'Playlist.GetItems',
                 [
                     'playlistid' => $this->_playlistId,
                     'properties' => ['file']
@@ -234,8 +248,8 @@ class AmpacheXbmc extends localplay_controller
 
                 $results[] = $data;
             }
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'get failed: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'get failed: ' . $runtimeException->getMessage(), 1);
         }
 
         return $results;
@@ -387,12 +401,13 @@ class AmpacheXbmc extends localplay_controller
      */
     public function next(): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Player->GoTo(
+            $this->rpc(
+                'Player.GoTo',
                 [
                     'playerid' => $this->_playerId,
                     'to' => 'next'
@@ -400,8 +415,8 @@ class AmpacheXbmc extends localplay_controller
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'next failed, is the player started? ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'next failed, is the player started? ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -413,7 +428,7 @@ class AmpacheXbmc extends localplay_controller
      */
     public function pause(): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
@@ -426,7 +441,8 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->_xbmc->Player->PlayPause(
+            $this->rpc(
+                'Player.PlayPause',
                 [
                     'playerid' => $this->_playerId,
                     'play' => $play
@@ -434,8 +450,8 @@ class AmpacheXbmc extends localplay_controller
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'pause failed, is the player started? ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'pause failed, is the player started? ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -448,7 +464,7 @@ class AmpacheXbmc extends localplay_controller
      */
     public function play(): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
@@ -458,19 +474,20 @@ class AmpacheXbmc extends localplay_controller
             $status = $this->status();
 
             if ($status['state'] == 'pause') {
-                $this->_xbmc->Player->PlayPause(
+                $this->rpc(
+                    'Player.PlayPause',
                     [
                         'playerid' => $this->_playerId,
                         'play' => true
                     ]
                 );
             } elseif ($status['state'] == 'stop') {
-                $this->_xbmc->Player->Open(['item' => ['playlistid' => $this->_playlistId]]);
+                $this->rpc('Player.Open', ['item' => ['playlistid' => $this->_playlistId]]);
             }
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'play failed: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'play failed: ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -482,12 +499,13 @@ class AmpacheXbmc extends localplay_controller
      */
     public function prev(): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Player->GoTo(
+            $this->rpc(
+                'Player.GoTo',
                 [
                     'playerid' => $this->_playerId,
                     'to' => 'previous'
@@ -495,8 +513,8 @@ class AmpacheXbmc extends localplay_controller
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'prev failed, is the player started? ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'prev failed, is the player started? ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -508,12 +526,13 @@ class AmpacheXbmc extends localplay_controller
      */
     public function random(bool $state): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Player->SetShuffle(
+            $this->rpc(
+                'Player.SetShuffle',
                 [
                     'playerid' => $this->_playerId,
                     'shuffle' => $state
@@ -521,8 +540,8 @@ class AmpacheXbmc extends localplay_controller
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'random failed, is the player started? ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'random failed, is the player started? ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -534,12 +553,13 @@ class AmpacheXbmc extends localplay_controller
      */
     public function repeat(bool $state): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Player->SetRepeat(
+            $this->rpc(
+                'Player.SetRepeat',
                 [
                     'playerid' => $this->_playerId,
                     'repeat' => (($state) ? 'all' : 'off')
@@ -547,8 +567,8 @@ class AmpacheXbmc extends localplay_controller
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'repeat failed, is the player started? ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'repeat failed, is the player started? ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -578,12 +598,13 @@ class AmpacheXbmc extends localplay_controller
      */
     public function skip(int $track_id): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Player->GoTo(
+            $this->rpc(
+                'Player.GoTo',
                 [
                     'playerid' => $this->_playerId,
                     'to' => $track_id
@@ -591,8 +612,8 @@ class AmpacheXbmc extends localplay_controller
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'skip failed, is the player started?: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'skip failed, is the player started?: ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -607,12 +628,13 @@ class AmpacheXbmc extends localplay_controller
     public function status(): array
     {
         $array = [];
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return $array;
         }
 
         try {
-            $appprop = $this->_xbmc->Application->GetProperties(
+            $appprop = $this->rpc(
+                'Application.GetProperties',
                 ['properties' => ['volume']]
             );
             $array['volume']       = (int) ($appprop['volume']);
@@ -624,7 +646,8 @@ class AmpacheXbmc extends localplay_controller
                 // We assume it's playing. Pause detection with player speed
                 $array['state'] = 'play';
 
-                $speed = $this->_xbmc->Player->GetProperties(
+                $speed = $this->rpc(
+                    'Player.GetProperties',
                     [
                         'playerid' => $this->_playerId,
                         'properties' => ['speed']
@@ -638,19 +661,21 @@ class AmpacheXbmc extends localplay_controller
 
                 // So we get active players, if no exists active player, set the status to stop and return
                 // stop has to check afret pause, cause in stop status speed = 0
-                $xbmc_players = $this->_xbmc->Player->GetActivePlayers();
+                $xbmc_players = $this->rpc('Player.GetActivePlayers');
                 if (empty($xbmc_players)) {
                     $array['state'] = 'stop';
                 }
 
-                $currentplay = $this->_xbmc->Player->GetItem(
+                $currentplay = $this->rpc(
+                    'Player.GetItem',
                     [
                         'playerid' => $this->_playerId,
                         'properties' => ['file']
                     ]
                 );
 
-                $playprop = $this->_xbmc->Player->GetProperties(
+                $playprop = $this->rpc(
+                    'Player.GetProperties',
                     [
                         'playerid' => $this->_playerId,
                         'properties' => ['repeat', 'shuffled']
@@ -659,7 +684,8 @@ class AmpacheXbmc extends localplay_controller
                 $array['repeat'] = ($playprop['repeat'] != "off");
                 $array['random'] = (strtolower((string) $playprop['shuffled']) == 1);
 
-                $playposition = $this->_xbmc->Player->GetProperties(
+                $playposition = $this->rpc(
+                    'Player.GetProperties',
                     [
                         'playerid' => $this->_playerId,
                         'properties' => ['position']
@@ -680,12 +706,12 @@ class AmpacheXbmc extends localplay_controller
                         $array['track_album']  = $song->get_album_fullname();
                     }
                 }
-            } catch (XBMC_RPC_Exception $error) {
+            } catch (RuntimeException $error) {
                 debug_event(self::class, 'get current item failed, player probably stopped. ' . $error->getMessage(), 1);
                 $array['state'] = 'stop';
             }
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'status failed: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'status failed: ' . $runtimeException->getMessage(), 1);
         }
 
         return $array;
@@ -698,18 +724,19 @@ class AmpacheXbmc extends localplay_controller
      */
     public function stop(): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Player->Stop(
+            $this->rpc(
+                'Player.Stop',
                 ['playerid' => $this->_playerId]
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'stop failed, is the player started? ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'stop failed, is the player started? ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -753,18 +780,19 @@ class AmpacheXbmc extends localplay_controller
      */
     public function volume(int $volume): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Application->SetVolume(
+            $this->rpc(
+                'Application.SetVolume',
                 ['volume' => $volume]
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'volume failed: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'volume failed: ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -775,18 +803,19 @@ class AmpacheXbmc extends localplay_controller
      */
     public function volume_down(): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Application->SetVolume(
+            $this->rpc(
+                'Application.SetVolume',
                 ['volume' => 'decrement']
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'volume_down failed: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'volume_down failed: ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
@@ -797,20 +826,48 @@ class AmpacheXbmc extends localplay_controller
      */
     public function volume_up(): bool
     {
-        if (!$this->_xbmc) {
+        if ($this->_uri === '') {
             return false;
         }
 
         try {
-            $this->_xbmc->Application->SetVolume(
+            $this->rpc(
+                'Application.SetVolume',
                 ['volume' => 'increment']
             );
 
             return true;
-        } catch (XBMC_RPC_Exception $xBMCRPCException) {
-            debug_event(self::class, 'volume_up failed: ' . $xBMCRPCException->getMessage(), 1);
+        } catch (RuntimeException $runtimeException) {
+            debug_event(self::class, 'volume_up failed: ' . $runtimeException->getMessage(), 1);
 
             return false;
         }
+    }
+
+    /**
+     * Sends one JSON-RPC call to Kodi; an error answer or an unreachable host throws
+     * @param array<string, mixed> $params
+     * @throws RuntimeException
+     */
+    private function rpc(string $method, array $params = []): mixed
+    {
+        $body    = json_encode(['jsonrpc' => '2.0', 'method' => $method, 'params' => $params, 'id' => 1]);
+        $options = [];
+        if ($this->_auth !== []) {
+            $options['auth'] = $this->_auth;
+        }
+
+        try {
+            $response = Requests::post($this->_uri, ['Content-Type' => 'application/json'], (string) $body, $options);
+        } catch (RequestsException $requestsException) {
+            throw new RuntimeException($requestsException->getMessage(), 0, $requestsException);
+        }
+
+        $answer = json_decode($response->body, true);
+        if (!is_array($answer) || !array_key_exists('result', $answer)) {
+            throw new RuntimeException($method . ': ' . ($answer['error']['message'] ?? 'HTTP ' . $response->status_code));
+        }
+
+        return $answer['result'];
     }
 }
