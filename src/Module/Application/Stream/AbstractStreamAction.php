@@ -33,6 +33,8 @@ use Ampache\Module\Application\Exception\ApplicationException;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\System\Core;
@@ -155,5 +157,55 @@ abstract class AbstractStreamAction implements ApplicationActionInterface
 
         // Depending on the stream type, will either generate a redirect or actually do the streaming.
         $playlist->generate_playlist($streamType, false, $fileName, $preventCaching);
+    }
+
+    /**
+     * Streams queue rows in order; a random or democratic row is a url, so media and urls are interleaved as queued.
+     *
+     * @param array<int, array{object_type: string, object_id: int, track_id: int, track: int, random_type: ?string}> $rows
+     */
+    protected function streamQueue(array $rows, string $streamType): ?ResponseInterface
+    {
+        if (array_all($rows, static fn(array $row): bool => $row['random_type'] === null && $row['object_type'] !== 'democratic')) {
+            $media = [];
+            foreach ($rows as $row) {
+                $type = LibraryItemEnum::tryFrom($row['object_type']);
+                if ($type !== null) {
+                    $media[] = ['object_type' => $type, 'object_id' => $row['object_id']];
+                }
+            }
+
+            return $this->stream($media, [], $streamType);
+        }
+
+        if ($streamType === 'stream') {
+            $streamType = $this->configContainer->get(ConfigurationKeyEnum::PLAYLIST_TYPE);
+        }
+
+        $media = [];
+        foreach ($rows as $row) {
+            $type = LibraryItemEnum::tryFrom($row['object_type']);
+            if ($row['random_type'] === null && $type !== null && $type !== LibraryItemEnum::DEMOCRATIC) {
+                $media[] = ['object_type' => $type, 'object_id' => $row['object_id']];
+            }
+        }
+
+        $this->authorizeStream($media, $streamType);
+
+        $playlist = new Stream_Playlist();
+        foreach ($rows as $row) {
+            $type = LibraryItemEnum::tryFrom($row['object_type']);
+            if ($row['random_type'] !== null) {
+                $playlist->add_urls([Random::get_play_url($row['random_type'], $row['object_id'])]);
+            } elseif ($type === LibraryItemEnum::DEMOCRATIC) {
+                $playlist->add_urls([new Democratic($row['object_id'])->play_url()]);
+            } elseif ($type !== null) {
+                $playlist->add([['object_type' => $type, 'object_id' => $row['object_id']]]);
+            }
+        }
+
+        $this->streamPlaylist($playlist, $streamType);
+
+        return null;
     }
 }

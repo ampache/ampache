@@ -28,9 +28,6 @@ namespace Ampache\Module\Application\Stream;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
-use Ampache\Module\Database\Query\Random;
-use Ampache\Module\Playback\Stream_Playlist;
-use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -63,36 +60,6 @@ final class TmpPlaylistAction extends AbstractStreamAction
             return null;
         }
 
-        $streamType = $this->configContainer->get(ConfigurationKeyEnum::PLAY_TYPE);
-        $rows       = $tmp_playlist->get_rows();
-        if (array_all($rows, static fn(array $row): bool => $row['random_type'] === null && $row['object_type'] !== 'democratic')) {
-            return $this->stream($tmp_playlist->get_items(), [], $streamType);
-        }
-
-        // a random or democratic item is a url, so the queue is built in order rather than as media followed by urls
-        $media = [];
-        foreach ($rows as $row) {
-            $type = LibraryItemEnum::tryFrom($row['object_type']);
-            if ($row['random_type'] === null && $type !== null && $type !== LibraryItemEnum::DEMOCRATIC) {
-                $media[] = ['object_type' => $type, 'object_id' => $row['object_id']];
-            }
-        }
-        $this->authorizeStream($media, $streamType);
-
-        $playlist = new Stream_Playlist();
-        foreach ($rows as $row) {
-            $type = LibraryItemEnum::tryFrom($row['object_type']);
-            if ($row['random_type'] !== null) {
-                $playlist->add_urls([Random::get_play_url($row['random_type'], $row['object_id'])]);
-            } elseif ($type === LibraryItemEnum::DEMOCRATIC) {
-                $playlist->add_urls([$this->modelFactory->createDemocratic($row['object_id'])->play_url()]);
-            } elseif ($type !== null) {
-                $playlist->add([['object_type' => $type, 'object_id' => $row['object_id']]]);
-            }
-        }
-
-        $this->streamPlaylist($playlist, $streamType, null, true);
-
-        return null;
+        return $this->streamQueue($tmp_playlist->get_rows(), $this->configContainer->get(ConfigurationKeyEnum::PLAY_TYPE));
     }
 }
