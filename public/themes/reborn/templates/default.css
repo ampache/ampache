@@ -946,7 +946,8 @@ span#sidebar-header-content::after {
     display: table;
 }
 
-#rightbar #rb_current_playlist li a {
+#rightbar #rb_current_playlist li a,
+#rightbar #rb_current_playlist li .rb_label {
     width: 100%;
     padding: 4px 7px 3px;
     display: table-cell;
@@ -5280,7 +5281,8 @@ input[type=submit]:focus:active {
     color: var(--amp-text);
 }
 
-#rightbar #rb_current_playlist li a {
+#rightbar #rb_current_playlist li a,
+#rightbar #rb_current_playlist li .rb_label {
     color: var(--amp-text);
 }
 

@@ -231,7 +231,7 @@ final class RightbarView extends AbstractView
         if ($type === LibraryItemEnum::DEMOCRATIC) {
             $democratic = new Democratic($objectId);
 
-            return $democratic->isNew() ? null : T_('Democratic') . ': ' . scrub_out((string) $democratic->name);
+            return $democratic->isNew() ? null : $this->wrapLabel(T_('Democratic') . ': ' . scrub_out((string) $democratic->name));
         }
 
         $object = $this->libraryItemLoader->load(
@@ -254,8 +254,18 @@ final class RightbarView extends AbstractView
             ? $this->libraryItemLoader->load($type, $objectId)
             : null;
 
-        return ($object !== null)
-            ? $label . ': ' . scrub_out($object->get_fullname())
-            : $label;
+        return $this->wrapLabel(
+            ($object !== null)
+                ? $label . ': ' . scrub_out($object->get_fullname())
+                : $label
+        );
+    }
+
+    /**
+     * Gives a row that is not a link the cell a link row has, so the delete button stays on its right.
+     */
+    private function wrapLabel(string $label): string
+    {
+        return '<span class="rb_label">' . $label . '</span>';
     }
 }
