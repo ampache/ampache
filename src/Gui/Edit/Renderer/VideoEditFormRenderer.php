@@ -49,10 +49,12 @@ final class VideoEditFormRenderer extends AbstractEditFormRenderer
     public function getReleaseDate(): string
     {
         $released = $this->getItem()->release_date;
+        if (!$released) {
+            return '';
+        }
 
-        return ($released)
-            ? get_datetime($released, 'short', 'none')
-            : '';
+        // the value a date field reads; a localised 04/12/2026 came back from strtotime() as April 12
+        return date('Y-m-d', $released);
     }
 
     public function getTitle(): string

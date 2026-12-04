@@ -180,8 +180,13 @@ var SearchRow = {
 
         switch(widget["0"]) {
             case "input":
+                var value = SearchRow.decodeEntities(input);
+                // searches saved with a time keep a "YYYY-MM-DDTHH:MM" value a date field shows as empty
+                if (widget["1"] === "date") {
+                    value = value.slice(0, 10);
+                }
                 inputNode.setAttribute("type", widget["1"]);
-                inputNode.setAttribute("value", SearchRow.decodeEntities(input));
+                inputNode.setAttribute("value", value);
                 var listId = SearchRow.suggestionList(types[ruleType].name);
                 if (listId) {
                     inputNode.setAttribute("list", listId);
