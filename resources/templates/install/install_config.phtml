@@ -79,7 +79,7 @@ use Ampache\Module\System\Core;
         <div class="row mb-3">
             <label for="local_port" class="col-sm-2 form-label"><?php echo $this->e(T_('MySQL Port (optional)')); ?></label>
             <div class="col-sm-10">
-                <input type="text" class="form-control" id="local_port" name="local_port" inputmode="numeric" size="32" value="<?php echo scrub_out((string) ($_REQUEST['local_port'] ?? '')); ?>"/>
+                <input type="text" class="form-control" id="local_port" name="local_port" pattern="[0-9]*" title="<?php echo scrub_out(T_('Digits only')); ?>" inputmode="numeric" size="32" value="<?php echo scrub_out((string) ($_REQUEST['local_port'] ?? '')); ?>"/>
             </div>
         </div>
         <div class="row mb-3">

@@ -40,7 +40,7 @@ declare(strict_types=1);
 </tr>
 <tr>
     <td class="edit_dialog_content_header"><?php echo T_('External Link'); ?></td>
-    <td><input type="text" name="external_link" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="250" value="<?php echo $this->e($this->getLicense()->getExternalLink()); ?>" /></td>
+    <td><input type="text" name="external_link" pattern="\w[\w+.\-]*://\S+" title="<?php echo scrub_out(T_('A full address with its scheme, such as https://example.org')); ?>" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="250" value="<?php echo $this->e($this->getLicense()->getExternalLink()); ?>" /></td>
 </tr>
     <tr>
         <td class="edit_dialog_content_header"><?php echo T_('Order'); ?></td>

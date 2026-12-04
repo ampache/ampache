@@ -8,10 +8,11 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Database 851003
+* Database 851004
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
   * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
   * Add an index on `artist.mbid` to find an artist by its MusicBrainz id without scanning the table
+  * Trim the spaces around user names, emails, websites, states and cities, and drop the websites that are no address
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
 * API
   * `podcast_episode_update` downloads one podcast episode, and `update_podcast` takes `download` to fetch every pending one
@@ -26,6 +27,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
+* The account page refuses an invalid e-mail address
 * Plugins
   * `LrcLib` returns timed lyrics when it has them, and timed lyrics are preferred over plain ones
 * Podcast

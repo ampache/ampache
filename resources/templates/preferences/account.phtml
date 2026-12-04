@@ -48,12 +48,12 @@ if (!$readOnly) { ?>
         <?php } ?>
         <tr>
             <td><?php echo T_('E-mail'); ?>:</td>
-            <td><?php echo ($readOnly) ? $this->e($this->getEmail()) : '<input type="text" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" id="email" value="' . $this->e($this->getEmail()) . '" />'; ?></td>
+            <td><?php echo $this->raw(AmpError::display('email')); ?><?php echo ($readOnly) ? $this->e($this->getEmail()) : '<input type="text" name="email" pattern="[^@\s]+@[^@\s]+" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" id="email" value="' . $this->e($this->getEmail()) . '" />'; ?></td>
         </tr>
         <?php if ($this->showField('website')) { ?>
         <tr>
             <td><?php echo T_('Website'); ?>:</td>
-            <td><?php echo ($readOnly) ? $this->e($this->getWebsite()) : '<input type="text" name="website" autocomplete="url" inputmode="url" autocapitalize="none" spellcheck="false" id="website" value="' . $this->e($this->getWebsite()) . '" />'; ?></td>
+            <td><?php echo ($readOnly) ? $this->e($this->getWebsite()) : '<input type="text" name="website" pattern="\w[\w+.\-]*://\S+" title="' . scrub_out(T_('A full address with its scheme, such as https://example.org')) . '" autocomplete="url" inputmode="url" autocapitalize="none" spellcheck="false" id="website" value="' . $this->e($this->getWebsite()) . '" />'; ?></td>
         </tr>
         <?php } ?>
         <?php if ($this->showField('state')) { ?>

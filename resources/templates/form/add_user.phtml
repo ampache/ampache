@@ -58,13 +58,13 @@ use Ampache\Module\Util\Ui;
         </tr>
         <tr>
             <td><?php echo T_('E-mail'); ?>: *</td>
-            <td><input type="text" name="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="128" value="<?php echo $this->e($this->getEmail()); ?>" />
+            <td><input type="text" name="email" pattern="[^@\s]+@[^@\s]+" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="128" value="<?php echo $this->e($this->getEmail()); ?>" />
                 <?php echo $this->raw($this->getError('email')); ?>
             </td>
         </tr>
         <tr>
             <td><?php echo T_('Website'); ?>:</td>
-            <td><input type="text" name="website" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="255" value="<?php echo $this->e($this->getWebsite()); ?>" />
+            <td><input type="text" name="website" pattern="\w[\w+.\-]*://\S+" title="<?php echo scrub_out(T_('A full address with its scheme, such as https://example.org')); ?>" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="255" value="<?php echo $this->e($this->getWebsite()); ?>" />
                 <?php echo $this->raw($this->getError('website')); ?>
             </td>
         </tr>

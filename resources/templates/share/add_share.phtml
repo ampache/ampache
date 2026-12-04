@@ -48,13 +48,13 @@ Ui::show_box_top(T_('Create Share'), 'box box_add_share'); ?>
         </tr>
         <tr>
             <td><?php echo T_('Max Counter'); ?></td>
-            <td><input type="text" name="max_counter" inputmode="numeric" value="<?php echo $this->e($this->getMaxCounter()); ?>" />
+            <td><input type="text" name="max_counter" pattern="[0-9]*" title="<?php echo scrub_out(T_('Digits only')); ?>" inputmode="numeric" value="<?php echo $this->e($this->getMaxCounter()); ?>" />
                 <?php echo $this->raw(AmpError::display('max_counter')); ?>
             </td>
         </tr>
         <tr>
             <td><?php echo T_('Expiry Days'); ?></td>
-            <td><input type="text" name="expire" inputmode="numeric" value="<?php echo $this->e($this->getExpire()); ?>" /></td>
+            <td><input type="text" name="expire" pattern="[0-9]*" title="<?php echo scrub_out(T_('Digits only')); ?>" inputmode="numeric" value="<?php echo $this->e($this->getExpire()); ?>" /></td>
         </tr>
         <tr>
             <td><?php echo T_('Allow Stream'); ?></td>
