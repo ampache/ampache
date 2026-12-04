@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-05 07:28+1000\n"
+"POT-Creation-Date: 2026-12-05 07:44+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2815,10 +2815,10 @@ msgid_plural "%d albums"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "Starts With"
+msgid "starts with"
 msgstr ""
 
-msgid "Contains"
+msgid "contains"
 msgstr ""
 
 msgid "Listeners"
@@ -4390,7 +4390,7 @@ msgstr ""
 msgid "The next song failed to start"
 msgstr ""
 
-msgid "UPnP"
+msgid "Upnp"
 msgstr ""
 
 msgid "IP Address version mismatch"
@@ -9039,10 +9039,6 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
-msgstr ""
-
-#: Ampache preference subcategory
-msgid "Upnp"
 msgstr ""
 
 #: Ampache preference subcategory
