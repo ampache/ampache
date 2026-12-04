@@ -163,11 +163,7 @@ final class PodcastSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast`.`title` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`podcast`.`title` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`podcast`.`title`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -222,21 +218,9 @@ final class PodcastSearch implements SearchInterface
                     $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='podcast' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `podcast`.`id` ";
                     break;
                 case 'favorite':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast`.`title` SOUNDS LIKE ? AND `favorite_podcast_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_podcast_" . $search_user_id . "`.`object_type` = 'podcast')";
-                    } else {
-                        $where[] = sprintf('`podcast`.`title` %s ? AND `favorite_podcast_', $operator_sql) . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_podcast_" . $search_user_id . "`.`object_type` = 'podcast'";
-                    }
+                    $where[] = '(' . SetFilter::columnMatch('`podcast`.`title`', $operator_sql) . ' AND ' . SetFilter::joinFavorite($table, '`podcast`.`id`', 'podcast', $search_user_id) . ')';
 
                     $parameters = array_merge($parameters, [$input]);
-                    // flag once per user
-                    if (!array_key_exists('favorite', $table)) {
-                        $table['favorite'] = '';
-                    }
-
-                    $table['favorite'] .= (strpos($table['favorite'], "favorite_podcast_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = " . $search_user_id . ") AS `favorite_podcast_" . $search_user_id . "` ON `podcast`.`id` = `favorite_podcast_" . $search_user_id . "`.`object_id` AND `favorite_podcast_" . $search_user_id . "`.`object_type` = 'podcast'";
                     break;
                 case 'myrating':
                 case 'podcastrating':
@@ -261,14 +245,7 @@ final class PodcastSearch implements SearchInterface
 
                     $where[]      = "IFNULL(`rating_" . $my_type . "_" . $search_user_id . sprintf('`.`rating`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
-                    // rating once per user
-                    if (!array_key_exists('rating', $table)) {
-                        $table['rating'] = '';
-                    }
-
-                    $table['rating'] .= (strpos($table['rating'], "rating_" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `rating` FROM `rating` WHERE `user` = " . $search_user_id . " AND `object_type` = '" . $my_type . "') AS `rating_" . $my_type . "_" . $search_user_id . "` ON `rating_" . $my_type . "_" . $search_user_id . ('`.`object_id` = ' . $column);
+                    SetFilter::joinOnce($table, 'rating', "rating_" . $my_type . "_" . $search_user_id, "LEFT JOIN (SELECT `object_id`, `object_type`, `rating` FROM `rating` WHERE `user` = " . $search_user_id . " AND `object_type` = '" . $my_type . "') AS `rating_" . $my_type . "_" . $search_user_id . "` ON `rating_" . $my_type . "_" . $search_user_id . ('`.`object_id` = ' . $column));
                     if ($my_type == 'podcast_episode') {
                         $join['podcast_episode'] = true;
                     }
@@ -281,14 +258,7 @@ final class PodcastSearch implements SearchInterface
                     $column       = 'id';
                     $my_type      = $looking;
                     $operator_sql = ((int) $operator_sql === 0) ? 'IS NULL' : 'IS NOT NULL';
-                    // played once per user
-                    if (!array_key_exists('my_flagged_', $table)) {
-                        $table['my_flagged_'] = '';
-                    }
-
-                    $table['my_flagged_'] .= (strpos($table['my_flagged_'], "my_flagged__" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = '" . $my_type . "' AND `user_flag`.`user` = " . $search_user_id . " GROUP BY `object_id`, `object_type`, `user`) AS `my_flagged__" . $my_type . "_" . $search_user_id . "` ON `" . $my_type . sprintf('`.`%s` = `my_flagged__', $column) . $my_type . "_" . $search_user_id . "`.`object_id` AND `my_flagged__" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
+                    SetFilter::joinMyFlagged($table, sprintf('`%s`.`%s`', $my_type, $column), $my_type, $search_user_id);
                     // "not flagged" must hold for every episode of the podcast, so it cannot be a NULL test on a joined row
                     $where[] = ($operator_sql === 'IS NULL' && $my_type === 'podcast_episode')
                         ? "`podcast`.`id` NOT IN (SELECT `podcast_episode`.`podcast` FROM `podcast_episode` INNER JOIN `user_flag` ON `user_flag`.`object_id` = `podcast_episode`.`id` AND `user_flag`.`object_type` = 'podcast_episode' AND `user_flag`.`user` = " . $search_user_id . ")"
@@ -320,13 +290,7 @@ final class PodcastSearch implements SearchInterface
                     break;
                 case 'last_play':
                     $my_type = 'podcast';
-                    if (!array_key_exists('last_play', $table)) {
-                        $table['last_play'] = '';
-                    }
-
-                    $table['last_play'] .= (strpos($table['last_play'], "last_play_" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::lastDate($my_type, ['stream'], $search_user_id) . " AS `last_play_" . $my_type . "_" . $search_user_id . "` ON `podcast`.`id` = `last_play_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `last_play_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
+                    SetFilter::joinOnce($table, 'last_play', "last_play_" . $my_type . "_" . $search_user_id, "LEFT JOIN " . PlayHistorySubquery::lastDate($my_type, ['stream'], $search_user_id) . " AS `last_play_" . $my_type . "_" . $search_user_id . "` ON `podcast`.`id` = `last_play_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `last_play_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'");
                     $column  = "`last_play_" . $my_type . "_" . $search_user_id . "`.`date`";
                     $cutoff  = "(UNIX_TIMESTAMP() - (" . (int) $input . " * 86400))";
                     $where[] = match ($operator_sql) {
@@ -337,13 +301,7 @@ final class PodcastSearch implements SearchInterface
                     break;
                 case 'last_skip':
                     $my_type = 'podcast_episode';
-                    if (!array_key_exists('last_skip', $table)) {
-                        $table['last_skip'] = '';
-                    }
-
-                    $table['last_skip'] .= (strpos($table['last_skip'], "last_skip_" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::lastDate($my_type, ['skip'], $search_user_id) . " AS `last_skip_" . $my_type . "_" . $search_user_id . "` ON `podcast_episode`.`id` = `last_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `last_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "' ";
+                    SetFilter::joinOnce($table, 'last_skip', "last_skip_" . $my_type . "_" . $search_user_id, "LEFT JOIN " . PlayHistorySubquery::lastDate($my_type, ['skip'], $search_user_id) . " AS `last_skip_" . $my_type . "_" . $search_user_id . "` ON `podcast_episode`.`id` = `last_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `last_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "' ");
                     $column                  = "`last_skip_" . $my_type . "_" . $search_user_id . "`.`date`";
                     $cutoff                  = "(UNIX_TIMESTAMP() - (" . (int) $input . " * 86400))";
                     $where[]                 = match ($operator_sql) {
@@ -355,13 +313,7 @@ final class PodcastSearch implements SearchInterface
                     break;
                 case 'last_play_or_skip':
                     $my_type = 'podcast_episode';
-                    if (!array_key_exists('last_play_or_skip', $table)) {
-                        $table['last_play_or_skip'] = '';
-                    }
-
-                    $table['last_play_or_skip'] .= (strpos($table['last_play_or_skip'], "last_play_or_skip_" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::lastDate($my_type, ['stream', 'skip'], $search_user_id) . " AS `last_play_or_skip_" . $my_type . "_" . $search_user_id . "` ON `podcast_episode`.`id` = `last_play_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `last_play_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
+                    SetFilter::joinOnce($table, 'last_play_or_skip', "last_play_or_skip_" . $my_type . "_" . $search_user_id, "LEFT JOIN " . PlayHistorySubquery::lastDate($my_type, ['stream', 'skip'], $search_user_id) . " AS `last_play_or_skip_" . $my_type . "_" . $search_user_id . "` ON `podcast_episode`.`id` = `last_play_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `last_play_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'");
                     $column                  = "`last_play_or_skip_" . $my_type . "_" . $search_user_id . "`.`date`";
                     $cutoff                  = "(UNIX_TIMESTAMP() - (" . (int) $input . " * 86400))";
                     $where[]                 = match ($operator_sql) {
@@ -407,38 +359,20 @@ final class PodcastSearch implements SearchInterface
                     break;
                 case 'myplayed_times':
                     $my_type = 'podcast';
-                    if (!array_key_exists('myplayed', $table)) {
-                        $table['myplayed'] = '';
-                    }
-
-                    $table['myplayed'] .= (strpos($table['myplayed'], "myplayed_" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::count($my_type, ['stream'], $search_user_id) . " AS `myplayed_" . $my_type . "_" . $search_user_id . "` ON `podcast`.`id` = `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
+                    SetFilter::joinOnce($table, 'myplayed', "myplayed_" . $my_type . "_" . $search_user_id, "LEFT JOIN " . PlayHistorySubquery::count($my_type, ['stream'], $search_user_id) . " AS `myplayed_" . $my_type . "_" . $search_user_id . "` ON `podcast`.`id` = `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'");
                     $where[]      = "IFNULL(`myplayed_" . $my_type . "_" . $search_user_id . sprintf('`.`total`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'myskipped_times':
                     $my_type = 'podcast_episode';
-                    if (!array_key_exists('myskipped', $table)) {
-                        $table['myskipped'] = '';
-                    }
-
-                    $table['myskipped'] .= (strpos($table['myskipped'], "myskipped_" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::count($my_type, ['skip'], $search_user_id) . " AS `myskipped_" . $my_type . "_" . $search_user_id . "` ON `podcast_episode`.`id` = `myskipped_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myskipped_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "' ";
+                    SetFilter::joinOnce($table, 'myskipped', "myskipped_" . $my_type . "_" . $search_user_id, "LEFT JOIN " . PlayHistorySubquery::count($my_type, ['skip'], $search_user_id) . " AS `myskipped_" . $my_type . "_" . $search_user_id . "` ON `podcast_episode`.`id` = `myskipped_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myskipped_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "' ");
                     $where[]                 = "`myskipped_" . $my_type . "_" . $search_user_id . sprintf('`.`total` %s ?', $operator_sql);
                     $parameters[]            = $input;
                     $join['podcast_episode'] = true;
                     break;
                 case 'myplayed_or_skipped_times':
                     $my_type = 'podcast_episode';
-                    if (!array_key_exists('myplayed_or_skip', $table)) {
-                        $table['myplayed_or_skip'] = '';
-                    }
-
-                    $table['myplayed_or_skip'] .= (strpos($table['myplayed_or_skip'], "myplayed_or_skip_" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::count($my_type, ['stream', 'skip'], $search_user_id) . " AS `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "` ON `podcast_episode`.`id` = `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
+                    SetFilter::joinOnce($table, 'myplayed_or_skip', "myplayed_or_skip_" . $my_type . "_" . $search_user_id, "LEFT JOIN " . PlayHistorySubquery::count($my_type, ['stream', 'skip'], $search_user_id) . " AS `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "` ON `podcast_episode`.`id` = `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myplayed_or_skip_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'");
                     $where[]                 = "`myplayed_or_skip_" . $my_type . "_" . $search_user_id . sprintf('`.`total` %s ?', $operator_sql);
                     $parameters[]            = $input;
                     $join['podcast_episode'] = true;
@@ -450,42 +384,20 @@ final class PodcastSearch implements SearchInterface
                 case 'other_user':
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
-                        $where[] = sprintf("`favorite_podcast_%s`.`user` = %s AND `favorite_podcast_%s`.`object_type` = 'podcast'", $other_userid, $other_userid, $other_userid);
-                        // flag once per user
-                        if (!array_key_exists('favorite', $table)) {
-                            $table['favorite'] = '';
-                        }
-
-                        $table['favorite'] .= (strpos($table['favorite'], 'favorite_podcast_' . $other_userid))
-                            ? ""
-                            : sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %s) AS `favorite_podcast_%s` ON `podcast`.`id` = `favorite_podcast_%s`.`object_id` AND `favorite_podcast_%s`.`object_type` = 'podcast'", $other_userid, $other_userid, $other_userid, $other_userid);
+                        $where[] = SetFilter::joinFavorite($table, '`podcast`.`id`', 'podcast', $other_userid);
                     } else {
                         $column  = 'id';
                         $my_type = 'podcast';
                         $unrated = ($operator_sql == 'unrated');
                         $where[] = ($unrated) ? "`" . $my_type . sprintf("`.`%s` NOT IN (SELECT `object_id` FROM `rating` WHERE `rating`.`object_type` = '", $column) . $my_type . sprintf("' AND `rating`.`user` = %s)", $other_userid) : "`rating_" . $my_type . "_" . $other_userid . sprintf('`.%s AND `rating_', $operator_sql) . $my_type . "_" . $other_userid . sprintf('`.`user` = %s AND `rating_', $other_userid) . $my_type . "_" . $other_userid . "`.`object_type` = '" . $my_type . "'";
-                        // rating once per user
-                        if (!array_key_exists('rating', $table)) {
-                            $table['rating'] = '';
-                        }
-
-                        $table['rating'] .= (strpos($table['rating'], "rating_" . $my_type . "_" . $other_userid))
-                            ? ""
-                            : "LEFT JOIN `rating` AS `rating_" . $my_type . "_" . $other_userid . "` ON `rating_" . $my_type . "_" . $other_userid . "`.`object_type` = '" . $my_type . "' AND `rating_" . $my_type . "_" . $other_userid . sprintf('`.`object_id` = `%s`.`%s` AND `rating_', $my_type, $column) . $my_type . "_" . $other_userid . "`.`user` = " . $other_userid;
+                        SetFilter::joinOnce($table, 'rating', "rating_" . $my_type . "_" . $other_userid, "LEFT JOIN `rating` AS `rating_" . $my_type . "_" . $other_userid . "` ON `rating_" . $my_type . "_" . $other_userid . "`.`object_type` = '" . $my_type . "' AND `rating_" . $my_type . "_" . $other_userid . sprintf('`.`object_id` = `%s`.`%s` AND `rating_', $my_type, $column) . $my_type . "_" . $other_userid . "`.`user` = " . $other_userid);
                     }
 
                     break;
                 case 'myplayed':
                     $my_type      = 'podcast';
                     $operator_sql = ((int) $operator_sql === 0) ? 'IS NULL' : 'IS NOT NULL';
-                    // played once per user
-                    if (!array_key_exists('myplayed', $table)) {
-                        $table['myplayed'] = '';
-                    }
-
-                    $table['myplayed'] .= (strpos($table['myplayed'], "myplayed_" . $my_type . "_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN " . PlayHistorySubquery::exists($my_type, ['stream'], $search_user_id) . " AS `myplayed_" . $my_type . "_" . $search_user_id . "` ON `podcast`.`id` = `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
+                    SetFilter::joinOnce($table, 'myplayed', "myplayed_" . $my_type . "_" . $search_user_id, "LEFT JOIN " . PlayHistorySubquery::exists($my_type, ['stream'], $search_user_id) . " AS `myplayed_" . $my_type . "_" . $search_user_id . "` ON `podcast`.`id` = `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_id` AND `myplayed_" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'");
                     $where[] = "`myplayed_" . $my_type . "_" . $search_user_id . ('`.`object_id` ' . $operator_sql);
                     break;
                 case 'added':

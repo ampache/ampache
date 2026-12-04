@@ -40,7 +40,7 @@ declare(strict_types=1);
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('GUID'); ?></td>
-                <td><input type="text" name="guid" value="<?php echo $this->e($this->getGuid()); ?>" /></td>
+                <td><input type="text" name="guid" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getGuid()); ?>" /></td>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Author'); ?></td>
@@ -52,7 +52,7 @@ declare(strict_types=1);
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Website'); ?></td>
-                <td><input type="text" name="website" value="<?php echo $this->e($this->getWebsite()); ?>" /></td>
+                <td><input type="text" name="website" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getWebsite()); ?>" /></td>
             </tr>
         </table>
         <input type="hidden" name="id" value="<?php echo $this->e($this->getEpisodeId()); ?>" />

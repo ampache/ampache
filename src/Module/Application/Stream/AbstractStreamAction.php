@@ -51,6 +51,25 @@ abstract class AbstractStreamAction implements ApplicationActionInterface
     ) {}
 
     /**
+     * Refuses a user who may not stream these media, before any playlist is built.
+     *
+     * @param array<int, array{object_type: LibraryItemEnum, object_id: int, client?: string, player?: string, cache?: string, format?: string, transcode_to?: string}> $mediaIds
+     *
+     * @throws AccessDeniedException
+     */
+    protected function authorizeStream(array $mediaIds, string $streamType): void
+    {
+        if (!defined('NO_SESSION') && $streamType !== 'democratic' && !User::stream_control($mediaIds)) {
+            $user = Core::get_global('user');
+            $this->logger->warning(
+                'Stream control failed for user ' . $user?->username,
+                [LegacyLogger::CONTEXT_TYPE => self::class]
+            );
+            throw new AccessDeniedException();
+        }
+    }
+
+    /**
      * @throws ApplicationException
      */
     protected function preCheck(
@@ -89,19 +108,7 @@ abstract class AbstractStreamAction implements ApplicationActionInterface
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
         if ($mediaIds !== [] || $urls !== []) {
-            $user = Core::get_global('user');
-            if (!defined('NO_SESSION') && $streamType != 'democratic' && !User::stream_control($mediaIds)) {
-                $this->logger->warning(
-                    'Stream control failed for user ' . $user?->username,
-                    [LegacyLogger::CONTEXT_TYPE => self::class]
-                );
-                throw new AccessDeniedException();
-            }
-
-            if ($user instanceof User && $user->getId() > -1) {
-                Session::update_username(Stream::get_session(), (string) $user->username);
-            }
-
+            $this->authorizeStream($mediaIds, $streamType);
             $playlist = new Stream_Playlist();
 
             // don't do this if nothing is there
@@ -121,8 +128,7 @@ abstract class AbstractStreamAction implements ApplicationActionInterface
                 $playlist->add_urls($urls);
             }
 
-            // Depending on the stream type, will either generate a redirect or actually do the streaming.
-            $playlist->generate_playlist($streamType, false, $fileName, $preventCaching);
+            $this->streamPlaylist($playlist, $streamType, $fileName, $preventCaching);
         } else {
             $this->logger->debug(
                 'No item. Ignoring...',
@@ -131,5 +137,23 @@ abstract class AbstractStreamAction implements ApplicationActionInterface
         }
 
         return null;
+    }
+
+    /**
+     * Records the user on the stream session, then generates the playlist in the requested stream type.
+     */
+    protected function streamPlaylist(
+        Stream_Playlist $playlist,
+        string $streamType,
+        ?string $fileName = null,
+        bool $preventCaching = false,
+    ): void {
+        $user = Core::get_global('user');
+        if ($user instanceof User && $user->getId() > -1) {
+            Session::update_username(Stream::get_session(), (string) $user->username);
+        }
+
+        // Depending on the stream type, will either generate a redirect or actually do the streaming.
+        $playlist->generate_playlist($streamType, false, $fileName, $preventCaching);
     }
 }

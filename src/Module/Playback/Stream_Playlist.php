@@ -70,6 +70,10 @@ class Stream_Playlist
     ];
 
     public ?string $id    = null;
+
+    /** @var ?string `index:seconds` the web player starts at, set when a saved queue is resumed */
+    public ?string $resume = null;
+
     public ?string $title = null;
 
     /** @var list<Stream_Url> */

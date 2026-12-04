@@ -27,7 +27,6 @@ namespace Ampache\Database;
 
 use Ampache\Module\Catalog\CatalogCounterInterface;
 use Ampache\Module\Database\DbaDatabaseConnection;
-use Ampache\Module\System\Update\Migration\AbstractMigration;
 use Ampache\Module\System\Update\Migration\V6\Migration600052;
 use Ampache\Module\System\Update\Migration\V7\Migration750006;
 use Ampache\Module\System\Update\Migration\V8\Migration800023;
@@ -36,6 +35,7 @@ use Ampache\Module\System\Update\Migration\V8\Migration800039;
 use Ampache\Module\System\Update\Migration\V8\Migration800049;
 use Ampache\Module\System\Update\Migration\V8\Migration801002;
 use Ampache\Module\System\Update\Migration\V8\Migration810007;
+use Ampache\Module\System\Update\Migration\V8\Migration851006;
 use Ampache\Repository\PlaylistRepository;
 use Ampache\Repository\PlaylistRepositoryInterface;
 use Mockery;
@@ -228,8 +228,32 @@ class MigrationDataShapeDatabaseTest extends SearchDatabaseTestCase
     }
 
     /**
-     * @param class-string<AbstractMigration> $class
      */
+    public function testUserFieldsAreTrimmedAndTheCopiesOfANameFollow(): void
+    {
+        foreach (['user', 'playlist', 'session'] as $table) {
+            self::$pdo->exec('DELETE FROM `' . $table . '`');
+        }
+        $lead  = self::insert('user', ['username' => ' lead', 'password' => 'x', 'access' => 25, 'email' => ' lead@example.org ', 'website' => 'example.org', 'city' => 'Lyon ']);
+        $trail = self::insert('user', ['username' => 'trail ', 'password' => 'x', 'access' => 25, 'website' => 'http://En Construction']);
+        $twin  = self::insert('user', ['username' => ' taken', 'password' => 'x', 'access' => 25, 'website' => ' https://ok.example/ ']);
+        self::insert('user', ['username' => 'taken', 'password' => 'x', 'access' => 25, 'website' => '']);
+        $list = self::insert('playlist', ['name' => 'mine', 'date' => 1, 'user' => $lead, 'username' => ' lead']);
+        self::insert('session', ['id' => 'abc', 'username' => 'trail ', 'expire' => 1, 'type' => 'web']);
+
+        $this->migrate(Migration851006::class);
+        $this->migrate(Migration851006::class);
+
+        $rows = self::$pdo->query('SELECT `id`, CONCAT(\'[\', `username`, \']\'), `email`, `website`, `city` FROM `user` ORDER BY `id`')->fetchAll(\PDO::FETCH_NUM);
+        self::assertSame([$lead, '[lead]', 'lead@example.org', 'http://example.org', 'Lyon'], $rows[0]);
+        self::assertSame([$trail, '[trail]', null, null, null], $rows[1]);
+        // trimmed, it would take the name of another account
+        self::assertSame([$twin, '[ taken]', null, 'https://ok.example/', null], $rows[2]);
+        self::assertNull($rows[3][3]);
+        self::assertSame('[lead]', self::$pdo->query('SELECT CONCAT(\'[\', `username`, \']\') FROM `playlist` WHERE `id` = ' . $list)->fetchColumn());
+        self::assertSame('[trail]', self::$pdo->query('SELECT CONCAT(\'[\', `username`, \']\') FROM `session`')->fetchColumn());
+    }
+
     private function migrate(string $class): void
     {
         (new $class(new DbaDatabaseConnection()))->migrate();

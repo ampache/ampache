@@ -67,17 +67,17 @@ $ownerId = $this->getOwnerId(); ?>
             <?php } ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Disk'); ?></td>
-                <td><input type="text" name="disk" value="<?php echo $this->e($this->getDisk()); ?>" /></td>
+                <td><input type="text" name="disk" inputmode="numeric" value="<?php echo $this->e($this->getDisk()); ?>" /></td>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Track'); ?></td>
-                <td><input type="text" name="track" value="<?php echo $this->e($this->getTrack()); ?>" /></td>
+                <td><input type="text" name="track" inputmode="numeric" value="<?php echo $this->e($this->getTrack()); ?>" /></td>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('MusicBrainz ID'); ?></td>
                 <td>
                     <?php if ($this->mayEditMbid()) { ?>
-                    <input type="text" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" />
+                    <input type="text" name="mbid" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbid()); ?>" />
                     <?php } else { ?>
                     <input type="hidden" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" /><?php echo $this->e($this->getMbid()); ?>
                     <?php } ?>
@@ -101,7 +101,7 @@ $ownerId = $this->getOwnerId(); ?>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Year'); ?></td>
-                <td><input type="text" name="year" value="<?php echo $this->e($this->getYear()); ?>" /></td>
+                <td><input type="text" name="year" inputmode="numeric" value="<?php echo $this->e($this->getYear()); ?>" /></td>
             </tr>
             <tr>
                 <td><?php echo T_('Owner'); ?><br /></td>

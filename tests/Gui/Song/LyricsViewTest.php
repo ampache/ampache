@@ -31,6 +31,8 @@ use Ampache\Module\Util\AjaxUriRetrieverInterface;
 use Ampache\Repository\Model\LyricsSourceEnum;
 use Ampache\Repository\Model\Song;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class LyricsViewTest extends MockeryTestCase
 {
@@ -90,6 +92,7 @@ class LyricsViewTest extends MockeryTestCase
         $uri->shouldReceive('getAjaxUri')->andReturn('https://music.example/server/ajax.server.php');
         $container = $this->mock(ContainerInterface::class);
         $container->shouldReceive('get')->with(AjaxUriRetrieverInterface::class)->andReturn($uri);
+        $container->shouldReceive('get')->with(LoggerInterface::class)->andReturn(new NullLogger());
         $previous       = $GLOBALS['dic'] ?? null;
         $GLOBALS['dic'] = $container;
 

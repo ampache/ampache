@@ -45,6 +45,7 @@ use Ampache\Plugin\PluginDisplayUserFieldInterface;
 use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Override;
 
 /**
@@ -70,6 +71,7 @@ final class UserPageView extends AbstractView
         private readonly UserActivityRendererInterface $userActivityRenderer,
         private readonly UserFollowStateRendererInterface $userFollowStateRenderer,
         private readonly LibraryItemLoaderInterface $libraryItemLoader,
+        private readonly UserPlaylistRepositoryInterface $userPlaylistRepository,
         private readonly string $webPath,
         private readonly bool $mayUse,
         private readonly bool $mayManage,
@@ -175,6 +177,11 @@ final class UserPageView extends AbstractView
     public function getPlaylistIds(): array
     {
         return $this->client->get_playlists($this->isSelf() || $this->isAdmin);
+    }
+
+    public function getPlayQueues(): string
+    {
+        return new PlayQueuesView($this->userPlaylistRepository, $this->libraryItemLoader, $this->client->getId())->render();
     }
 
     /**
@@ -306,6 +313,11 @@ final class UserPageView extends AbstractView
     public function showNowPlaying(): bool
     {
         return (bool) AmpConfig::get('use_now_playing_embedded');
+    }
+
+    public function showPlayQueues(): bool
+    {
+        return $this->isSelf();
     }
 
     public function showSociable(): bool

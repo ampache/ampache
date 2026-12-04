@@ -105,9 +105,9 @@ final class RegisterMethod implements MethodInterface
             }
         }
 
-        $username           = (string) $input['username'];
+        $username           = trim((string) $input['username']);
         $fullname           = $input['fullname'] ?? $username;
-        $email              = urldecode((string) $input['email']);
+        $email              = trim(urldecode((string) $input['email']));
         $password           = (string) $input['password'];
         $adminRequired      = (bool) $this->configContainer->get(ConfigurationKeyEnum::ADMIN_ENABLE_REQUIRED);
         $access             = AccessLevelEnum::fromTextual((string) ($this->configContainer->get(ConfigurationKeyEnum::AUTO_USER) ?? 'guest'));

@@ -153,11 +153,7 @@ final class PlaylistSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`playlist`.`name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`playlist`.`name` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`playlist`.`name`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

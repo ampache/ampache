@@ -646,6 +646,7 @@ final class ApiHandler implements ApiHandlerInterface
                 'labels' => 'label',
                 'licenses' => 'license',
                 'live_streams' => 'live_stream',
+                'play_queues' => 'play_queue',
                 'playlists' => 'playlist',
                 'playlist_folders' => 'playlist_folder',
                 'podcast_episodes' => 'podcast_episode',
@@ -689,6 +690,10 @@ final class ApiHandler implements ApiHandlerInterface
             // `collections/{id}/items` is the contents sub-resource; the verb suffix makes it add or remove
             if ($type === 'collection' && $action === 'items') {
                 $action = 'collection_items';
+            }
+            // `play-queues/{id}/items` is the contents sub-resource; DELETE removes one item
+            if ($type === 'play_queue' && $action === 'items') {
+                $action = 'play_queue_items';
             }
             if ($type === 'podcast' && $action === 'podcast_episode') {
                 $action = 'podcast_episodes';
@@ -777,6 +782,7 @@ final class ApiHandler implements ApiHandlerInterface
             'labels' => 'label',
             'licenses' => 'license',
             'live_streams' => 'live_stream',
+            'play_queues' => 'play_queue',
             'playlists' => 'playlist',
             'playlist_folders' => 'playlist_folder',
             'podcast_episodes' => 'podcast_episode',

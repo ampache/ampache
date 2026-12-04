@@ -58,7 +58,7 @@ use Ampache\Module\System\Core;
         <div class="row mb-3">
             <label for="web_path" class="col-sm-2 form-label"><?php echo $this->e(T_('Web Path')); ?></label>
             <div class="col-sm-10">
-                <input type="text" class="form-control" id="web_path" name="web_path" size="32" value="<?php echo $this->e($this->getWebPathGuess()); ?>">
+                <input type="text" class="form-control" id="web_path" name="web_path" autocapitalize="none" spellcheck="false" size="32" value="<?php echo $this->e($this->getWebPathGuess()); ?>">
             </div>
         </div>
         <br />
@@ -67,25 +67,25 @@ use Ampache\Module\System\Core;
         <div class="row mb-3">
             <label for="local_db" class="col-sm-2 form-label"><?php echo $this->e(T_('Database Name')); ?></label>
             <div class="col-sm-10">
-                <input type="text" class="form-control" id="local_db" name="local_db" size="32" value="<?php echo scrub_out((string) ($_REQUEST['local_db'] ?? '')); ?>">
+                <input type="text" class="form-control" id="local_db" name="local_db" autocapitalize="none" spellcheck="false" size="32" value="<?php echo scrub_out((string) ($_REQUEST['local_db'] ?? '')); ?>">
             </div>
         </div>
         <div class="row mb-3">
             <label for="local_host" class="col-sm-2 form-label"><?php echo $this->e(T_('MySQL Hostname')); ?></label>
             <div class="col-sm-10">
-                <input type="text" class="form-control" id="local_host" name="local_host" size="32" value="<?php echo scrub_out((string) ($_REQUEST['local_host'] ?? '')); ?>">
+                <input type="text" class="form-control" id="local_host" name="local_host" autocapitalize="none" spellcheck="false" size="32" value="<?php echo scrub_out((string) ($_REQUEST['local_host'] ?? '')); ?>">
             </div>
         </div>
         <div class="row mb-3">
             <label for="local_port" class="col-sm-2 form-label"><?php echo $this->e(T_('MySQL Port (optional)')); ?></label>
             <div class="col-sm-10">
-                <input type="text" class="form-control" id="local_port" name="local_port" size="32" value="<?php echo scrub_out((string) ($_REQUEST['local_port'] ?? '')); ?>"/>
+                <input type="text" class="form-control" id="local_port" name="local_port" pattern="[0-9]*" title="<?php echo scrub_out(T_('Digits only')); ?>" inputmode="numeric" size="32" value="<?php echo scrub_out((string) ($_REQUEST['local_port'] ?? '')); ?>"/>
             </div>
         </div>
         <div class="row mb-3">
             <label for="local_username" class="col-sm-2 form-label"><?php echo $this->e(T_('MySQL Username')); ?></label>
             <div class="col-sm-10">
-                   <input type="text" class="form-control" id="local_username" name="local_username" size="32" value="<?php echo $this->e($this->getLocalUsername()); ?>"/>
+                   <input type="text" class="form-control" id="local_username" name="local_username" autocapitalize="none" spellcheck="false" size="32" value="<?php echo $this->e($this->getLocalUsername()); ?>"/>
             </div>
         </div>
         <div class="row mb-3">

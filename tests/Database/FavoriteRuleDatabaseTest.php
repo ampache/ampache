@@ -51,6 +51,12 @@ class FavoriteRuleDatabaseTest extends SearchDatabaseTestCase
             $cases[$name . ' does not sound like']      = [$type, $rule, 'notsounds', 'Beta', ['a']];
         }
 
+        foreach (['podcast', 'podcast_episode'] as $type) {
+            $cases[$type . ' favorite contains']            = [$type, 'favorite', 'contain', 'eta', ['b']];
+            $cases[$type . ' favorite is not']              = [$type, 'favorite', 'not equal', 'Alpha', ['b']];
+            $cases[$type . ' favorite does not sound like'] = [$type, 'favorite', 'notsounds', 'Beta', ['a']];
+        }
+
         $cases['song favorite contains']            = ['song', 'favorite', 'contain', 'eta', ['b']];
         $cases['song favorite is not']              = ['song', 'favorite', 'not equal', 'Alpha', ['b']];
         $cases['song favorite does not sound like'] = ['song', 'favorite', 'notsounds', 'Beta', ['a']];
@@ -68,13 +74,17 @@ class FavoriteRuleDatabaseTest extends SearchDatabaseTestCase
             $album  = self::insert('album', ['name' => $name, 'prefix' => $prefix, 'album_artist' => $artist, 'catalog' => $catalog, 'enabled' => 1]);
             $song   = self::insert('song', ['file' => '/' . $label . '.mp3', 'catalog' => $catalog, 'album' => $album, 'artist' => $artist, 'title' => $name, 'enabled' => 1]);
             self::insert('artist_map', ['artist_id' => $artist, 'object_id' => $song, 'object_type' => 'song']);
-            $disk                            = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => $catalog]);
-            self::$ids['artist'][$label]     = $artist;
-            self::$ids['album'][$label]      = $album;
-            self::$ids['song'][$label]       = $song;
-            self::$ids['album_disk'][$label] = $disk;
+            $disk                                 = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => $catalog]);
+            self::$ids['artist'][$label]          = $artist;
+            self::$ids['album'][$label]           = $album;
+            self::$ids['song'][$label]            = $song;
+            self::$ids['album_disk'][$label]      = $disk;
+            $podcast                              = self::insert('podcast', ['title' => $name, 'feed' => 'https://example.org/' . $label, 'catalog' => $catalog]);
+            $episode                              = self::insert('podcast_episode', ['title' => $name, 'podcast' => $podcast, 'catalog' => $catalog, 'enabled' => 1]);
+            self::$ids['podcast'][$label]         = $podcast;
+            self::$ids['podcast_episode'][$label] = $episode;
             if ($flagged) {
-                foreach (['artist' => $artist, 'album' => $album, 'song' => $song] as $type => $id) {
+                foreach (['artist' => $artist, 'album' => $album, 'song' => $song, 'podcast' => $podcast, 'podcast_episode' => $episode] as $type => $id) {
                     self::insert('user_flag', ['user' => 2, 'object_id' => $id, 'object_type' => $type, 'date' => time()]);
                 }
             }

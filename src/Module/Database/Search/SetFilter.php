@@ -31,6 +31,79 @@ namespace Ampache\Module\Database\Search;
 final class SetFilter
 {
     /**
+     * A column matching; a negative operator also lists the rows where the column is NULL.
+     */
+    public static function columnMatch(string $column, string $operatorSql): string
+    {
+        [$negate] = TagFilter::split($operatorSql);
+        if ($negate) {
+            $column = sprintf("COALESCE(%s, '')", $column);
+        }
+
+        // MySQL has no NOT SOUNDS LIKE operator
+        if ($operatorSql === 'NOT SOUNDS LIKE') {
+            return sprintf('NOT (%s SOUNDS LIKE ?)', $column);
+        }
+
+        return sprintf('%s %s ?', $column, $operatorSql);
+    }
+
+    /**
+     * An empty or wildcard input tests for a missing value; null when the rule must match the input instead.
+     */
+    public static function emptyMatch(string $column, string $operatorSql, bool|int|string|null $input): ?string
+    {
+        if ($input && $input !== '%' && $input !== '%%') {
+            return null;
+        }
+
+        return match ($operatorSql) {
+            '=', 'LIKE', 'SOUNDS LIKE' => $column . ' IS NULL',
+            '!=', 'NOT LIKE', 'NOT SOUNDS LIKE' => $column . ' IS NOT NULL',
+            default => null,
+        };
+    }
+
+    /**
+     * Joins the flags of `$userId` on `$on` once, however many rules ask for them, and returns the test that the item is one.
+     *
+     * @param array<string, string> $table
+     */
+    public static function joinFavorite(array &$table, string $on, string $objectType, int $userId): string
+    {
+        $alias = sprintf('favorite_%s_%d', $objectType, $userId);
+        self::joinOnce($table, 'favorite', $alias, sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %1\$d) AS `%2\$s` ON %3\$s = `%2\$s`.`object_id` AND `%2\$s`.`object_type` = '%4\$s'", $userId, $alias, $on, $objectType));
+
+        return sprintf("`%1\$s`.`user` = %2\$d AND `%1\$s`.`object_type` = '%3\$s'", $alias, $userId, $objectType);
+    }
+
+    /**
+     * Joins the `$objectType` flags of `$userId` on `$on` once, one row per item however the flags repeat.
+     *
+     * @param array<string, string> $table
+     */
+    public static function joinMyFlagged(array &$table, string $on, string $objectType, int $userId): void
+    {
+        $alias = sprintf('my_flagged__%s_%d', $objectType, $userId);
+        self::joinOnce($table, 'my_flagged_', $alias, sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = '%4\$s' AND `user_flag`.`user` = %1\$d GROUP BY `object_id`, `object_type`, `user`) AS `%2\$s` ON %3\$s = `%2\$s`.`object_id` AND `%2\$s`.`object_type` = '%4\$s'", $userId, $alias, $on, $objectType));
+    }
+
+    /**
+     * Adds `$join` under `$key` unless a join aliased `$alias` is already there, so each rule's join comes once.
+     *
+     * @param array<string, string> $table
+     */
+    public static function joinOnce(array &$table, string $key, string $alias, string $join): void
+    {
+        $table[$key] ??= '';
+        if (str_contains($table[$key], '`' . $alias . '`')) {
+            return;
+        }
+
+        $table[$key] .= $join;
+    }
+
+    /**
      * A name, or its prefixed form, matching; a negative operator negates the whole pair, not each half.
      */
     public static function nameMatch(string $alias, string $operatorSql): string

@@ -87,9 +87,9 @@ final class AddUserAction implements ApplicationActionInterface
          * possibly by logging them in right then and there with their current info
          * and 'click here to login' would just be a link back to index.php
          */
-        $fullname = (string) scrub_in(Core::get_post('fullname'));
+        $fullname = trim((string) scrub_in(Core::get_post('fullname')));
         $username = trim(scrub_in(Core::get_post('username')));
-        $email    = (string) scrub_in(Core::get_post('email'));
+        $email    = trim((string) scrub_in(Core::get_post('email')));
         $passOne  = Core::get_post('password_1');
         $passTwo  = Core::get_post('password_2');
         $website  = (string) scrub_in(Core::get_post('website'));

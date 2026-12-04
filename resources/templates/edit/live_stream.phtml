@@ -36,15 +36,15 @@ declare(strict_types=1);
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Stream URL'); ?></td>
-                <td><input type="text" name="url" value="<?php echo $this->e($this->getUrl()); ?>" /></td>
+                <td><input type="text" name="url" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getUrl()); ?>" /></td>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Website'); ?></td>
-                <td><input type="text" name="site_url" value="<?php echo $this->e($this->getSiteUrl()); ?>" /></td>
+                <td><input type="text" name="site_url" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getSiteUrl()); ?>" /></td>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Codec'); ?></td>
-                <td><input type="text" name="codec" value="<?php echo $this->e($this->getCodec()); ?>" /></td>
+                <td><input type="text" name="codec" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getCodec()); ?>" /></td>
             </tr>
         </table>
         <input type="hidden" name="id" value="<?php echo $this->e($this->getLiveStreamId()); ?>" />

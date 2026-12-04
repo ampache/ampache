@@ -57,7 +57,7 @@ function PlayerFrame()
     } else {
         webplayer.show();
         $("#webplayer-minimize").show();
-        $.get('<?php echo $this->e($this->getEmbedUrl()); ?>', function (data) {
+        $.get(<?php echo $this->raw($this->getEmbedUrlJs()); ?>, function (data) {
             var $response = $(data);
             webplayer.empty().append($response);
         }, 'html');

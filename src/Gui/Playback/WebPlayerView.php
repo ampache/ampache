@@ -59,7 +59,7 @@ final class WebPlayerView extends AbstractView
      */
     public function autoplays(): bool
     {
-        return (!$this->isShare)
+        return $this->getResume() === null && (!$this->isShare)
             || (array_key_exists('autoplay', $_REQUEST) && make_bool($_REQUEST['autoplay']));
     }
 
@@ -147,6 +147,21 @@ final class WebPlayerView extends AbstractView
     public function getReplaygainIcon(): string
     {
         return (AmpConfig::get_theme_color_base() === 'light') ? 'replaygain_dark' : 'replaygain';
+    }
+
+    /**
+     * The item and second a resumed queue starts at, named by the request as `index:seconds`.
+     *
+     * @return ?array{index: int, time: int}
+     */
+    public function getResume(): ?array
+    {
+        $resume = $_REQUEST['resume'] ?? '';
+        if ($this->isShare || !is_string($resume) || preg_match('/^(\d{1,6}):(\d{1,6})$/', $resume, $match) !== 1) {
+            return null;
+        }
+
+        return ['index' => (int) $match[1], 'time' => (int) $match[2]];
     }
 
     /**

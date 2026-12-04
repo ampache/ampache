@@ -40,7 +40,7 @@ $ownerId  = $this->getOwnerId(); ?>
                 <td class="edit_dialog_content_header"><?php echo T_('MusicBrainz ID'); ?></td>
                 <td>
                     <?php if ($this->mayEditMbid()) { ?>
-                    <input type="text" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" />
+                    <input type="text" name="mbid" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbid()); ?>" />
                     <?php } else { ?>
                     <input type="hidden" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" /><?php echo $this->e($this->getMbid()); ?>
                     <?php } ?>
@@ -56,7 +56,7 @@ $ownerId  = $this->getOwnerId(); ?>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Year Formed'); ?></td>
-                <td><input type="text" name="yearformed" value="<?php echo $this->e($this->getYearFormed()); ?>" /></td>
+                <td><input type="text" name="yearformed" inputmode="numeric" value="<?php echo $this->e($this->getYearFormed()); ?>" /></td>
             </tr>
             <tr>
                 <td><?php echo T_('Owner'); ?><br /></td>

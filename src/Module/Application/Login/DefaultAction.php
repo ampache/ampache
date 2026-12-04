@@ -37,6 +37,7 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Playback\PlayQueueRestorerInterface;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\AutoUpdate;
 use Ampache\Module\System\Core;
@@ -64,6 +65,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
         private NetworkCheckerInterface $networkChecker,
         private UserTrackerInterface $userTracker,
         private LoginFormViewFactoryInterface $loginFormViewFactory,
+        private PlayQueueRestorerInterface $playQueueRestorer,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
@@ -306,6 +308,9 @@ final readonly class DefaultAction implements ApplicationActionInterface
 
             Session::createGlobalUser($user);
             Session::create_preference_cookies($user);
+
+            // the saved play queue refills the empty one of a new session, and remembers whether it can be resumed
+            $_SESSION['resume_queue'] = $this->playQueueRestorer->restore($user);
 
             // If an admin, check for update
             if (

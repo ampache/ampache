@@ -86,6 +86,14 @@ final class RightbarView extends AbstractView
         return Stream_Playlist::check_autoplay_next();
     }
 
+    /**
+     * A saved queue was restored at login and has an item to pick up from.
+     */
+    public function canResume(): bool
+    {
+        return ($_SESSION['resume_queue'] ?? false) === true;
+    }
+
     public function getBasketCount(): int
     {
         if ($this->count === null) {
