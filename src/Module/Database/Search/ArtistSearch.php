@@ -205,12 +205,7 @@ final readonly class ArtistSearch implements SearchInterface
                     break;
                 case 'placeformed':
                 case 'summary':
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`artist`.`" . $rule[0] . "`, '')"
-                        : "`artist`.`" . $rule[0] . "`";
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch("`artist`.`" . $rule[0] . "`", $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -716,12 +711,7 @@ final readonly class ArtistSearch implements SearchInterface
                         }
                     }
 
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`artist`.`mbid`, '')"
-                        : '`artist`.`mbid`';
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch('`artist`.`mbid`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

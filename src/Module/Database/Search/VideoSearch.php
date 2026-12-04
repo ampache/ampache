@@ -140,11 +140,7 @@ final class VideoSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'file':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`video`.`file` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`video`.`file` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`video`.`file`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

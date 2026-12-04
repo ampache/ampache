@@ -163,20 +163,12 @@ final class PodcastEpisodeSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast_episode`.`title` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`podcast_episode`.`title` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`podcast_episode`.`title`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'podcast':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast`.`title` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`podcast`.`title` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`podcast`.`title`', $operator_sql);
 
                     $parameters[]    = $input;
                     $join['podcast'] = true;
@@ -479,11 +471,7 @@ final class PodcastEpisodeSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'file':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast_episode`.`file` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`podcast_episode`.`file` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`podcast_episode`.`file`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

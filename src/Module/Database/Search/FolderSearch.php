@@ -149,43 +149,23 @@ final class FolderSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'title':
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`folder`.`name`, '')"
-                        : '`folder`.`name`';
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch('`folder`.`name`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'path':
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`folder`.`path_name`, '')"
-                        : '`folder`.`path_name`';
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch('`folder`.`path_name`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'parent_name':
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`folder_parent`.`name`, '')"
-                        : '`folder_parent`.`name`';
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch('`folder_parent`.`name`', $operator_sql);
 
                     $parameters[]   = $input;
                     $join['parent'] = true;
                     break;
                 case 'parent_path':
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`folder_parent`.`path_name`, '')"
-                        : '`folder_parent`.`path_name`';
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch('`folder_parent`.`path_name`', $operator_sql);
 
                     $parameters[]   = $input;
                     $join['parent'] = true;

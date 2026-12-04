@@ -163,11 +163,7 @@ final class PodcastSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`podcast`.`title` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`podcast`.`title` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`podcast`.`title`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

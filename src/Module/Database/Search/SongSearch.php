@@ -213,11 +213,7 @@ final class SongSearch implements SearchInterface
                     $parameters   = array_merge($parameters, array_fill(0, AnywhereFilter::PARAMETER_COUNT, $input));
                     break;
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`song`.`title` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`song`.`title` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`song`.`title`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -295,17 +291,12 @@ final class SongSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'file':
-                    $where[] = $operator_sql === 'NOT SOUNDS LIKE' ? "NOT (`song`.`file` SOUNDS LIKE ?)" : sprintf('`song`.`file` %s ?', $operator_sql);
+                    $where[] = SetFilter::columnMatch('`song`.`file`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'composer':
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`song`.`composer`, '')"
-                        : '`song`.`composer`';
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch('`song`.`composer`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -352,12 +343,7 @@ final class SongSearch implements SearchInterface
                     }
 
                     $join['song_data'] = true;
-                    $dataColumn        = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? sprintf("COALESCE(`song_data`.`%s`, '')", $column)
-                        : sprintf('`song_data`.`%s`', $column);
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $dataColumn)
-                        : sprintf('%s %s ?', $dataColumn, $operator_sql);
+                    $where[]           = SetFilter::columnMatch(sprintf('`song_data`.`%s`', $column), $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -819,12 +805,7 @@ final class SongSearch implements SearchInterface
                         }
                     }
 
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`song`.`mbid`, '')"
-                        : '`song`.`mbid`';
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch('`song`.`mbid`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -842,12 +823,7 @@ final class SongSearch implements SearchInterface
                         }
                     }
 
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`album`.`mbid`, '')"
-                        : '`album`.`mbid`';
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch('`album`.`mbid`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

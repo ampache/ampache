@@ -31,6 +31,24 @@ namespace Ampache\Module\Database\Search;
 final class SetFilter
 {
     /**
+     * A column matching; a negative operator also lists the rows where the column is NULL.
+     */
+    public static function columnMatch(string $column, string $operatorSql): string
+    {
+        [$negate] = TagFilter::split($operatorSql);
+        if ($negate) {
+            $column = sprintf("COALESCE(%s, '')", $column);
+        }
+
+        // MySQL has no NOT SOUNDS LIKE operator
+        if ($operatorSql === 'NOT SOUNDS LIKE') {
+            return sprintf('NOT (%s SOUNDS LIKE ?)', $column);
+        }
+
+        return sprintf('%s %s ?', $column, $operatorSql);
+    }
+
+    /**
      * A name, or its prefixed form, matching; a negative operator negates the whole pair, not each half.
      */
     public static function nameMatch(string $alias, string $operatorSql): string

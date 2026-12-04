@@ -188,12 +188,7 @@ final class AlbumDiskSearch implements SearchInterface
                 case 'barcode':
                 case 'catalog_number':
                 case 'version':
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`album`.`" . $rule[0] . "`, '')"
-                        : "`album`.`" . $rule[0] . "`";
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch("`album`.`" . $rule[0] . "`", $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -691,12 +686,7 @@ final class AlbumDiskSearch implements SearchInterface
                         }
                     }
 
-                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
-                        ? "COALESCE(`album`.`mbid`, '')"
-                        : '`album`.`mbid`';
-                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
-                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
-                        : sprintf('%s %s ?', $column, $operator_sql);
+                    $where[] = SetFilter::columnMatch('`album`.`mbid`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
