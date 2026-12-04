@@ -33,6 +33,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * "# Played", "# Skipped" and "# Played or Skipped by Me" count an item you never played as 0
   * Skip and last play rules on albums, album disks and artists cover all the songs under them
   * Song searches list a song once when several of its artists or playlists match
+  * Album disk searches are faster when no rule joins other tables
   * Items of a disabled catalog are hidden only when `catalog_disable` is on
   * "Played/Skipped ratio" and "does not match regular expression" work as expected
   * Play history, genre, mood, rating and "Possible duplicate" rules are faster

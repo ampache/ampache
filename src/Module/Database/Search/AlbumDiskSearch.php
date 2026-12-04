@@ -53,15 +53,14 @@ final class AlbumDiskSearch implements SearchInterface
 
         $table           = [];
         $join            = [];
-        $group           = [];
         $parameters      = [];
         $subsearch_count = 0;
 
         $combined = RuleGroupCombiner::combine(
             $search->rules,
             $search->logic_operator ?? 'and',
-            function (array $rules) use ($search, &$join, &$table, &$group, &$parameters, &$subsearch_count): array {
-                return $this->evaluateRules($rules, $search, $join, $table, $group, $parameters, $subsearch_count);
+            function (array $rules) use ($search, &$join, &$table, &$parameters, &$subsearch_count): array {
+                return $this->evaluateRules($rules, $search, $join, $table, $parameters, $subsearch_count);
             },
         );
 
@@ -124,7 +123,8 @@ final class AlbumDiskSearch implements SearchInterface
 
         ksort($table);
         $table_sql  = implode(' ', $table);
-        $group_sql  = implode(',', $group);
+        // the album and catalog joins match one row each, so only a rule that joins anything else can repeat a disk
+        $group_sql  = (array_diff_key($table, ['0_album' => 1, '3_catalog' => 1]) === []) ? '' : '`album_disk`.`id`,`album`.`name`';
         $having_sql = $combined['having_sql'];
 
         return [
@@ -148,7 +148,6 @@ final class AlbumDiskSearch implements SearchInterface
      * @param list<array<int, mixed>> $rules
      * @param array<string, bool> $join
      * @param array<string, string> $table
-     * @param string[] $group
      * @param array<int, mixed> $parameters
      * @return array{where: string[], having: string[]}
      */
@@ -157,7 +156,6 @@ final class AlbumDiskSearch implements SearchInterface
         Search $search,
         array &$join,
         array &$table,
-        array &$group,
         array &$parameters,
         int &$subsearch_count,
     ): array {
@@ -180,8 +178,6 @@ final class AlbumDiskSearch implements SearchInterface
 
             $input        = $search->filter_data((string) $rule[2], $type, $operator);
             $operator_sql = $operator['sql'] ?? '';
-            $group[]      = "`album_disk`.`id`";
-            $group[]      = "`album`.`name`";
             switch ($rule[0]) {
                 case 'title':
                     $where[]    = SetFilter::nameMatch('album', $operator_sql);
