@@ -89,11 +89,11 @@ final class RightbarView extends AbstractView
     }
 
     /**
-     * A saved queue was restored at login and has an item to pick up from.
+     * A saved queue was restored at login and the bar still holds it, so there is something to continue.
      */
     public function canResume(): bool
     {
-        return ($_SESSION['resume_queue'] ?? false) === true;
+        return ($_SESSION['resume_queue'] ?? false) === true && $this->getBasketCount() > 0;
     }
 
     public function getBasketCount(): int

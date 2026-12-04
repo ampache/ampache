@@ -166,6 +166,9 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                     return;
                 }
 
+                // the player is playing now, so there is no longer a saved queue waiting to be continued
+                unset($_SESSION['resume_queue']);
+
                 // tokens are `type:id`, `democratic:id` or `random:random_type:id`; anything else is dropped rather than stored
                 $items = [];
                 foreach (explode(',', (string) $this->requestParser->getFromRequest('items')) as $token) {

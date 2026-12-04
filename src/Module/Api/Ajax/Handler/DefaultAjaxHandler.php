@@ -184,6 +184,7 @@ final readonly class DefaultAjaxHandler implements AjaxHandlerInterface
 
                             break;
                         case 'clear_all':
+                            unset($_SESSION['resume_queue']);
                             $user->getPlaylist()->clear();
                             break;
                         case 'shuffle':
