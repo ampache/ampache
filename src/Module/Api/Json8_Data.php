@@ -33,10 +33,10 @@ use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Userflag;
-use Ampache\Module\System\Dba;
 use Ampache\Module\User\Activity\Useractivity;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -96,6 +96,7 @@ final class Json8_Data
         private PlaylistFolderRepositoryInterface $playlistFolderRepository,
         private PodcastRepositoryInterface $podcastRepository,
         private SongRepositoryInterface $songRepository,
+        private ApiChildRepositoryInterface $apiChildRepository,
     ) {}
 
     /**
@@ -1837,11 +1838,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` INNER JOIN `album` ON `album`.`id` = `album_map`.`album_id` INNER JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` AND `catalog`.`enabled` = '1' WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'album';";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, 'album', true) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['album_id'],
+                                "id" => (string) $childId,
                                 "type" => 'album'
                             ];
                         }
@@ -1851,11 +1850,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` INNER JOIN `album` ON `album`.`id` = `album_map`.`album_id` INNER JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` AND `catalog`.`enabled` = '1' WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'song';";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, 'song', true) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['album_id'],
+                                "id" => (string) $childId,
                                 "type" => 'album'
                             ];
                         }
@@ -1865,11 +1862,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` INNER JOIN `album` ON `album`.`id` = `album_map`.`album_id` INNER JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` AND `catalog`.`enabled` = '1' WHERE `album_map`.`object_id` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, null, true) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['album_id'],
+                                "id" => (string) $childId,
                                 "type" => 'album'
                             ];
                         }
@@ -1879,11 +1874,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT `song`.`id` FROM `song` INNER JOIN `catalog` ON `catalog`.`id` = `song`.`catalog` AND `catalog`.`enabled` = '1' WHERE `song`.`album` = ? AND `song`.`enabled` = 1 ORDER BY `song`.`disk`, `song`.`track`, `song`.`title`;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getSongIdsOfAlbum((int) $object_id, true) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['id'],
+                                "id" => (string) $childId,
                                 "type" => 'song'
                             ];
                         }
@@ -1893,11 +1886,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT `song`.`id` FROM `song` INNER JOIN `album_disk` ON `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk` INNER JOIN `catalog` ON `catalog`.`id` = `song`.`catalog` AND `catalog`.`enabled` = '1' WHERE `album_disk`.`id` = ? AND `song`.`enabled` = 1 ORDER BY `song`.`track`, `song`.`title`;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getSongIdsOfAlbumDisk((int) $object_id) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['id'],
+                                "id" => (string) $childId,
                                 "type" => 'song'
                             ];
                         }
@@ -1921,12 +1912,10 @@ final class Json8_Data
                                 ];
                             }
                         } else {
-                            $sql        = "SELECT `playlist_data`.`id`, `playlist_data`.`object_id`, `playlist_data`.`object_type` FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? AND `playlist_data`.`object_type` = 'song' ORDER BY `playlist_data`.`track`;";
-                            $db_results = Dba::read($sql, [$object_id]);
-                            while ($row = Dba::fetch_assoc($db_results)) {
+                            foreach ($this->apiChildRepository->getPlaylistItems((int) $object_id, true) as $item) {
                                 $output[$object_id][] = [
-                                    "id" => (string) $row['object_id'],
-                                    "type" => $row['object_type']
+                                    "id" => (string) $item['object_id'],
+                                    "type" => $item['object_type']
                                 ];
                             }
                         }
@@ -1936,11 +1925,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `podcast_episode`.`id` FROM `podcast_episode` WHERE `podcast_episode`.`podcast` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getEpisodeIdsOfPodcast((int) $object_id) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['id'],
+                                "id" => (string) $childId,
                                 "type" => 'podcast_episode'
                             ];
                         }

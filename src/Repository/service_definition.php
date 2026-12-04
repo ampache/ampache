@@ -48,6 +48,7 @@ return [
     CollectionRepositoryInterface::class => autowire(CollectionRepository::class),
     CatalogFilterRepositoryInterface::class => autowire(CatalogFilterRepository::class),
     CatalogRepositoryInterface::class => autowire(CatalogRepository::class),
+    ApiChildRepositoryInterface::class => autowire(ApiChildRepository::class),
     ObjectNameRepositoryInterface::class => autowire(ObjectNameRepository::class),
     CatalogMapRepositoryInterface::class => autowire(CatalogMapRepository::class),
     FolderRepositoryInterface::class => autowire(FolderRepository::class),

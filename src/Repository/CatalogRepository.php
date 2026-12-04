@@ -216,6 +216,37 @@ final readonly class CatalogRepository implements CatalogRepositoryInterface
     }
 
     /**
+     * @return array{update: int, add: int, clean: int}
+     */
+    public function getLastActivity(): array
+    {
+        $row = $this->connection->fetchRow('SELECT MAX(`last_update`) AS `update`, MAX(`last_add`) AS `add`, MAX(`last_clean`) AS `clean` FROM `catalog`');
+
+        return [
+            'update' => (int) ($row['update'] ?? 0),
+            'add' => (int) ($row['add'] ?? 0),
+            'clean' => (int) ($row['clean'] ?? 0),
+        ];
+    }
+
+    /**
+     * @return array{song: int, album: int, artist: int, video: int, podcast: int, podcast_episode: int}
+     */
+    public function getMaxIds(): array
+    {
+        $row = $this->connection->fetchRow('SELECT (SELECT MAX(`id`) FROM `song`) AS `song`, (SELECT MAX(`id`) FROM `album`) AS `album`, (SELECT MAX(`id`) FROM `artist`) AS `artist`, (SELECT MAX(`id`) FROM `video`) AS `video`, (SELECT MAX(`id`) FROM `podcast`) AS `podcast`, (SELECT MAX(`id`) FROM `podcast_episode`) AS `podcast_episode`');
+
+        return [
+            'song' => (int) ($row['song'] ?? 0),
+            'album' => (int) ($row['album'] ?? 0),
+            'artist' => (int) ($row['artist'] ?? 0),
+            'video' => (int) ($row['video'] ?? 0),
+            'podcast' => (int) ($row['podcast'] ?? 0),
+            'podcast_episode' => (int) ($row['podcast_episode'] ?? 0),
+        ];
+    }
+
+    /**
      * @param array<int> $catalogIds
      * @return array<int, string>
      */

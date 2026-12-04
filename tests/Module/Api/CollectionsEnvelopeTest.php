@@ -27,6 +27,7 @@ namespace Ampache\Module\Api;
 
 use Ampache\MockeryTestCase;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -172,6 +173,7 @@ class CollectionsEnvelopeTest extends MockeryTestCase
             $folders,
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         ];
     }
 }

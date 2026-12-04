@@ -33,10 +33,10 @@ use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Userflag;
-use Ampache\Module\System\Dba;
 use Ampache\Module\User\Activity\Useractivity;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -79,6 +79,7 @@ final class Xml6_Data
         private LicenseRepositoryInterface $licenseRepository,
         private PodcastRepositoryInterface $podcastRepository,
         private SongRepositoryInterface $songRepository,
+        private ApiChildRepositoryInterface $apiChildRepository,
     ) {}
 
     /**
@@ -555,10 +556,8 @@ final class Xml6_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<artist id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'album';";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<album id=\"" . $row['album_id'] . "\"/>\n";
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, 'album', false) as $childId) {
+                            $string .= "<album id=\"" . $childId . "\"/>\n";
                         }
                         $string .= "</artist>\n";
                     } else {
@@ -570,10 +569,8 @@ final class Xml6_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<artist id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'song';";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<album id=\"" . $row['album_id'] . "\"/>\n";
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, 'song', false) as $childId) {
+                            $string .= "<album id=\"" . $childId . "\"/>\n";
                         }
                         $string .= "</artist>\n";
                     } else {
@@ -585,10 +582,8 @@ final class Xml6_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<artist id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<album id=\"" . $row['album_id'] . "\"/>\n";
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, null, false) as $childId) {
+                            $string .= "<album id=\"" . $childId . "\"/>\n";
                         }
                         $string .= "</artist>\n";
                     } else {
@@ -600,10 +595,8 @@ final class Xml6_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<album id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `song`.`id` FROM `song` WHERE `song`.`album` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<song id=\"" . $row['id'] . "\"/>\n";
+                        foreach ($this->apiChildRepository->getSongIdsOfAlbum((int) $object_id, false) as $childId) {
+                            $string .= "<song id=\"" . $childId . "\"/>\n";
                         }
                         $string .= "</album>\n";
                     } else {
@@ -626,10 +619,8 @@ final class Xml6_Data
                                 $string .= "<song id=\"" . $song['object_id'] . "\"></song>\n";
                             }
                         } else {
-                            $sql        = "SELECT `playlist_data`.`id`, `playlist_data`.`object_id`, `playlist_data`.`object_type` FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? ORDER BY `playlist_data`.`track`;";
-                            $db_results = Dba::read($sql, [$object_id]);
-                            while ($row = Dba::fetch_assoc($db_results)) {
-                                $string .= "<" . $row['object_type'] . " id=\"" . $row['object_id'] . "\"></" . $row['object_type'] . ">\n";
+                            foreach ($this->apiChildRepository->getPlaylistItems((int) $object_id, false) as $item) {
+                                $string .= "<" . $item['object_type'] . " id=\"" . $item['object_id'] . "\"></" . $item['object_type'] . ">\n";
                             }
                         }
                         $string .= "</playlist>\n";
@@ -642,10 +633,8 @@ final class Xml6_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<podcast id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `podcast_episode`.`id` FROM `podcast_episode` WHERE `podcast_episode`.`podcast` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<podcast_episode id=\"" . $row['id'] . "\"></podcast_episode>\n";
+                        foreach ($this->apiChildRepository->getEpisodeIdsOfPodcast((int) $object_id) as $childId) {
+                            $string .= "<podcast_episode id=\"" . $childId . "\"></podcast_episode>\n";
                         }
                         $string .= "</podcast>\n";
                     } else {

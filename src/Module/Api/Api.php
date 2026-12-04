@@ -32,8 +32,8 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\System\Dba;
 use Ampache\Module\Util\Ui;
+use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
 use DOMDocument;
@@ -703,27 +703,11 @@ class Api
         }
 
         // We need to also get the 'last update' of the catalog information in an RFC 2822 Format
-        $sql = <<<SQL
-            SELECT `catalog`.`update`, `catalog`.`add`, `catalog`.`clean`, `maxid`.`max_song`, `maxid`.`max_album`, `maxid`.`max_artist`, `maxid`.`max_video`, `maxid`.`max_podcast`, `maxid`.`max_podcast_episode`
-            FROM (
-               SELECT MAX(`last_update`) AS `update`,
-                      MAX(`last_add`) AS `add`,
-                      MAX(`last_clean`) AS `clean`
-               FROM `catalog`
-            ) AS `catalog`
-            LEFT JOIN (
-                SELECT (SELECT MAX(`id`) FROM `song`) AS `max_song`,
-                       (SELECT MAX(`id`) FROM `album`) AS `max_album`,
-                       (SELECT MAX(`id`) FROM `artist`) AS `max_artist`,
-                       (SELECT MAX(`id`) FROM `video`) AS `max_video`,
-                       (SELECT MAX(`id`) FROM `podcast`) AS `max_podcast`,
-                       (SELECT MAX(`id`) FROM `podcast_episode`) AS `max_podcast_episode`
-            ) AS `maxid` ON 1=1;
-            SQL;
-        $db_results = Dba::read($sql);
-        $details    = Dba::fetch_assoc($db_results);
-        $counts     = Catalog::get_server_counts($client->id);
-        $playlists  = (AmpConfig::get('hide_search', false))
+        $catalogRepository = self::getCatalogRepository();
+        $details           = $catalogRepository->getLastActivity();
+        $maxIds            = $catalogRepository->getMaxIds();
+        $counts            = Catalog::get_server_counts($client->id);
+        $playlists         = (AmpConfig::get('hide_search', false))
             ? $counts['playlist']
             : $counts['playlist'] + $counts['search'];
         $autharray = (!empty($token))
@@ -742,15 +726,15 @@ class Api
         $outarray = [
             'api' => self::$version,
             'session_expire' => $session_expire,
-            'update' => date("c", (int) $details['update']),
-            'add' => date("c", (int) $details['add']),
-            'clean' => date("c", (int) $details['clean']),
-            'max_song' => (int) $details['max_song'],
-            'max_album' => (int) $details['max_album'],
-            'max_artist' => (int) $details['max_artist'],
-            'max_video' => (int) $details['max_video'],
-            'max_podcast' => (int) $details['max_podcast'],
-            'max_podcast_episode' => (int) $details['max_podcast_episode'],
+            'update' => date("c", $details['update']),
+            'add' => date("c", $details['add']),
+            'clean' => date("c", $details['clean']),
+            'max_song' => $maxIds['song'],
+            'max_album' => $maxIds['album'],
+            'max_artist' => $maxIds['artist'],
+            'max_video' => $maxIds['video'],
+            'max_podcast' => $maxIds['podcast'],
+            'max_podcast_episode' => $maxIds['podcast_episode'],
             'songs' => $counts['song'],
             'albums' => $counts['album'],
             'artists' => $counts['artist'],
@@ -791,6 +775,16 @@ class Api
         global $dic;
 
         return $dic->get(BrowseFactoryInterface::class);
+    }
+
+    /**
+     * @deprecated inject by constructor
+     */
+    private static function getCatalogRepository(): CatalogRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(CatalogRepositoryInterface::class);
     }
 
     /**

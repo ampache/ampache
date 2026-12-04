@@ -27,6 +27,7 @@ namespace Ampache\Module\Api;
 
 use Ampache\MockeryTestCase;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -67,6 +68,7 @@ class Xml8DataTotalCountTest extends MockeryTestCase
             $this->mock(PlaylistFolderRepositoryInterface::class),
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         );
         $subject->set_offset(1);
         $subject->set_limit(1);
@@ -88,6 +90,7 @@ class Xml8DataTotalCountTest extends MockeryTestCase
             $this->mock(PlaylistFolderRepositoryInterface::class),
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         );
 
         $list   = $subject->bookmarks([4, 5], 'some-auth');
@@ -154,6 +157,7 @@ class Xml8DataTotalCountTest extends MockeryTestCase
             $this->mock(PlaylistFolderRepositoryInterface::class),
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         );
     }
 }

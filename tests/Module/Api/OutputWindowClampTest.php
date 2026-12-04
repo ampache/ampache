@@ -27,6 +27,7 @@ namespace Ampache\Module\Api;
 
 use Ampache\MockeryTestCase;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -99,6 +100,7 @@ class OutputWindowClampTest extends MockeryTestCase
             $this->mock(PlaylistFolderRepositoryInterface::class),
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         ];
     }
 

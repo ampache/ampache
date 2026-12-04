@@ -27,7 +27,9 @@ namespace Ampache\Database;
 
 use Ampache\Module\Api\Json8_Data;
 use Ampache\Module\Api\Xml8_Data;
+use Ampache\Module\Database\DbaDatabaseConnection;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepository;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -120,6 +122,7 @@ class ApiIndexIncludeDatabaseTest extends SearchDatabaseTestCase
             Mockery::mock(PlaylistFolderRepositoryInterface::class)->shouldIgnoreMissing(),
             Mockery::mock(PodcastRepositoryInterface::class)->shouldIgnoreMissing(),
             Mockery::mock(SongRepositoryInterface::class)->shouldIgnoreMissing(),
+            new ApiChildRepository(new DbaDatabaseConnection()),
         ];
     }
 

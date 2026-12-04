@@ -30,6 +30,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Api\Api;
 use Ampache\Module\Authentication\AuthenticationManagerInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Database\Query\Query;
 use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Playback\Tmp_Playlist;
@@ -455,6 +456,14 @@ final readonly class Session implements SessionInterface
         setcookie($session_name . '_lang', '', $cookie_options);
 
         return true;
+    }
+
+    /**
+     * Removes an API session by its key, leaving any other kind of session alone
+     */
+    public static function destroy_api(string $key): void
+    {
+        Dba::write("DELETE FROM `session` WHERE `id` = ? AND (`type` = ? OR `type` = ?);", [$key, AccessTypeEnum::API->value, 'api']);
     }
 
     /**
