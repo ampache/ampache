@@ -350,14 +350,27 @@ class Playlist extends playlist_object
 
             // a playlist carries no catalog of its own, it maps onto every catalog its media actually lives in
             $catalog_ids = [];
+            $by_type     = [];
             foreach ($added as $media) {
                 if ($media['object_type'] === null) {
                     continue;
                 }
 
-                $item = self::getLibraryItemLoader()->load($media['object_type'], $media['object_id'], [Media::class]);
-                if ($item instanceof CatalogItemInterface) {
-                    $catalog_ids[$item->getCatalogId()] = true;
+                $by_type[$media['object_type']->value][] = $media['object_id'];
+            }
+
+            foreach ($by_type as $type => $ids) {
+                $batched = self::getPlaylistRepository()->getCatalogIds($type, $ids);
+                if ($batched !== [] || in_array($type, ['song', 'video', 'podcast_episode'], true)) {
+                    $catalog_ids += array_fill_keys($batched, true);
+                    continue;
+                }
+
+                foreach ($ids as $id) {
+                    $item = self::getLibraryItemLoader()->load(LibraryItemEnum::from($type), $id, [Media::class]);
+                    if ($item instanceof CatalogItemInterface) {
+                        $catalog_ids[$item->getCatalogId()] = true;
+                    }
                 }
             }
 
@@ -666,12 +679,12 @@ class Playlist extends playlist_object
      */
     public function regenerate_track_numbers(): void
     {
-        $index = 1;
-        foreach (self::getPlaylistRepository()->getTrackIdsInOrder($this) as $trackId) {
-            $this->update_track_number($trackId, $index);
-            ++$index;
+        $tracks = [];
+        foreach (self::getPlaylistRepository()->getTrackIdsInOrder($this) as $index => $trackId) {
+            $tracks[$trackId] = $index + 1;
         }
 
+        self::getPlaylistRepository()->setTrackNumbers($tracks);
         $this->_update_last();
     }
 

@@ -71,22 +71,21 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
      */
     public function addTracks(Playlist $playlist, array $rows): void
     {
-        if ($rows === []) {
-            return;
-        }
+        // a statement binds at most 65535 values, so a long list goes in as several inserts
+        foreach (array_chunk($rows, 5000) as $chunk) {
+            $params = [];
+            foreach ($chunk as $row) {
+                $params[] = $playlist->getId();
+                $params[] = $row[0];
+                $params[] = $row[1];
+                $params[] = $row[2];
+            }
 
-        $params = [];
-        foreach ($rows as $row) {
-            $params[] = $playlist->getId();
-            $params[] = $row[0];
-            $params[] = $row[1];
-            $params[] = $row[2];
+            $this->connection->query(
+                'REPLACE INTO `playlist_data` (`playlist`, `object_id`, `object_type`, `track`) VALUES ' . implode(', ', array_fill(0, count($chunk), '(?, ?, ?, ?)')),
+                $params
+            );
         }
-
-        $this->connection->query(
-            'REPLACE INTO `playlist_data` (`playlist`, `object_id`, `object_type`, `track`) VALUES ' . implode(', ', array_fill(0, count($rows), '(?, ?, ?, ?)')),
-            $params
-        );
     }
 
     /**
@@ -358,6 +357,27 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
         }
 
         return $names;
+    }
+
+    public function getCatalogIds(string $objectType, array $objectIds): array
+    {
+        // only the tables named here carry a `catalog` column, and the name is never taken from the caller
+        if (!in_array($objectType, ['song', 'video', 'podcast_episode'], true)) {
+            return [];
+        }
+
+        $catalogIds = [];
+        foreach (array_chunk($objectIds, 5000) as $chunk) {
+            $result = $this->connection->query(
+                sprintf('SELECT DISTINCT `catalog` FROM `%s` WHERE `id` IN (%s)', $objectType, implode(',', array_fill(0, count($chunk), '?'))),
+                $chunk
+            );
+            foreach ($result->fetchAll(PDO::FETCH_COLUMN) as $catalogId) {
+                $catalogIds[(int) $catalogId] = (int) $catalogId;
+            }
+        }
+
+        return array_values($catalogIds);
     }
 
     /**
@@ -673,20 +693,18 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
      */
     public function setTrackNumbers(array $tracksById): void
     {
-        if ($tracksById === []) {
-            return;
-        }
+        foreach (array_chunk($tracksById, 5000, true) as $chunk) {
+            $params = [];
+            foreach ($chunk as $trackId => $track) {
+                $params[] = $trackId;
+                $params[] = $track;
+            }
 
-        $params = [];
-        foreach ($tracksById as $trackId => $track) {
-            $params[] = $trackId;
-            $params[] = $track;
+            $this->connection->query(
+                'INSERT INTO `playlist_data` (`id`, `track`) VALUES ' . implode(', ', array_fill(0, count($chunk), '(?, ?)')) . ' ON DUPLICATE KEY UPDATE `track`=VALUES(`track`)',
+                $params
+            );
         }
-
-        $this->connection->query(
-            'INSERT INTO `playlist_data` (`id`, `track`) VALUES ' . implode(', ', array_fill(0, count($tracksById), '(?, ?)')) . ' ON DUPLICATE KEY UPDATE `track`=VALUES(`track`)',
-            $params
-        );
     }
 
     protected function collaborateKey(playlist_object $item): int
