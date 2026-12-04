@@ -27,9 +27,12 @@ namespace Ampache\Database;
 
 use Ampache\DatabaseTestCase;
 use Ampache\Module\Database\DbaDatabaseConnection;
+use Ampache\Module\Playback\User_Playlist;
 use Ampache\Module\System\Update\Migration\V8\Migration851004;
 use Ampache\Module\System\Update\Migration\V8\Migration851005;
 use Ampache\Repository\UserPlaylistRepository;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
+use Psr\Container\ContainerInterface;
 
 /**
  * A user keeps one saved queue per client, each with its own position and an optional name.
@@ -45,6 +48,26 @@ class UserPlaylistWriteDatabaseTest extends DatabaseTestCase
         (new Migration851004(new DbaDatabaseConnection()))->migrate();
         (new Migration851005(new DbaDatabaseConnection()))->migrate();
         (new Migration851005(new DbaDatabaseConnection()))->migrate();
+    }
+
+    public function testAPlaylistWithoutAClientTakesTheUsersLatestQueue(): void
+    {
+        $repository = $this->repository();
+        $repository->addItems(1, 'phone', 100, [$this->item(10, 1)]);
+        $repository->addItems(1, 'web', 200, [$this->item(20, 1)]);
+
+        $previous  = $GLOBALS['dic'] ?? null;
+        $container = $this->createMock(ContainerInterface::class);
+        $container->method('get')->with(UserPlaylistRepositoryInterface::class)->willReturn($repository);
+        $GLOBALS['dic'] = $container;
+
+        try {
+            self::assertSame('web', new User_Playlist(1)->client);
+            self::assertSame('', new User_Playlist(3)->client);
+            self::assertSame([], new User_Playlist(3)->get_items());
+        } finally {
+            $GLOBALS['dic'] = $previous;
+        }
     }
 
     public function testClearingOneQueueLeavesTheOthers(): void

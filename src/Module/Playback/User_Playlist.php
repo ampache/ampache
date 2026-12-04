@@ -55,12 +55,10 @@ class User_Playlist extends database_object
             return;
         }
 
+        $this->user = $user_id;
         $client ??= $this->get_latest();
-        if (empty($client)) {
-            return;
-        }
 
-        $this->user   = $user_id;
+        // a user with no saved queue has an empty client, which matches no rows
         $this->client = substr($client, 0, 254);
     }
 

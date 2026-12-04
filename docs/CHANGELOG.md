@@ -32,7 +32,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 ### Fixed (8.6.0)
 
 * Subsonic
-  * `getPlayQueue` without a client returns the newest saved queue, and each client keeps its own current item and position
+  * `getPlayQueue` gives a client with nothing saved the newest queue, and each client keeps its own current item and position
 * Plugins
   * `LrcLib` returns timed lyrics when it has them, and timed lyrics are preferred over plain ones
 * Podcast
