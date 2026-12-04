@@ -31,6 +31,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
 * Subsonic
   * `getPlayQueue` gives a client with nothing saved the newest queue, and each client keeps its own current item and position
 * Plugins
