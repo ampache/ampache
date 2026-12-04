@@ -8,7 +8,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Database 851003
+* Database 851004
+  * Add `user_playlist`.`name` so a saved play queue can be named
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
   * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
   * Add an index on `artist.mbid` to find an artist by its MusicBrainz id without scanning the table
@@ -26,6 +27,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Subsonic
+  * `getPlayQueue` without a client returns the newest saved queue, and each client keeps its own current item and position
 * Plugins
   * `LrcLib` returns timed lyrics when it has them, and timed lyrics are preferred over plain ones
 * Podcast

@@ -79,11 +79,11 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
         );
     }
 
-    public function clearCurrent(int $userId): void
+    public function clearCurrent(int $userId, string $client): void
     {
         $this->connection->query(
-            'UPDATE `user_playlist` SET `current_track` = 0, `current_time` = 0 WHERE `user` = ?',
-            [$userId]
+            'UPDATE `user_playlist` SET `current_track` = 0, `current_time` = 0 WHERE `user` = ? AND `playqueue_client` = ?',
+            [$userId, $client]
         );
     }
 
@@ -108,11 +108,11 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
     /**
      * @return array<string, mixed>
      */
-    public function getCurrentRow(int $userId): array
+    public function getCurrentRow(int $userId, string $client): array
     {
         $row = $this->connection->fetchRow(
-            'SELECT `object_type`, `object_id`, `track`, `current_track`, `current_time` FROM `user_playlist` WHERE `user` = ? AND `current_track` = 1 LIMIT 1',
-            [$userId]
+            'SELECT `object_type`, `object_id`, `track`, `current_track`, `current_time` FROM `user_playlist` WHERE `user` = ? AND `playqueue_client` = ? AND `current_track` = 1 LIMIT 1',
+            [$userId, $client]
         );
 
         return ($row === false)
@@ -140,14 +140,43 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
 
     public function getLatestClient(int $userId): string
     {
-        $row = $this->connection->fetchRow(
-            'SELECT MAX(`playqueue_time`) AS `time`, `playqueue_client`, `user` FROM `user_playlist` WHERE `user` = ? GROUP BY `playqueue_client`, `user`',
+        return (string) $this->connection->fetchOne(
+            'SELECT `playqueue_client` FROM `user_playlist` WHERE `user` = ? ORDER BY `playqueue_time` DESC, `playqueue_client` LIMIT 1',
+            [$userId]
+        );
+    }
+
+    public function getName(int $userId, string $client): ?string
+    {
+        $name = $this->connection->fetchOne(
+            'SELECT MAX(`name`) FROM `user_playlist` WHERE `user` = ? AND `playqueue_client` = ?',
+            [$userId, $client]
+        );
+
+        return (in_array($name, [false, null, ''], true)) ? null : (string) $name;
+    }
+
+    /**
+     * @return list<array{client: string, name: ?string, time: int, count: int}>
+     */
+    public function getQueues(int $userId): array
+    {
+        $result = $this->connection->query(
+            'SELECT `playqueue_client` AS `client`, MAX(`name`) AS `name`, MAX(`playqueue_time`) AS `time`, COUNT(*) AS `count` FROM `user_playlist` WHERE `user` = ? GROUP BY `playqueue_client` ORDER BY `time` DESC, `client`',
             [$userId]
         );
 
-        return ($row === false)
-            ? ''
-            : (string) ($row['playqueue_client'] ?? '');
+        $queues = [];
+        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
+            $queues[] = [
+                'client' => (string) $row['client'],
+                'name' => ($row['name'] === null || $row['name'] === '') ? null : (string) $row['name'],
+                'time' => (int) $row['time'],
+                'count' => (int) $row['count'],
+            ];
+        }
+
+        return $queues;
     }
 
     public function getTime(int $userId, string $client): ?int
@@ -162,23 +191,50 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
             : (int) $time;
     }
 
-    public function setCurrentByObject(int $userId, string $objectType, int $objectId, int $position): void
+    public function removeItem(int $userId, string $client, int $track): bool
     {
-        $this->clearCurrent($userId);
+        $deleted = $this->connection->query(
+            'DELETE FROM `user_playlist` WHERE `user` = ? AND `playqueue_client` = ? AND `track` = ?',
+            [$userId, $client, $track]
+        )->rowCount();
+        if ($deleted === 0) {
+            return false;
+        }
+
+        // close the gap, in track order so the key is never taken
+        $this->connection->query(
+            'UPDATE `user_playlist` SET `track` = `track` - 1 WHERE `user` = ? AND `playqueue_client` = ? AND `track` > ? ORDER BY `track`',
+            [$userId, $client, $track]
+        );
+
+        return true;
+    }
+
+    public function setCurrentByObject(int $userId, string $client, string $objectType, int $objectId, int $position): void
+    {
+        $this->clearCurrent($userId, $client);
 
         $this->connection->query(
-            'UPDATE `user_playlist` SET `current_track` = 1, `current_time` = ? WHERE `object_type` = ? AND `object_id` = ? AND `user` = ? LIMIT 1',
-            [$position, $objectType, $objectId, $userId]
+            'UPDATE `user_playlist` SET `current_track` = 1, `current_time` = ? WHERE `object_type` = ? AND `object_id` = ? AND `user` = ? AND `playqueue_client` = ? LIMIT 1',
+            [$position, $objectType, $objectId, $userId, $client]
         );
     }
 
-    public function setCurrentByTrack(int $userId, string $objectType, int $track, int $position): void
+    public function setCurrentByTrack(int $userId, string $client, string $objectType, int $track, int $position): void
     {
-        $this->clearCurrent($userId);
+        $this->clearCurrent($userId, $client);
 
         $this->connection->query(
-            'UPDATE `user_playlist` SET `current_track` = 1, `current_time` = ? WHERE `object_type` = ? AND `track` = ? AND `user` = ? LIMIT 1',
-            [$position, $objectType, $track, $userId]
+            'UPDATE `user_playlist` SET `current_track` = 1, `current_time` = ? WHERE `object_type` = ? AND `track` = ? AND `user` = ? AND `playqueue_client` = ? LIMIT 1',
+            [$position, $objectType, $track, $userId, $client]
+        );
+    }
+
+    public function setName(int $userId, string $client, ?string $name): void
+    {
+        $this->connection->query(
+            'UPDATE `user_playlist` SET `name` = ? WHERE `user` = ? AND `playqueue_client` = ?',
+            [($name === null || $name === '') ? null : $name, $userId, $client]
         );
     }
 }

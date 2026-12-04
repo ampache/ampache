@@ -45,7 +45,7 @@ interface UserPlaylistRepositoryInterface
     /**
      * Clears the current-track marker across every queue a user has
      */
-    public function clearCurrent(int $userId): void;
+    public function clearCurrent(int $userId, string $client): void;
 
     /**
      * Drops the queue entries whose media no longer exists
@@ -62,7 +62,7 @@ interface UserPlaylistRepositoryInterface
      *
      * @return array<string, mixed>
      */
-    public function getCurrentRow(int $userId): array;
+    public function getCurrentRow(int $userId, string $client): array;
 
     /**
      * The queue of one client, in track order
@@ -76,18 +76,32 @@ interface UserPlaylistRepositoryInterface
      */
     public function getLatestClient(int $userId): string;
 
+    public function getName(int $userId, string $client): ?string;
+
     /**
      * The time a client's queue was stored, or `null` when it holds nothing
      */
+    /**
+     * @return list<array{client: string, name: ?string, time: int, count: int}>
+     */
+    public function getQueues(int $userId): array;
+
     public function getTime(int $userId, string $client): ?int;
+
+    /**
+     * Removes the item at a track number and closes the gap; false when there is no such track
+     */
+    public function removeItem(int $userId, string $client, int $track): bool;
 
     /**
      * Marks a named object as the one being played
      */
-    public function setCurrentByObject(int $userId, string $objectType, int $objectId, int $position): void;
+    public function setCurrentByObject(int $userId, string $client, string $objectType, int $objectId, int $position): void;
 
     /**
      * Marks the item at a track position as the one being played
      */
-    public function setCurrentByTrack(int $userId, string $objectType, int $track, int $position): void;
+    public function setCurrentByTrack(int $userId, string $client, string $objectType, int $track, int $position): void;
+
+    public function setName(int $userId, string $client, ?string $name): void;
 }
