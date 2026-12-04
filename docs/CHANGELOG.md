@@ -28,6 +28,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Podcast
   * Failed episode downloads are logged
   * A sync where every download fails keeps the old episodes
+* Play history
+  * Deleting a play recorded with no agent removes it, and taking back plays no longer gives an item a negative weight
+  * Garbage collection removes the history of deleted album disks
 * Ratings and flags of a deleted collection are removed by garbage collection
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Search
