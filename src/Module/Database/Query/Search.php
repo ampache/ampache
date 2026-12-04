@@ -1512,7 +1512,7 @@ class Search extends playlist_object
             'type' => 'date',
             'widget' => [
                 'input',
-                'datetime-local',
+                'date',
             ],
             'title' => $group,
         ];

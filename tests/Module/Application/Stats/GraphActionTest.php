@@ -39,9 +39,9 @@ class GraphActionTest extends TestCase
 
     public function testAZoomChangeResetsTheStartToTheNewWindow(): void
     {
-        $_REQUEST = ['zoom' => 'month', 'rendered_zoom' => 'day', 'start_date' => '2026-11-01T10:30', 'end_date' => '2026-11-16T08:05'];
+        $_REQUEST = ['zoom' => 'month', 'rendered_zoom' => 'day', 'start_date' => '2026-11-01', 'end_date' => '2026-11-16'];
 
-        $end = (int) mktime(8, 5, 0, 11, 16, 2026);
+        $end = (int) mktime(23, 59, 59, 11, 16, 2026);
         self::assertSame([$end - 31536000, $end], $this->getDateRange('month'));
     }
 
@@ -56,11 +56,12 @@ class GraphActionTest extends TestCase
         self::assertSame($end - 864000, $start);
     }
 
-    public function testPostedDatesAreKept(): void
+    /** The end day was cut at its midnight, so a graph ending today showed nothing of today */
+    public function testPostedDatesSpanTheWholeEndDay(): void
     {
-        $_REQUEST = ['zoom' => 'day', 'rendered_zoom' => 'day', 'start_date' => '2026-11-01T10:30', 'end_date' => '2026-11-16T08:05'];
+        $_REQUEST = ['zoom' => 'day', 'rendered_zoom' => 'day', 'start_date' => '2026-11-01', 'end_date' => '2026-11-16'];
 
-        self::assertSame([(int) mktime(10, 30, 0, 11, 1, 2026), (int) mktime(8, 5, 0, 11, 16, 2026)], $this->getDateRange('day'));
+        self::assertSame([(int) mktime(0, 0, 0, 11, 1, 2026), (int) mktime(23, 59, 59, 11, 16, 2026)], $this->getDateRange('day'));
     }
 
     #[Override]
