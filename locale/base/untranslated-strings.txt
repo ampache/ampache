@@ -135,10 +135,6 @@ msgstr ""
 msgid "Home Dashboard"
 msgstr ""
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
-msgstr ""
-
 #: Search::BASE_TYPES
 msgid "after"
 msgstr ""
