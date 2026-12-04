@@ -29,10 +29,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * A sync where every download fails keeps the old episodes
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Search
-  * "Not" and "does not" rules exclude every item with a match (#4602)
-  * "Not" title rules on albums, album disks and artists also check the name with its prefix
-  * "Not" and "does not" text rules also list items with no value, such as an artist with no summary
-  * "Not" favorite rules list only favorites
+  * "Not" and "does not" rules exclude every item with a match, and also list items with no value (#4602)
   * "# Played", "# Skipped" and "# Played or Skipped by Me" count an item you never played as 0
   * Skip and last play rules on albums, album disks and artists cover all the songs under them
   * Song searches list a song once when several of its artists or playlists match
@@ -45,8 +42,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Verifying or updating a song is faster, and no longer waits on MusicBrainz for wanted releases
 * Browse
   * Filtering by several genres or moods returns items that have all of them
-  * An album disk browse filtered by mood works
-  * An album disk browse filtered by album artist or song artist works
+  * An album disk browse filtered by mood, album artist or song artist works
   * Sorting the share browse by expiry works
   * Album, album disk and artist browses are faster and list each item once
 * Subsonic
