@@ -347,6 +347,12 @@ All Data methods return HTTP 200 on success; see [API Errors](https://ampache.or
 * now_playing **Ampache 6.3.1+**
 * player **Ampache 6.4.0+**
 * playlists
+* play_queues **Ampache 8.6.0+**
+* play_queue **Ampache 8.6.0+**
+* play_queue_delete **Ampache 8.6.0+**
+* play_queue_edit **Ampache 8.6.0+**
+* play_queue_remove **Ampache 8.6.0+**
+* play_queue_save **Ampache 8.6.0+**
 * playlist
 * playlist_add **Ampache 6.3.0+** (Replaces playlist_add_song)
 * playlist_add_song (**Removed** in Ampache 8.0.0+)

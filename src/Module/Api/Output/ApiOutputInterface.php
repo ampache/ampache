@@ -397,6 +397,21 @@ interface ApiOutputInterface
     ): string;
 
     /**
+     * Saved play queues, as a list or as one queue with its contents. API8 only.
+     *
+     * @param array<int, array{
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     count: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: list<array{track: int, object_type: string, id: int}>
+     * }> $queues
+     */
+    public function playQueues(int $apiVersion, array $queues, bool $asObject = true): string;
+
+    /**
      * @param array<int|string> $result
      */
     public function podcastEpisodes(

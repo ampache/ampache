@@ -1364,6 +1364,53 @@ final class Xml8_Data
     }
 
     /**
+     * play_queues
+     *
+     * A list of saved play queues, or one queue with its contents.
+     *
+     * @param array<int, array{
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     count: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: list<array{track: int, object_type: string, id: int}>
+     * }> $queues
+     */
+    public function play_queues(array $queues, bool $full_xml = true, bool $list = true): string
+    {
+        $this->count = $this->count ?: count($queues);
+        $md5         = md5(serialize($queues));
+        $queues      = Api::filter_objects($queues, $this->count, $this->offset, $this->limit, $full_xml);
+
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        foreach ($queues as $queue) {
+            $string .= "<play_queue id=\"" . htmlspecialchars($queue['client'], ENT_QUOTES) . "\">\n"
+                . "\t<client><![CDATA[" . $queue['client'] . "]]></client>\n"
+                . "\t<name><![CDATA[" . ($queue['name'] ?? '') . "]]></name>\n"
+                . "\t<time>" . $queue['time'] . "</time>\n"
+                . "\t<items>" . $queue['count'] . "</items>\n";
+            if (isset($queue['contents'])) {
+                $current = $queue['current_track'] ?? 0;
+                $string .= "\t<current_track>" . $current . "</current_track>\n"
+                    . "\t<current_time>" . ($queue['current_time'] ?? 0) . "</current_time>\n";
+                foreach ($queue['contents'] as $item) {
+                    $string .= "\t<contents track=\"" . $item['track'] . "\">\n"
+                        . "\t\t<object_type>" . $item['object_type'] . "</object_type>\n"
+                        . "\t\t<id>" . $item['id'] . "</id>\n"
+                        . "\t\t<current>" . (($item['track'] === $current) ? 1 : 0) . "</current>\n"
+                        . "\t</contents>\n";
+                }
+            }
+
+            $string .= "</play_queue>\n";
+        }
+
+        return Api::output_xml($string, $full_xml);
+    }
+
+    /**
      * playlist_folder_items
      *
      * The lists filed in one folder. A null folder is the root, which has no row of its own, so it is

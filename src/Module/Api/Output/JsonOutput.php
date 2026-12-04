@@ -527,6 +527,25 @@ final class JsonOutput implements ApiOutputInterface
     }
 
     /**
+     * At the moment, this method just acts as a proxy
+     *
+     * @param 8 $apiVersion
+     * @param array<int, array{
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     count: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: list<array{track: int, object_type: string, id: int}>
+     * }> $queues
+     */
+    public function playQueues(int $apiVersion, array $queues, bool $asObject = true): string
+    {
+        return $this->json8Data->play_queues($queues, $asObject);
+    }
+
+    /**
      * @param 4|5|6|8 $apiVersion
      * @param array<int|string> $result
      */

@@ -35,6 +35,7 @@ use Ampache\Module\Api\Ajax\Handler\IndexAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\LocalPlayAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\PlayerAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\PlaylistAjaxHandler;
+use Ampache\Module\Api\Ajax\Handler\PlayQueueAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\PodcastAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\RandomAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\SearchAjaxHandler;
@@ -58,6 +59,7 @@ final readonly class AjaxApplication implements ApiApplicationInterface
         'democratic' => DemocraticPlaybackAjaxHandler::class,
         'index' => IndexAjaxHandler::class,
         'localplay' => LocalPlayAjaxHandler::class,
+        'play_queue' => PlayQueueAjaxHandler::class,
         'player' => PlayerAjaxHandler::class,
         'playlist' => PlaylistAjaxHandler::class,
         'podcast' => PodcastAjaxHandler::class,

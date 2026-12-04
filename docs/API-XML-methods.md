@@ -2160,6 +2160,213 @@ Either way the remaining positions close up, so the order stays dense and 1-base
 ```
 
 
+### play_queues
+
+The play queues the user has saved, newest first, without their contents. A client saves a queue with `play_queue_save` and any client can read it back to continue where it stopped.
+
+| Input    | Type    | Description                                      | Optional |
+|----------|---------|--------------------------------------------------|---------:|
+| 'offset' | integer | Return results starting from this index position |      YES |
+| 'limit'  | integer | Maximum number of results to return              |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a list of `play_queue`.
+
+| Field       | Type                                        | Nullable | Optional | Notes                                     |
+|-------------|---------------------------------------------|:--------:|:--------:|-------------------------------------------|
+| total_count | integer                                     |    NO    |    NO    |                                           |
+| md5         | string                                      |    NO    |    NO    |                                           |
+| play_queue  | array&lt;[PlayQueueObject](#play_queue)&gt; |    NO    |    NO    | see [PlayQueueObject](#play_queue) fields |
+
+Each `play_queue` entry ([PlayQueueObject](#play_queue)):
+
+| Field         | Type                | Nullable | Optional | Notes                               |
+|---------------|---------------------|:--------:|:--------:|-------------------------------------|
+| id            | string              |    NO    |    NO    |                                     |
+| client        | string              |    NO    |    NO    |                                     |
+| name          | string              |   YES    |    NO    |                                     |
+| time          | integer             |    NO    |    NO    |                                     |
+| items         | integer             |    NO    |    NO    |                                     |
+| current_track | integer             |    NO    |   YES    |                                     |
+| current_time  | integer             |    NO    |   YES    |                                     |
+| contents      | array&lt;object&gt; |    NO    |   YES    | `{track, object_type, id, current}` |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+### play_queue
+
+One saved queue in play order, with the item and the second to resume from. `current_track` is the 1-based position of the item and is `0` when none is marked.
+
+| Input    | Type   | Description                                                | Optional |
+|----------|--------|------------------------------------------------------------|---------:|
+| 'filter' | string | Name of the queue (Default: the most recently saved queue) |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field         | Type                | Nullable | Optional | Notes                               |
+|---------------|---------------------|:--------:|:--------:|-------------------------------------|
+| id            | string              |    NO    |    NO    |                                     |
+| client        | string              |    NO    |    NO    |                                     |
+| name          | string              |   YES    |    NO    |                                     |
+| time          | integer             |    NO    |    NO    |                                     |
+| items         | integer             |    NO    |    NO    |                                     |
+| current_track | integer             |    NO    |   YES    |                                     |
+| current_time  | integer             |    NO    |   YES    |                                     |
+| contents      | array&lt;object&gt; |    NO    |   YES    | `{track, object_type, id, current}` |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+### play_queue_save
+
+Save the queue a client is playing so it can be restored later, by any client.
+
+Saving again with the same `client` replaces that queue and an empty `id` clears it. A queue keeps its name unless `name` is sent. There is no limit on the number of items.
+
+| Input      | Type    | Description                                                                                                 | Optional |
+|------------|---------|-------------------------------------------------------------------------------------------------------------|---------:|
+| 'id'       | string  | Comma-separated object ids, or `object_type:object_id` pairs for a mixed queue                              |       NO |
+| 'type'     | string  | Object type of ids written without one: `song`, `podcast_episode`, `video`, `live_stream` (Default: `song`) |      YES |
+| 'client'   | string  | Name of the queue, normally the client (Default: `Ampache`)                                                 |      YES |
+| 'name'     | string  | Display name of the queue                                                                                   |      YES |
+| 'current'  | integer | 1-based position of the item being played                                                                   |      YES |
+| 'position' | integer | Seconds played of the current item, 65535 at most                                                           |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field         | Type                | Nullable | Optional | Notes                               |
+|---------------|---------------------|:--------:|:--------:|-------------------------------------|
+| id            | string              |    NO    |    NO    |                                     |
+| client        | string              |    NO    |    NO    |                                     |
+| name          | string              |   YES    |    NO    |                                     |
+| time          | integer             |    NO    |    NO    |                                     |
+| items         | integer             |    NO    |    NO    |                                     |
+| current_track | integer             |    NO    |   YES    |                                     |
+| current_time  | integer             |    NO    |   YES    |                                     |
+| contents      | array&lt;object&gt; |    NO    |   YES    | `{track, object_type, id, current}` |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+### play_queue_edit
+
+Rename a saved queue, or change the item and the second it resumes from. An empty `name` removes the name.
+
+| Input      | Type    | Description                                       | Optional |
+|------------|---------|---------------------------------------------------|---------:|
+| 'filter'   | string  | Name of the queue                                 |       NO |
+| 'name'     | string  | Display name of the queue                         |      YES |
+| 'current'  | integer | 1-based position of the item to resume            |      YES |
+| 'position' | integer | Seconds played of the current item, 65535 at most |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field         | Type                | Nullable | Optional | Notes                               |
+|---------------|---------------------|:--------:|:--------:|-------------------------------------|
+| id            | string              |    NO    |    NO    |                                     |
+| client        | string              |    NO    |    NO    |                                     |
+| name          | string              |   YES    |    NO    |                                     |
+| time          | integer             |    NO    |    NO    |                                     |
+| items         | integer             |    NO    |    NO    |                                     |
+| current_track | integer             |    NO    |   YES    |                                     |
+| current_time  | integer             |    NO    |   YES    |                                     |
+| contents      | array&lt;object&gt; |    NO    |   YES    | `{track, object_type, id, current}` |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+### play_queue_remove
+
+Remove the item at a position; the items after it move up by one. Removing the last item deletes the queue and answers with a success message.
+
+| Input    | Type    | Description                            | Optional |
+|----------|---------|----------------------------------------|---------:|
+| 'filter' | string  | Name of the queue                      |       NO |
+| 'track'  | integer | 1-based position of the item to remove |       NO |
+
+* return object
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+### play_queue_delete
+
+Delete a saved queue. The objects in it are untouched.
+
+| Input    | Type   | Description       | Optional |
+|----------|--------|-------------------|---------:|
+| 'filter' | string | Name of the queue |       NO |
+
+* return object
+
+```XML
+<success code="1"><![CDATA[]]></success>
+```
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
 ### deleted_podcast_episodes
 
 This returns the episodes for a podcast that have been deleted

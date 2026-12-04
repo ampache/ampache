@@ -2337,6 +2337,92 @@ final class Json8_Data
     }
 
     /**
+     * play_queues
+     *
+     * A list of saved play queues, or one queue with its contents.
+     *
+     * @param array<int, array{
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     count: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: list<array{track: int, object_type: string, id: int}>
+     * }> $queues
+     * @return string JSON Object "play_queue"
+     */
+    public function play_queues(array $queues, bool $object = true): string
+    {
+        $this->count = $this->count ?: count($queues);
+        $md5         = md5(serialize($queues));
+        $JSON        = $this->play_queues_array($queues);
+
+        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "play_queue" => $JSON] : ($JSON[0] ?? []);
+
+        return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
+    }
+
+    /**
+     * play_queues_array
+     *
+     * @param array<int, array{
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     count: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: list<array{track: int, object_type: string, id: int}>
+     * }> $queues
+     * @return array<int, array{
+     *     id: string,
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     items: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: array<int, array{track: int, object_type: string, id: string, current: bool}>
+     * }>
+     */
+    public function play_queues_array(array $queues): array
+    {
+        $this->count = $this->count ?: count($queues);
+        $queues      = Api::filter_objects($queues, $this->count, $this->offset, $this->limit);
+
+        $JSON = [];
+        foreach ($queues as $queue) {
+            $row = [
+                'id' => $queue['client'],
+                'client' => $queue['client'],
+                'name' => $queue['name'],
+                'time' => $queue['time'],
+                'items' => $queue['count'],
+            ];
+            if (isset($queue['contents'])) {
+                $current = $queue['current_track'] ?? 0;
+
+                $row['current_track'] = $current;
+                $row['current_time']  = $queue['current_time'] ?? 0;
+                $row['contents']      = array_map(
+                    static fn(array $item): array => [
+                        'track' => $item['track'],
+                        'object_type' => $item['object_type'],
+                        'id' => (string) $item['id'],
+                        'current' => $item['track'] === $current,
+                    ],
+                    $queue['contents']
+                );
+            }
+
+            $JSON[] = $row;
+        }
+
+        return $JSON;
+    }
+
+    /**
      * playlist_folder_items
      *
      * The lists filed in one folder. A null folder is the root, which has no row of its own, so it is

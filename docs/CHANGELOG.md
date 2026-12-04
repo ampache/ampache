@@ -8,7 +8,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Database 851004
+* Database 851006
+  * Add `user_playlist`.`name` so a saved play queue can be named
+  * Add `random` and `democratic` to `user_playlist`.`object_type` and a `random_type` column, so a saved queue can restart a random pick
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
   * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
   * Add an index on `artist.mbid` to find an artist by its MusicBrainz id without scanning the table
@@ -16,6 +18,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
 * API
   * `podcast_episode_update` downloads one podcast episode, and `update_podcast` takes `download` to fetch every pending one
+* The web player saves its queue and position to the server as the `Ampache Web` play queue, with random and democratic items kept as streams to restart
+* Logging in refills an empty play queue from your latest saved queue, and Continue resumes it at the saved item and time
+* The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
 
 ### Changed (8.6.0)
 
@@ -29,6 +34,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
+* Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
+* Subsonic
+  * `getPlayQueue` gives a client with nothing saved the newest queue, and each client keeps its own current item and position
 * Plugins
   * `LrcLib` returns timed lyrics when it has them, and timed lyrics are preferred over plain ones
 * Podcast

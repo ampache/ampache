@@ -6070,6 +6070,180 @@
           }
         },
         "additionalProperties": true
+      },
+      "PlayQueueObject": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "time": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "integer"
+          },
+          "current_track": {
+            "type": "integer"
+          },
+          "current_time": {
+            "type": "integer"
+          },
+          "contents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "track": {
+                  "type": "integer"
+                },
+                "object_type": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "current": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "track",
+                "object_type",
+                "id",
+                "current"
+              ],
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "id",
+          "client",
+          "name",
+          "time",
+          "items"
+        ],
+        "additionalProperties": true
+      },
+      "PlayQueuesResponse": {
+        "type": "object",
+        "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
+          "play_queue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayQueueObject"
+            }
+          }
+        },
+        "required": [
+          "total_count",
+          "md5",
+          "play_queue"
+        ],
+        "additionalProperties": true
+      },
+      "PlayQueuesRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "display name of the queue"
+          },
+          "current": {
+            "type": "integer",
+            "description": "1-based position of the item to resume"
+          },
+          "position": {
+            "type": "integer",
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        },
+        "additionalProperties": true
+      },
+      "PlayQueuesItemsRequest": {
+        "type": "object",
+        "properties": {
+          "track": {
+            "type": "integer",
+            "description": "1-based position of the item to remove"
+          }
+        },
+        "required": [
+          "track"
+        ],
+        "additionalProperties": true
+      },
+      "PlayQueueSaveRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "comma separated object ids, or `object_type:object_id` pairs; empty clears the queue"
+          },
+          "type": {
+            "type": "string",
+            "description": "object type of ids written without one (song, podcast_episode, video, live_stream); default song"
+          },
+          "client": {
+            "type": "string",
+            "description": "Client/agent name recorded with the request."
+          },
+          "name": {
+            "type": "string",
+            "description": "display name of the queue"
+          },
+          "current": {
+            "type": "integer",
+            "description": "1-based position of the item being played"
+          },
+          "position": {
+            "type": "integer",
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        },
+        "additionalProperties": true
+      },
+      "PlayQueueEditRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "display name of the queue"
+          },
+          "current": {
+            "type": "integer",
+            "description": "1-based position of the item to resume"
+          },
+          "position": {
+            "type": "integer",
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        },
+        "additionalProperties": true
+      },
+      "PlayQueueRemoveRequest": {
+        "type": "object",
+        "properties": {
+          "track": {
+            "type": "integer",
+            "description": "1-based position of the item to remove"
+          }
+        },
+        "additionalProperties": true
       }
     },
     "responses": {
@@ -6703,6 +6877,12 @@
     "DELETE /collections/{collection_id}": "action=collection_delete&filter={collection_id}",
     "DELETE /collections/{collection_id}/items": "action=collection_remove&filter={collection_id}",
     "DELETE /live-streams/{live_stream_id}": "action=live_stream_delete&filter={live_stream_id}",
+    "DELETE /play-queues/{play_queue_id}": "action=play_queue_delete&filter={play_queue_id}",
+    "DELETE /play-queues/{play_queue_id}/items": "action=play_queue_remove&filter={play_queue_id}",
+    "GET /play-queues": "action=play_queues",
+    "GET /play-queues/{play_queue_id}": "action=play_queue&filter={play_queue_id}",
+    "PATCH /play-queues/{play_queue_id}": "action=play_queue_edit&filter={play_queue_id}",
+    "PUT /play-queues": "action=play_queue_save",
     "DELETE /playlist-folders/{playlist_folder_id}": "action=playlist_folder_delete&filter={playlist_folder_id}",
     "DELETE /playlist-folders/{playlist_folder_id}/items": "action=playlist_folder_remove&filter={playlist_folder_id}",
     "DELETE /playlists/{playlist_id}": "action=playlist_delete&filter={playlist_id}",
@@ -100370,6 +100550,402 @@
           }
         },
         "operationId": "quickconnectStatus"
+      }
+    },
+    "/play-queues": {
+      "get": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Play queues list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueuesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "List saved play queues",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Every play queue the user has saved, newest first, without their contents. A client saves a queue with `play_queue_save` and any client can read it back to continue where it stopped.",
+        "operationId": "playQueues"
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "comma separated object ids, or `object_type:object_id` pairs; empty clears the queue"
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "object type of ids written without one (song, podcast_episode, video, live_stream); default song"
+          },
+          {
+            "$ref": "#/components/parameters/Client"
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "display name of the queue"
+          },
+          {
+            "in": "query",
+            "name": "current",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-based position of the item being played"
+          },
+          {
+            "in": "query",
+            "name": "position",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The queue that was saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueueObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Save a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Saves the queue a client is playing, replacing the queue that client saved before; an empty `id` clears it. A queue keeps its name unless `name` is sent.",
+        "operationId": "playQueueSave",
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueSaveRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/play-queues/{play_queue_id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play_queue_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "name of the queue, normally the client that saved it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A single play queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueueObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Get a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "One saved queue in play order, with the item and second to resume from.",
+        "operationId": "playQueue"
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play_queue_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "name of the queue, normally the client that saved it"
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "display name of the queue"
+          },
+          {
+            "in": "query",
+            "name": "current",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-based position of the item to resume"
+          },
+          {
+            "in": "query",
+            "name": "position",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The queue that was edited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueueObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Edit a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Rename a saved queue, or change the item and second it resumes from. An empty `name` removes the name.",
+        "operationId": "playQueueEdit",
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueEditRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueEditRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play_queue_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "name of the queue, normally the client that saved it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Delete a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Deletes a saved queue. The objects in it are untouched.",
+        "operationId": "playQueueDelete"
+      }
+    },
+    "/play-queues/{play_queue_id}/items": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play_queue_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "name of the queue, normally the client that saved it"
+          },
+          {
+            "in": "query",
+            "name": "track",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-based position of the item to remove"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The queue after the removal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueueObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Remove an item from a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Removes the item at a position and the items after it move up by one. Removing the last item deletes the queue and answers with a success message.",
+        "operationId": "playQueueRemoveItems",
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueRemoveRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueRemoveRequest"
+              }
+            }
+          }
+        }
       }
     }
   }

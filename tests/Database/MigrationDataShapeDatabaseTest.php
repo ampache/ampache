@@ -35,7 +35,7 @@ use Ampache\Module\System\Update\Migration\V8\Migration800039;
 use Ampache\Module\System\Update\Migration\V8\Migration800049;
 use Ampache\Module\System\Update\Migration\V8\Migration801002;
 use Ampache\Module\System\Update\Migration\V8\Migration810007;
-use Ampache\Module\System\Update\Migration\V8\Migration851004;
+use Ampache\Module\System\Update\Migration\V8\Migration851006;
 use Ampache\Repository\PlaylistRepository;
 use Ampache\Repository\PlaylistRepositoryInterface;
 use Mockery;
@@ -241,8 +241,8 @@ class MigrationDataShapeDatabaseTest extends SearchDatabaseTestCase
         $list = self::insert('playlist', ['name' => 'mine', 'date' => 1, 'user' => $lead, 'username' => ' lead']);
         self::insert('session', ['id' => 'abc', 'username' => 'trail ', 'expire' => 1, 'type' => 'web']);
 
-        $this->migrate(Migration851004::class);
-        $this->migrate(Migration851004::class);
+        $this->migrate(Migration851006::class);
+        $this->migrate(Migration851006::class);
 
         $rows = self::$pdo->query('SELECT `id`, CONCAT(\'[\', `username`, \']\'), `email`, `website`, `city` FROM `user` ORDER BY `id`')->fetchAll(\PDO::FETCH_NUM);
         self::assertSame([$lead, '[lead]', 'lead@example.org', 'http://example.org', 'Lyon'], $rows[0]);

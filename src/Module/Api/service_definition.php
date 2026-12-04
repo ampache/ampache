@@ -258,6 +258,7 @@ return [
     Ajax\Handler\IndexAjaxHandler::class => autowire(),
     Ajax\Handler\LocalPlayAjaxHandler::class => autowire(),
     Ajax\Handler\PlayerAjaxHandler::class => autowire(),
+    Ajax\Handler\PlayQueueAjaxHandler::class => autowire(),
     Ajax\Handler\PlaylistAjaxHandler::class => autowire(),
     Ajax\Handler\PodcastAjaxHandler::class => autowire(),
     Ajax\Handler\RandomAjaxHandler::class => autowire(),

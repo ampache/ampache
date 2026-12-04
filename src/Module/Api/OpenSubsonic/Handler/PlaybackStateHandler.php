@@ -98,6 +98,10 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
     {
         $client    = scrub_in((string) ($input['c'] ?? 'Subsonic'));
         $playQueue = new User_Playlist($user->id, $client);
+        // the queue belongs to the user, so a client with nothing saved is given the latest one, which changedBy names
+        if ($playQueue->get_items() === []) {
+            $playQueue = new User_Playlist($user->id);
+        }
 
         $format = (string) ($input['f'] ?? 'xml');
         if ($format === 'xml') {

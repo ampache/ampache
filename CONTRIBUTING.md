@@ -114,6 +114,35 @@ Please consider adding unit-tests for your newly written code.
 composer qa
 ```
 
+##### Database tests
+
+Tests under `tests/Database` run against a real MariaDB or MySQL server and are skipped unless `AMPACHE_TEST_DB_HOST` is set.
+Each test class builds its own database (`ampache_phpunit_<pid>`) from `resources/sql/ampache.sql` and drops it afterwards, so the account needs create and drop rights.
+
+| Variable                   | Default                         |
+|----------------------------|---------------------------------|
+| `AMPACHE_TEST_DB_HOST`     | none (database tests are skipped) |
+| `AMPACHE_TEST_DB_PORT`     | `3306`                          |
+| `AMPACHE_TEST_DB_USER`     | `root`                          |
+| `AMPACHE_TEST_DB_PASSWORD` | empty                           |
+
+A throwaway server in docker (give it about 20 seconds to start):
+
+```shell
+docker run -d --rm --name ampache-test-db -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 \
+    -p 127.0.0.1:33995:3306 --tmpfs /var/lib/mysql:rw,size=2g mariadb:10.11
+AMPACHE_TEST_DB_HOST=127.0.0.1 AMPACHE_TEST_DB_PORT=33995 vendor/bin/phpunit
+```
+
+To run them every time, export the variables from your shell profile (`~/.bash_profile`, `~/.bashrc` or `~/.zshrc`) and open a new shell:
+
+```shell
+export AMPACHE_TEST_DB_HOST=127.0.0.1
+export AMPACHE_TEST_DB_PORT=33995
+```
+
+`composer qa` and `vendor/bin/phpunit` then include the database tests whenever the server is up.
+
 #### Rebase your changes
 
 Update your local repository with the most recent code from the Ampache repository using the latest develop branch.
