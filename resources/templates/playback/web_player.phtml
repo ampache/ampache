@@ -329,6 +329,10 @@ $labels = $this->getLabels(); ?>
     // Debounced so a burst of track changes and pauses is one write.
     function scheduleQueueSave()
     {
+        if (!<?php echo ($this->savesQueue()) ? 'true' : 'false'; ?>) {
+            return;
+        }
+
         clearTimeout(queueSaveTimer);
         queueSaveTimer = setTimeout(saveQueueState, 2000);
     }

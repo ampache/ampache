@@ -162,7 +162,7 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
 
                 return;
             case 'save_queue':
-                if (check_http_referer() === false || $user->getId() < 1) {
+                if (check_http_referer() === false || $user->getId() < 1 || !AmpConfig::get_bool('webplayer_save_queue', true)) {
                     return;
                 }
 

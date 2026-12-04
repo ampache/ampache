@@ -8,7 +8,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Database 851006
+* Database 851007
+  * Add the `webplayer_save_queue` preference to stop saving and resuming the web player queue
   * Add `user_playlist`.`name` so a saved play queue can be named
   * Add `random` and `democratic` to `user_playlist`.`object_type` and a `random_type` column, so a saved queue can restart a random pick
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table

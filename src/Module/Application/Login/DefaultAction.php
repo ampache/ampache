@@ -310,7 +310,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
             Session::create_preference_cookies($user);
 
             // the saved play queue refills the empty one of a new session, and remembers whether it can be resumed
-            $_SESSION['resume_queue'] = $this->playQueueRestorer->restore($user);
+            $_SESSION['resume_queue'] = (string) Preference::get_by_user($user->getId(), 'webplayer_save_queue') !== '0' && $this->playQueueRestorer->restore($user);
 
             // If an admin, check for update
             if (

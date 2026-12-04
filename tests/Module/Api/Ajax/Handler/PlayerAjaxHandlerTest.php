@@ -39,6 +39,19 @@ class PlayerAjaxHandlerTest extends TestCase
     private PlayerAjaxHandler $subject;
     private User&MockObject $user;
 
+    public function testSaveQueueDoesNothingWhenTheUserTurnedItOff(): void
+    {
+        AmpConfig::set('webplayer_save_queue', false, true);
+        $this->request(['action' => 'save_queue', 'items' => 'song:5']);
+
+        $this->repository->expects($this->never())->method('clear');
+        $this->repository->expects($this->never())->method('addItems');
+
+        ob_start();
+        $this->subject->handle($this->user);
+        $this->assertSame('', ob_get_clean());
+    }
+
     public function testSaveQueueIgnoresAGuest(): void
     {
         $guest = $this->createMock(User::class);
@@ -88,6 +101,7 @@ class PlayerAjaxHandlerTest extends TestCase
     protected function setUp(): void
     {
         AmpConfig::set('web_path', '', true);
+        AmpConfig::set('webplayer_save_queue', true, true);
         $this->requestParser = $this->createMock(RequestParserInterface::class);
         $this->repository    = $this->createMock(UserPlaylistRepositoryInterface::class);
         $this->user          = $this->createMock(User::class);

@@ -279,9 +279,6 @@ final class WebPlayerView extends AbstractView
         return !$this->iframed && !$this->playerFragment;
     }
 
-    /**
-     * jPlayer drops items before the current one once a threshold is set; `999` means "all of them".
-     */
     public function removesPlayed(): bool
     {
         return AmpConfig::get_int('webplayer_removeplayed') > 0;
@@ -290,6 +287,14 @@ final class WebPlayerView extends AbstractView
     public function renderHeaders(): string
     {
         return new WebPlayerHeadersView($this->webPath, $this->ajaxUriRetriever, $this->iframed, $this->isShare)->render();
+    }
+
+    /**
+     * jPlayer drops items before the current one once a threshold is set; `999` means "all of them".
+     */
+    public function savesQueue(): bool
+    {
+        return AmpConfig::get_bool('webplayer_save_queue', true);
     }
 
     public function showBroadcast(): bool
