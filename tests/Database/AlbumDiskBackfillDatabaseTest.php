@@ -35,6 +35,22 @@ use Psr\Log\NullLogger;
  */
 class AlbumDiskBackfillDatabaseTest extends SearchDatabaseTestCase
 {
+    public function testGarbageCollectionDropsOnlyDisksNoSongUses(): void
+    {
+        $catalog = self::insert('catalog', ['name' => 'Gc disks', 'catalog_type' => 'local', 'rename_pattern' => '', 'sort_pattern' => '']);
+        $album   = self::insert('album', ['name' => 'Gc Album', 'catalog' => $catalog, 'enabled' => 1]);
+        self::insert('song', ['file' => '/gcd1.mp3', 'catalog' => $catalog, 'album' => $album, 'disk' => 1, 'enabled' => 1]);
+        $used   = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => $catalog]);
+        $unused = self::insert('album_disk', ['album_id' => $album, 'disk' => 2, 'catalog' => $catalog]);
+
+        $connection = new DbaDatabaseConnection();
+        (new AlbumRepository($connection, new NullLogger(), new RandomIdSampler($connection)))->collectGarbage();
+
+        $ids = array_map('intval', self::$pdo->query('SELECT `id` FROM `album_disk` WHERE `album_id` = ' . $album)->fetchAll(\PDO::FETCH_COLUMN));
+        self::assertSame([$used], $ids);
+        self::assertNotContains($unused, $ids);
+    }
+
     public function testMissingDisksAreCreatedAndExistingOnesKept(): void
     {
         $catalog = self::insert('catalog', ['name' => 'Backfill', 'catalog_type' => 'local', 'rename_pattern' => '', 'sort_pattern' => '']);
