@@ -357,7 +357,7 @@ class VideoRepositoryTest extends TestCase
     {
         $calls = [];
 
-        $this->connection->expects(static::exactly(6))
+        $this->connection->expects(static::exactly(7))
             ->method('query')
             ->willReturnCallback(function (string $sql) use (&$calls): PDOStatement {
                 $calls[] = $sql;
@@ -378,9 +378,9 @@ class VideoRepositoryTest extends TestCase
         }
     }
 
-    public function testUpdateCountsRunsAllFourStatements(): void
+    public function testUpdateCountsRunsAllSixStatements(): void
     {
-        $this->connection->expects(static::exactly(4))
+        $this->connection->expects(static::exactly(6))
             ->method('query')
             ->with(self::anything(), [666, 666]);
 

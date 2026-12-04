@@ -31,6 +31,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Play history
   * Deleting a play recorded with no agent removes it, and taking back plays no longer gives an item a negative weight
   * Garbage collection removes the history of deleted album disks
+* Count maintenance
+  * Video and podcast episode skip totals are rebuilt from their history, and a video keeps its skips when recounted
+  * A podcast whose episodes are gone drops its play and skip totals
 * Ratings and flags of a deleted collection are removed by garbage collection
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Search
