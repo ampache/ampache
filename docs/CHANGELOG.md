@@ -31,6 +31,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Play history
   * Deleting a play recorded with no agent removes it, and taking back plays no longer gives an item a negative weight
   * Garbage collection removes the history of deleted album disks
+* API
+  * `include` on API8 index lists only playable songs in track order, playlist songs, and albums of enabled catalogs
 * Count maintenance
   * Video and podcast episode skip totals are rebuilt from their history, and a video keeps its skips when recounted
   * A podcast whose episodes are gone drops its play and skip totals

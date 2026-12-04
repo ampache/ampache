@@ -1837,7 +1837,7 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'album';";
+                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` INNER JOIN `album` ON `album`.`id` = `album_map`.`album_id` INNER JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` AND `catalog`.`enabled` = '1' WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'album';";
                         $db_results = Dba::read($sql, [$object_id]);
                         while ($row = Dba::fetch_assoc($db_results)) {
                             $output[$object_id][] = [
@@ -1851,7 +1851,7 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'song';";
+                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` INNER JOIN `album` ON `album`.`id` = `album_map`.`album_id` INNER JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` AND `catalog`.`enabled` = '1' WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'song';";
                         $db_results = Dba::read($sql, [$object_id]);
                         while ($row = Dba::fetch_assoc($db_results)) {
                             $output[$object_id][] = [
@@ -1865,7 +1865,7 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ?;";
+                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` INNER JOIN `album` ON `album`.`id` = `album_map`.`album_id` INNER JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` AND `catalog`.`enabled` = '1' WHERE `album_map`.`object_id` = ?;";
                         $db_results = Dba::read($sql, [$object_id]);
                         while ($row = Dba::fetch_assoc($db_results)) {
                             $output[$object_id][] = [
@@ -1879,7 +1879,7 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `song`.`id` FROM `song` WHERE `song`.`album` = ?;";
+                        $sql        = "SELECT `song`.`id` FROM `song` INNER JOIN `catalog` ON `catalog`.`id` = `song`.`catalog` AND `catalog`.`enabled` = '1' WHERE `song`.`album` = ? AND `song`.`enabled` = 1 ORDER BY `song`.`disk`, `song`.`track`, `song`.`title`;";
                         $db_results = Dba::read($sql, [$object_id]);
                         while ($row = Dba::fetch_assoc($db_results)) {
                             $output[$object_id][] = [
@@ -1893,7 +1893,7 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `song`.`id` FROM `song` INNER JOIN `album_disk` ON `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk` WHERE `album_disk`.`id` = ?;";
+                        $sql        = "SELECT `song`.`id` FROM `song` INNER JOIN `album_disk` ON `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk` INNER JOIN `catalog` ON `catalog`.`id` = `song`.`catalog` AND `catalog`.`enabled` = '1' WHERE `album_disk`.`id` = ? AND `song`.`enabled` = 1 ORDER BY `song`.`track`, `song`.`title`;";
                         $db_results = Dba::read($sql, [$object_id]);
                         while ($row = Dba::fetch_assoc($db_results)) {
                             $output[$object_id][] = [
@@ -1921,7 +1921,7 @@ final class Json8_Data
                                 ];
                             }
                         } else {
-                            $sql        = "SELECT `playlist_data`.`id`, `playlist_data`.`object_id`, `playlist_data`.`object_type` FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? ORDER BY `playlist_data`.`track`;";
+                            $sql        = "SELECT `playlist_data`.`id`, `playlist_data`.`object_id`, `playlist_data`.`object_type` FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? AND `playlist_data`.`object_type` = 'song' ORDER BY `playlist_data`.`track`;";
                             $db_results = Dba::read($sql, [$object_id]);
                             while ($row = Dba::fetch_assoc($db_results)) {
                                 $output[$object_id][] = [
