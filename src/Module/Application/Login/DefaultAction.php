@@ -54,7 +54,7 @@ use Psr\Log\LoggerInterface;
 
 final readonly class DefaultAction implements ApplicationActionInterface
 {
-    public const string REQUEST_KEY = 'default';
+    public const string REQUEST_KEY = 'login';
 
     public function __construct(
         private RequestParserInterface $requestParser,
