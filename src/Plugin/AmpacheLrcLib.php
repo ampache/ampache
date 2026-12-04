@@ -80,7 +80,7 @@ class AmpacheLrcLib extends AmpachePlugin implements PluginGetLyricsInterface
 
     /**
      * get_lyrics
-     * This will look web services for a song lyrics.
+     * This will look web services for a song lyrics, a matching timed (LRC) version before a plain one.
      * @return null|array{'text': string, 'url': string}
      */
     public function get_lyrics(Song $song): ?array
@@ -90,42 +90,52 @@ class AmpacheLrcLib extends AmpachePlugin implements PluginGetLyricsInterface
             '/api/search',
             'track_name=' . urlencode((string) $song->title) . '&artist_name=' . urlencode($song->get_parent_fullname()) . '&album_name=' . urlencode($song->get_album_fullname())
         );
-        $collator = new Collator('root');
-        $collator->setStrength(Collator::PRIMARY);
-        if (is_array($response)) {
-            foreach ($response as $item) {
-                $checks = [
-                    'duration matches' => !$item['duration'] || !$song->time || abs((int) $item['duration'] - $song->time) < 5,
-                    'song title matches' => $collator->compare($item['trackName'], (string) $song->title) === 0,
-                    'artist matches' => $collator->compare($item['artistName'], $song->get_parent_fullname()) === 0,
-                    'album matches' => $collator->compare($item['albumName'], $song->get_album_fullname()) === 0,
-                    'has plain lyrics' => !empty($item['plainLyrics'])
-                ];
-                $checks_result = array_all(
-                    $checks,
-                    fn(bool $value) => $value
-                );
-
-                if ($checks_result) {
-                    return [
-                        'text' => (string) $item['plainLyrics'],
-                        'url' => $this->site_url . '/api/get/' . $item['id']
-                    ];
-                }
-
-                $checks_values = [
-                    'durations' => ((int) $item['duration']) . " /vs/ " . $song->time,
-                    'song title' => $item['trackName'] . ' /vs/ ' . $song->title,
-                    'artist' => $item['artistName'] . ' /vs/ ' . $song->get_parent_fullname(),
-                    'album' => $item['albumName'] . ' /vs/ ' . $song->get_album_fullname(),
-                    'has plain lyrics' => !empty($item['plainLyrics'])
-                ];
-
-                debug_event(self::class, 'get_lyrics check failed: ' . var_export($checks, true) . '\n' . var_export($checks_values, true), 5);
-            }
+        if (!is_array($response)) {
+            return null;
         }
 
-        return null;
+        $collator = new Collator('root');
+        $collator->setStrength(Collator::PRIMARY);
+
+        $plain = null;
+        foreach ($response as $item) {
+            $synced = trim((string) ($item['syncedLyrics'] ?? ''));
+            $text   = trim((string) ($item['plainLyrics'] ?? ''));
+            $checks = [
+                'duration matches' => !$item['duration'] || !$song->time || abs((int) $item['duration'] - $song->time) < 5,
+                'song title matches' => $collator->compare($item['trackName'], (string) $song->title) === 0,
+                'artist matches' => $collator->compare($item['artistName'], $song->get_parent_fullname()) === 0,
+                'album matches' => $collator->compare($item['albumName'], $song->get_album_fullname()) === 0,
+                'has lyrics' => $synced !== '' || $text !== '',
+            ];
+
+            if (array_all($checks, fn(bool $value) => $value)) {
+                $found = [
+                    'text' => ($synced !== '') ? $synced : $text,
+                    'url' => $this->site_url . '/api/get/' . $item['id'],
+                ];
+                // a timed match wins outright; the first plain one is kept in case nothing better follows
+                if ($synced !== '') {
+                    return $found;
+                }
+
+                $plain ??= $found;
+
+                continue;
+            }
+
+            $checks_values = [
+                'durations' => ((int) $item['duration']) . " /vs/ " . $song->time,
+                'song title' => $item['trackName'] . ' /vs/ ' . $song->title,
+                'artist' => $item['artistName'] . ' /vs/ ' . $song->get_parent_fullname(),
+                'album' => $item['albumName'] . ' /vs/ ' . $song->get_album_fullname(),
+                'has lyrics' => $synced !== '' || $text !== '',
+            ];
+
+            debug_event(self::class, 'get_lyrics check failed: ' . var_export($checks, true) . '\n' . var_export($checks_values, true), 5);
+        }
+
+        return $plain;
     }
 
     /**
@@ -196,7 +206,7 @@ class AmpacheLrcLib extends AmpachePlugin implements PluginGetLyricsInterface
      *     syncedLyrics: string|null,
      * }>
      */
-    private function _query_server(string $path_str, string $query_str = ''): ?array
+    protected function _query_server(string $path_str, string $query_str = ''): ?array
     {
         $url = ($query_str === '' || $query_str === '0')
             ? $this->site_url . $path_str

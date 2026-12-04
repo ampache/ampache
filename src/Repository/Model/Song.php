@@ -1930,6 +1930,8 @@ class Song extends database_object implements
 
     /**
      * Ask every lyric plugin the user has enabled, keyed by plugin name; nothing is stored.
+     *
+     * With $first_only the search stops at the first timed (LRC) result, else the first plain one is returned.
      * @return array<string, array{'text': string, 'url': string}>
      */
     public function get_lyrics_candidates(User $user, bool $first_only = false): array
@@ -1954,10 +1956,19 @@ class Song extends database_object implements
             }
 
             if (!empty($lyrics)) {
-                $results[$plugin_name] = $lyrics;
                 if ($first_only) {
-                    break;
+                    // a timed result is final, a plain one only holds the place until a later plugin has a timed one
+                    if (preg_match('/^\[\d{2}:\d{2}[.:]\d{2}\]/m', $lyrics['text']) === 1) {
+                        return [$plugin_name => $lyrics];
+                    }
+
+                    $results[$plugin_name] ??= $lyrics;
+                    $results = array_slice($results, 0, 1, true);
+
+                    continue;
                 }
+
+                $results[$plugin_name] = $lyrics;
             }
         }
 

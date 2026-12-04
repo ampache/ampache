@@ -25,6 +25,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Plugins
+  * `LrcLib` returns timed lyrics when it has them, and timed lyrics are preferred over plain ones
 * Podcast
   * Failed episode downloads are logged
   * A sync where every download fails keeps the old episodes
