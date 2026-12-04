@@ -648,20 +648,19 @@ final class AlbumSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'smartplaylist':
-                    //debug_event(self::class, '_get_sql_song: SUBSEARCH ' . $input, 5);
                     $subsearch = new Search((int) $input, 'song', $search->search_user);
                     if (!$subsearch->isVisible($search->search_user)) {
                         break;
                     }
 
-                    $results   = $subsearch->get_subsearch('song');
+                    $results = $subsearch->get_subsearch('song');
                     $subsearch_count++;
-                    $where[] = sprintf('`song`.`id` %s IN (SELECT * FROM (', $operator_sql) . $results['sql'] . ") AS sp_" . $subsearch_count . ")";
+                    // "is not" leaves out every album with a song in the search, so it is judged over all the songs rather than per joined song row
+                    $where[] = sprintf('`album`.`id` %s IN (SELECT `song`.`album` FROM `song` WHERE `song`.`id` IN (SELECT * FROM (', $operator_sql) . $results['sql'] . ") AS sp_" . $subsearch_count . "))";
                     foreach ($results['parameters'] as $parameter) {
                         $parameters[] = $parameter;
                     }
 
-                    $join['song'] = true;
                     break;
                 case 'file':
                     [$negate, $positive] = TagFilter::split($operator_sql);

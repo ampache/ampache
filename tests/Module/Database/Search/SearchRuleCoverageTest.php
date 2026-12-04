@@ -34,13 +34,13 @@ class SearchRuleCoverageTest extends MockeryTestCase
 {
     /** @var array<string, list<string>> rules with no database test, by search class */
     private const array UNCOVERED = [
-        'AlbumDiskSearch' => ['smartplaylist'],
-        'AlbumSearch' => ['smartplaylist'],
+        'AlbumDiskSearch' => [],
+        'AlbumSearch' => [],
         'ArtistSearch' => [],
         'FolderSearch' => ['my_flagged_folder', 'parent_id', 'parent_name', 'parent_path', 'path', 'playable'],
         'PodcastEpisodeSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating'],
         'PodcastSearch' => ['my_flagged_podcast', 'my_flagged_podcast_episode', 'podcast_episoderating', 'podcastrating'],
-        'SongSearch' => ['license', 'metadata', 'no_license', 'recent_updated', 'smartplaylist'],
+        'SongSearch' => ['license', 'metadata', 'no_license', 'recent_updated'],
         'TagSearch' => ['video_count'],
     ];
 
