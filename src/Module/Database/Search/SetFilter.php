@@ -72,12 +72,7 @@ final class SetFilter
     public static function joinFavorite(array &$table, string $on, string $objectType, int $userId): void
     {
         $alias = sprintf('favorite_%s_%d', $objectType, $userId);
-        $table['favorite'] ??= '';
-        if (str_contains($table['favorite'], '`' . $alias . '`')) {
-            return;
-        }
-
-        $table['favorite'] .= sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %1\$d) AS `%2\$s` ON %3\$s = `%2\$s`.`object_id` AND `%2\$s`.`object_type` = '%4\$s'", $userId, $alias, $on, $objectType);
+        self::joinOnce($table, 'favorite', $alias, sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %1\$d) AS `%2\$s` ON %3\$s = `%2\$s`.`object_id` AND `%2\$s`.`object_type` = '%4\$s'", $userId, $alias, $on, $objectType));
     }
 
     /**
@@ -88,12 +83,22 @@ final class SetFilter
     public static function joinMyFlagged(array &$table, string $on, string $objectType, int $userId): void
     {
         $alias = sprintf('my_flagged__%s_%d', $objectType, $userId);
-        $table['my_flagged_'] ??= '';
-        if (str_contains($table['my_flagged_'], '`' . $alias . '`')) {
+        self::joinOnce($table, 'my_flagged_', $alias, sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = '%4\$s' AND `user_flag`.`user` = %1\$d GROUP BY `object_id`, `object_type`, `user`) AS `%2\$s` ON %3\$s = `%2\$s`.`object_id` AND `%2\$s`.`object_type` = '%4\$s'", $userId, $alias, $on, $objectType));
+    }
+
+    /**
+     * Adds `$join` under `$key` unless a join aliased `$alias` is already there, so each rule's join comes once.
+     *
+     * @param array<string, string> $table
+     */
+    public static function joinOnce(array &$table, string $key, string $alias, string $join): void
+    {
+        $table[$key] ??= '';
+        if (str_contains($table[$key], '`' . $alias . '`')) {
             return;
         }
 
-        $table['my_flagged_'] .= sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = '%4\$s' AND `user_flag`.`user` = %1\$d GROUP BY `object_id`, `object_type`, `user`) AS `%2\$s` ON %3\$s = `%2\$s`.`object_id` AND `%2\$s`.`object_type` = '%4\$s'", $userId, $alias, $on, $objectType);
+        $table[$key] .= $join;
     }
 
     /**

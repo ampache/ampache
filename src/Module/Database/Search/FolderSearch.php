@@ -257,18 +257,10 @@ final class FolderSearch implements SearchInterface
 
                     $where[]      = "IFNULL(`rating_folder_" . $search_user_id . sprintf('`.`rating`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
-                    // rating once per user
-                    if (!array_key_exists('rating', $table)) {
-                        $table['rating'] = '';
-                    }
-
-                    $table['rating'] .= (strpos($table['rating'], "rating_folder_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `rating` FROM `rating` WHERE `user` = " . $search_user_id . " AND `object_type` = 'folder') AS `rating_folder_" . $search_user_id . "` ON `rating_folder_" . $search_user_id . "`.`object_id` = `folder`.`id`";
+                    SetFilter::joinOnce($table, 'rating', "rating_folder_" . $search_user_id, "LEFT JOIN (SELECT `object_id`, `object_type`, `rating` FROM `rating` WHERE `user` = " . $search_user_id . " AND `object_type` = 'folder') AS `rating_folder_" . $search_user_id . "` ON `rating_folder_" . $search_user_id . "`.`object_id` = `folder`.`id`");
                     break;
                 case 'my_flagged_folder':
                     $operator_sql = ((int) $operator_sql === 0) ? 'IS NULL' : 'IS NOT NULL';
-                    // flagged once per user
                     SetFilter::joinMyFlagged($table, '`folder`.`id`', 'folder', $search_user_id);
                     $where[] = "`my_flagged__folder_" . $search_user_id . ('`.`object_id` ' . $operator_sql);
                     break;
@@ -282,14 +274,7 @@ final class FolderSearch implements SearchInterface
                         $where[] = ($unrated)
                             ? "`folder`.`id` NOT IN (SELECT `object_id` FROM `rating` WHERE `rating`.`object_type` = 'folder' AND `rating`.`user` = " . $other_userid . ")"
                             : "`rating_folder_" . $other_userid . sprintf('`.%s AND `rating_folder_', $operator_sql) . $other_userid . "`.`user` = " . $other_userid . " AND `rating_folder_" . $other_userid . "`.`object_type` = 'folder'";
-                        // rating once per user
-                        if (!array_key_exists('rating', $table)) {
-                            $table['rating'] = '';
-                        }
-
-                        $table['rating'] .= (strpos($table['rating'], "rating_folder_" . $other_userid))
-                            ? ""
-                            : "LEFT JOIN `rating` AS `rating_folder_" . $other_userid . "` ON `rating_folder_" . $other_userid . "`.`object_type` = 'folder' AND `rating_folder_" . $other_userid . "`.`object_id` = `folder`.`id` AND `rating_folder_" . $other_userid . "`.`user` = " . $other_userid;
+                        SetFilter::joinOnce($table, 'rating', "rating_folder_" . $other_userid, "LEFT JOIN `rating` AS `rating_folder_" . $other_userid . "` ON `rating_folder_" . $other_userid . "`.`object_type` = 'folder' AND `rating_folder_" . $other_userid . "`.`object_id` = `folder`.`id` AND `rating_folder_" . $other_userid . "`.`user` = " . $other_userid);
                     }
 
                     break;
