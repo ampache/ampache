@@ -127,6 +127,8 @@ final readonly class StreamAjaxHandler implements AjaxHandlerInterface
                 break;
             case 'resume':
                 $_SESSION['iframe']['target'] = AmpConfig::get_web_path() . '/stream.php?action=resume';
+                unset($_SESSION['resume_queue']);
+                $results['rightbar']          = $this->ui->showRightbar();
                 $results['reloader']          = '<script>' . Core::get_reloadutil() . "('" . AmpConfig::get_web_path() . "/util.php');</script>";
                 break;
             case 'basket':

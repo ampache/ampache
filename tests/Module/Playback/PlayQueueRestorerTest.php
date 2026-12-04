@@ -54,7 +54,10 @@ class PlayQueueRestorerTest extends TestCase
             ['object_type' => 'song', 'object_id' => '5'],
             ['object_type' => 'podcast_episode', 'object_id' => '7'],
         ]);
-        $this->repository->method('getCurrentRow')->willReturn(['object_type' => 'song', 'object_id' => '5']);
+        $this->repository->method('getQueueItems')->willReturn([
+            ['object_type' => 'song', 'object_id' => '5', 'current_track' => '0'],
+            ['object_type' => 'random', 'object_id' => '2', 'current_track' => '1'],
+        ]);
 
         $added = [];
         $this->playlist->method('add_object')->willReturnCallback(static function (int $id, LibraryItemEnum $type) use (&$added): bool {

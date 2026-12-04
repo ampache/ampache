@@ -131,10 +131,10 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
         return $items;
     }
 
-    public function getLatestClient(int $userId): string
+    public function getLatestClient(int $userId, bool $withStreams = false): string
     {
         return (string) $this->connection->fetchOne(
-            "SELECT `playqueue_client` FROM `user_playlist` WHERE `user` = ? AND `object_type` IN ('song', 'live_stream', 'video', 'podcast_episode') ORDER BY `playqueue_time` DESC, `playqueue_client` LIMIT 1",
+            'SELECT `playqueue_client` FROM `user_playlist` WHERE `user` = ?' . ($withStreams ? '' : " AND `object_type` IN ('song', 'live_stream', 'video', 'podcast_episode')") . ' ORDER BY `playqueue_time` DESC, `playqueue_client` LIMIT 1',
             [$userId]
         );
     }

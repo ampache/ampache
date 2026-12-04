@@ -67,7 +67,7 @@ final class ResumeAction extends AbstractStreamAction
             return null;
         }
 
-        $client = $this->userPlaylistRepository->getLatestClient($user->getId());
+        $client = $this->userPlaylistRepository->getLatestClient($user->getId(), true);
         $rows   = ($client === '') ? [] : $this->userPlaylistRepository->getQueueItems($user->getId(), $client);
 
         $entries = [];

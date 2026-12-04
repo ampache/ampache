@@ -41,7 +41,7 @@ final readonly class PlayQueueRestorer implements PlayQueueRestorerInterface
             return false;
         }
 
-        $client = $this->userPlaylistRepository->getLatestClient($user->getId());
+        $client = $this->userPlaylistRepository->getLatestClient($user->getId(), true);
         if ($client === '') {
             return false;
         }
@@ -59,6 +59,6 @@ final readonly class PlayQueueRestorer implements PlayQueueRestorerInterface
             }
         }
 
-        return $this->userPlaylistRepository->getCurrentRow($user->getId(), $client) !== [];
+        return array_any($this->userPlaylistRepository->getQueueItems($user->getId(), $client), fn($row) => (int) $row['current_track'] === 1);
     }
 }

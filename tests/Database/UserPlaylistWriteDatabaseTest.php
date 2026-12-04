@@ -100,6 +100,7 @@ class UserPlaylistWriteDatabaseTest extends DatabaseTestCase
 
         $repository->addItems(1, 'solo', 300, [['object_type' => 'random', 'object_id' => 0, 'track' => 1, 'random_type' => 'catalog']]);
         self::assertSame('web', $repository->getLatestClient(1));
+        self::assertSame('solo', $repository->getLatestClient(1, true));
     }
 
     public function testRemovingAnItemClosesTheGapAndKeepsTheCurrentOne(): void

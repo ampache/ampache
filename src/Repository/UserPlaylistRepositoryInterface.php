@@ -85,9 +85,9 @@ interface UserPlaylistRepositoryInterface
     public function getItems(int $userId, string $client): array;
 
     /**
-     * The client name of the user's most recently stored queue
+     * The client name of the user's most recently stored queue, ignoring queues of only random or democratic items unless asked
      */
-    public function getLatestClient(int $userId): string;
+    public function getLatestClient(int $userId, bool $withStreams = false): string;
 
     public function getName(int $userId, string $client): ?string;
 

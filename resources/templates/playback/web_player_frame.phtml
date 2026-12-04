@@ -57,7 +57,7 @@ function PlayerFrame()
     } else {
         webplayer.show();
         $("#webplayer-minimize").show();
-        $.get('<?php echo $this->e($this->getEmbedUrl()); ?>', function (data) {
+        $.get(<?php echo $this->raw(json_encode($this->getEmbedUrl(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES)); ?>, function (data) {
             var $response = $(data);
             webplayer.empty().append($response);
         }, 'html');
