@@ -8,9 +8,10 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Database 851002
+* Database 851003
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
   * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
+  * Add an index on `artist.mbid` to find an artist by its MusicBrainz id without scanning the table
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
 * API
   * `podcast_episode_update` downloads one podcast episode, and `update_podcast` takes `download` to fetch every pending one
