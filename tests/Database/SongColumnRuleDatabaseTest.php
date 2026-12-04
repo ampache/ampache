@@ -44,7 +44,7 @@ class SongColumnRuleDatabaseTest extends SearchDatabaseTestCase
     {
         return [
             'composer contains' => ['composer', 'contain', 'ach', ['a']],
-            'composer is not' => ['composer', 'not equal', 'Bach', ['b', 'c']],
+            'composer is not' => ['composer', 'not equal', 'Bach', ['b', 'c', 'o']],
             'composer starts with' => ['composer', 'start', 'Moz', ['b']],
             'track is' => ['track', 'equal', '2', ['b']],
             'track at least' => ['track', 'gte', '2', ['b', 'c']],

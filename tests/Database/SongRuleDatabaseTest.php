@@ -113,7 +113,7 @@ class SongRuleDatabaseTest extends SearchDatabaseTestCase
             'comment contains' => ['comment', 'contain', 'studio', ['both', 'comment']],
             'comment is' => ['comment', 'equal', 'Studio take', ['both', 'comment']],
             'comment regexp' => ['comment', 'regexp', '^live', ['live']],
-            'comment does not contain' => ['comment', 'notcontain', 'studio', ['live']],
+            'comment does not contain' => ['comment', 'notcontain', 'studio', ['live', 'label', 'lyrics', 'nodata', 'r5', 'r4', 'r2', 'unrated', 'others']],
             'comment contains nothing means no comment' => ['comment', 'contain', '', ['label', 'lyrics', 'nodata', 'r5', 'r4', 'r2', 'unrated', 'others']],
             'comment does not contain nothing means has a comment' => ['comment', 'notcontain', '', ['both', 'comment', 'live']],
             'label contains' => ['label', 'contain', 'records', ['both', 'label']],

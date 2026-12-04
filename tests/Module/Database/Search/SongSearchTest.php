@@ -135,7 +135,7 @@ class SongSearchTest extends MockeryTestCase
 
         $this->assertStringContainsString('(`song`.`id` IN (SELECT `song_id` FROM `song_data` WHERE `comment` LIKE ?)) IS TRUE', $positive['where_sql']);
         $this->assertStringNotContainsString('`song_data`', $positive['table_sql']);
-        $this->assertStringContainsString('`song_data`.`comment` NOT LIKE ?', $negative['where_sql']);
+        $this->assertStringContainsString("COALESCE(`song_data`.`comment`, '') NOT LIKE ?", $negative['where_sql']);
         $this->assertStringContainsString('LEFT JOIN `song_data`', $negative['table_sql']);
     }
 

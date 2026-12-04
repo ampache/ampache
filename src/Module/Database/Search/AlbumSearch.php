@@ -191,11 +191,12 @@ final class AlbumSearch implements SearchInterface
                 case 'barcode':
                 case 'catalog_number':
                 case 'version':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`album`.`" . $rule[0] . "` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = "`album`.`" . $rule[0] . sprintf('` %s ?', $operator_sql);
-                    }
+                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? "COALESCE(`album`.`" . $rule[0] . "`, '')"
+                        : "`album`.`" . $rule[0] . "`";
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
+                        : sprintf('%s %s ?', $column, $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -221,11 +222,7 @@ final class AlbumSearch implements SearchInterface
                     $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='album' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `album`.`id` ";
                     break;
                 case 'favorite':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT ((`album`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) SOUNDS LIKE ?) AND `favorite_album_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_album_" . $search_user_id . "`.`object_type` = 'album')";
-                    } else {
-                        $where[] = sprintf("(`album`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) %s ?) AND `favorite_album_", $operator_sql, $operator_sql) . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_album_" . $search_user_id . "`.`object_type` = 'album'";
-                    }
+                    $where[] = '(' . SetFilter::nameMatch('album', $operator_sql) . " AND `favorite_album_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_album_" . $search_user_id . "`.`object_type` = 'album')";
 
                     $parameters = array_merge($parameters, [$input, $input]);
                     // flag once per user
@@ -736,11 +733,12 @@ final class AlbumSearch implements SearchInterface
                         }
                     }
 
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`album`.`mbid` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`album`.`mbid` %s ?', $operator_sql);
-                    }
+                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? "COALESCE(`album`.`mbid`, '')"
+                        : '`album`.`mbid`';
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
+                        : sprintf('%s %s ?', $column, $operator_sql);
 
                     $parameters[] = $input;
                     break;

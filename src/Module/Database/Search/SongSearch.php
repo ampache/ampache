@@ -300,11 +300,12 @@ final class SongSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'composer':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`song`.`composer` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`song`.`composer` %s ?', $operator_sql);
-                    }
+                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? "COALESCE(`song`.`composer`, '')"
+                        : '`song`.`composer`';
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
+                        : sprintf('%s %s ?', $column, $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -349,11 +350,12 @@ final class SongSearch implements SearchInterface
                     }
 
                     $join['song_data'] = true;
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = sprintf('NOT (`song_data`.`%s` SOUNDS LIKE ?)', $column);
-                    } else {
-                        $where[] = sprintf('`song_data`.`%s` %s ?', $column, $operator_sql);
-                    }
+                    $dataColumn        = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? sprintf("COALESCE(`song_data`.`%s`, '')", $column)
+                        : sprintf('`song_data`.`%s`', $column);
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $dataColumn)
+                        : sprintf('%s %s ?', $dataColumn, $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -561,11 +563,7 @@ final class SongSearch implements SearchInterface
                     $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='song' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `song`.`id` ";
                     break;
                 case 'favorite':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`song`.`title` SOUNDS LIKE ? AND `favorite_song_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_song_" . $search_user_id . "`.`object_type` = 'song')";
-                    } else {
-                        $where[] = sprintf('`song`.`title` %s ? AND `favorite_song_', $operator_sql) . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_song_" . $search_user_id . "`.`object_type` = 'song'";
-                    }
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE' ? '(NOT (`song`.`title` SOUNDS LIKE ?)' : sprintf('(`song`.`title` %s ?', $operator_sql)) . " AND `favorite_song_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_song_" . $search_user_id . "`.`object_type` = 'song')";
 
                     $parameters[] = $input;
                     // flag once per user
@@ -578,11 +576,7 @@ final class SongSearch implements SearchInterface
                         : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = " . $search_user_id . ") AS `favorite_song_" . $search_user_id . "` ON `song`.`id` = `favorite_song_" . $search_user_id . "`.`object_id` AND `favorite_song_" . $search_user_id . "`.`object_type` = 'song'";
                     break;
                 case 'favorite_album':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT ((`album`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) SOUNDS LIKE ?) AND `favorite_album_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_album_" . $search_user_id . "`.`object_type` = 'album')";
-                    } else {
-                        $where[] = sprintf("(`album`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) %s ?) AND `favorite_album_", $operator_sql, $operator_sql) . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_album_" . $search_user_id . "`.`object_type` = 'album'";
-                    }
+                    $where[] = '(' . SetFilter::nameMatch('album', $operator_sql) . " AND `favorite_album_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_album_" . $search_user_id . "`.`object_type` = 'album')";
 
                     $parameters = array_merge($parameters, [$input, $input]);
                     // flag once per user
@@ -596,11 +590,7 @@ final class SongSearch implements SearchInterface
                     $join['album'] = true;
                     break;
                 case 'favorite_artist':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT ((`artist`.`name` SOUNDS LIKE ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) SOUNDS LIKE ?) AND `favorite_artist_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_artist_" . $search_user_id . "`.`object_type` = 'artist')";
-                    } else {
-                        $where[] = sprintf("(`artist`.`name` %s ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) %s ?) AND `favorite_artist_", $operator_sql, $operator_sql) . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_artist_" . $search_user_id . "`.`object_type` = 'artist'";
-                    }
+                    $where[] = '(' . SetFilter::nameMatch('artist', $operator_sql) . " AND `favorite_artist_" . $search_user_id . "`.`user` = " . $search_user_id . " AND `favorite_artist_" . $search_user_id . "`.`object_type` = 'artist')";
 
                     $parameters = array_merge($parameters, [$input, $input]);
                     // flag once per user
@@ -827,7 +817,12 @@ final class SongSearch implements SearchInterface
                         }
                     }
 
-                    $where[] = $operator_sql === 'NOT SOUNDS LIKE' ? "NOT (`song`.`mbid` SOUNDS LIKE ?)" : sprintf('`song`.`mbid` %s ?', $operator_sql);
+                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? "COALESCE(`song`.`mbid`, '')"
+                        : '`song`.`mbid`';
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
+                        : sprintf('%s %s ?', $column, $operator_sql);
 
                     $parameters[] = $input;
                     break;
@@ -845,11 +840,12 @@ final class SongSearch implements SearchInterface
                         }
                     }
 
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`album`.`mbid` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`album`.`mbid` %s ?', $operator_sql);
-                    }
+                    $column = (in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT REGEXP', 'NOT SOUNDS LIKE'], true))
+                        ? "COALESCE(`album`.`mbid`, '')"
+                        : '`album`.`mbid`';
+                    $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
+                        ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)
+                        : sprintf('%s %s ?', $column, $operator_sql);
 
                     $parameters[] = $input;
                     break;
