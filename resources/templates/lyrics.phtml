@@ -60,10 +60,15 @@ $lyricsUrl = $this->getLyricsUrl(); ?>
       </a>
   </div>
 </div>
-<?php if ($this->mayEdit()) { ?>
+<?php $playActions = $this->getPlayActions();
+if ($this->mayEdit() || $playActions !== []) { ?>
 <div id="information_actions">
     <h3><?php echo T_('Actions'); ?></h3>
     <ul>
+        <?php foreach ($playActions as $playAction) { ?>
+        <li><?php echo $this->raw($playAction); ?></li>
+        <?php }
+        if ($this->mayEdit()) { ?>
         <?php $lookupLabel = ($this->isStored()) ? T_('Refresh') : T_('Get Lyrics'); ?>
         <li>
             <a href="<?php echo $this->e($this->getRefreshUrl()); ?>">
@@ -85,8 +90,9 @@ $lyricsUrl = $this->getLyricsUrl(); ?>
             </a>
         </li>
         <?php } ?>
+        <?php } ?>
     </ul>
-    <?php if ($this->isStored()) { ?>
+    <?php if ($this->mayEdit() && $this->isStored()) { ?>
     <form id="lyrics_clear_form" method="post" action="<?php echo $this->e($this->getFormUrl()); ?>">
         <?php echo $this->raw($this->getFormToken()); ?>
         <input type="hidden" name="lyrics_action" value="clear" />

@@ -18,6 +18,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Changed (8.6.0)
 
+* The song lyrics page has Play, Play next and Play last actions
 * Generated art tiles are cached a day instead of an hour
 * Art urls name their image, so browsers cache it a year and a new image gets a new url
   * `stream_beautiful_url` art urls gain an image id segment: update `public/play/.htaccess` from its `.dist` before upgrading
