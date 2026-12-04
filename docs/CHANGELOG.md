@@ -16,6 +16,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
 * API
   * `podcast_episode_update` downloads one podcast episode, and `update_podcast` takes `download` to fetch every pending one
+* The web player saves its queue and position to the server as the `Ampache Web` play queue
 
 ### Changed (8.6.0)
 

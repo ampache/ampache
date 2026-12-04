@@ -279,6 +279,39 @@ $labels = $this->getLabels(); ?>
         $.getJSON(jsAjaxUrl + '?page=player&action=' + state + '&oid=' + obj.oid + '&type=' + obj.type + '&time=' + Math.round(position || 0));
     }
 
+    // Stores the queue and position on the server so the next login can offer to resume it; placeholders have no id to store.
+    var queueSaveTimer = null;
+    function saveQueueState()
+    {
+        if (typeof jsAjaxUrl === 'undefined' || jplaylist === null || !jplaylist.playlist) {
+            return;
+        }
+        var tokens = [];
+        var current = 0;
+        $(".jp-playlist li").each(function (index) {
+            var type = jplaylist.playlist[index] ? jplaylist.playlist[index]['media_type'] : '';
+            var mediaId = jpItemAttr($(this), 'data-media_id');
+            if (['song', 'video', 'live_stream', 'podcast_episode'].indexOf(type) !== -1 && mediaId !== '') {
+                tokens.push(type + ':' + mediaId);
+                if (index === jplaylist.current) {
+                    current = tokens.length;
+                }
+            }
+        });
+        $.post(jsAjaxUrl + '?page=player&action=save_queue', {
+            items: tokens.join(','),
+            current: current,
+            time: Math.round($("#jquery_jplayer_1").data("jPlayer").status.currentTime || 0)
+        });
+    }
+
+    // Debounced so a burst of track changes and pauses is one write.
+    function scheduleQueueSave()
+    {
+        clearTimeout(queueSaveTimer);
+        queueSaveTimer = setTimeout(saveQueueState, 2000);
+    }
+
     // Only forward progress counts, so seeking ahead never turns a skip into a play.
     function scrobbleProgress(status, duration)
     {
@@ -434,6 +467,7 @@ $labels = $this->getLabels(); ?>
             refreshNowPlaying();
             <?php if (!$this->isShare()) { ?>
             sendPlayerState('play', event.jPlayer.status.currentTime);
+            scheduleQueueSave();
             <?php } ?>
             // Splice the shared audio graph (EQ + ReplayGain) in as soon as playback starts so the equalizer is active.
             if (typeof ensureAudioGraph === 'function' && ensureAudioGraph() && audioContext && audioContext.state === 'suspended') {
@@ -689,6 +723,7 @@ if ($this->showSongPageTitle()) {
             cancelNowPlayingExpiryCheck();
             <?php if (!$this->isShare()) { ?>
             sendPlayerState('pause', event.jPlayer.status.currentTime);
+            scheduleQueueSave();
             <?php } ?>
             if (brkey != '') {
                 sendBroadcastMessage('PLAYER_PLAY', 0);
@@ -704,6 +739,7 @@ if ($this->showSongPageTitle()) {
             cancelNowPlayingExpiryCheck();
             <?php if (!$this->isShare()) { ?>
             sendPlayerState('stop', 0);
+            scheduleQueueSave();
             <?php } ?>
             var container = $("#jp_container_1");
             container.removeClass('jp-live-stream');

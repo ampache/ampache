@@ -44,10 +44,14 @@ use Ampache\Repository\Model\Broadcast;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Video;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
 
 final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
 {
+    public const string WEB_QUEUE_CLIENT = 'Ampache Web';
+
     public function __construct(
+        private UserPlaylistRepositoryInterface $userPlaylistRepository,
         private RequestParserInterface $requestParser,
         private AjaxUriRetrieverInterface $ajaxUriRetriever,
     ) {}
@@ -155,6 +159,38 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
 
                 header('Content-Type: application/json');
                 echo json_encode(['scrobbled' => $scrobbled]);
+
+                return;
+            case 'save_queue':
+                if (check_http_referer() === false || $user->getId() < 1) {
+                    return;
+                }
+
+                // items arrive as comma-separated `type:id` tokens; anything else is dropped rather than stored
+                $items = [];
+                foreach (explode(',', (string) $this->requestParser->getFromRequest('items')) as $token) {
+                    [$type, $id] = array_pad(explode(':', trim($token), 2), 2, '');
+                    if (in_array($type, UserPlaylistRepositoryInterface::VALID_TYPES, true) && ctype_digit($id) && (int) $id > 0) {
+                        $items[] = ['object_type' => $type, 'object_id' => (int) $id, 'track' => count($items) + 1];
+                    }
+                }
+
+                $client = self::WEB_QUEUE_CLIENT;
+                $name   = $this->userPlaylistRepository->getName($user->getId(), $client);
+                $this->userPlaylistRepository->clear($user->getId(), $client);
+                if ($items !== []) {
+                    $this->userPlaylistRepository->addItems($user->getId(), $client, time(), $items);
+                    $this->userPlaylistRepository->setName($user->getId(), $client, $name);
+
+                    $current = (int) $this->requestParser->getFromRequest('current');
+                    if ($current >= 1 && $current <= count($items)) {
+                        $position = max(0, min((int) $this->requestParser->getFromRequest('time'), 65535));
+                        $this->userPlaylistRepository->setCurrentByTrack($user->getId(), $client, $items[$current - 1]['object_type'], $current, $position);
+                    }
+                }
+
+                header('Content-Type: application/json');
+                echo json_encode(['saved' => count($items)]);
 
                 return;
             case 'pause':
