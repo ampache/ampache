@@ -315,7 +315,14 @@ final class AlbumDiskSearch implements SearchInterface
                     $table['my_flagged_'] .= (strpos($table['my_flagged_'], "my_flagged__" . $my_type . "_" . $search_user_id))
                         ? ""
                         : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = '" . $my_type . "' AND `user_flag`.`user` = " . $search_user_id . " GROUP BY `object_id`, `object_type`, `user`) AS `my_flagged__" . $my_type . "_" . $search_user_id . "` ON `" . $my_type . sprintf('`.`%s` = `my_flagged__', $column) . $my_type . "_" . $search_user_id . "`.`object_id` AND `my_flagged__" . $my_type . "_" . $search_user_id . "`.`object_type` = '" . $my_type . "'";
-                    $where[] = "`my_flagged__" . $my_type . "_" . $search_user_id . ('`.`object_id` ' . $operator_sql);
+                    // "not flagged" must hold for every song, album or artist under the item, so it cannot be a NULL test on a joined row
+                    $where[] = ($operator_sql === 'IS NULL')
+                        ? match ($my_type) {
+                            'song' => "`album_disk`.`album_id` NOT IN (SELECT `song`.`album` FROM `song` INNER JOIN `user_flag` ON `user_flag`.`object_id` = `song`.`id` AND `user_flag`.`object_type` = 'song' AND `user_flag`.`user` = " . $search_user_id . ")",
+                            'artist' => "`album_disk`.`album_id` NOT IN (SELECT `album_map`.`album_id` FROM `album_map` INNER JOIN `user_flag` ON `user_flag`.`object_id` = `album_map`.`object_id` AND `user_flag`.`object_type` = 'artist' AND `user_flag`.`user` = " . $search_user_id . ")",
+                            default => "`my_flagged__" . $my_type . "_" . $search_user_id . "`.`object_id` IS NULL",
+                        }
+                    : "`my_flagged__" . $my_type . "_" . $search_user_id . "`.`object_id` IS NOT NULL";
                     if ($my_type == 'song') {
                         $join['song'] = true;
                     }
