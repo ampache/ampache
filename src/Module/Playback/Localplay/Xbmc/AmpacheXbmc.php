@@ -86,7 +86,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Playlist.Add',
                 [
                     'playlistid' => $this->_playlistId,
@@ -115,7 +115,7 @@ class AmpacheXbmc extends localplay_controller
         try {
             $this->stop();
 
-            $this->rpc(
+            $this->sendCommand(
                 'Playlist.Clear',
                 ['playlistid' => $this->_playlistId]
             );
@@ -148,7 +148,7 @@ class AmpacheXbmc extends localplay_controller
 
         try {
             debug_event(self::class, 'Trying to connect xbmc instance ' . ($options['host'] ?? '') . ':' . ($options['port'] ?? '') . '.', 5);
-            $this->rpc('JSONRPC.Ping');
+            $this->sendCommand('JSONRPC.Ping');
             debug_event(self::class, 'Connected.', 5);
 
             return true;
@@ -181,7 +181,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Playlist.Remove',
                 [
                     'playlistid' => $this->_playlistId,
@@ -218,7 +218,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $playlist = $this->rpc(
+            $playlist = $this->sendCommand(
                 'Playlist.GetItems',
                 [
                     'playlistid' => $this->_playlistId,
@@ -406,7 +406,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Player.GoTo',
                 [
                     'playerid' => $this->_playerId,
@@ -441,7 +441,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Player.PlayPause',
                 [
                     'playerid' => $this->_playerId,
@@ -474,7 +474,7 @@ class AmpacheXbmc extends localplay_controller
             $status = $this->status();
 
             if ($status['state'] == 'pause') {
-                $this->rpc(
+                $this->sendCommand(
                     'Player.PlayPause',
                     [
                         'playerid' => $this->_playerId,
@@ -482,7 +482,7 @@ class AmpacheXbmc extends localplay_controller
                     ]
                 );
             } elseif ($status['state'] == 'stop') {
-                $this->rpc('Player.Open', ['item' => ['playlistid' => $this->_playlistId]]);
+                $this->sendCommand('Player.Open', ['item' => ['playlistid' => $this->_playlistId]]);
             }
 
             return true;
@@ -504,7 +504,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Player.GoTo',
                 [
                     'playerid' => $this->_playerId,
@@ -531,7 +531,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Player.SetShuffle',
                 [
                     'playerid' => $this->_playerId,
@@ -558,7 +558,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Player.SetRepeat',
                 [
                     'playerid' => $this->_playerId,
@@ -603,7 +603,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Player.GoTo',
                 [
                     'playerid' => $this->_playerId,
@@ -633,7 +633,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $appprop = $this->rpc(
+            $appprop = $this->sendCommand(
                 'Application.GetProperties',
                 ['properties' => ['volume']]
             );
@@ -646,7 +646,7 @@ class AmpacheXbmc extends localplay_controller
                 // We assume it's playing. Pause detection with player speed
                 $array['state'] = 'play';
 
-                $speed = $this->rpc(
+                $speed = $this->sendCommand(
                     'Player.GetProperties',
                     [
                         'playerid' => $this->_playerId,
@@ -661,12 +661,12 @@ class AmpacheXbmc extends localplay_controller
 
                 // So we get active players, if no exists active player, set the status to stop and return
                 // stop has to check afret pause, cause in stop status speed = 0
-                $xbmc_players = $this->rpc('Player.GetActivePlayers');
+                $xbmc_players = $this->sendCommand('Player.GetActivePlayers');
                 if (empty($xbmc_players)) {
                     $array['state'] = 'stop';
                 }
 
-                $currentplay = $this->rpc(
+                $currentplay = $this->sendCommand(
                     'Player.GetItem',
                     [
                         'playerid' => $this->_playerId,
@@ -674,7 +674,7 @@ class AmpacheXbmc extends localplay_controller
                     ]
                 );
 
-                $playprop = $this->rpc(
+                $playprop = $this->sendCommand(
                     'Player.GetProperties',
                     [
                         'playerid' => $this->_playerId,
@@ -684,7 +684,7 @@ class AmpacheXbmc extends localplay_controller
                 $array['repeat'] = ($playprop['repeat'] != "off");
                 $array['random'] = (strtolower((string) $playprop['shuffled']) == 1);
 
-                $playposition = $this->rpc(
+                $playposition = $this->sendCommand(
                     'Player.GetProperties',
                     [
                         'playerid' => $this->_playerId,
@@ -729,7 +729,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Player.Stop',
                 ['playerid' => $this->_playerId]
             );
@@ -785,7 +785,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Application.SetVolume',
                 ['volume' => $volume]
             );
@@ -808,7 +808,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Application.SetVolume',
                 ['volume' => 'decrement']
             );
@@ -831,7 +831,7 @@ class AmpacheXbmc extends localplay_controller
         }
 
         try {
-            $this->rpc(
+            $this->sendCommand(
                 'Application.SetVolume',
                 ['volume' => 'increment']
             );
@@ -849,7 +849,7 @@ class AmpacheXbmc extends localplay_controller
      * @param array<string, mixed> $params
      * @throws RuntimeException
      */
-    private function rpc(string $method, array $params = []): mixed
+    private function sendCommand(string $method, array $params = []): mixed
     {
         $body    = json_encode(['jsonrpc' => '2.0', 'method' => $method, 'params' => $params, 'id' => 1]);
         $options = [];

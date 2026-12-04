@@ -36,7 +36,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * Drives the Kodi localplay against tests/Fixtures/Kodi/jsonrpc.php served by `php -S`, with its instance in the test database.
+ * Drives the Kodi localplay against the fake server tests/Fixtures/Kodi/jsonrpc.php run by `php -S`.
  */
 class KodiLocalplayDatabaseTest extends DatabaseTestCase
 {
@@ -120,7 +120,7 @@ class KodiLocalplayDatabaseTest extends DatabaseTestCase
         self::assertFalse($this->connect('wrong'));
         self::assertFalse($this->kodi->play());
         self::assertSame([], $this->kodi->status());
-        self::assertSame([], $this->calls());
+        self::assertSame([['JSONRPC.Ping', []]], $this->calls());
     }
 
     public function testConnectPingsTheActiveInstance(): void

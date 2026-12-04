@@ -23,17 +23,17 @@ declare(strict_types=1);
  *
  */
 
-// A fake Kodi JSON-RPC endpoint for `php -S`: logs each call to KODI_LOG and answers like Kodi 21.
-// A method named in the KODI_FAIL file gets a JSON-RPC error.
+// A fake Kodi JSON-RPC endpoint for `php -S`: logs each call to KODI_LOG, rejected ones included,
+// and answers like Kodi 21. A method named in the KODI_FAIL file gets a JSON-RPC error.
+
+$request = json_decode((string) file_get_contents('php://input'), true);
+file_put_contents((string) getenv('KODI_LOG'), json_encode([$request['method'], $request['params']]) . "\n", FILE_APPEND);
 
 if (($_SERVER['PHP_AUTH_USER'] ?? '') !== 'kodi' || ($_SERVER['PHP_AUTH_PW'] ?? '') !== 'secret') {
     http_response_code(401);
 
     return;
 }
-
-$request = json_decode((string) file_get_contents('php://input'), true);
-file_put_contents((string) getenv('KODI_LOG'), json_encode([$request['method'], $request['params']]) . "\n", FILE_APPEND);
 
 header('Content-Type: application/json');
 if (in_array($request['method'], file((string) getenv('KODI_FAIL'), FILE_IGNORE_NEW_LINES) ?: [], true)) {
