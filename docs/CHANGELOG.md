@@ -28,7 +28,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Changed (8.6.0)
 
-* With `write_tags`, art found by a scan or an API art update is no longer written into the song files, only art you upload or pick is
+* With `write_tags`, art a scan finds is no longer written into the song files
 * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
 * Advanced search
   * The form sits beside its results, with its rules and groups as cards
@@ -54,13 +54,14 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
-* Web player shortcuts no longer catch Ctrl, Alt or Cmd combinations such as Ctrl+P or Ctrl+L, which belong to the browser
-* Writing art into a FLAC or Ogg file that already held one picture kept that picture without its type
-* The admin account created by the installer gets its user name as full name instead of `Administrator`
-* AAC radios play in the web player
-* LDAP login against Active Directory or Samba with the domain root as search base
+* Web player
+  * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
+  * AAC and Vorbis radios play
+* Writing art into a FLAC or Ogg file keeps the type of the picture it already held
+* The installer gives the admin its user name as full name instead of `Administrator`
+* LDAP login works against Active Directory or Samba with the domain root as search base
 * More under a user's played songs lists that user's plays, not everyone's
-* Smartlists with a metadata rule followed by another rule matched the wrong values
+* A smartlist with a metadata rule followed by another rule matches the right songs
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
