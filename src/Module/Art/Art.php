@@ -1831,8 +1831,8 @@ class Art extends database_object
                                 $ndata['attached_picture'][] = [
                                     'data' => $apics[0]['data'],
                                     'description' => $apics[0]['description'],
-                                    'mime' => $apics[0]['mime'],
-                                    'picturetypeid' => $apics[0]['picturetypeid'],
+                                    'mime' => $apics[0][$apic_mimetype],
+                                    'picturetypeid' => $apics[0][$apic_typeid],
                                 ];
                             }
 
