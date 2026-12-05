@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "22259663227f431aab9afed49eb93c1c",
+    "content-hash": "28322d8f2d687292c9a91d0dd09b1368",
     "packages": [
         {
             "name": "adhocore/cli",
@@ -1454,21 +1454,6 @@
                 "source": "https://github.com/jwilsson/spotify-web-api-php/tree/6.3.1"
             },
             "time": "2025-12-06T07:07:13+00:00"
-        },
-        {
-            "name": "krixon/xbmc-php-rpc",
-            "version": "dev-master",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/krixon/xbmc-php-rpc.git",
-                "reference": "master"
-            },
-            "type": "library",
-            "autoload": {
-                "classmap": [
-                    "."
-                ]
-            }
         },
         {
             "name": "kunalvarma05/dropbox-php-sdk",
@@ -8938,8 +8923,7 @@
     "minimum-stability": "stable",
     "stability-flags": {
         "cboden/ratchet": 20,
-        "james-heinrich/getid3": 20,
-        "krixon/xbmc-php-rpc": 20
+        "james-heinrich/getid3": 20
     },
     "prefer-stable": false,
     "prefer-lowest": false,
@@ -8982,5 +8966,5 @@
         "ext-xmlwriter": "1.0",
         "lib-libxml": "2.7.0"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }
