@@ -30,7 +30,9 @@ use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Statistics\Stats;
+use Ampache\Module\System\Preference;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -59,6 +61,15 @@ final readonly class RecentSongAction implements ApplicationActionInterface
         $user = ($by_user)
             ? $gatekeeper->getUser()
             : null;
+
+        // the More link of a user's page lists that user's plays, unless they keep them private
+        $userId = (int) filter_input(INPUT_GET, 'user_id', FILTER_VALIDATE_INT);
+        if (
+            $userId > 0
+            && ($userId === $gatekeeper->getUserId() || $gatekeeper->mayAdminister() || Preference::get_by_user($userId, 'allow_personal_info_recent'))
+        ) {
+            $user = new User($userId);
+        }
 
         $objects = Stats::get_recent('song', -1, 0, $user);
         $browse  = $this->browseFactory->create();
