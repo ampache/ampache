@@ -200,7 +200,7 @@ interface CatalogRepositoryInterface
     public function updateSettings(int $catalogId, string $name, string $renamePattern, string $sortPattern): void;
 
     /**
-     * Points a catalog at another path on disk
+     * Changes one setting a catalog backend keeps in its own table
      */
-    public function updateSubTypePath(CatalogTypeEnum $type, int $catalogId, string $path): void;
+    public function updateSubTypeValue(CatalogTypeEnum $type, int $catalogId, string $column, string $value): void;
 }

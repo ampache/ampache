@@ -8,11 +8,12 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Database 851008
+* Database 851009
   * Add `tmp_playlist_data`.`random_type` and allow `random` items so the play queue can list a random pick
   * Add the `webplayer_save_queue` preference to stop saving and resuming the web player queue
   * Add `user_playlist`.`name` so a saved play queue can be named
   * Add `random` and `democratic` to `user_playlist`.`object_type` and a `random_type` column, so a saved queue can restart a random pick
+  * Drop `catalog_dropbox`.`getchunk`, which did nothing
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
   * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
   * Add an index on `artist.mbid` to find an artist by its MusicBrainz id without scanning the table
@@ -45,15 +46,23 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * An update lists the whole library in one request, so a large library is read much faster
   * Requests go through the configured proxy, like the other outgoing requests
   * A request Seafile does not answer gives up after a minute, and a file download only when it stalls for a minute
+* Dropbox catalog
+  * The add form guides you through the Dropbox app setup, with no token to copy by hand
+  * Verify and art search download the first 2 MB of each file
+  * Requests go through the configured proxy
 
 ### Removed (8.6.0)
 
 * The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
 * The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
+* The `kunalvarma05/dropbox-php-sdk` dependency and the 7 packages it pulled; the Dropbox catalog makes its own api calls
 
 ### Fixed (8.6.0)
 
 * Kodi localplay connects with a password containing `@`, `/` or `#`
+* Dropbox catalogs stopped working 4 hours after setup; an existing one shows Connect to Dropbox on its row to be connected again
+* Dropbox catalog verify and playback left every file in the temporary folder, and verify removed a song when its download failed
+* `run:updateCatalog` stopped on a Dropbox catalog in a subfolder
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference

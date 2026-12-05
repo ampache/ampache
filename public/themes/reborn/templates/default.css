@@ -2306,6 +2306,82 @@ table.search-rules-table > tbody > tr:hover {
     width: 25%;
 }
 
+/* a link that starts a catalog step looks like the buttons, so it reads as something to click */
+a.catalog-action-button,
+#catalog_type_fields table.tabledata a.catalog-action-button {
+    background-image: linear-gradient(to top, var(--amp-accent), var(--amp-accent-dark));
+    border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.2);
+    color: #fff;
+    display: inline-block;
+    margin: 0.2em 0;
+    padding: 4px 10px 3px;
+    text-decoration: none;
+}
+
+a.catalog-action-button:hover,
+a.catalog-action-button:focus {
+    background-color: var(--amp-accent-dark);
+    color: #fff;
+}
+
+/* numbered steps of a catalog's setup help, one card per step */
+.catalog-help-steps {
+    counter-reset: step;
+    list-style: none;
+    margin: 0.5em 0;
+    padding: 0;
+}
+
+.catalog-help-steps li {
+    background: var(--amp-raised);
+    border: 1px solid var(--amp-border);
+    border-radius: 6px;
+    counter-increment: step;
+    margin: 0.4em 0;
+    padding: 0.6em 0.8em 0.6em 3em;
+    position: relative;
+}
+
+/* the steps are not a result row: no orange under the pointer */
+#catalog_type_fields table.tabledata tr:has(.catalog-help-steps):hover {
+    background-color: transparent;
+    background-image: none;
+}
+
+.catalog-help-steps li::before {
+    background: var(--amp-accent);
+    border-radius: 50%;
+    color: var(--amp-accent-ink);
+    content: counter(step);
+    font-weight: bold;
+    height: 1.7em;
+    left: 0.7em;
+    line-height: 1.7em;
+    position: absolute;
+    text-align: center;
+    top: 0.55em;
+    width: 1.7em;
+}
+
+/* a step waiting on the one before it is inert, so it is greyed out to say so */
+.catalog-help-steps li[inert] {
+    opacity: 0.45;
+}
+
+.catalog-help-steps label {
+    display: block;
+    margin-top: 0.5em;
+}
+
+.catalog-help-steps input[type=text],
+.catalog-help-steps input[type=password] {
+    display: block;
+    margin-top: 0.2em;
+    max-width: 30em;
+    width: 100%;
+}
+
 .catalog-format-specifiers {
     vertical-align: top;
     font-family: monospace;

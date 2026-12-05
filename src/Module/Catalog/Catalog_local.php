@@ -1157,7 +1157,7 @@ class Catalog_local extends Catalog
             return false;
         }
 
-        self::getCatalogRepository()->updateSubTypePath(CatalogTypeEnum::LOCAL, $this->getId(), $new_path);
+        self::getCatalogRepository()->updateSubTypeValue(CatalogTypeEnum::LOCAL, $this->getId(), 'path', $new_path);
         self::getSongRepository()->replaceFilePathForCatalog($this->getId(), $this->path, $new_path);
 
         return true;
