@@ -242,6 +242,15 @@ class SongSearchTest extends MockeryTestCase
         $this->assertSame(['Pop', 'Rock'], $result['parameters']);
     }
 
+    /** a metadata rule lands at the end of the WHERE, so its value must follow the values of the rules after it (#3437) */
+    public function testMetadataValueFollowsTheValuesOfLaterRules(): void
+    {
+        $result = $this->ruleSql([['metadata', 'contain', 'Bach', 5], ['title', 'contain', 'Air']]);
+
+        $this->assertLessThan(strpos($result['where_sql'], '`metadata`.`data`'), strpos($result['where_sql'], '`song`.`title`'));
+        $this->assertSame(['%Air%', '%Bach%'], $result['parameters']);
+    }
+
     /**
      * a rating that an unrated song cannot satisfy reads `rating` first; one it can satisfy keeps the join so the unrated still match
      */

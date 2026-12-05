@@ -59,6 +59,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * AAC radios play in the web player
 * LDAP login against Active Directory or Samba with the domain root as search base
 * More under a user's played songs lists that user's plays, not everyone's
+* Smartlists with a metadata rule followed by another rule matched the wrong values
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address

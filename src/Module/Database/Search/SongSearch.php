@@ -71,9 +71,11 @@ final class SongSearch implements SearchInterface
         $metadataFragments = [];
         foreach ($metadata as $metadata_field => $metadata_queries) {
             $metadata_sql = sprintf('EXISTS (SELECT NULL FROM `metadata` WHERE `metadata`.`object_id` = `song`.`id` AND `metadata`.`field` = %d AND (', $metadata_field);
-            $metadata_sql .= implode(sprintf(' %s ', $sql_logic_operator), $metadata_queries);
+            $metadata_sql .= implode(sprintf(' %s ', $sql_logic_operator), array_column($metadata_queries, 0));
 
             $metadataFragments[] = $metadata_sql . '))';
+            // the fragment ends the WHERE, so its values go after those of every other rule
+            array_push($parameters, ...array_column($metadata_queries, 1));
         }
 
         $where     = [...$combined['where'], ...$metadataFragments];
@@ -169,7 +171,7 @@ final class SongSearch implements SearchInterface
      * @param array<string, bool> $join
      * @param array<string, string> $table
      * @param array<int, mixed> $parameters
-     * @param array<int, string[]> $metadata
+     * @param array<int, list<array{string, mixed}>> $metadata
      * @return array{where: string[], having: string[]}
      */
     private function evaluateRules(
@@ -759,8 +761,7 @@ final class SongSearch implements SearchInterface
                             $metadata[$field] = [];
                         }
 
-                        $metadata[$field][] = sprintf('`metadata`.`data` %s ?', $operator_sql);
-                        $parameters[]       = $input;
+                        $metadata[$field][] = [sprintf('`metadata`.`data` %s ?', $operator_sql), $input];
                     }
 
                     break;
