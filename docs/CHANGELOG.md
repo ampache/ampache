@@ -50,6 +50,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 * The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
 * The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
+* Config options `throttle_download` and `mail_check`, which did nothing
 
 ### Fixed (8.6.0)
 
