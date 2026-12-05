@@ -472,7 +472,7 @@ class Catalog_subsonic extends Catalog
 
         return (
             is_string($image)
-            && $art->insert($image) === true
+            && $art->insert($image, '', false) === true
         );
     }
 

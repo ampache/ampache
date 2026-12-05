@@ -1176,7 +1176,7 @@ class Catalog_remote extends Catalog
                                 $current_song = new Song($song_id);
                                 $art          = new Art($current_song->album, 'album');
                                 if (!$art->has_db_info()) {
-                                    $art->insert_url((string) $song->art);
+                                    $art->insert_url((string) $song->art, false);
                                 }
                             }
                         }
@@ -1228,7 +1228,7 @@ class Catalog_remote extends Catalog
                         ) {
                             $art = new Art($artist_id, 'artist');
                             if (!$art->has_db_info()) {
-                                $art->insert_url((string) $artist->art);
+                                $art->insert_url((string) $artist->art, false);
                             }
                         }
                     }

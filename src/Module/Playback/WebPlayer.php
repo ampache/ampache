@@ -247,7 +247,7 @@ class WebPlayer
             : $file_type;
 
         if (in_array($urlinfo['type'], ['song', 'podcast_episode', 'live_stream'], true)) {
-            if (in_array($types['real'], ["ogg", "opus", "opus_rg", "opus_car"], true)) {
+            if (in_array($types['real'], ["ogg", "vorbis", "opus", "opus_rg", "opus_car"], true)) {
                 $types['player'] = "oga";
             } elseif (in_array($types['real'], ["mp4", "aac"], true)) {
                 $types['player'] = "m4a";
