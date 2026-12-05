@@ -57,6 +57,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Writing art into a FLAC or Ogg file that already held one picture kept that picture without its type
 * The admin account created by the installer gets its user name as full name instead of `Administrator`
 * AAC radios play in the web player
+* LDAP login against Active Directory or Samba with the domain root as search base
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
