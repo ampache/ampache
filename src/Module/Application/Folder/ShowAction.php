@@ -114,6 +114,7 @@ final readonly class ShowAction implements ApplicationActionInterface
         $browse->add_supplemental_object('folder', $folder);
         $browse->set_sort('name', 'ASC', false);
         $browse->set_filter('int_id', $folder->id);
+
         $mayInteract = $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
             || $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER);
         echo new FolderView(
