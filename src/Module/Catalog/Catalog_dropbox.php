@@ -131,7 +131,7 @@ class Catalog_dropbox extends Catalog
         // the first scan would fail on a folder that does not exist, so it is refused here
         if ($path !== '/') {
             try {
-                $folder = (new DropboxClient($apikey, $secret, $authtoken))->getMetadata($path);
+                $folder = new DropboxClient($apikey, $secret, $authtoken)->getMetadata($path);
             } catch (RuntimeException $runtimeException) {
                 AmpError::add('general', sprintf(T_('Dropbox did not answer: %s'), $runtimeException->getMessage()));
 
