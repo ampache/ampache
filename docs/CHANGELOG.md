@@ -31,6 +31,14 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Art urls name their image, so browsers cache it a year and a new image gets a new url
   * `stream_beautiful_url` art urls gain an image id segment: update `public/play/.htaccess` from its `.dist` before upgrading
   * Nginx, Caddy and lighttpd sites need the same change to the art rewrite rule
+* Seafile catalog
+  * An update lists the whole library in one request, so a large library is read much faster
+  * Requests go through the configured proxy, like the other outgoing requests
+  * A request Seafile does not answer gives up after a minute, and a file download only when it stalls for a minute
+
+### Removed (8.6.0)
+
+* The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
 
 ### Fixed (8.6.0)
 

@@ -37,7 +37,7 @@ use Ampache\Repository\Model\SongFieldEnum;
 use Ampache\Repository\Model\Video;
 use Exception;
 use Override;
-use Seafile\Client\Type\DirectoryItem;
+use stdClass;
 
 /**
  * This class handles all actual work in regards to remote Seafile catalogs.
@@ -313,7 +313,7 @@ class Catalog_Seafile extends Catalog
                 $file = $this->seafile->from_virtual_path($row['file']);
 
                 try {
-                    $exists = $this->seafile->get_file($file['path'], $file['filename']) instanceof DirectoryItem;
+                    $exists = $this->seafile->get_file($file['path'], $file['filename']) instanceof stdClass;
                 } catch (Exception $error) {
                     Ui::update_text(
                         T_('There Was a Problem'),
@@ -415,7 +415,7 @@ class Catalog_Seafile extends Catalog
 
             $file = $this->seafile->get_file($fileinfo['path'], $fileinfo['filename']);
 
-            if ($file instanceof DirectoryItem) {
+            if ($file instanceof stdClass) {
                 return $this->download_metadata($file, $sort_pattern, $rename_pattern, $gather_types);
             }
         }
@@ -521,7 +521,7 @@ class Catalog_Seafile extends Catalog
 
             $file = $this->seafile->get_file($fileinfo['path'], $fileinfo['filename']);
 
-            if ($file instanceof DirectoryItem) {
+            if ($file instanceof stdClass) {
                 $stream_path = $this->seafile->download($file);
                 $stream_name = $fileinfo['filename'];
             }
@@ -561,7 +561,7 @@ class Catalog_Seafile extends Catalog
                 $fileinfo = $this->seafile->from_virtual_path($row['file']);
                 $file     = $this->seafile->get_file($fileinfo['path'], $fileinfo['filename']);
                 $metadata = null;
-                if ($file instanceof DirectoryItem) {
+                if ($file instanceof stdClass) {
                     try {
                         $metadata = $this->download_metadata($file);
                     } catch (Exception $error) {
@@ -601,7 +601,7 @@ class Catalog_Seafile extends Catalog
      * @return array<string, mixed>
      * @throws Exception
      */
-    private function download_metadata(DirectoryItem|string $file, string $sort_pattern = '', string $rename_pattern = '', ?array $gather_types = null, bool $keep = false): array
+    private function download_metadata(stdClass|string $file, string $sort_pattern = '', string $rename_pattern = '', ?array $gather_types = null, bool $keep = false): array
     {
         // Check for patterns
         if (!$sort_pattern || !$rename_pattern) {
@@ -609,7 +609,7 @@ class Catalog_Seafile extends Catalog
             $rename_pattern = $this->rename_pattern;
         }
 
-        $is_diritem = ($file instanceof DirectoryItem);
+        $is_diritem = ($file instanceof stdClass);
         $is_cached  = (!$is_diritem && is_file($file));
 
         if ($is_cached) {
@@ -617,7 +617,7 @@ class Catalog_Seafile extends Catalog
             $tempfilename = $file;
         } else {
             debug_event('seafile_catalog', 'Downloading partial song', 5);
-            $tempfilename = ($file instanceof DirectoryItem)
+            $tempfilename = ($file instanceof stdClass)
                 ? $this->seafile->download($file, true)
                 : $file;
         }
@@ -671,7 +671,7 @@ class Catalog_Seafile extends Catalog
      *
      * Insert a song that isn't already in the database.
      */
-    private function insert_song(DirectoryItem $file): ?int
+    private function insert_song(stdClass $file): ?int
     {
         if ($this->check_remote_song($this->seafile->to_virtual_path($file))) {
             debug_event('seafile_catalog', 'Skipping existing song ' . $file->name, 5);
