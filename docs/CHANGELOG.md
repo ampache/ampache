@@ -8,11 +8,12 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Database 851008
+* Database 851009
   * Add `tmp_playlist_data`.`random_type` and allow `random` items so the play queue can list a random pick
   * Add the `webplayer_save_queue` preference to stop saving and resuming the web player queue
   * Add `user_playlist`.`name` so a saved play queue can be named
   * Add `random` and `democratic` to `user_playlist`.`object_type` and a `random_type` column, so a saved queue can restart a random pick
+  * Drop `catalog_dropbox`.`getchunk`, a Dropbox catalog setting that never did anything
   * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
   * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
   * Add an index on `artist.mbid` to find an artist by its MusicBrainz id without scanning the table
@@ -45,15 +46,27 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * An update lists the whole library in one request, so a large library is read much faster
   * Requests go through the configured proxy, like the other outgoing requests
   * A request Seafile does not answer gives up after a minute, and a file download only when it stalls for a minute
+* Dropbox catalog
+  * The add form walks through creating the Dropbox app and allowing Ampache, then takes the code Dropbox shows, with no token to copy by hand
+  * A catalog Dropbox no longer accepts shows Connect to Dropbox on its row to allow Ampache again
+  * An update lists the folder and downloads each new file once, without two more requests per file
+  * Verify and art search download the first 2 MB of each file instead of all of it
+  * Requests go through the configured proxy, like the other outgoing requests
+  * A request Dropbox does not answer gives up after a minute, and a file download only when it stalls for a minute
 
 ### Removed (8.6.0)
 
 * The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
 * The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
+* The `kunalvarma05/dropbox-php-sdk` dependency and the seven packages it pulled, Guzzle and Laravel 10 collections among them; the Dropbox catalog makes its own api calls
 
 ### Fixed (8.6.0)
 
 * Kodi localplay connects with a password containing `@`, `/` or `#`
+* A Dropbox catalog stopped working 4 hours after it was set up, when its access token expired; a catalog made before this has to be connected again, with Connect to Dropbox on its row after its first error
+* Dropbox catalog verify and art search left a copy of every file in the temporary folder
+* Dropbox catalog verify removed a song when its download failed, even though the file was still there
+* `run:updateCatalog` stopped at "Catalog root unreadable" on a Dropbox catalog whose path is a subfolder
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference

@@ -80,6 +80,12 @@ abstract class AbstractCatalogAction implements ApplicationActionInterface
                 }
 
                 $catalog->perform_ready();
+                if (!$catalog->isReady()) {
+                    // a refused attempt shows the form again with the reason rather than starting the action
+                    $catalog->show_ready_process();
+
+                    return null;
+                }
             }
         }
 
