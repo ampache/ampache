@@ -600,6 +600,9 @@ class Catalog_dropbox extends Catalog
             return null;
         }
 
+        // the copy is only needed while this request streams or reads it
+        register_shutdown_function($this->remove_tmp_file(...), $file);
+
         return [
             'file_path' => $file,
             'file_name' => $media->getFileName(),

@@ -61,7 +61,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Dropbox catalogs stopped working 4 hours after setup; an existing one shows Connect to Dropbox on its row to be connected again
-* Dropbox catalog verify left every file in the temporary folder, and removed a song when its download failed
+* Dropbox catalog verify and playback left every file in the temporary folder, and verify removed a song when its download failed
 * `run:updateCatalog` stopped on a Dropbox catalog in a subfolder
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
