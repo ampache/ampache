@@ -747,6 +747,10 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid "Remove tracks before the current playlist item in the webplayer when played"
 msgstr ""
 
@@ -795,6 +799,10 @@ msgid "Metadata"
 msgstr ""
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr ""
 
@@ -820,4 +828,12 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
 msgstr ""

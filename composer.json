@@ -76,7 +76,6 @@
         "psr/log": "^3",
         "psr/simple-cache": "^3",
         "rmccue/requests": "^2.0",
-        "rsd/seafile-php-sdk": "dev-master",
         "sabre/dav": "^4",
         "slim/slim": "^4.12"
     },

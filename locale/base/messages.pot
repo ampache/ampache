@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-01 10:02+1000\n"
+"POT-Creation-Date: 2026-12-05 07:44+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -148,6 +148,9 @@ msgid "E-mail"
 msgstr ""
 
 msgid "Website"
+msgstr ""
+
+msgid "A full address with its scheme, such as https://example.org"
 msgstr ""
 
 msgid "State"
@@ -594,6 +597,9 @@ msgstr ""
 msgid "Cooldown Time"
 msgstr ""
 
+msgid "Digits only"
+msgstr ""
+
 msgid "minutes"
 msgstr ""
 
@@ -887,6 +893,9 @@ msgstr ""
 msgid "Start"
 msgstr ""
 
+msgid "An IPv4 or IPv6 address"
+msgstr ""
+
 msgid "End"
 msgstr ""
 
@@ -949,6 +958,9 @@ msgid "Music"
 msgstr ""
 
 msgid "Add Label"
+msgstr ""
+
+msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
 msgstr ""
 
 msgid "Personal"
@@ -1919,6 +1931,35 @@ msgid ""
 "then your web_path is not set correctly."
 msgstr ""
 
+msgid ""
+"These URLs reached the web server but not Ampache, so their rewrite rules "
+"are not in place:"
+msgstr ""
+
+msgid "URL rewriting"
+msgstr ""
+
+msgid ""
+"This requests one rewritten URL for each of play, rest, rss and jellyfin. "
+"Ampache answers each of them, even for a feature you turned off; a 404 from "
+"the web server means the rules are missing: no .htaccess in that folder, "
+"Apache ignoring it (AllowOverride), or an nginx/other server config without "
+"them."
+msgstr ""
+
+msgid ".htaccess files"
+msgstr ""
+
+msgid ""
+"This compares each .htaccess under public/ with the .htaccess.dist shipped "
+"with this version. An upgrade only replaces the .dist files, so new rules "
+"never reach an installed .htaccess on their own. Missing files are skipped, "
+"as only Apache uses them."
+msgstr ""
+
+msgid "Update these files from their .htaccess.dist:"
+msgstr ""
+
 msgid "Date"
 msgstr ""
 
@@ -2386,7 +2427,10 @@ msgstr ""
 msgid "Permalink"
 msgstr ""
 
-msgid "Options"
+msgid "Start a new search?"
+msgstr ""
+
+msgid "New Search"
 msgstr ""
 
 msgid "Play Random Selection"
@@ -2398,9 +2442,6 @@ msgstr ""
 msgid "Item Limit"
 msgstr ""
 
-msgid "Rules"
-msgstr ""
-
 msgid "Match"
 msgstr ""
 
@@ -2408,15 +2449,6 @@ msgid "all groups"
 msgstr ""
 
 msgid "any groups"
-msgstr ""
-
-msgid "all rules"
-msgstr ""
-
-msgid "any rule"
-msgstr ""
-
-msgid "Add Another Rule"
 msgstr ""
 
 msgid "Add Group"
@@ -2645,6 +2677,12 @@ msgstr ""
 msgid "The validation key used isn't correct"
 msgstr ""
 
+msgid "Do you really want to delete this Play Queue?"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
 msgid "Send private message"
 msgstr ""
 
@@ -2670,6 +2708,9 @@ msgid "User is Online Now"
 msgstr ""
 
 msgid "User is Offline Now"
+msgstr ""
+
+msgid "Play Queues"
 msgstr ""
 
 msgid "Following"
@@ -2774,10 +2815,10 @@ msgid_plural "%d albums"
 msgstr[0] ""
 msgstr[1] ""
 
-msgid "Starts With"
+msgid "starts with"
 msgstr ""
 
-msgid "Contains"
+msgid "contains"
 msgstr ""
 
 msgid "Listeners"
@@ -3381,6 +3422,11 @@ msgid ""
 "Pauses this tab when another tab starts playing, so two players do not talk "
 "over each other. Tabs agree through browser storage, so it only covers the "
 "same browser profile."
+msgstr ""
+
+msgid ""
+"Saves what the web player is playing so you can continue it after signing in "
+"again. Off stops saving and hides Continue."
 msgstr ""
 
 msgid ""
@@ -4241,9 +4287,6 @@ msgstr ""
 msgid "tap to undo"
 msgstr ""
 
-msgid "Remove"
-msgstr ""
-
 msgid "Abort"
 msgstr ""
 
@@ -4347,7 +4390,7 @@ msgstr ""
 msgid "The next song failed to start"
 msgstr ""
 
-msgid "UPnP"
+msgid "Upnp"
 msgstr ""
 
 msgid "IP Address version mismatch"
@@ -4929,6 +4972,9 @@ msgstr ""
 msgid "Please fill in your city"
 msgstr ""
 
+msgid "Invalid e-mail address"
+msgstr ""
+
 msgid "Update failed"
 msgstr ""
 
@@ -4972,13 +5018,22 @@ msgstr ""
 msgid "You must enter a Username"
 msgstr ""
 
-msgid "Invalid e-mail address"
-msgstr ""
-
 msgid "You must enter a password"
 msgstr ""
 
 msgid "Failed to create user"
+msgstr ""
+
+msgid "Remove Group"
+msgstr ""
+
+msgid "Add Another Rule"
+msgstr ""
+
+msgid "all rules"
+msgstr ""
+
+msgid "any rule"
 msgstr ""
 
 #, php-format
@@ -5592,6 +5647,15 @@ msgstr ""
 msgid "User creation failed"
 msgstr ""
 
+msgid "Check the .htaccess files against their .htaccess.dist"
+msgstr ""
+
+msgid "List the .htaccess files that need updating"
+msgstr ""
+
+msgid "The .htaccess files are up to date"
+msgstr ""
+
 msgid ""
 "Clear a cache. Only `perpetual_api_session` persists; object caches live for "
 "one process"
@@ -5721,6 +5785,10 @@ msgstr ""
 msgid "Update the config file"
 msgstr ""
 
+msgid ""
+"Some .htaccess files are out of date, run admin:checkHtaccess to list them"
+msgstr ""
+
 msgid "Running in Write Mode. Make sure you've tested first!"
 msgstr ""
 
@@ -5743,6 +5811,14 @@ msgstr ""
 
 msgid ""
 "Your database is missing these tables. Use -e|--execute to recreate them"
+msgstr ""
+
+msgid "Missing database columns and indexes have been created"
+msgstr ""
+
+msgid ""
+"Your database is missing these columns or indexes. Use -e|--execute to "
+"recreate them"
 msgstr ""
 
 #, php-format
@@ -7998,9 +8074,142 @@ msgstr ""
 msgid "Home Dashboard"
 msgstr ""
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
+#: Search::BASE_TYPES
+msgid "after"
 msgstr ""
+
+#: Search::BASE_TYPES
+msgid "after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "contains"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not contain"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not equal"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not match regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not sound like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "ends with"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "equals"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has loved"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has not rated"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 1 star"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 5 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is false"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is true"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "matches regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "sounds like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "starts with"
+msgstr ""
+
 
  #######################################################################
 
@@ -8749,6 +8958,10 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid "Remove tracks before the current playlist item in the webplayer when played"
 msgstr ""
 
@@ -8797,6 +9010,10 @@ msgid "Metadata"
 msgstr ""
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr ""
 
@@ -8822,4 +9039,12 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
 msgstr ""

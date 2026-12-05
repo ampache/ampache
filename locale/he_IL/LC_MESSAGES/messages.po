@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-11-05 14:14+1000\n"
+"POT-Creation-Date: 2026-12-05 07:28+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Dotan Mazor, 2026\n"
 "Language-Team: Hebrew (Israel) (https://app.transifex.com/ampache/teams/40984/he_IL/)\n"
@@ -153,6 +153,9 @@ msgstr "מייל"
 
 msgid "Website"
 msgstr "אתר"
+
+msgid "A full address with its scheme, such as https://example.org"
+msgstr ""
 
 msgid "State"
 msgstr "מדינה"
@@ -337,6 +340,9 @@ msgstr "עריכת אמן"
 
 msgid "Albums"
 msgstr "אלבומים"
+
+msgid "Playlists"
+msgstr "רשימות השמעה"
 
 msgid "Top Tracks"
 msgstr "שירים מובילים"
@@ -596,6 +602,9 @@ msgstr "רשימת השמעה בסיסית"
 msgid "Cooldown Time"
 msgstr "זמן צינון"
 
+msgid "Digits only"
+msgstr ""
+
 msgid "minutes"
 msgstr "דקות"
 
@@ -808,6 +817,9 @@ msgstr "הערה"
 msgid "Label"
 msgstr "תווית"
 
+msgid "Lyrics"
+msgstr "מילים"
+
 msgid "Music License"
 msgstr "רישיון מוסיקה"
 
@@ -886,6 +898,9 @@ msgstr ""
 msgid "Start"
 msgstr "התחלה"
 
+msgid "An IPv4 or IPv6 address"
+msgstr ""
+
 msgid "End"
 msgstr "סיום"
 
@@ -949,6 +964,9 @@ msgstr "מוסיקה"
 
 msgid "Add Label"
 msgstr "הוספת תווית"
+
+msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
+msgstr ""
 
 msgid "Personal"
 msgstr "אישי"
@@ -1118,9 +1136,6 @@ msgstr "קישור חיצוני"
 
 msgid "Top Rated"
 msgstr "מדורגים גבוה"
-
-msgid "Playlists"
-msgstr "רשימות השמעה"
 
 msgid "Importing a Playlist from a File"
 msgstr "ייבוא רשימת השמעה מקובץ"
@@ -1924,6 +1939,35 @@ msgid ""
 "then your web_path is not set correctly."
 msgstr ""
 
+msgid ""
+"These URLs reached the web server but not Ampache, so their rewrite rules "
+"are not in place:"
+msgstr ""
+
+msgid "URL rewriting"
+msgstr ""
+
+msgid ""
+"This requests one rewritten URL for each of play, rest, rss and jellyfin. "
+"Ampache answers each of them, even for a feature you turned off; a 404 from "
+"the web server means the rules are missing: no .htaccess in that folder, "
+"Apache ignoring it (AllowOverride), or an nginx/other server config without "
+"them."
+msgstr ""
+
+msgid ".htaccess files"
+msgstr ""
+
+msgid ""
+"This compares each .htaccess under public/ with the .htaccess.dist shipped "
+"with this version. An upgrade only replaces the .dist files, so new rules "
+"never reach an installed .htaccess on their own. Missing files are skipped, "
+"as only Apache uses them."
+msgstr ""
+
+msgid "Update these files from their .htaccess.dist:"
+msgstr ""
+
 msgid "Date"
 msgstr "תאריך"
 
@@ -1948,8 +1992,26 @@ msgstr ""
 msgid "Song Lyrics"
 msgstr ""
 
+msgid "Get Lyrics"
+msgstr ""
+
+msgid "Song Edit"
+msgstr "עריכת שיר"
+
+msgid "Clear"
+msgstr ""
+
+msgid "User set"
+msgstr ""
+
 msgid "Show more"
 msgstr "להציג עוד"
+
+msgid "Plugins"
+msgstr "פלאגינים"
+
+msgid "No lyrics found."
+msgstr "לא נמצאו מילים."
 
 msgid "Primary"
 msgstr "ראשי"
@@ -2030,6 +2092,15 @@ msgstr "רשימת השמעה אקראית"
 msgid "No items"
 msgstr "אין פריטים"
 
+msgid "Link copied"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Advanced Share"
+msgstr "שיתוף מתקדם"
+
 msgid "This player is no longer available"
 msgstr ""
 
@@ -2041,11 +2112,11 @@ msgstr ""
 msgid "Log out"
 msgstr "יציאה"
 
-msgid "Show Lyrics"
-msgstr "הצגת מילים"
-
 msgid "Playback failed"
 msgstr ""
+
+msgid "Show Lyrics"
+msgstr "הצגת מילים"
 
 msgid "Add All to playlist"
 msgstr "הוספת הכל לרשימת השמעה"
@@ -2210,9 +2281,6 @@ msgstr ""
 msgid "Filter by name, description or key"
 msgstr ""
 
-msgid "Clear"
-msgstr ""
-
 msgid "Differs from default"
 msgstr ""
 
@@ -2367,8 +2435,11 @@ msgstr "מגבלת גודל"
 msgid "Permalink"
 msgstr ""
 
-msgid "Options"
-msgstr "אפשרויות"
+msgid "Start a new search?"
+msgstr ""
+
+msgid "New Search"
+msgstr ""
 
 msgid "Play Random Selection"
 msgstr "ניגון בחירה אקראית"
@@ -2379,9 +2450,6 @@ msgstr "הוספה אל הרשימה"
 msgid "Item Limit"
 msgstr "מגבלת פריטים"
 
-msgid "Rules"
-msgstr "כללים"
-
 msgid "Match"
 msgstr "התאמה"
 
@@ -2390,15 +2458,6 @@ msgstr ""
 
 msgid "any groups"
 msgstr ""
-
-msgid "all rules"
-msgstr "כל הכללים"
-
-msgid "any rule"
-msgstr "כל כלל שהוא"
-
-msgid "Add Another Rule"
-msgstr "הוספת כלל נוסף"
 
 msgid "Add Group"
 msgstr ""
@@ -2626,6 +2685,12 @@ msgstr "תהליך האימות נכשל"
 msgid "The validation key used isn't correct"
 msgstr "מפתח האימות שבו נעשה שימוש אינו נכון"
 
+msgid "Do you really want to delete this Play Queue?"
+msgstr ""
+
+msgid "Remove"
+msgstr "הסרה"
+
 msgid "Send private message"
 msgstr "שליחת הודעה פרטית"
 
@@ -2652,6 +2717,9 @@ msgstr "המשתמש מחובר כעת"
 
 msgid "User is Offline Now"
 msgstr "המשתמש אינו מחובר כעת"
+
+msgid "Play Queues"
+msgstr ""
 
 msgid "Following"
 msgstr "עוקב אחר"
@@ -3260,8 +3328,8 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Adds a lyrics link to the web player control bar. The lyrics page itself "
-"stays reachable either way."
+"Adds a lyrics button to the web player, opening a panel that follows the "
+"playing song. The lyrics page itself stays reachable either way."
 msgstr ""
 
 msgid ""
@@ -3324,8 +3392,8 @@ msgstr ""
 
 msgid ""
 "Seconds of inactivity before the web player fades into a full-screen artist "
-"slideshow. 0 turns it off, and it needs the Flickr plugin key to have "
-"anything to show."
+"slideshow. 0 turns it off. Uses the Flickr plugin key if set, otherwise the "
+"artist and album art already in the catalog."
 msgstr ""
 
 msgid ""
@@ -3368,6 +3436,11 @@ msgid ""
 "Pauses this tab when another tab starts playing, so two players do not talk "
 "over each other. Tabs agree through browser storage, so it only covers the "
 "same browser profile."
+msgstr ""
+
+msgid ""
+"Saves what the web player is playing so you can continue it after signing in"
+" again. Off stops saving and hides Continue."
 msgstr ""
 
 msgid ""
@@ -3721,8 +3794,21 @@ msgid ""
 msgstr ""
 
 msgid ""
+"Lowest access level shown sharing links on song, album and artist pages, "
+"Disabled hides it. Set it to Guest to let visitors of an instance without "
+"logins share too."
+msgstr ""
+
+msgid ""
 "Days a new share link stays valid, used when the person creating it picks no"
 " date. 0 creates links that never expire."
+msgstr ""
+
+msgid ""
+"The sentence posted with a shared link, using any of {title}, {artist}, "
+"{album}, {site}, {tags} (as hashtags), {user} and {license} in any order. A "
+"part in [brackets] is left out when one of its variables is empty, as in "
+"{title}[ by {artist}]. Empty keeps the built-in sentences."
 msgstr ""
 
 msgid ""
@@ -4049,11 +4135,11 @@ msgstr "גישה נחסמה"
 msgid "Localplay Controller Not Defined"
 msgstr ""
 
-msgid "No lyrics found."
-msgstr "לא נמצאו מילים."
+msgid "These lyrics were set by hand and will be lost. Clear them?"
+msgstr ""
 
-msgid "Song Edit"
-msgstr "עריכת שיר"
+msgid "Clear the stored lyrics?"
+msgstr ""
 
 #, php-format
 msgid "Track %d"
@@ -4094,9 +4180,6 @@ msgstr ""
 
 msgid "Last Updated"
 msgstr "עדכון אחרון"
-
-msgid "Lyrics"
-msgstr "מילים"
 
 msgid "Licensing"
 msgstr "רישיון שימוש"
@@ -4225,9 +4308,6 @@ msgstr ""
 
 msgid "tap to undo"
 msgstr ""
-
-msgid "Remove"
-msgstr "הסרה"
 
 msgid "Abort"
 msgstr ""
@@ -4921,6 +5001,9 @@ msgstr "נא למלא את המדינה שלך"
 msgid "Please fill in your city"
 msgstr "נא למלא את העיר שלך"
 
+msgid "Invalid e-mail address"
+msgstr "כתובת מייל לא תקינה"
+
 msgid "Update failed"
 msgstr "עדכון נכשל"
 
@@ -4964,14 +5047,23 @@ msgstr "חובה לקבל את הסכם המשתמש"
 msgid "You must enter a Username"
 msgstr "חובה להכניס שם משתמש"
 
-msgid "Invalid e-mail address"
-msgstr "כתובת מייל לא תקינה"
-
 msgid "You must enter a password"
 msgstr "חובה להכניס סיסמה"
 
 msgid "Failed to create user"
 msgstr "יצירת המשתמש נכשלה"
+
+msgid "Remove Group"
+msgstr ""
+
+msgid "Add Another Rule"
+msgstr "הוספת כלל נוסף"
+
+msgid "all rules"
+msgstr "כל הכללים"
+
+msgid "any rule"
+msgstr "כל כלל שהוא"
 
 #, php-format
 msgid "Your search has been saved as a Playlist with the name %s"
@@ -5005,6 +5097,31 @@ msgid "Failed to create share"
 msgstr ""
 
 msgid "Share has been deleted"
+msgstr ""
+
+#. HINT: %1 video title, %3 site name
+#, php-format
+msgid "I'm watching %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 playlist name, %3 site name
+#, php-format
+msgid "I'm listening to the playlist %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 artist, or a song or album without one, %3 site name
+#, php-format
+msgid "I'm listening to %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 album title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to the album %1$s by %2$s on %3$s"
+msgstr ""
+
+#. HINT: %1 song title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to %1$s by %2$s on %3$s"
 msgstr ""
 
 msgid "The Share will be deleted and no longer accessible to others"
@@ -5568,6 +5685,15 @@ msgstr "נוצר משתמש מסוג %s עם שם המשתמש %s והסיסמה
 msgid "User creation failed"
 msgstr "יצירת משתמש נכשלה"
 
+msgid "Check the .htaccess files against their .htaccess.dist"
+msgstr ""
+
+msgid "List the .htaccess files that need updating"
+msgstr ""
+
+msgid "The .htaccess files are up to date"
+msgstr ""
+
 msgid ""
 "Clear a cache. Only `perpetual_api_session` persists; object caches live for"
 " one process"
@@ -5641,9 +5767,6 @@ msgstr ""
 msgid "List all pluggable modules and their installed state"
 msgstr ""
 
-msgid "Plugins"
-msgstr "פלאגינים"
-
 msgid "Users List"
 msgstr "רשימת משתמשים"
 
@@ -5702,6 +5825,10 @@ msgstr ""
 msgid "Update the config file"
 msgstr ""
 
+msgid ""
+"Some .htaccess files are out of date, run admin:checkHtaccess to list them"
+msgstr ""
+
 msgid "Running in Write Mode. Make sure you've tested first!"
 msgstr ""
 
@@ -5724,6 +5851,14 @@ msgstr ""
 
 msgid ""
 "Your database is missing these tables. Use -e|--execute to recreate them"
+msgstr ""
+
+msgid "Missing database columns and indexes have been created"
+msgstr ""
+
+msgid ""
+"Your database is missing these columns or indexes. Use -e|--execute to "
+"recreate them"
 msgstr ""
 
 #, php-format
@@ -6573,9 +6708,6 @@ msgstr "רשימת ההשמעה נוצרה \"%s\""
 msgid "Ampache podcast subscriptions"
 msgstr ""
 
-msgid "Advanced Share"
-msgstr "שיתוף מתקדם"
-
 msgid "Temporary direct link"
 msgstr "קישור ישיר זמני"
 
@@ -6927,9 +7059,6 @@ msgstr "סדר פלאגינים CSS"
 msgid "Catalog favorites media row display"
 msgstr ""
 
-msgid "Get lyrics from ChartLyrics"
-msgstr ""
-
 msgid "Song preview from Deezer"
 msgstr ""
 
@@ -7236,13 +7365,19 @@ msgstr ""
 msgid "Stream control maximal time per IP (minutes)"
 msgstr ""
 
+msgid "Telegram share"
+msgstr ""
+
 msgid "TheAudioDb metadata integration"
 msgstr ""
 
 msgid "TheAudioDb API key"
 msgstr ""
 
-msgid "Twitter share"
+msgid "X (Twitter) share"
+msgstr ""
+
+msgid "WhatsApp share"
 msgstr ""
 
 msgid "URL shorteners on shared links with YOURLS"
@@ -7278,9 +7413,6 @@ msgstr "קטלוג אינו תקין"
 msgid "URL is invalid, must be mms://, https:// or http://"
 msgstr ""
 
-msgid "User set"
-msgstr ""
-
 msgid "Share Edit"
 msgstr "שיתוף עריכה"
 
@@ -7289,9 +7421,6 @@ msgstr ""
 
 msgid "User avatar"
 msgstr "תמונת משתמש"
-
-msgid "Username is required"
-msgstr ""
 
 msgid "Afar"
 msgstr ""
@@ -7987,8 +8116,140 @@ msgstr ""
 msgid "Home Dashboard"
 msgstr ""
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
+#: Search::BASE_TYPES
+msgid "after"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "contains"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not contain"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not equal"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not match regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not sound like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "ends with"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "equals"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has loved"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has not rated"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 1 star"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 5 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is false"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is true"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "matches regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "sounds like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "starts with"
 msgstr ""
 
 # This file lists all translatable strings from the Ampache preference table
@@ -8469,11 +8730,31 @@ msgid "Download Rate Limit"
 msgstr ""
 
 #: Ampache preference description
+msgid "Hide low rated albums and artists from browse, random picks and stats"
+msgstr ""
+
+#: Ampache preference description
+msgid "Hide albums and artists rated this many stars or fewer"
+msgstr ""
+
+#: Ampache preference description
 msgid "Always show the rightbar"
 msgstr ""
 
 #: Ampache preference description
+msgid "Rotate the api key and stream token when the account password changes"
+msgstr ""
+
+#: Ampache preference description
 msgid "Share links default expiration days (0=never)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share Access Level"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share text posted with the link"
 msgstr ""
 
 #: Ampache preference description
@@ -8605,6 +8886,11 @@ msgid "Website Title"
 msgstr ""
 
 #: Ampache preference description
+msgid ""
+"Skip songs rated this many stars or fewer when playing an album (0 is off)"
+msgstr ""
+
+#: Ampache preference description
 msgid "Artist slideshow inactivity time"
 msgstr ""
 
@@ -8727,6 +9013,10 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid ""
 "Remove tracks before the current playlist item in the webplayer when played"
 msgstr ""
@@ -8776,6 +9066,10 @@ msgid "Metadata"
 msgstr ""
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr ""
 
@@ -8792,9 +9086,25 @@ msgid "Query"
 msgstr ""
 
 #: Ampache preference subcategory
+msgid "Security"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Sidebar"
 msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Upnp"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
 msgstr ""

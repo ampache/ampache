@@ -32,10 +32,15 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `stream_beautiful_url` art urls gain an image id segment: update `public/play/.htaccess` from its `.dist` before upgrading
   * Nginx, Caddy and lighttpd sites need the same change to the art rewrite rule
 * Kodi localplay checks the connection with a single request, and a command Kodi does not answer gives up after 10 seconds
+* Seafile catalog
+  * An update lists the whole library in one request, so a large library is read much faster
+  * Requests go through the configured proxy, like the other outgoing requests
+  * A request Seafile does not answer gives up after a minute, and a file download only when it stalls for a minute
 
 ### Removed (8.6.0)
 
 * The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
+* The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
 
 ### Fixed (8.6.0)
 
@@ -72,6 +77,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * "Played/Skipped ratio" and "does not match regular expression" work as expected
   * Play history, genre, mood, rating and "Possible duplicate" rules are faster
   * Song searches sort by an indexed `file_sort` column
+  * Album disk searches apply the song, album and artist last play and skip rules
+  * "Album Rating" in an album search reads the album's rating, not its artist's
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
   * Adding, updating, verifying and deleting songs is faster on a large library

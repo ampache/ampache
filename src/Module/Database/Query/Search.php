@@ -32,7 +32,6 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\database_object;
-use Ampache\Module\Database\Search\AlbumDiskSearch;
 use Ampache\Module\Database\Search\AlbumSearch;
 use Ampache\Module\Database\Search\ArtistSearch;
 use Ampache\Module\Database\Search\FolderSearch;
@@ -304,7 +303,7 @@ class Search extends playlist_object
                 $this->order_by   = '`album`.`name`';
                 break;
             case 'album_disk':
-                $this->searchType = new AlbumDiskSearch();
+                $this->searchType = new AlbumSearch('album_disk');
                 $this->order_by   = '`album`.`name`';
                 break;
             case 'artist':

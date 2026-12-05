@@ -35,6 +35,14 @@ use Psr\Container\ContainerInterface;
 class AlbumSearchTest extends MockeryTestCase
 {
     /**
+     * the album rating was joined on the artist id
+     */
+    public function testAlbumRatingJoinsTheAlbumsOwnRating(): void
+    {
+        $this->assertStringContainsString("AS `rating_album_2` ON `rating_album_2`.`object_id` = `album`.`id`", $this->ruleSql([['albumrating', 'gt', 3]])['table_sql']);
+    }
+
+    /**
      * the genre count, no genre and mood rules reach the same tag subquery as the genre rule
      */
     public function testGenreCountNoGenreAndMoodRules(): void

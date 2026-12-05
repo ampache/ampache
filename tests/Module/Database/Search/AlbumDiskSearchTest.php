@@ -156,7 +156,7 @@ class AlbumDiskSearchTest extends MockeryTestCase
         // set_rules() reaches an access check, so the rules are given in the shape it would have produced
         $search->rules = $rules;
 
-        $result = new AlbumDiskSearch()->getSql($search);
+        $result = new AlbumSearch('album_disk')->getSql($search);
 
         return [
             'table_sql' => $result['table_sql'],
