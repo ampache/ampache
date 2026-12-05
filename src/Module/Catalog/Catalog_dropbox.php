@@ -30,6 +30,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Module\Art\Art;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
+use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\Ui;
 use Ampache\Module\Util\UtilityFactoryInterface;
 use Ampache\Module\Util\VaInfo;
@@ -38,30 +39,26 @@ use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\SongFieldEnum;
 use Ampache\Repository\Model\Video;
 use Exception;
-use Kunnu\Dropbox\Dropbox;
-use Kunnu\Dropbox\DropboxApp;
-use Kunnu\Dropbox\DropboxFile;
-use Kunnu\Dropbox\Exceptions\DropboxClientException;
-use Kunnu\Dropbox\Models\ModelInterface;
 use Override;
-use ReflectionException;
+use RuntimeException;
+use stdClass;
 
 /**
  * This class handles all actual work in regards to remote Dropbox catalogs.
  */
 class Catalog_dropbox extends Catalog
 {
-    public bool $getchunk;
     public string $path;
     private string $apikey = '';
 
-    //private string $authcode;
-    private string $authtoken;
+    /** the refresh token Dropbox handed over when the catalog was connected */
+    private string $authtoken = '';
+
     private int $count          = 0;
     private string $description = 'Dropbox Remote Catalog';
-    private string $secret;
-    private string $type    = 'dropbox';
-    private string $version = '000002';
+    private string $secret      = '';
+    private string $type        = 'dropbox';
+    private string $version     = '000002';
 
     /**
      * Constructor
@@ -83,7 +80,6 @@ class Catalog_dropbox extends Catalog
             $this->sort_pattern   = $info['sort_pattern'] ?? '';
             $this->gather_types   = $info['gather_types'] ?? '';
 
-            $this->getchunk       = (bool) ($info['getchunk'] ?? false);
             $this->path           = $info['path'] ?? '';
             $this->apikey         = $info['apikey'] ?? '';
             $this->authtoken      = $info['authtoken'] ?? '';
@@ -100,28 +96,20 @@ class Catalog_dropbox extends Catalog
      * @param array{
      *     apikey?: ?string,
      *     secret?: ?string,
-     *     authtoken?: ?string,
+     *     dropbox_code?: ?string,
      *     path?: ?string,
-     *     getchunk?: string|int|null,
      * } $data
      */
     public static function create_type(int $catalog_id, array $data): bool
     {
-        $apikey    = trim($data['apikey'] ?? '');
-        $secret    = trim($data['secret'] ?? '');
-        $authtoken = trim($data['authtoken'] ?? '');
-        $path      = $data['path'] ?? '';
-        $getchunk  = (bool) ($data['getchunk'] ?? 0);
+        $apikey   = trim($data['apikey'] ?? '');
+        $secret   = trim($data['secret'] ?? '');
+        $code     = trim($data['dropbox_code'] ?? '');
+        // Dropbox wants a leading slash and refuses a trailing one
+        $path     = '/' . trim($data['path'] ?? '', '/');
 
-        $dropbox = self::_connect_dropbox($apikey, $secret, $authtoken);
-        if (!$dropbox instanceof Dropbox) {
-            return false;
-        }
-
-        try {
-            $dropbox->listFolder($path);
-        } catch (DropboxClientException $dropboxClientException) {
-            AmpError::add('general', T_('Invalid "dropbox-path": ' . $dropboxClientException->getMessage()));
+        if ($apikey === '' || $secret === '' || $code === '') {
+            AmpError::add('general', T_('Error: App key, App secret and Dropbox code Required for Dropbox Catalogs'));
 
             return false;
         }
@@ -135,62 +123,61 @@ class Catalog_dropbox extends Catalog
             return false;
         }
 
+        $authtoken = self::trade_code($apikey, $secret, $code);
+        if ($authtoken === null) {
+            return false;
+        }
+
+        // the first scan would fail on a folder that does not exist, so it is refused here
+        if ($path !== '/') {
+            try {
+                $folder = new DropboxClient($apikey, $secret, $authtoken)->getMetadata($path);
+            } catch (RuntimeException $runtimeException) {
+                AmpError::add('general', sprintf(T_('Dropbox did not answer: %s'), $runtimeException->getMessage()));
+
+                return false;
+            }
+
+            if (($folder->{'.tag'} ?? '') !== 'folder') {
+                AmpError::add('general', sprintf(T_('Your Dropbox app folder has no folder %s'), $path));
+
+                return false;
+            }
+        }
+
         return $catalogRepository->insertSubType(
             CatalogTypeEnum::DROPBOX,
-            ['apikey' => $apikey, 'secret' => $secret, 'authtoken' => $authtoken, 'path' => $path, 'getchunk' => $getchunk],
+            ['apikey' => $apikey, 'secret' => $secret, 'authtoken' => $authtoken, 'path' => $path],
             $catalog_id
         );
     }
 
-    private static function _connect_dropbox(string $apikey, string $secret, string $authtoken = ''): ?Dropbox
+    /**
+     * The refresh token for the code Dropbox showed, null with the reason to show when Dropbox says no
+     */
+    private static function trade_code(string $apikey, string $secret, string $code): ?string
     {
-        if (!strlen($apikey) || !strlen($secret) || !strlen($authtoken)) {
-            AmpError::add('general', T_('Error: API Key, Secret and Access Token Required for Dropbox Catalogs'));
-
-            return null;
-        }
-
-        $app = new DropboxApp($apikey, $secret, $authtoken);
         try {
-            $dropbox = new Dropbox($app);
-        } catch (DropboxClientException $dropboxClientException) {
-            AmpError::add('general', T_('Invalid "API key", "secret", or "access token": ' . $dropboxClientException->getMessage()));
+            return DropboxClient::exchangeCode($apikey, $secret, $code);
+        } catch (RuntimeException $runtimeException) {
+            AmpError::add('general', sprintf(T_('Dropbox did not take the code: %s'), $runtimeException->getMessage()));
 
             return null;
         }
-
-        return $dropbox;
     }
 
-    public function add_file(Dropbox $dropbox, string $path): bool
+    public function add_file(DropboxClient $dropbox, stdClass $file): bool
     {
-        try {
-            $file = $dropbox->getMetadata(
-                $path,
-                [
-                    'include_media_info' => true,
-                    'include_deleted' => true
-                ]
-            );
-        } catch (DropboxClientException $dropboxClientException) {
-            debug_event('dropbox.catalog', 'Error: ' . $dropboxClientException->getMessage(), 3);
-
-            return false;
-        }
-
-        $filesize = $file->getDataProperty('size');
-        if ($filesize > 0) {
-            $is_audio_file = Catalog::is_audio_file($path);
-            $is_video_file = Catalog::is_video_file($path);
-
-            if ($is_audio_file) {
-                if ($this->get_gather_types('music') !== [] && $this->insert_song($dropbox, $path)) {
+        $path = (string) $file->path_display;
+        if ((int) $file->size > 0) {
+            if (Catalog::is_audio_file($path)) {
+                if ($this->get_gather_types('music') !== [] && $this->insert_song($dropbox, $file)) {
                     return true;
                 }
 
                 debug_event('dropbox.catalog', "read " . $path . " ignored, bad media type for this catalog.", 5);
             } elseif ($this->get_gather_types('video') !== []) {
-                if ($is_video_file && $this->insert_video($dropbox, $path)) {
+                if (Catalog::is_video_file($path) && $this->insert_video($dropbox, $file)) {
                     return true;
                 }
 
@@ -204,49 +191,6 @@ class Catalog_dropbox extends Catalog
     }
 
     /**
-     * add_files
-     *
-     * Recurses through directories and pulls out all media files
-     */
-    public function add_files(Dropbox $dropbox, string $path): int
-    {
-        debug_event('dropbox.catalog', "List contents for " . $path, 5);
-        $listFolderContents = $dropbox->listFolder($path, ['recursive' => true]);
-        $songsadded         = 0;
-
-        // Fetch items on the first page
-        $items = $listFolderContents->getItems();
-        foreach ($items as $item) {
-            if ($item instanceof ModelInterface && $item->getDataProperty('.tag') == "file") {
-                $subpath = $item->getDataProperty('path_display');
-                if (is_string($subpath) && $this->add_file($dropbox, $subpath)) {
-                    $songsadded++;
-                }
-            }
-        }
-
-        // Dropbox lists items in pages so you need to set your current
-        // position then re-fetch the list from that cursor position.
-        if ($listFolderContents->hasMoreItems()) {
-            do {
-                $cursor             = $listFolderContents->getCursor();
-                $listFolderContinue = $dropbox->listFolderContinue($cursor);
-                $remainingItems     = $listFolderContinue->getItems();
-                foreach ($remainingItems as $item) {
-                    if ($item->getDataProperty('.tag') == "file") {
-                        $subpath = $item->getDataProperty('path_display');
-                        if ($this->add_file($dropbox, $subpath)) {
-                            $songsadded++;
-                        }
-                    }
-                }
-            } while ($listFolderContinue->hasMoreItems() === true);
-        }
-
-        return $songsadded;
-    }
-
-    /**
      * add_to_catalog
      * @param null|array<string, string|bool> $options
      */
@@ -254,10 +198,6 @@ class Catalog_dropbox extends Catalog
     {
         // Prevent the script from timing out
         set_time_limit(0);
-
-        //if ($options != null) {
-        //    $this->authcode = (string)$options['authcode'];
-        //}
 
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_top(T_('Running Dropbox Remote Update') . '. . .');
@@ -289,11 +229,8 @@ class Catalog_dropbox extends Catalog
      */
     public function catalog_fields(): array
     {
-        return ['apikey' => ['description' => T_('API key'), 'type' => 'text'], 'secret' => ['description' => T_('Secret'), 'type' => 'password'], 'authtoken' => ['description' => T_('Access Token'), 'type' => 'text'], 'path' => ['description' => T_('Path'), 'type' => 'text', 'value' => '/'], 'getchunk' => [
-            'description' => T_('Get chunked files on analyze'),
-            'type' => 'checkbox',
-            'value' => true,
-        ]];
+        // the app key, the secret and the code are asked by the steps of get_create_help()
+        return ['path' => ['description' => T_('Path'), 'type' => 'text', 'value' => '/']];
     }
 
     /**
@@ -324,28 +261,25 @@ class Catalog_dropbox extends Catalog
      */
     public function clean_catalog_proc(?Interactor $interactor = null): int
     {
-        $dead = 0;
-
-        $dropbox = self::_connect_dropbox($this->apikey, $this->secret, $this->authtoken);
-        if (!$dropbox instanceof Dropbox) {
+        $dead    = 0;
+        $dropbox = $this->connect();
+        if (!$dropbox instanceof DropboxClient) {
             return $dead;
         }
 
         $songRepository = self::getSongRepository();
-        foreach ($songRepository->getFilesByCatalog($this->getId()) as $songId => $songFile) {
-            $row = ['id' => $songId, 'file' => $songFile];
-            debug_event('dropbox.catalog', 'Starting clean on ' . $row['file'] . ' (' . $row['id'] . ')', 5);
-            $file = $row['file'];
-            try {
-                $dropbox->getMetadata($file, ["include_deleted" => true]);
-            } catch (DropboxClientException $error) {
-                if ($error->getCode() == 409) {
+        try {
+            foreach ($songRepository->getFilesByCatalog($this->getId()) as $songId => $songFile) {
+                debug_event('dropbox.catalog', 'Starting clean on ' . $songFile . ' (' . $songId . ')', 5);
+                if (!$dropbox->getMetadata($songFile) instanceof stdClass) {
                     $dead++;
-                    $songRepository->delete((int) $row['id']);
-                } else {
-                    AmpError::add('general', T_('API Error: cannot connect to Dropbox.'));
+                    $songRepository->delete((int) $songId);
                 }
             }
+        } catch (RuntimeException $runtimeException) {
+            $this->fail($runtimeException);
+
+            return $dead;
         }
 
         $this->update_last_clean();
@@ -356,34 +290,6 @@ class Catalog_dropbox extends Catalog
     public function count_scan_folders(?Interactor $interactor = null): void {}
 
     /**
-     * @throws DropboxClientException
-     */
-    public function download(Dropbox $dropbox, string $path, ?int $maxlen = null, ?string $dropboxFile = null): bool
-    {
-        // Path cannot be null
-        if ($path === '' || $path === '0') {
-            throw new DropboxClientException("Path cannot be null.");
-        }
-
-        // Make Dropbox File if target is specified
-        $dropboxFile = ($dropboxFile)
-            ? $dropbox->makeDropboxFile($dropboxFile, $maxlen, null, DropboxFile::MODE_WRITE)
-            : null;
-
-        // Download File
-        try {
-            $response = $dropbox->postToContent('/files/download', ['path' => $path], null, $dropboxFile);
-            if ($response->getHttpStatusCode() == 200) {
-                return true;
-            }
-        } catch (Exception $exception) {
-            debug_event('dropbox.catalog', 'download error: ' . $exception->getMessage(), 3);
-        }
-
-        return false;
-    }
-
-    /**
      * gather_art
      *
      * This runs through all of the albums and finds art for them
@@ -391,7 +297,6 @@ class Catalog_dropbox extends Catalog
      * to find the art for them from the mp3s
      * @param int[]|null $songs
      * @param int[]|null $videos
-     * @throws DropboxClientException
      */
     #[Override]
     public function gather_art(?array $songs = null, ?array $videos = null, ?Interactor $interactor = null): bool
@@ -408,37 +313,45 @@ class Catalog_dropbox extends Catalog
             return true;
         }
 
-        $dropbox = self::_connect_dropbox($this->apikey, $this->secret, $this->authtoken);
-        if (!$dropbox instanceof Dropbox) {
+        $dropbox = $this->connect();
+        if (!$dropbox instanceof DropboxClient) {
             return false;
         }
-
-        $songs = $this->get_songs();
 
         // Prevent the script from timing out
         set_time_limit(0);
 
-        $search_count = 0;
-        foreach ($songs as $song) {
-            if ($song->isNew() === false && !empty($song->file)) {
-                $meta    = $dropbox->getMetadata($song->file);
-                $outfile = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . $meta->getName();
+        $search_count   = 0;
+        $songRepository = self::getSongRepository();
+        try {
+            foreach ($this->get_songs() as $song) {
+                if ($song->isNew() || empty($song->file)) {
+                    continue;
+                }
 
-                // Download File
-                $res = $this->download($dropbox, $song->file, 40960, $outfile);
-                if ($res) {
-                    $songRepository = self::getSongRepository();
+                $outfile = $this->fetch($dropbox, $song->file, true);
+                if ($outfile === null) {
+                    continue;
+                }
+
+                try {
                     // the art gatherer reads the file off disk, so the row points at the download while it runs
                     $songRepository->setField($song->id, SongFieldEnum::FILE, $outfile);
                     parent::gather_art([$song->id]);
-
+                } finally {
                     $songRepository->setField($song->id, SongFieldEnum::FILE, $song->file);
-                    $search_count++;
-                    if (Ui::check_ticker()) {
-                        Ui::update_text(T_('Searched'), $search_count);
-                    }
+                    $this->remove_tmp_file($outfile);
+                }
+
+                $search_count++;
+                if (Ui::check_ticker()) {
+                    Ui::update_text(T_('Searched'), $search_count);
                 }
             }
+        } catch (RuntimeException $runtimeException) {
+            $this->fail($runtimeException);
+
+            return false;
         }
 
         // One last time for good measure
@@ -453,7 +366,20 @@ class Catalog_dropbox extends Catalog
      */
     public function get_create_help(): string
     {
-        return "<ul><li>" . T_("Go to https://www.dropbox.com/developers/apps/create") . "</li><li>" . T_("Select 'Dropbox API app'") . "</li><li>" . T_("Select 'Full Dropbox'") . "</li><li>" . T_("Give a name to your application and create it") . "</li><li>" . T_("Click the 'Generate' button to create an Access Token") . "</li><li>" . T_("Copy your App key and App secret and Access Token into the following fields.") . "</li></ul>";
+        // steps 4 and 5 stay out of reach until the key and the secret are in, step 5 until Dropbox is opened
+        $keys = "var form = this.form, step = this.closest('li').nextElementSibling, ready = form.elements.apikey.value.trim() !== '' && form.elements.secret.value.trim() !== ''; step.inert = !ready; if (!ready) { step.nextElementSibling.inert = true; }";
+
+        return '<ol class="catalog-help-steps"><li>'
+            . sprintf(T_('On %s, create an app with %s and %s'), '<a target="_blank" rel="noopener" href="https://www.dropbox.com/developers/apps/create">Dropbox App Console</a>', '<b>Scoped access</b>', '<b>App folder</b>')
+            . '<br />' . sprintf(T_('Your music then goes in %s of your Dropbox, and Path below is a folder inside it'), '<code>Apps/&lt;' . T_('app name') . '&gt;</code>')
+            . '</li><li>' . sprintf(T_('In its %s tab, tick %s and %s, then %s'), '<b>Permissions</b>', '<code>files.metadata.read</code>', '<code>files.content.read</code>', '<b>Submit</b>')
+            . '</li><li>' . sprintf(T_('In its %s tab, copy the App key and the App secret here'), '<b>Settings</b>')
+            . '<label>' . T_('App key') . ' <input type="text" name="apikey" autocomplete="off" oninput="' . scrub_out($keys) . '" /></label>'
+            . '<label>' . T_('App secret') . ' <input type="password" name="secret" autocomplete="new-password" oninput="' . scrub_out($keys) . '" /></label>'
+            . '</li><li inert>' . $this->allow_step('this.closest("form").elements.apikey.value.trim()')
+            . '</li><li inert>' . T_('Paste the code Dropbox shows')
+            . '<label>' . T_('Dropbox code') . ' <input type="text" name="dropbox_code" autocomplete="off" /></label>'
+            . '</li></ol>';
     }
 
     /**
@@ -526,29 +452,28 @@ class Catalog_dropbox extends Catalog
      * insert_video
      * This inserts a video file into the video file table the tag
      * information we can get is super sketchy so it's kind of a crap shoot here
-     * @throws DropboxClientException|Exception
+     * @throws Exception
      */
-    public function insert_video(Dropbox $dropbox, string $path): int
+    public function insert_video(DropboxClient $dropbox, stdClass $file): int
     {
+        $path = (string) $file->path_display;
         if ($this->check_remote_file($path)) {
             debug_event('dropbox_catalog', 'Skipping existing song ' . $path, 5);
 
             return 0;
         }
 
-        /* Create the vainfo object and get info */
-        $meta    = $dropbox->getMetadata($path);
-        $outfile = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . $meta->getName();
+        $outfile = $this->fetch($dropbox, $path);
+        if ($outfile === null) {
+            debug_event('dropbox.catalog', 'failed to download file', 5);
 
-        // Download File
-        $res = $this->download($dropbox, $path, 40960, $outfile);
+            return 0;
+        }
 
-        if ($res) {
-            $gtypes = $this->get_gather_types('video');
-
+        try {
             $vainfo = $this->getUtilityFactory()->createVaInfo(
                 $outfile,
-                $gtypes,
+                $this->get_gather_types('video'),
                 '',
                 '',
                 (string) $this->sort_pattern,
@@ -571,15 +496,12 @@ class Catalog_dropbox extends Catalog
                 }
             }
 
-            $results['file'] = $path;
-            self::getVideoRepository()->setFile($video_id, $results['file']);
+            self::getVideoRepository()->setFile($video_id, $path);
 
             return $video_id;
+        } finally {
+            $this->remove_tmp_file($outfile);
         }
-
-        debug_event('dropbox.catalog', 'failed to download file', 5);
-
-        return 0;
     }
 
     /**
@@ -588,7 +510,7 @@ class Catalog_dropbox extends Catalog
      */
     public function install(): bool
     {
-        self::getCatalogRepository()->createSubTypeTable(CatalogTypeEnum::DROPBOX, ['apikey' => 'VARCHAR(255)', 'secret' => 'VARCHAR(255)', 'path' => 'VARCHAR(255)', 'authtoken' => 'VARCHAR(2048)', 'getchunk' => 'TINYINT(1)']);
+        self::getCatalogRepository()->createSubTypeTable(CatalogTypeEnum::DROPBOX, ['apikey' => 'VARCHAR(255)', 'secret' => 'VARCHAR(255)', 'path' => 'VARCHAR(255)', 'authtoken' => 'VARCHAR(2048)']);
 
         return true;
     }
@@ -608,7 +530,7 @@ class Catalog_dropbox extends Catalog
     #[Override]
     public function isReady(): bool
     {
-        return (isset($this->authtoken) && ($this->authtoken !== '' && $this->authtoken !== '0'));
+        return $this->authtoken !== '';
     }
 
     /**
@@ -623,8 +545,29 @@ class Catalog_dropbox extends Catalog
     #[Override]
     public function perform_ready(): void
     {
-        // $this->authcode = $_REQUEST['authcode'];
-        // $this->completeAuthToken();
+        global $dic;
+        if (AmpConfig::get('demo_mode')) {
+            return;
+        }
+
+        if (!$dic->get(RequestParserInterface::class)->verifyForm('dropbox_connect')) {
+            AmpError::add('general', T_('The form expired, start again'));
+
+            return;
+        }
+
+        $code = trim((string) ($_POST['dropbox_code'] ?? ''));
+        if ($code === '') {
+            AmpError::add('general', T_('Paste the code Dropbox shows after you allow Ampache'));
+
+            return;
+        }
+
+        $authtoken = self::trade_code($this->apikey, $this->secret, $code);
+        if ($authtoken !== null) {
+            $this->authtoken = $authtoken;
+            self::getCatalogRepository()->updateSubTypeValue(CatalogTypeEnum::DROPBOX, $this->getId(), 'authtoken', $authtoken);
+        }
     }
 
     /**
@@ -633,29 +576,28 @@ class Catalog_dropbox extends Catalog
      *     file_name: string,
      *     file_size: int,
      *     file_type: string
-     * }
-     * @throws DropboxClientException
+     * }|null
      */
-    public function prepare_media(Podcast_Episode|Video|Song $media): array
+    public function prepare_media(Podcast_Episode|Video|Song $media): ?array
     {
-        $dropbox = self::_connect_dropbox($this->apikey, $this->secret, $this->authtoken);
-        if (!$dropbox instanceof Dropbox) {
-            throw new DropboxClientException('Could not connect to Dropbox.');
+        $dropbox = $this->connect();
+        if (!$dropbox instanceof DropboxClient) {
+            return null;
         }
 
-        $file = (string) $media->file;
-
+        set_time_limit(0);
         try {
-            set_time_limit(0);
-            $meta    = $dropbox->getMetadata((string) $media->file);
-            $outfile = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . $meta->getName();
+            $file = $this->fetch($dropbox, (string) $media->file);
+        } catch (RuntimeException $runtimeException) {
+            $this->fail($runtimeException);
 
-            // Download File
-            $this->download($dropbox, $file, null, $outfile);
+            return null;
+        }
 
-            $file = $outfile;
-        } catch (DropboxClientException) {
+        if ($file === null) {
             debug_event('dropbox.catalog', 'File not found on Dropbox: ' . $media->file, 5);
+
+            return null;
         }
 
         return [
@@ -677,7 +619,15 @@ class Catalog_dropbox extends Catalog
     #[Override]
     public function show_ready_process(): void
     {
-        // $this->showAuthToken();
+        $action = AmpConfig::get_web_path('/admin') . '/catalog.php?action=add_to_catalog&catalogs[]=' . $this->getId();
+
+        Ui::show_box_top(sprintf(T_('Connect the Dropbox catalog "%s"'), scrub_out((string) $this->name)));
+        echo AmpError::display('general');
+        echo '<form method="post" action="' . scrub_out($action) . '"><ol class="catalog-help-steps">';
+        echo '<li>' . $this->allow_step((string) json_encode($this->apikey)) . '</li>';
+        echo '<li inert>' . T_('Paste the code Dropbox shows') . '<label>' . T_('Dropbox code') . ' <input type="text" name="dropbox_code" autocomplete="off" /></label></li>';
+        echo '</ol>' . Core::form_register('dropbox_connect') . '<input type="hidden" name="perform_ready" value="1" /><input type="submit" value="' . T_('Connect') . '" /></form>';
+        Ui::show_box_bottom();
     }
 
     /**
@@ -690,12 +640,24 @@ class Catalog_dropbox extends Catalog
     {
         $this->count = 0;
 
-        $dropbox = self::_connect_dropbox($this->apikey, $this->secret, $this->authtoken);
-        if (!$dropbox instanceof Dropbox) {
+        $dropbox = $this->connect();
+        if (!$dropbox instanceof DropboxClient) {
             return 0;
         }
 
-        $songsadded = $this->add_files($dropbox, $this->path);
+        $songsadded = 0;
+        try {
+            debug_event('dropbox.catalog', "List contents for " . $this->path, 5);
+            foreach ($dropbox->listFiles($this->path) as $file) {
+                if ($this->add_file($dropbox, $file)) {
+                    $songsadded++;
+                }
+            }
+        } catch (RuntimeException $runtimeException) {
+            $this->fail($runtimeException);
+
+            return $songsadded;
+        }
 
         /* Update the Catalog last_add */
         $this->update_last_add();
@@ -705,9 +667,6 @@ class Catalog_dropbox extends Catalog
         return $songsadded;
     }
 
-    /**
-     * @throws ReflectionException|DropboxClientException
-     */
     public function verify_catalog_proc(?int $limit = 0, ?Interactor $interactor = null): int
     {
         set_time_limit(0);
@@ -715,8 +674,8 @@ class Catalog_dropbox extends Catalog
         $date           = time();
         $updated        = 0;
         $utilityFactory = $this->getUtilityFactory();
-        $dropbox        = self::_connect_dropbox($this->apikey, $this->secret, $this->authtoken);
-        if (!$dropbox instanceof Dropbox) {
+        $dropbox        = $this->connect();
+        if (!$dropbox instanceof DropboxClient) {
             return 0;
         }
 
@@ -724,16 +683,25 @@ class Catalog_dropbox extends Catalog
             $songRepository = self::getSongRepository();
             foreach ($songRepository->getFileRowsByCatalog($this->getId()) as $row) {
                 debug_event('dropbox.catalog', 'Starting verify on ' . $row['file'] . ' (' . $row['id'] . ')', 5);
-                $path     = $row['file'];
-                $filesize = 40960;
-                $meta     = $dropbox->getMetadata($path);
-                $outfile  = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . $meta->getName();
+                $path    = $row['file'];
+                $meta    = $dropbox->getMetadata($path);
+                if (!$meta instanceof stdClass) {
+                    debug_event('dropbox.catalog', 'removing song', 5);
+                    Ui::update_text('', sprintf(T_('Removing song: "%s"'), $row['title']));
+                    $songRepository->delete((int) $row['id']);
 
-                $res = $this->download($dropbox, $path, $filesize, $outfile);
-                if ($res) {
-                    debug_event('dropbox.catalog', 'updating song', 5);
-                    $song = new Song($row['id']);
+                    continue;
+                }
 
+                $outfile = $this->fetch($dropbox, $path, true);
+                if ($outfile === null) {
+                    // Dropbox has the file, so a failed download says nothing about the song
+                    continue;
+                }
+
+                debug_event('dropbox.catalog', 'updating song', 5);
+                $song = new Song($row['id']);
+                try {
                     $vainfo = $utilityFactory->createVaInfo(
                         $outfile,
                         $this->get_gather_types('music'),
@@ -742,33 +710,100 @@ class Catalog_dropbox extends Catalog
                         (string) $this->sort_pattern,
                         (string) $this->rename_pattern
                     );
-                    $vainfo->forceSize($filesize);
+                    // only the head of the file is here, so lengths are worked out from the real size
+                    $vainfo->forceSize((int) $meta->size);
                     $vainfo->gather_tags();
+                    $vainfo->tags['general']['size'] = (int) $meta->size;
 
                     $key     = VaInfo::get_tag_type($vainfo->tags);
                     $results = VaInfo::clean_tag_info($vainfo->tags, $key, $outfile);
-                    // Must compare to original path, not temporary location.
-                    $results['file'] = $path;
-                    $info            = ($song->id !== 0) ? self::update_song_from_tags($results, $song) : [];
-                    if ($info['change'] ?? false) {
-                        Ui::update_text('', sprintf(T_('Updated song: "%s"'), $row['title']));
-                        $updated++;
-                    } else {
-                        Ui::update_text('', sprintf(T_('Song up to date: "%s"'), $row['title']));
-                    }
+                } finally {
+                    $this->remove_tmp_file($outfile);
+                }
+
+                // Must compare to original path, not temporary location.
+                $results['file'] = $path;
+                $info            = ($song->id !== 0) ? self::update_song_from_tags($results, $song) : [];
+                if ($info['change'] ?? false) {
+                    Ui::update_text('', sprintf(T_('Updated song: "%s"'), $row['title']));
+                    $updated++;
                 } else {
-                    debug_event('dropbox.catalog', 'removing song', 5);
-                    Ui::update_text('', sprintf(T_('Removing song: "%s"'), $row['title']));
-                    $songRepository->delete((int) $row['id']);
+                    Ui::update_text('', sprintf(T_('Song up to date: "%s"'), $row['title']));
                 }
             }
 
             $this->update_last_update($date);
-        } catch (DropboxClientException $dropboxClientException) {
-            AmpError::add('general', T_('Invalid "API key", "secret", or "access token": ' . $dropboxClientException->getMessage()));
+        } catch (RuntimeException $runtimeException) {
+            $this->fail($runtimeException);
         }
 
         return $updated;
+    }
+
+    /**
+     * The step that opens Dropbox's consent page for the app key the javascript expression gives
+     */
+    private function allow_step(string $appKeyScript): string
+    {
+        // the key may still be typed in, so the address is built on click, which also opens the next step
+        $open = "var key = " . $appKeyScript . "; if (!key) { return false; } this.href = 'https://www.dropbox.com/oauth2/authorize?response_type=code&token_access_type=offline&client_id=' + encodeURIComponent(key); this.closest('li').nextElementSibling.inert = false;";
+
+        return sprintf(T_('Click %s, sign in if asked, and click %s'), '<a class="catalog-action-button" target="_blank" rel="noopener" href="https://www.dropbox.com/oauth2/authorize" onclick="' . scrub_out($open) . '">' . T_('Allow Ampache on Dropbox') . '</a>', '<b>' . T_('Allow') . '</b>');
+    }
+
+    /**
+     * The client for this catalog, null with an error to show until the catalog is connected
+     */
+    private function connect(): ?DropboxClient
+    {
+        if (!$this->isReady()) {
+            AmpError::add('general', T_('This Dropbox catalog is not connected yet, click "Connect to Dropbox" on its row'));
+
+            return null;
+        }
+
+        return new DropboxClient($this->apikey, $this->secret, $this->authtoken);
+    }
+
+    /**
+     * Shows why Dropbox stopped; a refused token is forgotten so the catalog asks to be connected again
+     */
+    private function fail(RuntimeException $runtimeException): void
+    {
+        debug_event('dropbox.catalog', 'Dropbox error: ' . $runtimeException->getMessage(), 2);
+        if ($runtimeException->getCode() === 401) {
+            $this->authtoken = '';
+            self::getCatalogRepository()->updateSubTypeValue(CatalogTypeEnum::DROPBOX, $this->getId(), 'authtoken', '');
+            AmpError::add('general', sprintf(T_('Dropbox no longer accepts this catalog (%s), click "Connect to Dropbox" on its row to allow Ampache again'), $runtimeException->getMessage()));
+
+            return;
+        }
+
+        AmpError::add('general', T_('API Error: cannot connect to Dropbox.') . ' ' . $runtimeException->getMessage());
+    }
+
+    /**
+     * The file downloaded under its own name, in a folder of its own; null when Dropbox does not send it
+     * @throws RuntimeException when Dropbox no longer accepts the catalog
+     */
+    private function fetch(DropboxClient $dropbox, string $path, bool $partial = false): ?string
+    {
+        $folder = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . uniqid('dropbox-', true);
+        mkdir($folder);
+        $file = $folder . DIRECTORY_SEPARATOR . basename($path);
+        try {
+            if ($dropbox->download($path, $file, $partial)) {
+                return $file;
+            }
+        } catch (RuntimeException $runtimeException) {
+            $this->remove_tmp_file($file);
+
+            throw $runtimeException;
+        }
+
+        $this->remove_tmp_file($file);
+
+        return null;
     }
 
     private function getUtilityFactory(): UtilityFactoryInterface
@@ -782,59 +817,73 @@ class Catalog_dropbox extends Catalog
      * insert_song
      *
      * Insert a song that isn't already in the database.
-     * @throws DropboxClientException|Exception
+     * @throws Exception
      */
-    private function insert_song(Dropbox $dropbox, string $path): bool
+    private function insert_song(DropboxClient $dropbox, stdClass $file): bool
     {
+        $path = (string) $file->path_display;
         if ($this->check_remote_file($path)) {
             debug_event('dropbox_catalog', 'Skipping existing song ' . $path, 5);
 
             return false;
         }
 
-        $meta    = $dropbox->getMetadata($path);
-        $outfile = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . $meta->getName();
-
-        // Download File
-        $this->download($dropbox, $path, -1, $outfile);
-
-        $vainfo = $this->getUtilityFactory()->createVaInfo(
-            $outfile,
-            $this->get_gather_types('music'),
-            '',
-            '',
-            (string) $this->sort_pattern,
-            (string) $this->rename_pattern
-        );
-        $vainfo->gather_tags();
-
-        $key     = VaInfo::get_tag_type($vainfo->tags);
-        $results = VaInfo::clean_tag_info($vainfo->tags, $key, $outfile);
-        // Set the remote path
-        $results['file']    = $path;
-        $results['catalog'] = $this->getId();
-
-        // Set the remote path
-        if (isset($results['artist']) && ($results['artist'] !== '' && $results['artist'] !== '0') && (isset($results['album']) && ($results['album'] !== '' && $results['album'] !== '0'))) {
-            $this->count++;
-            $results['file'] = $outfile;
-            $song_id         = Song::insert($results);
-            if ($song_id) {
-                parent::gather_art([$song_id]);
-
-                $results['file'] = $path;
-                self::getSongRepository()->setField($song_id, SongFieldEnum::FILE, $results['file']);
-            }
-        } else {
-            debug_event(
-                'dropbox.catalog',
-                $results['file'] . " ignored because it is an orphan songs. Please check your catalog patterns.",
-                5
-            );
+        $outfile = $this->fetch($dropbox, $path);
+        if ($outfile === null) {
+            return false;
         }
 
-        unlink($outfile);
+        try {
+            $vainfo = $this->getUtilityFactory()->createVaInfo(
+                $outfile,
+                $this->get_gather_types('music'),
+                '',
+                '',
+                (string) $this->sort_pattern,
+                (string) $this->rename_pattern
+            );
+            $vainfo->gather_tags();
 
-        return true;
+            $key     = VaInfo::get_tag_type($vainfo->tags);
+            $results = VaInfo::clean_tag_info($vainfo->tags, $key, $outfile);
+            // Set the remote path
+            $results['file']    = $path;
+            $results['catalog'] = $this->getId();
+
+            // Set the remote path
+            if (isset($results['artist']) && ($results['artist'] !== '' && $results['artist'] !== '0') && (isset($results['album']) && ($results['album'] !== '' && $results['album'] !== '0'))) {
+                $this->count++;
+                $results['file'] = $outfile;
+                $song_id         = Song::insert($results);
+                if ($song_id) {
+                    parent::gather_art([$song_id]);
+
+                    $results['file'] = $path;
+                    self::getSongRepository()->setField($song_id, SongFieldEnum::FILE, $results['file']);
+                }
+            } else {
+                debug_event(
+                    'dropbox.catalog',
+                    $results['file'] . " ignored because it is an orphan songs. Please check your catalog patterns.",
+                    5
+                );
+            }
+
+            return true;
+        } finally {
+            $this->remove_tmp_file($outfile);
+        }
+    }
+
+    /**
+     * Removes a file fetch() handed out, with the folder made for it
+     */
+    private function remove_tmp_file(string $file): void
+    {
+        if (is_file($file)) {
+            unlink($file);
+        }
+
+        rmdir(dirname($file));
     }
 }

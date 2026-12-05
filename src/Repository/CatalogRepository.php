@@ -426,14 +426,11 @@ final readonly class CatalogRepository implements CatalogRepositoryInterface
         );
     }
 
-    /**
-     * Points a catalog at another path on disk
-     */
-    public function updateSubTypePath(CatalogTypeEnum $type, int $catalogId, string $path): void
+    public function updateSubTypeValue(CatalogTypeEnum $type, int $catalogId, string $column, string $value): void
     {
         $this->connection->query(
-            sprintf('UPDATE `%s` SET `path` = ? WHERE `catalog_id` = ?', $type->tableName()),
-            [$path, $catalogId]
+            sprintf('UPDATE `%s` SET `%s` = ? WHERE `catalog_id` = ?', $type->tableName(), CatalogSubTypeFieldEnum::from($column)->value),
+            [$value, $catalogId]
         );
     }
 
