@@ -54,6 +54,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Playing a song from a Seafile catalog left a copy of the whole file in the temporary folder
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address

@@ -89,7 +89,10 @@ class SeafileAdapter
             curl_setopt_array($handle, [CURLOPT_TIMEOUT => 0, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 60]);
         });
 
-        $tempfilename = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . $file->name;
+        // a folder of its own keeps the file name, which tags fall back on, and two plays of one name apart
+        $folder = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . uniqid('seafile-', true);
+        mkdir($folder);
+        $tempfilename = $folder . DIRECTORY_SEPARATOR . $file->name;
         file_put_contents($tempfilename, $this->get((string) $url, $headers, ['hooks' => $hooks])->body);
 
         return $tempfilename;
