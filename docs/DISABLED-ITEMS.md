@@ -68,8 +68,8 @@ nothing and leave a manager clicking through a catalog.
 `song` for anyone below level 75, next to the catalog filter and for the same reason: one place, so no
 caller has to remember. `album_disk` carries no flag of its own and reads the one on its album.
 
-Smart lists reach their rows without a browse and carry the same condition in `AlbumSearch`,
-`AlbumDiskSearch`, `ArtistSearch` and `SongSearch`. The repository methods the device protocols read -
+Smart lists reach their rows without a browse and carry the same condition in `AlbumSearch` (albums and
+disks), `ArtistSearch` and `SongSearch`. The repository methods the device protocols read -
 `ArtistRepository::getRowsByCatalogs()`, `AlbumRepository::getIdsByCatalogs()` and `getSongs()`,
 `SongRepository::getEnabledIds()`, `getEnabledIdsByCatalog()` and `getEnabledByArtist()` - filter without
 asking anyone's level. `getAllByArtist()` deliberately does not: re-reading the tags of a withdrawn file is
