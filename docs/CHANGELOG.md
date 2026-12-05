@@ -23,9 +23,18 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The web player saves its queue and position to the server as the `Ampache Web` play queue, with random and democratic items kept as streams to restart
 * Logging in refills an empty play queue from your latest saved queue, and Continue resumes it at the saved item and time
 * The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
+* Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
+* The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
 
 ### Changed (8.6.0)
 
+* PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
+* Advanced search
+  * The form sits beside its results, with its rules and groups as cards
+  * Genre and mood rules suggest the existing names
+  * New Search asks before clearing the form, and an empty search from the header bar opens the form
+* Date fields in search rules, graphs and the video edit form pick a date without a time
+* On phones, number, email and url fields open the matching keyboard, and password managers fill the right login and account fields
 * The song lyrics page has Play, Play next and Play last actions
 * Generated art tiles are cached a day instead of an hour
 * Art urls name their image, so browsers cache it a year and a new image gets a new url
@@ -48,8 +57,6 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
-* Subsonic
-  * `getPlayQueue` gives a client with nothing saved the newest queue, and each client keeps its own current item and position
 * Plugins
   * `LrcLib` returns timed lyrics when it has them, and timed lyrics are preferred over plain ones
 * Podcast
@@ -66,6 +73,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Video and podcast episode skip totals are rebuilt from their history, and a video keeps its skips when recounted
   * A podcast whose episodes are gone drops its play and skip totals
 * Ratings and flags of a deleted collection are removed by garbage collection
+* An album page with pagination off no longer reloads the same songs as you scroll
+* Editing a video no longer moves its release date to another day when the date is shown in a local format
+* Enter in the header search bar searches on Android keyboards, and its suggestions close over the results
 * The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
 * Search
   * "Not" and "does not" rules exclude every item with a match, and also list items with no value (#4602)
@@ -77,6 +87,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * "Played/Skipped ratio" and "does not match regular expression" work as expected
   * Play history, genre, mood, rating and "Possible duplicate" rules are faster
   * Song searches sort by an indexed `file_sort` column
+  * Favorite and flag rules no longer mix up users whose ids start with the same digits, such as 1 and 10
   * Album disk searches apply the song, album and artist last play and skip rules
   * "Album Rating" in an album search reads the album's rating, not its artist's
 * Catalog
@@ -86,12 +97,16 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Verifying or updating a song no longer waits on MusicBrainz for wanted releases
 * Playlist
   * Adding many songs to a playlist and renumbering its tracks is much faster
+  * Saving search results as a playlist twice in the same minute no longer empties the first one
+  * Deleting a playlist, smart playlist or collection removes it from its playlist folders
 * Browse
   * Filtering by several genres or moods returns items that have all of them
   * An album disk browse filtered by mood, album artist or song artist works
   * Sorting the share browse by expiry, or an album disk browse by artist, works
   * Album, album disk and artist browses are faster and list each item once
 * Subsonic
+  * `getPlayQueue` gives a client with nothing saved the newest queue, and each client keeps its own current item and position
+  * JSON answers no longer fail on a tag with broken UTF-8
   * `getVideoInfo` answers "not found" for a video that does not exist
   * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song
   * `getSimilarSongs` and `getSimilarSongs2` answer "not supported" (code 30) when similar items are disabled

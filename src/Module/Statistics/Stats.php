@@ -1597,7 +1597,7 @@ final class Stats
         }
 
         // when the difference between recordings is too short, the previous object has been skipped, so note that
-        if (($diff < $skip_time || ($diff < $skip_time && $last_time > $skip_time))) {
+        if ($diff < $skip_time) {
             $this->logger->warning('Last ' . $previous['object_type'] . ' played within skip limit (' . $diff . '/' . $skip_time . 's). Skipping {' . $previous['object_id'] . '}', [LegacyLogger::CONTEXT_TYPE => self::class]);
             self::skip_last_play($previous['date'], $previous['agent'], $previous['user'], $previous['object_id'], $previous['object_type']);
             // delete song, podcast_episode and video from user_activity to keep stats in line

@@ -342,7 +342,7 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
 
         // Shares its lock key with Catalog::process_action()'s 'garbage_collect' case, so a cron run here and a web-triggered sweep can't race each other.
         if (
-            ($collectGarbage || $addNew || $cleanup || (($verification || $scanFolders) && $changed > 0) || ($changed > 0 && !$missing))
+            ($collectGarbage || $addNew || $cleanup || (($verification || $scanFolders) && $changed > 0) || $changed > 0)
             && $this->catalogRepository->tryAcquireActionLock('garbage_collect')
         ) {
             try {
