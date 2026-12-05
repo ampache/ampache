@@ -542,14 +542,6 @@ catalog_prefix_pattern = "The|An|A|Die|Das|Ein|Eine|Les|Le|La"
 ; DEFAULT: "false"
 ;tmp_dir_path = "/tmp"
 
-; This setting throttles a persons downloading to the specified
-; bytes per second. This is not a 100% guaranteed function, and
-; you should really use a server based rate limiter if you want
-; to do this correctly.
-; DEFAULT: off
-; VALUES: any whole number (in bytes per second)
-;throttle_download = 10
-
 ; This determines if a preview image should be retrieved from video files
 ; It requires encode_get_image transcode settings.
 ; DEFAULT: "false"
@@ -1782,13 +1774,6 @@ encode_ss_duration = "-t %DURATION%"
 ; A name to go with the email address.
 ; DEFAULT: Ampache
 ;mail_name = "Ampache"
-
-; How strictly email addresses should be checked.
-; easy does a regex match, strict actually performs some SMTP transactions
-; to see if we can send to this address.
-; POSSIBLE VALUES: strict easy none
-; DEFAULT: strict
-;mail_check = "strict"
 
 ;#########################################################
 ; sendmail Settings                                      #
