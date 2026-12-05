@@ -28,7 +28,7 @@ namespace Ampache\Database;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * The last play and skip rules on albums and artists date an item by its own streams, its songs, or both,
+ * The last play and skip rules on albums, disks and artists date an item by its own streams, its songs, or both,
  * count only the searching user's history, and list an item that was never played for the "is not" forms.
  */
 class LastPlaySkipRuleDatabaseTest extends SearchDatabaseTestCase
@@ -56,7 +56,7 @@ class LastPlaySkipRuleDatabaseTest extends SearchDatabaseTestCase
     public static function cases(): array
     {
         $cases = [];
-        foreach (['album', 'artist', 'song'] as $type) {
+        foreach (['album', 'album_disk', 'artist', 'song'] as $type) {
             foreach (self::RULES as $rule) {
                 preg_match('/^(last_play_or_skip|last_play|last_skip)_(album|artist|song)$/', $rule, $parts);
                 if ($type === 'song' && $parts[2] === 'song') {
@@ -88,9 +88,10 @@ class LastPlaySkipRuleDatabaseTest extends SearchDatabaseTestCase
             self::insert('artist_map', ['artist_id' => $artist, 'object_id' => $album, 'object_type' => 'album']);
             self::insert('album_map', ['album_id' => $album, 'object_id' => $artist, 'object_type' => 'album']);
             self::insert('album_map', ['album_id' => $album, 'object_id' => $artist, 'object_type' => 'song']);
-            self::$ids['album'][$label]  = $album;
-            self::$ids['artist'][$label] = $artist;
-            self::$ids['song'][$label]   = $song;
+            self::$ids['album'][$label]      = $album;
+            self::$ids['album_disk'][$label] = $disk;
+            self::$ids['artist'][$label]     = $artist;
+            self::$ids['song'][$label]       = $song;
 
             $rows = [
                 ['album', $album, 'stream', $item['album']],

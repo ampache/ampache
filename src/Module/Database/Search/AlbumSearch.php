@@ -28,10 +28,17 @@ namespace Ampache\Module\Database\Search;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Database\Query\Search;
 
-final class AlbumSearch implements SearchInterface
+final readonly class AlbumSearch implements SearchInterface
 {
     /**
-     * Handles the generation of the SQL for album searches.
+     * `album_disk` searches the disks of an album, still joining `album` for the album's own columns
+     */
+    public function __construct(
+        private string $type = 'album',
+    ) {}
+
+    /**
+     * Handles the generation of the SQL for album and album_disk searches.
      * @return array{
      *     base: string,
      *     join: array<string, bool>,
@@ -72,6 +79,10 @@ final class AlbumSearch implements SearchInterface
         $join['catalog']     = $catalog_disable || $catalog_filter;
         $join['catalog_map'] = $catalog_filter;
 
+        if ($this->type === 'album_disk') {
+            $table['0_album'] = "LEFT JOIN `album` ON `album`.`id` = `album_disk`.`album_id`";
+        }
+
         if (array_key_exists('album_map', $join)) {
             $table['0_album_map'] = "LEFT JOIN `album_map` ON `album`.`id` = `album_map`.`album_id`";
             $table['artist']      = "LEFT JOIN `artist` ON `artist`.`id` = `album_map`.`object_id`";
@@ -82,7 +93,7 @@ final class AlbumSearch implements SearchInterface
         }
 
         if ($join['catalog']) {
-            $table['3_catalog'] = "LEFT JOIN `catalog` AS `catalog_se` ON `catalog_se`.`id` = `album`.`catalog`";
+            $table['3_catalog'] = "LEFT JOIN `catalog` AS `catalog_se` ON `catalog_se`.`id` = `" . $this->type . "`.`catalog`";
             if ($catalog_disable) {
                 if ($where_sql !== '' && $where_sql !== '0') {
                     $where_sql = "(" . $where_sql . ") AND `catalog_se`.`enabled` = '1'";
@@ -92,13 +103,13 @@ final class AlbumSearch implements SearchInterface
             }
         }
 
-        $where_sql = WithdrawnFilter::apply($where_sql, 'album', $search_user_id);
+        $where_sql = WithdrawnFilter::apply($where_sql, $this->type, $search_user_id);
 
         if ($search->catalog_id) {
             if ($where_sql !== '' && $where_sql !== '0') {
-                $where_sql = "(" . $where_sql . ") AND `album`.`catalog` = " . $search->catalog_id;
+                $where_sql = "(" . $where_sql . ") AND `" . $this->type . "`.`catalog` = " . $search->catalog_id;
             } else {
-                $where_sql = "`album`.`catalog` = " . $search->catalog_id;
+                $where_sql = "`" . $this->type . "`.`catalog` = " . $search->catalog_id;
             }
         }
 
@@ -114,9 +125,6 @@ final class AlbumSearch implements SearchInterface
             }
         }
 
-        //if (array_key_exists('count', $join)) {
-        //    $table['object_count'] = "LEFT JOIN (SELECT `object_count`.`object_id`, MAX(`object_count`.`date`) AS `date` FROM `object_count` WHERE `object_count`.`object_type` = 'album' AND `object_count`.`user`='" . $search_user_id . "' AND `object_count`.`count_type` = 'stream' GROUP BY `object_count`.`object_id`) AS `object_count` ON `object_count`.`object_id` = `album`.`id`";
-        //}
         if (array_key_exists('image', $join)) {
             $table['0_song'] = "LEFT JOIN `song` ON `song`.`album` = `album`.`id` LEFT JOIN `image` ON `image`.`object_id` = `album`.`id`";
             $where_sql       = "(" . $where_sql . ") AND `image`.`object_type`='album' AND `image`.`size`='original'";
@@ -126,9 +134,19 @@ final class AlbumSearch implements SearchInterface
         $table_sql  = implode(' ', $table);
         $group_sql  = implode(',', $group);
         $having_sql = $combined['having_sql'];
+        $base       = 'SELECT `album`.`id` AS `id` FROM `album`';
+        if ($this->type === 'album_disk') {
+            // the album and catalog joins match one row each, so only a rule that joins anything else can repeat a disk
+            $group_sql = '';
+            if (array_diff_key($table, ['0_album' => 1, '3_catalog' => 1]) !== []) {
+                $group_sql = '`album_disk`.`id`,`album`.`name`';
+            }
+
+            $base = 'SELECT `album_disk`.`id` AS `id`, `album`.`name` FROM `album_disk`';
+        }
 
         return [
-            'base' => 'SELECT `album`.`id` AS `id` FROM `album`',
+            'base' => $base,
             'join' => $join,
             'where' => $where,
             'where_sql' => $where_sql,
@@ -163,6 +181,11 @@ final class AlbumSearch implements SearchInterface
     ): array {
         $search_user_id = $search->search_user->getId();
         $where          = [];
+        // a disk search rates and flags the disk itself unless disks are grouped into their album
+        $rated = $this->type;
+        if (AmpConfig::get('album_group')) {
+            $rated = 'album';
+        }
 
         foreach ($rules as $rule) {
             $type     = $search->get_rule_type_by_name($rule[0]);
@@ -207,7 +230,7 @@ final class AlbumSearch implements SearchInterface
                     break;
                 case 'time':
                     $input        = ((int) $input) * 60;
-                    $where[]      = sprintf('`album`.`time` %s ?', $operator_sql);
+                    $where[]      = sprintf('`%s`.`time` %s ?', $this->type, $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'rating':
@@ -226,8 +249,13 @@ final class AlbumSearch implements SearchInterface
                 case 'artistrating':
                     // combine these as they all do the same thing just different tables
                     $looking = str_replace('rating', '', $rule[0]);
-                    $column  = ($looking == 'my') ? '`album`.`id`' : '`album_map`.`object_id`';
-                    $my_type = ($looking == 'my') ? 'album' : $looking;
+                    $column  = '`album_map`.`object_id`';
+                    $my_type = $looking;
+                    if ($looking == 'my' || $looking == 'album') {
+                        $column  = '`' . $rated . '`.`id`';
+                        $my_type = $rated;
+                    }
+
                     if ($input == 0 && $operator_sql == '>=') {
                         break;
                     }
@@ -283,6 +311,10 @@ final class AlbumSearch implements SearchInterface
                     $looking      = str_replace('my_flagged_', '', $rule[0]);
                     $column       = 'id';
                     $my_type      = $looking;
+                    if ($looking == 'album') {
+                        $my_type = $this->type;
+                    }
+
                     $operator_sql = ((int) $operator_sql === 0) ? 'IS NULL' : 'IS NOT NULL';
                     SetFilter::joinMyFlagged($table, sprintf('`%s`.`%s`', $my_type, $column), $my_type, $search_user_id);
                     // "not flagged" must hold for every song, album or artist under the item, so it cannot be a NULL test on a joined row
@@ -371,13 +403,7 @@ final class AlbumSearch implements SearchInterface
                         'last_skip' => PlayHistorySubquery::lastSongDateBy('artist', ['skip'], $search_user_id),
                         default => PlayHistorySubquery::lastSongDateBy('artist', ['stream', 'skip'], $search_user_id),
                     };
-                    if (!array_key_exists($history, $table)) {
-                        $table[$history] = '';
-                    }
-
-                    $table[$history] .= (strpos($table[$history], "`" . $alias . "`"))
-                        ? ""
-                        : "LEFT JOIN " . $subquery . " AS `" . $alias . "` ON `album`.`album_artist` = `" . $alias . "`.`object_id` AND `" . $alias . "`.`object_type` = 'artist'";
+                    SetFilter::joinOnce($table, $history, $alias, "LEFT JOIN " . $subquery . " AS `" . $alias . "` ON `album`.`album_artist` = `" . $alias . "`.`object_id` AND `" . $alias . "`.`object_type` = 'artist'");
                     $column       = "`" . $alias . "`.`date`";
                     $where[]      = match ($operator_sql) {
                         '!<' => "($column IS NULL OR $column >= (UNIX_TIMESTAMP() - (? * 86400)))",
@@ -442,15 +468,15 @@ final class AlbumSearch implements SearchInterface
                     $join['song'] = true;
                     break;
                 case 'played_times':
-                    $where[]      = sprintf('`album`.`total_count` %s ?', $operator_sql);
+                    $where[]      = sprintf('`%s`.`total_count` %s ?', $this->type, $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'skipped_times':
-                    $where[]      = sprintf('(`album`.`total_skip` %s ?)', $operator_sql);
+                    $where[]      = sprintf('(`%s`.`total_skip` %s ?)', $this->type, $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'played_or_skipped_times':
-                    $where[]      = sprintf('((`album`.`total_count` + `album`.`total_skip`) %s ?)', $operator_sql);
+                    $where[]      = sprintf('((`%1$s`.`total_count` + `%1$s`.`total_skip`) %2$s ?)', $this->type, $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'myplayed_times':
@@ -472,11 +498,11 @@ final class AlbumSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'disk_count':
-                    $where[]      = sprintf('`album`.`disk_count` %s ?', $operator_sql);
+                    $where[]      = sprintf('`%s`.`disk_count` %s ?', $this->type, $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'song_count':
-                    $where[]      = sprintf('`album`.`song_count` %s ?', $operator_sql);
+                    $where[]      = sprintf('`%s`.`song_count` %s ?', $this->type, $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'other_user':
@@ -496,7 +522,7 @@ final class AlbumSearch implements SearchInterface
                     $key                     = md5($input . $operator_sql);
                     $where[]                 = sprintf('`played_%s`.`object_id` IS NOT NULL', $key);
                     // the newest streams of each item once, read from the maintained `last_played` instead of the history rows
-                    $table['played_' . $key] = sprintf('LEFT JOIN (SELECT `id` AS `object_id` FROM `album` WHERE `last_played` > 0 ORDER BY `last_played` DESC LIMIT %d) AS `played_%s` ON `album`.`id` = `played_%s`.`object_id`', (int) $input, $key, $key);
+                    $table['played_' . $key] = sprintf('LEFT JOIN (SELECT `id` AS `object_id` FROM `%1$s` WHERE `last_played` > 0 ORDER BY `last_played` DESC LIMIT %2$d) AS `played_%3$s` ON `%1$s`.`id` = `played_%3$s`.`object_id`', $this->type, (int) $input, $key);
                     break;
                 case 'recent_added':
                     $key                       = md5($input . $operator_sql);
@@ -504,15 +530,15 @@ final class AlbumSearch implements SearchInterface
                     $table['addition_' . $key] = sprintf('LEFT JOIN (SELECT `id` FROM `album` ORDER BY %s DESC LIMIT ', $operator_sql) . (int) $input . sprintf(') AS `addition_time_%s` ON `album`.`id` = `addition_time_%s`.`id`', $key, $key);
                     break;
                 case 'mood':
-                    $where[]      = TagFilter::condition('album', $operator_sql, 'mood', true);
+                    $where[]      = TagFilter::condition('album', $operator_sql, 'mood', $this->type === 'album');
                     $parameters[] = $input;
                     break;
                 case 'genre':
-                    $where[]      = TagFilter::condition('album', $operator_sql, searched: true);
+                    $where[]      = TagFilter::condition('album', $operator_sql, searched: $this->type === 'album');
                     $parameters[] = $input;
                     break;
                 case 'genre_count_album':
-                    $where[]      = TagFilter::countCondition('album', $operator_sql, true);
+                    $where[]      = TagFilter::countCondition('album', $operator_sql, $this->type === 'album');
                     $parameters[] = $input;
                     break;
                 case 'genre_count_artist':
@@ -535,7 +561,7 @@ final class AlbumSearch implements SearchInterface
                         break;
                     }
 
-                    $where[]      = TagFilter::condition('song', $operator_sql, searched: true);
+                    $where[]      = TagFilter::condition('song', $operator_sql, searched: $this->type === 'album');
                     $join['song'] = true;
                     break;
                 case 'playlist_name':
@@ -684,7 +710,12 @@ final class AlbumSearch implements SearchInterface
                     $where[] = "`album`.`mbid_group` IN (SELECT `mbid_group` FROM `album` GROUP BY `album`.`mbid_group` HAVING COUNT(`mbid_group`) > 1)";
                     break;
                 case 'duplicate_tracks':
-                    $where[] = "`album`.`id` IN (SELECT `album` FROM `song` GROUP BY `track`, `album`, `disk`, `catalog` HAVING COUNT(`track`) > 1)";
+                    $duplicates = "`album`.`id` IN (SELECT `album` FROM `song` GROUP BY `track`, `album`, `disk`, `catalog` HAVING COUNT(`track`) > 1)";
+                    if ($this->type === 'album_disk') {
+                        $duplicates = "`album_disk`.`id` IN (SELECT `album_disk`.`id` FROM `song` LEFT JOIN `album_disk` ON `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk` GROUP BY `album_disk`.`id`, `song`.`track` HAVING COUNT(`song`.`track`) > 1)";
+                    }
+
+                    $where[] = $duplicates;
                     break;
                 default:
                     debug_event(self::class, 'ERROR! rule not found: ' . $rule[0], 3);

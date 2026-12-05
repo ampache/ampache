@@ -40,9 +40,20 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Art urls name their image, so browsers cache it a year and a new image gets a new url
   * `stream_beautiful_url` art urls gain an image id segment: update `public/play/.htaccess` from its `.dist` before upgrading
   * Nginx, Caddy and lighttpd sites need the same change to the art rewrite rule
+* Kodi localplay checks the connection with a single request, and a command Kodi does not answer gives up after 10 seconds
+* Seafile catalog
+  * An update lists the whole library in one request, so a large library is read much faster
+  * Requests go through the configured proxy, like the other outgoing requests
+  * A request Seafile does not answer gives up after a minute, and a file download only when it stalls for a minute
+
+### Removed (8.6.0)
+
+* The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
+* The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
 
 ### Fixed (8.6.0)
 
+* Kodi localplay connects with a password containing `@`, `/` or `#`
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
@@ -77,6 +88,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Play history, genre, mood, rating and "Possible duplicate" rules are faster
   * Song searches sort by an indexed `file_sort` column
   * Favorite and flag rules no longer mix up users whose ids start with the same digits, such as 1 and 10
+  * Album disk searches apply the song, album and artist last play and skip rules
+  * "Album Rating" in an album search reads the album's rating, not its artist's
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
   * Adding, updating, verifying and deleting songs is faster on a large library
