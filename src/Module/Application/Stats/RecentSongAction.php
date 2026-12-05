@@ -62,12 +62,9 @@ final readonly class RecentSongAction implements ApplicationActionInterface
             ? $gatekeeper->getUser()
             : null;
 
-        // the More link of a user's page lists that user's plays, unless they keep them private
+        // More on a user's page lists their plays only when they share them, the rule of their Played tab
         $userId = (int) filter_input(INPUT_GET, 'user_id', FILTER_VALIDATE_INT);
-        if (
-            $userId > 0
-            && ($userId === $gatekeeper->getUserId() || $gatekeeper->mayAdminister() || Preference::get_by_user($userId, 'allow_personal_info_recent'))
-        ) {
+        if ($userId > 0 && Preference::get_by_user($userId, 'allow_personal_info_recent')) {
             $user = new User($userId);
         }
 
