@@ -160,9 +160,6 @@ class Catalog_subsonic extends Catalog
     public function cache_catalog_proc(): bool
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return false;
-        }
 
         $remote       = AmpConfig::get('cache_remote');
         $cache_path   = (string) AmpConfig::get('cache_path', '');
@@ -280,9 +277,6 @@ class Catalog_subsonic extends Catalog
     public function clean_catalog_proc(?Interactor $interactor = null): int
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return 0;
-        }
 
         $dead = 0;
 
@@ -396,9 +390,6 @@ class Catalog_subsonic extends Catalog
     public function get_remote_tags(Podcast_Episode|Video|Song $media): ?array
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return null;
-        }
 
         $remote_id = ($media->file && filter_var($media->file, FILTER_VALIDATE_URL))
             ? preg_replace('/^.*[?&]id=([^&]+).*$/', '$1', html_entity_decode($media->file))
@@ -443,9 +434,6 @@ class Catalog_subsonic extends Catalog
     public function getRemoteStreamingUrl(Podcast_Episode|Video|Song $media, ?string $action = null): ?string
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return null;
-        }
 
         if (filter_var($media->file, FILTER_VALIDATE_URL)) {
             return $this->subsonic->parameterize($media->file . '&');
@@ -471,9 +459,6 @@ class Catalog_subsonic extends Catalog
     public function insertArt(array $data, ?int $song_Id = null): bool
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return false;
-        }
 
         $song = new Song($song_Id);
         $art  = new Art($song->album, 'album');
@@ -667,9 +652,6 @@ class Catalog_subsonic extends Catalog
         debug_event('subsonic.catalog', 'Updating remote catalog...', 5);
 
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return 0;
-        }
 
         $date       = time();
         $songsadded = 0;

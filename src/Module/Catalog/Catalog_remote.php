@@ -280,7 +280,7 @@ class Catalog_remote extends Catalog
 
                 try {
                     // keep alive just in case
-                    $this->remote_handle->send_command(self::CMD_PING);
+                    $this->remote_handle?->send_command(self::CMD_PING);
                 } catch (Exception $error) {
                     debug_event(self::class, 'PING error: ' . $error->getMessage(), 5);
 

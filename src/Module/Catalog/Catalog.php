@@ -312,10 +312,7 @@ abstract class Catalog extends database_object
                             continue;
                         }
 
-                        if (
-                            $extension
-                            && !(AmpConfig::get('cache_' . $extension, false))
-                        ) {
+                        if (!(AmpConfig::get('cache_' . $extension, false))) {
                             unlink($file);
                             debug_event(self::class, 'cache_catalogs: removed (cache_' . $extension . ' ' . $song_file . ') {' . $file . '}', 4);
                             $interactor?->info(

@@ -140,13 +140,13 @@ final class ZipHandler implements ZipHandlerInterface
 
         if (
             $addart
-            && ($folder !== '' && $folder !== '0')
+            && $folder !== ''
             && is_file($artpath)
         ) {
             $arc->addFile($artpath, $folder . DIRECTORY_SEPARATOR . $art_name);
         }
 
-        if ($playlist !== '' && $playlist !== '0' && ($folder !== '' && $folder !== '0')) {
+        if ($playlist !== '' && $folder !== '') {
             $arc->addEmptyDir($folder, ZipArchive::CREATE);
             $arc->addFromString($archiveName . ".m3u", $playlist);
         }

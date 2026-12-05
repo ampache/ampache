@@ -276,7 +276,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
             $filename  = $filename . '.' . $extension;
 
             // Send the headers and output the image
-            if ($etag !== '' && $etag !== '0') {
+            if ($etag !== '') {
                 $response = $response->withHeader(
                     'ETag',
                     '"' . $etag . '"'
