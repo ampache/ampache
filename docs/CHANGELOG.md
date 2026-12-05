@@ -28,6 +28,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Changed (8.6.0)
 
+* With `write_tags`, art found by a scan or an API art update is no longer written into the song files, only art you upload or pick is
 * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
 * Advanced search
   * The form sits beside its results, with its rules and groups as cards

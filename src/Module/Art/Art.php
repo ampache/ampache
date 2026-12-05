@@ -1731,8 +1731,9 @@ class Art extends database_object
      * insert
      * This takes the string representation of an image and inserts it into
      * the database. You must also pass the mime type.
+     * $write_tags false keeps the image out of the song files even when the write_tags option is on.
      */
-    public function insert(string $source, ?string $mime = ''): bool|string
+    public function insert(string $source, ?string $mime = '', bool $write_tags = true): bool|string
     {
         // Disabled in demo mode cause people suck and upload porn
         if (AmpConfig::get('demo_mode')) {
@@ -1770,7 +1771,7 @@ class Art extends database_object
         $this->reset();
         $picturetypeid = ($this->object_type === 'album') ? 3 : 8;
 
-        if (AmpConfig::get('write_tags', false)) {
+        if ($write_tags && AmpConfig::get('write_tags', false)) {
             $className = ObjectTypeToClassNameMapper::map($this->object_type);
             /** @var library_item $object */
             $object = new $className($this->object_id);
