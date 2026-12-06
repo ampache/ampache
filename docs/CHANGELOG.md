@@ -64,6 +64,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * More under a user's played songs lists that user's plays, not everyone's
 * Another user's played songs leave out the catalogs you are not allowed to see
 * A smartlist with a metadata rule followed by another rule matches the right songs
+* A missing artist's page shows Loading... while its albums come from MusicBrainz
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
