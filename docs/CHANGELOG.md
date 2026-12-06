@@ -30,6 +30,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 ### Changed (8.6.0)
 
 * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
+* getID3 1.9.29, which fixes security advisories in its ASF, FLV, PNG, SWF and QuickTime readers
 * Advanced search
   * The form sits beside its results, with its rules and groups as cards
   * Genre and mood rules suggest the existing names
@@ -56,6 +57,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
 * The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
 * The `kunalvarma05/dropbox-php-sdk` dependency and the 7 packages it pulled; the Dropbox catalog makes its own api calls
+* The `idleberg/vite-manifest` dependency and the 2 packages it pulled; the page reads the vite manifest itself
 
 ### Fixed (8.6.0)
 
@@ -63,6 +65,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Dropbox catalogs stopped working 4 hours after setup; an existing one shows Connect to Dropbox on its row to be connected again
 * Dropbox catalog verify and playback left every file in the temporary folder, and verify removed a song when its download failed
 * `run:updateCatalog` stopped on a Dropbox catalog in a subfolder
+* Spotify art search stopped with an error on a rate limit, and found nothing when its hourly token had just expired
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
