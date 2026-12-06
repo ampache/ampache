@@ -64,6 +64,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Dropbox catalogs stopped working 4 hours after setup; an existing one shows Connect to Dropbox on its row to be connected again
 * Dropbox catalog verify and playback left every file in the temporary folder, and verify removed a song when its download failed
 * `run:updateCatalog` stopped on a Dropbox catalog in a subfolder
+* Spotify art search stopped with an error on a rate limit, and found nothing when its hourly token had just expired
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
