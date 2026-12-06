@@ -63,7 +63,7 @@
         "goat1000/svggraph": "^3.20",
         "gregwar/captcha": "^2.0",
         "idleberg/vite-manifest": "^1.0",
-        "james-heinrich/getid3": "dev-master",
+        "james-heinrich/getid3": "^1.9.29",
         "jumbojett/openid-connect-php": "^1.0",
         "jwilsson/spotify-web-api-php": "^6",
         "lachlan-00/musicbrainz": "^0.6",

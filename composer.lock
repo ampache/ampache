@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f5ea2b12ed1c3e12eae7f329f8b07482",
+    "content-hash": "9bac6a76f3e7b35aa07aa1fc1cfb2b06",
     "packages": [
         {
             "name": "adhocore/cli",
@@ -889,16 +889,16 @@
         },
         {
             "name": "james-heinrich/getid3",
-            "version": "dev-master",
+            "version": "v1.9.29",
             "source": {
                 "type": "git",
                 "url": "https://github.com/JamesHeinrich/getID3.git",
-                "reference": "eaa03cc8c64446479a496418f7c22691c8593604"
+                "reference": "a5c1e57a944d670043be4374796aba2563274615"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/JamesHeinrich/getID3/zipball/eaa03cc8c64446479a496418f7c22691c8593604",
-                "reference": "eaa03cc8c64446479a496418f7c22691c8593604",
+                "url": "https://api.github.com/repos/JamesHeinrich/getID3/zipball/a5c1e57a944d670043be4374796aba2563274615",
+                "reference": "a5c1e57a944d670043be4374796aba2563274615",
                 "shasum": ""
             },
             "require": {
@@ -924,7 +924,6 @@
                 "ext-xml": "XML extension is required for graphic modules to analyze the XML metadata.",
                 "ext-zlib": "Zlib extension is required for archive modules and compressed metadata."
             },
-            "default-branch": true,
             "type": "library",
             "extra": {
                 "branch-alias": {
@@ -951,9 +950,9 @@
             ],
             "support": {
                 "issues": "https://github.com/JamesHeinrich/getID3/issues",
-                "source": "https://github.com/JamesHeinrich/getID3/tree/master"
+                "source": "https://github.com/JamesHeinrich/getID3/tree/v1.9.29"
             },
-            "time": "2026-12-04T16:36:43+00:00"
+            "time": "2026-12-05T22:11:53+00:00"
         },
         {
             "name": "jumbojett/openid-connect-php",
@@ -8529,8 +8528,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "cboden/ratchet": 20,
-        "james-heinrich/getid3": 20
+        "cboden/ratchet": 20
     },
     "prefer-stable": false,
     "prefer-lowest": false,
