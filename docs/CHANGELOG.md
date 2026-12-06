@@ -57,6 +57,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
 * The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
 * The `kunalvarma05/dropbox-php-sdk` dependency and the 7 packages it pulled; the Dropbox catalog makes its own api calls
+* The `idleberg/vite-manifest` dependency and the 2 packages it pulled; the page reads the vite manifest itself
 
 ### Fixed (8.6.0)
 
