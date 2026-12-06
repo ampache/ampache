@@ -29,6 +29,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 ### Changed (8.6.0)
 
 * With `write_tags`, art a scan finds is no longer written into the song files
+* Missing artist search results show the MusicBrainz note, such as "Swedish metal band", that tells apart artists sharing a name
 * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
 * Advanced search
   * The form sits beside its results, with its rules and groups as cards
