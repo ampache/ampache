@@ -60,9 +60,19 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
         return $this->getItem()->album;
     }
 
+    public function getAlbumName(): string
+    {
+        return $this->getItem()->get_album_fullname();
+    }
+
     public function getArtistId(): int
     {
         return (int) $this->getItem()->artist;
+    }
+
+    public function getArtistName(): string
+    {
+        return Artist::get_fullname_by_id($this->getArtistId());
     }
 
     public function getComment(): string
@@ -192,11 +202,12 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
         return Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER);
     }
 
+    /**
+     * An uploader's own song keeps its artist and album on save, so only a content manager gets the selects.
+     */
     public function mayReassign(): bool
     {
-        $user = Core::get_global('user');
-
-        return $this->mayEdit() || ($user instanceof User && $user->getId() === $this->getItem()->get_user_owner());
+        return Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER);
     }
 
     public function showAdditionalArtists(): bool

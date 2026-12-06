@@ -55,6 +55,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Editing your own upload shows its artist and album as text instead of lists whose change was never saved
 * Web player
   * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
   * AAC and Vorbis radios play

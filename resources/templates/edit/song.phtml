@@ -64,6 +64,15 @@ $ownerId = $this->getOwnerId(); ?>
                     </div>
                 </td>
             </tr>
+            <?php } else { ?>
+            <tr>
+                <td class="edit_dialog_content_header"><?php echo T_('Artist'); ?></td>
+                <td><?php echo $this->e($this->getArtistName()); ?></td>
+            </tr>
+            <tr>
+                <td class="edit_dialog_content_header"><?php echo T_('Album'); ?></td>
+                <td><?php echo $this->e($this->getAlbumName()); ?></td>
+            </tr>
             <?php } ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Disk'); ?></td>
