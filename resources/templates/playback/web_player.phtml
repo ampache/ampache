@@ -327,7 +327,7 @@ $labels = $this->getLabels(); ?>
             time: currentIsStream ? 0 : Math.round($("#jquery_jplayer_1").data("jPlayer").status.currentTime || 0)
         };
         if (leaving === true) {
-            // a beacon still goes out while the page unloads, where an ajax request would be cancelled
+            // a beacon still goes out while the page unloads, where an ajax request would be canceled
             navigator.sendBeacon(url, new URLSearchParams(data));
             return;
         }
