@@ -281,8 +281,9 @@ $labels = $this->getLabels(); ?>
 
     // Stores the queue and position on the server so the next login can offer to resume it; random and democratic items are kept as the stream to restart.
     var queueSaveTimer = null;
-    function saveQueueState()
+    function saveQueueState(leaving)
     {
+        queueSaveTimer = null;
         if (typeof jsAjaxUrl === 'undefined' || jplaylist === null || !jplaylist.playlist) {
             return;
         }
@@ -319,11 +320,18 @@ $labels = $this->getLabels(); ?>
                 }
             }
         });
-        $.post(jsAjaxUrl + '?page=player&action=save_queue', {
+        var url = jsAjaxUrl + '?page=player&action=save_queue';
+        var data = {
             items: tokens.join(','),
             current: current,
             time: currentIsStream ? 0 : Math.round($("#jquery_jplayer_1").data("jPlayer").status.currentTime || 0)
-        });
+        };
+        if (leaving === true) {
+            // a beacon still goes out while the page unloads, where an ajax request would be cancelled
+            navigator.sendBeacon(url, new URLSearchParams(data));
+            return;
+        }
+        $.post(url, data);
     }
 
     // Debounced so a burst of track changes and pauses is one write.
@@ -336,6 +344,17 @@ $labels = $this->getLabels(); ?>
         clearTimeout(queueSaveTimer);
         queueSaveTimer = setTimeout(saveQueueState, 2000);
     }
+
+    <?php if ($this->savesQueue() && !$this->isShare()) { ?>
+    // closing the tab mid-song would otherwise resume from where the song started, the last position saved
+    window.addEventListener('pagehide', function () {
+        if (queueSaveTimer === null && $("#jquery_jplayer_1").data("jPlayer").status.paused) {
+            return;
+        }
+        clearTimeout(queueSaveTimer);
+        saveQueueState(true);
+    });
+    <?php } ?>
 
     // Only forward progress counts, so seeking ahead never turns a skip into a play.
     function scrobbleProgress(status, duration)
