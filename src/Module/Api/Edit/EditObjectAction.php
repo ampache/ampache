@@ -32,6 +32,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Song\UploaderRefilingResolverInterface;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\Model\library_item;
@@ -39,6 +40,7 @@ use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Mood;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Share;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\Tag;
 use Ampache\Repository\ShareRepositoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -55,6 +57,7 @@ final class EditObjectAction extends AbstractEditAction
     private LabelRepositoryInterface $labelRepository;
     private ResponseFactoryInterface $responseFactory;
     private StreamFactoryInterface $streamFactory;
+    private UploaderRefilingResolverInterface $uploaderRefilingResolver;
 
     public function __construct(
         ConfigContainerInterface $configContainer,
@@ -65,12 +68,15 @@ final class EditObjectAction extends AbstractEditAction
         ShareRepositoryInterface $shareRepository,
         BrowseFactoryInterface $browseFactory,
         StreamFactoryInterface $streamFactory,
+        UploaderRefilingResolverInterface $uploaderRefilingResolver,
     ) {
         parent::__construct($configContainer, $libraryItemLoader, $logger, $shareRepository, $browseFactory);
         $this->labelRepository = $labelRepository;
         $this->logger          = $logger;
         $this->responseFactory = $responseFactory;
         $this->streamFactory   = $streamFactory;
+
+        $this->uploaderRefilingResolver = $uploaderRefilingResolver;
     }
 
     protected function handle(
@@ -101,9 +107,13 @@ final class EditObjectAction extends AbstractEditAction
             && AmpConfig::get('upload_allow_edit')
             && !$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
         ) {
-            // an uploader editing their own item may not re-file it, so the ownership and parent keys are dropped
-            // TODO: improve this uniqueness check
+            // an uploader may not re-file their own item onto another account, so the ownership and parent keys are dropped
+            $requested = $data;
             unset($data['user'], $data['user_upload'], $data['artist'], $data['artist_name'], $data['album'], $data['album_name']);
+            // a song may still move to an artist and album the uploader owns, and only the resolver judges that
+            if ($libitem instanceof Song && $userId !== null) {
+                $data = array_merge($data, $this->uploaderRefilingResolver->resolve($libitem, $userId, $requested));
+            }
             if (isset($data['edit_tags'])) {
                 $data['edit_tags'] = Tag::clean_to_existing($data['edit_tags']);
             }

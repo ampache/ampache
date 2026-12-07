@@ -127,6 +127,11 @@ interface FolderRepositoryInterface
     public function getObjects(?int $folderId, int $userId = -1): array;
 
     /**
+     * The label of a root folder whose name another root shares, null when it is not a root or its name is unique
+     */
+    public function getRootDisplayName(int $folderId): ?string;
+
+    /**
      * Reads whole folder rows for the in-process cache, in one statement instead of one per object
      *
      * @param array<int|string> $folderIds

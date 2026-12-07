@@ -986,7 +986,7 @@ class Song extends database_object implements
      */
     public static function update_artist(int $new_artist, int $song_id, ?int $old_artist = null, bool $update_counts = true): bool
     {
-        if ($old_artist != $new_artist && self::_update_item('artist', $new_artist, $song_id, AccessLevelEnum::CONTENT_MANAGER) !== false) {
+        if ($old_artist != $new_artist && self::_update_item('artist', $new_artist, $song_id, AccessLevelEnum::CONTENT_MANAGER, true) !== false) {
             if ($update_counts && $old_artist) {
                 self::migrate_artist($new_artist, $old_artist);
                 Artist::update_artist_count($new_artist);

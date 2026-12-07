@@ -32,12 +32,14 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Song\UploaderRefilingResolverInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\playlist_object;
 use Ampache\Repository\Model\Share;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\ShareRepositoryInterface;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -60,6 +62,39 @@ class EditObjectActionTest extends TestCase
     private ShareRepositoryInterface&MockObject $shareRepository;
     private StreamFactoryInterface&MockObject $streamFactory;
     private EditObjectAction $subject;
+    private UploaderRefilingResolverInterface&MockObject $uploaderRefilingResolver;
+
+    public function testRunLetsAnUploaderRefileTheirSongOnlyToWhatTheResolverAllows(): void
+    {
+        AmpConfig::set('upload_allow_edit', true, true);
+
+        $libitem = $this->createMock(Song::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        // the posted artist and names never reach update(); only what the resolver returns does
+        $this->uploaderRefilingResolver->expects(static::once())
+            ->method('resolve')
+            ->with($libitem, 42, self::callback(static fn(array $requested): bool => $requested['artist'] === '7' && $requested['album_name'] === 'New'))
+            ->willReturn(['artist' => 9]);
+
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => $data['artist'] === 9
+                && !array_key_exists('album', $data)
+                && !array_key_exists('album_name', $data)
+                && !array_key_exists('artist_name', $data)))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(
+                ['type' => 'song_row', 'id' => '666'],
+                ['id' => '666', 'artist' => '7', 'artist_name' => 'Mine', 'album_name' => 'New']
+            ),
+            $this->createUploaderGatekeeper()
+        );
+    }
 
     public function testRunLoadsATypeThatCarriesNoRowSuffix(): void
     {
@@ -102,6 +137,28 @@ class EditObjectActionTest extends TestCase
         );
 
         self::assertInstanceOf(ResponseInterface::class, $response);
+    }
+
+    public function testRunNeverAsksTheResolverAboutAnItemThatIsNotASong(): void
+    {
+        AmpConfig::set('upload_allow_edit', true, true);
+
+        $libitem = $this->createMock(library_item::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        $this->uploaderRefilingResolver->expects(static::never())->method('resolve');
+
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => !array_key_exists('artist', $data)))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'album_row', 'id' => '666'], ['id' => '666', 'artist' => '7']),
+            $this->createUploaderGatekeeper()
+        );
     }
 
     public function testRunReachesUpdateForAPublicPlaylistWithoutContentManagerAccess(): void
@@ -343,6 +400,8 @@ class EditObjectActionTest extends TestCase
         $this->shareRepository   = $this->createMock(ShareRepositoryInterface::class);
         $this->streamFactory     = $this->createMock(StreamFactoryInterface::class);
 
+        $this->uploaderRefilingResolver = $this->createMock(UploaderRefilingResolverInterface::class);
+
         $response = $this->createMock(ResponseInterface::class);
         $response->method('withHeader')->willReturnSelf();
         $response->method('withBody')->willReturnSelf();
@@ -357,8 +416,17 @@ class EditObjectActionTest extends TestCase
             $this->responseFactory,
             $this->shareRepository,
             $this->browseFactory,
-            $this->streamFactory
+            $this->streamFactory,
+            $this->uploaderRefilingResolver
         );
+    }
+
+    private function arrangeUploaderEdit(library_item $libitem): void
+    {
+        $this->configContainer->method('isFeatureEnabled')
+            ->with(ConfigurationKeyEnum::DEMO_MODE)
+            ->willReturn(false);
+        $this->libraryItemLoader->method('load')->willReturn($libitem);
     }
 
     private function createGatekeeper(?User $user = null): GuiGatekeeperInterface&MockObject
@@ -383,5 +451,18 @@ class EditObjectActionTest extends TestCase
         $request->method('getParsedBody')->willReturn($body);
 
         return $request;
+    }
+
+    private function createUploaderGatekeeper(): GuiGatekeeperInterface&MockObject
+    {
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(42);
+
+        $gatekeeper = $this->createMock(GuiGatekeeperInterface::class);
+        $gatekeeper->method('getUser')->willReturn($user);
+        $gatekeeper->method('mayAccess')
+            ->willReturnCallback(static fn(AccessTypeEnum $type, AccessLevelEnum $level): bool => $level === AccessLevelEnum::USER);
+
+        return $gatekeeper;
     }
 }

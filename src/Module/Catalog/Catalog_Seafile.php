@@ -366,7 +366,13 @@ class Catalog_Seafile extends Catalog
         }
     }
 
-    public function count_scan_folders(?Interactor $interactor = null): void {}
+    public function count_scan_folders(?Interactor $interactor = null): void
+    {
+        $folderRepository = self::getFolderRepository();
+        $folderRepository->update_folder_map();
+        $folderRepository->update_folder_counts();
+        $folderRepository->collectGarbage();
+    }
 
     /**
      * get_create_help
@@ -554,7 +560,22 @@ class Catalog_Seafile extends Catalog
      */
     public function scan_catalog_folders(?Interactor $interactor = null, bool $skipCounts = false): int
     {
-        return 0;
+        set_time_limit(0);
+
+        $folderRepository = self::getFolderRepository();
+        $songs            = array_map(SeafileAdapter::to_folder_path(...), self::getSongRepository()->getFilesByCatalog($this->getId()));
+        $videos           = array_map(SeafileAdapter::to_folder_path(...), self::getVideoRepository()->getFilesByCatalog($this->getId()));
+
+        $this->count = $folderRepository->mapObjectsUnderCatalogRoot('song', $songs, (string) $this->name, $this->getId())
+            + $folderRepository->mapObjectsUnderCatalogRoot('video', $videos, (string) $this->name, $this->getId());
+
+        if (!$skipCounts) {
+            $this->count_scan_folders($interactor);
+        }
+
+        $interactor?->info(sprintf('Scan finished, %d updated in ', $this->count) . $this->name, true);
+
+        return $this->count;
     }
 
     public function verify_catalog_proc(?int $limit = 0, ?Interactor $interactor = null): int

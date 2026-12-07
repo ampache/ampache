@@ -287,7 +287,13 @@ class Catalog_dropbox extends Catalog
         return $dead;
     }
 
-    public function count_scan_folders(?Interactor $interactor = null): void {}
+    public function count_scan_folders(?Interactor $interactor = null): void
+    {
+        $folderRepository = self::getFolderRepository();
+        $folderRepository->update_folder_map();
+        $folderRepository->update_folder_counts();
+        $folderRepository->collectGarbage();
+    }
 
     /**
      * gather_art
@@ -616,7 +622,20 @@ class Catalog_dropbox extends Catalog
      */
     public function scan_catalog_folders(?Interactor $interactor = null, bool $skipCounts = false): int
     {
-        return 0;
+        set_time_limit(0);
+
+        $folderRepository = self::getFolderRepository();
+
+        $this->count = $folderRepository->mapObjectsUnderCatalogRoot('song', self::getSongRepository()->getFilesByCatalog($this->getId()), (string) $this->name, $this->getId())
+            + $folderRepository->mapObjectsUnderCatalogRoot('video', self::getVideoRepository()->getFilesByCatalog($this->getId()), (string) $this->name, $this->getId());
+
+        if (!$skipCounts) {
+            $this->count_scan_folders($interactor);
+        }
+
+        $interactor?->info(sprintf('Scan finished, %d updated in ', $this->count) . $this->name, true);
+
+        return $this->count;
     }
 
     #[Override]

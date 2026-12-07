@@ -154,6 +154,18 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
         return (int) $this->getItem()->user_upload;
     }
 
+    /**
+     * Managers choose from every artist and album; an uploader only from the ones they own.
+     */
+    public function getParentOwnerId(): ?int
+    {
+        $user = Core::get_global('user');
+
+        return (!$this->mayEdit() && $user instanceof User)
+            ? $user->getId()
+            : null;
+    }
+
     public function getSongId(): int
     {
         return $this->getItem()->getId();
