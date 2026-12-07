@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Wanted;
 
+use MusicBrainz\Entities\Artist;
 use MusicBrainz\Exception;
 use MusicBrainz\Filters\FilterInterface;
 use MusicBrainz\MusicBrainz;
@@ -34,7 +35,7 @@ final readonly class MissingArtistFinder implements MissingArtistFinderInterface
     public function __construct(private MusicBrainz $musicBrainz) {}
 
     /**
-     * @return list<array{mbid: string, name: string}>
+     * @return list<array{mbid: string, name: string, disambiguation: string}>
      */
     public function find(string $artistName): array
     {
@@ -50,9 +51,11 @@ final readonly class MissingArtistFinder implements MissingArtistFinderInterface
 
             return array_values(
                 array_map(
-                    static fn($result): array => [
-                        'mbid' => (string) $result->id,
-                        'name' => (string) $result->name,
+                    static fn(Artist $result): array => [
+                        'mbid' => $result->getId(),
+                        'name' => $result->getName(),
+                        // MusicBrainz's note, like "Swedish metal band", tells apart artists sharing a name
+                        'disambiguation' => (string) ($result->getData()['disambiguation'] ?? ''),
                     ],
                     (array) $this->musicBrainz->search($filter)
                 )

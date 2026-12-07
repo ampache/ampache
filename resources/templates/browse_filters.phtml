@@ -93,11 +93,6 @@ if ($this->hasFilter('catalog')) { ?>
             </select>
             <?php echo $this->raw(Ajax::observe('catalog_select', 'change', Ajax::action($browseUrl . $argument, 'catalog_select', 'catalog_choice'))); ?>
         </form>
-        <?php }
-
-if ($this->hasFilter('show_art')) { ?>
-        <?php echo T_('Toggle Artwork'); ?>&nbsp;<input id="show_artCB" type="checkbox" checked="checked" />
-        <?php echo $this->raw(Ajax::observe('show_artCB', 'click', Ajax::action('?page=browse&action=show_art&browse_id=' . $browseId . $argument, '')));
-} ?>
+        <?php } ?>
     </div>
 </li>

@@ -29,6 +29,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Changed (8.6.0)
 
+* With `write_tags`, art a scan finds is no longer written into the song files
+* Missing artist search results show the MusicBrainz note, such as "Swedish metal band", that tells apart artists sharing a name
 * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
 * getID3 1.9.29, which fixes security advisories in its ASF, FLV, PNG, SWF and QuickTime readers
 * Advanced search
@@ -58,9 +60,22 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
 * The `kunalvarma05/dropbox-php-sdk` dependency and the 7 packages it pulled; the Dropbox catalog makes its own api calls
 * The `idleberg/vite-manifest` dependency and the 2 packages it pulled; the page reads the vite manifest itself
+* Config options `throttle_download` and `mail_check`, which did nothing
 
 ### Fixed (8.6.0)
 
+* Editing your own upload shows its artist and album as text instead of lists whose change was never saved
+* Web player
+  * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
+  * AAC and Vorbis radios play
+* Writing art into a FLAC or Ogg file keeps the type of the picture it already held
+* The installer gives the admin its user name as full name instead of `Administrator`
+* LDAP login works against Active Directory or Samba with the domain root as search base
+* More under a user's played songs lists that user's plays, not everyone's
+* Another user's played songs leave out the catalogs you are not allowed to see
+* A smartlist with a metadata rule followed by another rule matches the right songs
+* A missing artist's page shows Loading... while its albums come from MusicBrainz
+* Playing a song from a Seafile catalog left a copy of the whole file in the temporary folder
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Dropbox catalogs stopped working 4 hours after setup; an existing one shows Connect to Dropbox on its row to be connected again
 * Dropbox catalog verify and playback left every file in the temporary folder, and verify removed a song when its download failed

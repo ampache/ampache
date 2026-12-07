@@ -966,7 +966,8 @@ abstract class Catalog extends database_object
             // Pull the string representation from the source
             $image = Art::get_from_source($result, $type);
             if (strlen($image) > '5') {
-                $inserted = $art->insert($image, $result['mime']);
+                // art a search finds stays out of the song files, only an image a user uploads or picks goes in
+                $inserted = $art->insert($image, $result['mime'], false);
                 if ($inserted === true) {
                     break;
                 }
