@@ -30,11 +30,15 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Song\UploaderRefilingResolverInterface;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\LabelRepositoryInterface;
+use Ampache\Repository\Model\Album;
+use Ampache\Repository\Model\AlbumDisk;
+use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Mood;
@@ -110,6 +114,17 @@ final class EditObjectAction extends AbstractEditAction
             // an uploader may not re-file their own item onto another account, so the ownership and parent keys are dropped
             $requested = $data;
             unset($data['user'], $data['user_upload'], $data['artist'], $data['artist_name'], $data['album'], $data['album_name']);
+            // an album keeps its own album artist, as a missing one would leave it with no owner at all
+            if ($libitem instanceof Album || $libitem instanceof AlbumDisk) {
+                $data['album_artist'] = $libitem->album_artist;
+            }
+            // renaming an artist after someone else's existing one would merge every song into theirs
+            if ($libitem instanceof Artist && isset($data['name'])) {
+                $match = (int) Artist::check(Catalog::trim_prefix((string) $data['name'])['string'], $data['mbid'] ?? null, null, true);
+                if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
+                    $data['name'] = $libitem->get_fullname();
+                }
+            }
             // a song may still move to an artist and album the uploader owns, and only the resolver judges that
             if ($libitem instanceof Song && $userId !== null) {
                 $data = array_merge($data, $this->uploaderRefilingResolver->resolve($libitem, $userId, $requested));

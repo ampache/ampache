@@ -34,6 +34,9 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Song\UploaderRefilingResolverInterface;
 use Ampache\Repository\LabelRepositoryInterface;
+use Ampache\Repository\Model\Album;
+use Ampache\Repository\Model\AlbumDisk;
+use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
@@ -42,6 +45,7 @@ use Ampache\Repository\Model\Share;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\ShareRepositoryInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -63,6 +67,39 @@ class EditObjectActionTest extends TestCase
     private StreamFactoryInterface&MockObject $streamFactory;
     private EditObjectAction $subject;
     private UploaderRefilingResolverInterface&MockObject $uploaderRefilingResolver;
+
+    /**
+     * @return iterable<string, array{class-string<library_item>}>
+     */
+    public static function provideUploadTypes(): iterable
+    {
+        yield 'song' => [Song::class];
+        yield 'album' => [Album::class];
+        yield 'album disk' => [AlbumDisk::class];
+        yield 'artist' => [Artist::class];
+    }
+
+    public function testRunKeepsTheAlbumArtistWhenAnUploaderEditsTheirOwnAlbum(): void
+    {
+        AmpConfig::set('upload_allow_edit', true, true);
+
+        $libitem               = $this->createMock(Album::class);
+        $libitem->album_artist = 7;
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        // a posted album artist would hand the album over, a missing one would leave it with no owner
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => $data['album_artist'] === 7 && $data['name'] === 'x'))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'album_row', 'id' => '666'], ['id' => '666', 'name' => 'x', 'album_artist' => '9']),
+            $this->createUploaderGatekeeper()
+        );
+    }
 
     public function testRunLetsAnUploaderRefileTheirSongOnlyToWhatTheResolverAllows(): void
     {
@@ -216,6 +253,30 @@ class EditObjectActionTest extends TestCase
             $this->subject->run(
                 $this->createRequest(['type' => 'playlist_row', 'id' => '666'], ['id' => '666', 'folder' => '3']),
                 $gatekeeper
+            )
+        );
+    }
+
+    /**
+     * @param class-string<library_item> $className
+     */
+    #[DataProvider('provideUploadTypes')]
+    public function testRunRefusesTheOwnerOfAnUploadWhenUploadAllowEditIsOff(string $className): void
+    {
+        AmpConfig::set('upload_allow_edit', false, true);
+
+        $libitem = $this->createMock($className);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem, false);
+
+        // the edit button is hidden then, and a posted form must not re-file the upload either
+        $libitem->expects(static::never())->method('update');
+
+        self::assertNull(
+            $this->subject->run(
+                $this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666', 'artist' => '7']),
+                $this->createUploaderGatekeeper()
             )
         );
     }
@@ -421,11 +482,13 @@ class EditObjectActionTest extends TestCase
         );
     }
 
-    private function arrangeUploaderEdit(library_item $libitem): void
+    private function arrangeUploaderEdit(library_item $libitem, bool $uploadAllowEdit = true): void
     {
         $this->configContainer->method('isFeatureEnabled')
-            ->with(ConfigurationKeyEnum::DEMO_MODE)
-            ->willReturn(false);
+            ->willReturnMap([
+                [ConfigurationKeyEnum::DEMO_MODE, false],
+                [ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT, $uploadAllowEdit],
+            ]);
         $this->libraryItemLoader->method('load')->willReturn($libitem);
     }
 

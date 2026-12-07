@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Application\Album;
 
 use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Gui\Form\UpdateItemsView;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
@@ -58,10 +59,13 @@ final readonly class UpdateFromTagsAction implements ApplicationActionInterface
             throw new ObjectNotFoundException($albumId);
         }
 
-        // Make sure they are a 'power' user or the object owner
+        // the owner of an upload may only rewrite it from its tags while upload_allow_edit lets them edit it
         if (
             $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER) === false
-            && $gatekeeper->getUserId() !== $album->get_user_owner()
+            && (
+                $gatekeeper->getUserId() !== $album->get_user_owner()
+                || $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT) === false
+            )
         ) {
             throw new AccessDeniedException();
         }

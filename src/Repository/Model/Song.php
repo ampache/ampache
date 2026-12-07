@@ -965,14 +965,10 @@ class Song extends database_object implements
      * update_album
      * updates the album field
      */
-    public static function update_album(int $new_album, int $song_id, int $old_album, bool $update_counts = true): bool
+    public static function update_album(int $new_album, int $song_id, int $old_album): bool
     {
         if ($old_album != $new_album && self::_update_item('album', $new_album, $song_id, AccessLevelEnum::CONTENT_MANAGER, true) !== false) {
             self::migrate_album($new_album, $song_id, $old_album);
-            if ($update_counts) {
-                Album::update_album_count($new_album);
-                Album::update_album_count($old_album);
-            }
 
             return true;
         }
@@ -984,19 +980,9 @@ class Song extends database_object implements
      * update_artist
      * updates the artist field
      */
-    public static function update_artist(int $new_artist, int $song_id, ?int $old_artist = null, bool $update_counts = true): bool
+    public static function update_artist(int $new_artist, int $song_id, ?int $old_artist = null): bool
     {
-        if ($old_artist != $new_artist && self::_update_item('artist', $new_artist, $song_id, AccessLevelEnum::CONTENT_MANAGER, true) !== false) {
-            if ($update_counts && $old_artist) {
-                self::migrate_artist($new_artist, $old_artist);
-                Artist::update_artist_count($new_artist);
-                Artist::update_artist_count($old_artist);
-            }
-
-            return true;
-        }
-
-        return false;
+        return $old_artist != $new_artist && self::_update_item('artist', $new_artist, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
     }
 
     /**
@@ -2463,39 +2449,23 @@ class Song extends database_object implements
             switch ($key) {
                 case 'artist_name':
                     // Create new artist name and id
-                    $old_artist_id = $this->artist;
                     $new_artist_id = (int) Artist::check((string) $value);
                     if ($new_artist_id > 0) {
-                        $this->artist = $new_artist_id;
-                        self::update_artist($new_artist_id, $this->id, $old_artist_id);
-                        $changed = $changed || ($new_artist_id !== $old_artist_id);
+                        $changed = $this->_move_to_artist($new_artist_id) || $changed;
                     }
                     break;
                 case 'album_name':
                     // Create new album name and id
-                    $old_album_id = $this->album;
                     $new_album_id = Album::check($this->catalog, (string) $value);
-                    $this->album  = $new_album_id;
-                    self::update_album($new_album_id, $this->id, $old_album_id);
-                    $changed = $changed || ($new_album_id !== $old_album_id);
+                    $changed      = $this->_move_to_album($new_album_id) || $changed;
                     break;
                 case 'artist':
                     // Change artist the song is assigned to
-                    if ($value != $this->$key) {
-                        $old_artist_id = $this->artist;
-                        $new_artist_id = (int) $value;
-                        self::update_artist($new_artist_id, $this->id, $old_artist_id);
-                        $changed = true;
-                    }
+                    $changed = $this->_move_to_artist((int) $value) || $changed;
                     break;
                 case 'album':
                     // Change album the song is assigned to
-                    if ($value != $this->$key) {
-                        $old_album_id = $this->$key;
-                        $new_album_id = (int) $value;
-                        self::update_album($new_album_id, $this->id, $old_album_id);
-                        $changed = true;
-                    }
+                    $changed = $this->_move_to_album((int) $value) || $changed;
                     break;
                 case 'disk':
                     // Check to see if it needs to be updated
@@ -2703,6 +2673,64 @@ class Song extends database_object implements
         parent::add_to_cache('song_data', $this->id, $results);
 
         return $results;
+    }
+
+    /**
+     * Moves this song only; the old album keeps its other songs, disks and stats, and is collected once empty
+     */
+    private function _move_to_album(int $new_album_id): bool
+    {
+        $old_album_id = $this->album;
+        if (
+            $new_album_id < 1
+            || $new_album_id === $old_album_id
+            || !self::_update_item('album', $new_album_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true)
+        ) {
+            return false;
+        }
+
+        $album_disk_id = AlbumDisk::check($new_album_id, (int) $this->disk, $this->catalog, $this->get_album_disk_subtitle());
+        self::_update_item('album_disk', $album_disk_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true);
+        foreach (self::getSongRepository()->getParentIds($this->id, false) as $artist_id) {
+            Album::add_album_map($new_album_id, 'song', $artist_id);
+            Album::check_album_map($old_album_id, 'song', $artist_id);
+        }
+        Catalog::update_map($this->catalog, 'album', $new_album_id);
+        Catalog::update_map($this->catalog, 'album_disk', $album_disk_id);
+        Album::update_album_count($new_album_id);
+        Album::update_album_count($old_album_id);
+        $this->album      = $new_album_id;
+        $this->album_disk = $album_disk_id;
+
+        return true;
+    }
+
+    /**
+     * Moves this song only; the old artist keeps its other songs, ratings and shares and is collected once empty
+     */
+    private function _move_to_artist(int $new_artist_id): bool
+    {
+        $old_artist_id = (int) $this->artist;
+        if (
+            $new_artist_id < 1
+            || $new_artist_id === $old_artist_id
+            || !self::_update_item('artist', $new_artist_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true)
+        ) {
+            return false;
+        }
+
+        Artist::remove_artist_map($old_artist_id, 'song', $this->id);
+        Artist::add_artist_map($new_artist_id, 'song', $this->id);
+        Album::add_album_map($this->album, 'song', $new_artist_id);
+        Album::check_album_map($this->album, 'song', $old_artist_id);
+        Catalog::update_map($this->catalog, 'artist', $new_artist_id);
+        Artist::update_artist_count($new_artist_id);
+        Artist::update_artist_count($old_artist_id);
+        Album::update_album_count($this->album);
+        $this->artist  = $new_artist_id;
+        $this->artists = null;
+
+        return true;
     }
 
     /**

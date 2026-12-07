@@ -40,7 +40,6 @@ $parentOwnerId = $this->getParentOwnerId(); ?>
                 <td class="edit_dialog_content_header"><?php echo T_('Title'); ?></td>
                 <td><input type="text" name="title" value="<?php echo $this->e($this->getTitle()); ?>" autofocus /></td>
             </tr>
-            <?php if ($this->mayReassign()) { ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Artist'); ?></td>
                 <td>
@@ -66,16 +65,6 @@ $parentOwnerId = $this->getParentOwnerId(); ?>
                     </div>
                 </td>
             </tr>
-            <?php } else { ?>
-            <tr>
-                <td class="edit_dialog_content_header"><?php echo T_('Artist'); ?></td>
-                <td><?php echo $this->e($this->getArtistName()); ?></td>
-            </tr>
-            <tr>
-                <td class="edit_dialog_content_header"><?php echo T_('Album'); ?></td>
-                <td><?php echo $this->e($this->getAlbumName()); ?></td>
-            </tr>
-            <?php } ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Disk'); ?></td>
                 <td><input type="text" name="disk" inputmode="numeric" value="<?php echo $this->e($this->getDisk()); ?>" /></td>

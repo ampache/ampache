@@ -1072,7 +1072,7 @@ class Album extends database_object implements
             debug_event(self::class, sprintf('Updating %d to new id and migrating stats {', $this->id) . $album_id . '}.', 4);
 
             foreach ($songs as $song_id) {
-                Song::update_album($album_id, $song_id, $this->id, false);
+                Song::update_album($album_id, $song_id, $this->id);
                 Song::update_year($year, $song_id);
             }
 

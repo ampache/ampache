@@ -1016,7 +1016,7 @@ class Artist extends database_object implements
                 $time  = time();
                 $songs = $this->getSongRepository()->getByArtist($this->id);
                 foreach ($songs as $song_id) {
-                    Song::update_artist($artist_id, $song_id, $this->id, false);
+                    Song::update_artist($artist_id, $song_id, $this->id);
                     Song::update_utime($song_id, $time);
                 }
 
