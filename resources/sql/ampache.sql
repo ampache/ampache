@@ -1893,7 +1893,7 @@ CREATE TABLE IF NOT EXISTS `wanted` (
 --
 
 INSERT INTO `update_info` (`key`, `value`) VALUES
-('db_version', '851008');
+('db_version', '851009');
 
 COMMIT;
 
