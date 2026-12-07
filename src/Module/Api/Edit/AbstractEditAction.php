@@ -153,6 +153,8 @@ abstract class AbstractEditAction implements ApplicationActionInterface
 
     /**
      * The item types an upload creates, whose owner edits them only while upload_allow_edit is on.
+     *
+     * @phpstan-assert-if-true Song|Album|AlbumDisk|Artist $libitem
      */
     protected function isUpload(library_item|Share $libitem): bool
     {

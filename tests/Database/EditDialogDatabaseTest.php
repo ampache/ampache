@@ -57,18 +57,18 @@ class EditDialogDatabaseTest extends SongLibraryDatabaseTestCase
     private mixed $previousUser;
 
     /**
-     * @return iterable<string, array{AccessLevelEnum, bool, bool, bool}>
+     * @return iterable<string, array{AccessLevelEnum, bool, bool}>
      */
     public static function provideRoles(): iterable
     {
-        // role, every artist and album listed, owner menu on a song, state menu
-        yield 'the uploader' => [AccessLevelEnum::USER, false, false, false];
-        yield 'a content manager' => [AccessLevelEnum::CONTENT_MANAGER, true, false, false];
-        yield 'a manager' => [AccessLevelEnum::MANAGER, true, true, true];
+        // role, every artist and album listed with the owner menu, state menu
+        yield 'the uploader' => [AccessLevelEnum::USER, false, false];
+        yield 'a content manager' => [AccessLevelEnum::CONTENT_MANAGER, true, false];
+        yield 'a manager' => [AccessLevelEnum::MANAGER, true, true];
     }
 
     #[DataProvider('provideRoles')]
-    public function testTheAlbumDialogOffersTheAlbumArtistToManagersOnly(AccessLevelEnum $role, bool $manages, bool $ownerMenu, bool $stateMenu): void
+    public function testTheAlbumDialogOffersTheAlbumArtistToManagersOnly(AccessLevelEnum $role, bool $manages, bool $stateMenu): void
     {
         $this->signIn($role);
 
@@ -91,7 +91,7 @@ class EditDialogDatabaseTest extends SongLibraryDatabaseTestCase
     }
 
     #[DataProvider('provideRoles')]
-    public function testTheArtistDialogOffersTheOwnerToManagersOnly(AccessLevelEnum $role, bool $manages, bool $ownerMenu, bool $stateMenu): void
+    public function testTheArtistDialogOffersTheOwnerToManagersOnly(AccessLevelEnum $role, bool $manages, bool $stateMenu): void
     {
         $this->signIn($role);
 
@@ -108,7 +108,7 @@ class EditDialogDatabaseTest extends SongLibraryDatabaseTestCase
     }
 
     #[DataProvider('provideRoles')]
-    public function testTheSongDialogListsOnlyTheirOwnArtistsAndAlbumsToAnUploader(AccessLevelEnum $role, bool $manages, bool $ownerMenu, bool $stateMenu): void
+    public function testTheSongDialogListsOnlyTheirOwnArtistsAndAlbumsToAnUploader(AccessLevelEnum $role, bool $manages, bool $stateMenu): void
     {
         $this->signIn($role);
 
@@ -124,7 +124,7 @@ class EditDialogDatabaseTest extends SongLibraryDatabaseTestCase
 
         self::assertSame($expectedArtists, $this->options($html, 'artist'));
         self::assertSame($expectedAlbums, $this->options($html, 'album'));
-        self::assertSame(($ownerMenu) ? ['0', (string) self::UPLOADER, (string) self::OTHER] : [], $this->options($html, 'user_upload'));
+        self::assertSame(($manages) ? ['0', (string) self::UPLOADER, (string) self::OTHER] : [], $this->options($html, 'user_upload'));
         self::assertSame($stateMenu, $this->options($html, 'enabled') !== []);
         self::assertSame($manages, str_contains($html, '<input type="text" name="mbid"'));
         self::assertSame(!$manages, str_contains($html, '<input type="hidden" name="mbid"'));

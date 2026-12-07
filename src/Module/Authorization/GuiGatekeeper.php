@@ -88,7 +88,8 @@ final readonly class GuiGatekeeper implements GuiGatekeeperInterface
             return true;
         }
 
-        return $ownerId !== null
+        // an upload made with no account has owner 0, which nobody signed in would otherwise match as theirs
+        return $ownerId > 0
             && $ownerId === $this->getUserId()
             && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT);
     }

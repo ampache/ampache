@@ -75,9 +75,9 @@ final class ZipHandler implements ZipHandlerInterface
     public function getMediaFiles(iterable $medias, int $userId): array
     {
         // a manager still gets the disabled songs in the zip, to check them before turning them back on
-        $withDisabled = WithdrawnFilter::seesWithdrawn($userId);
-        $media_files  = [];
-        $total_size   = 0;
+        $withWithdrawn = WithdrawnFilter::seesWithdrawn($userId);
+        $media_files   = [];
+        $total_size    = 0;
         foreach ($medias as $element) {
             $media       = null;
             $object_type = $element['object_type'];
@@ -99,7 +99,7 @@ final class ZipHandler implements ZipHandlerInterface
             if (
                 !$media instanceof container_item
                 || !property_exists($media, 'enabled')
-                || (!$media->enabled && (!$withDisabled || !$media instanceof WithdrawableInterface))
+                || (!$media->enabled && (!$withWithdrawn || !$media instanceof WithdrawableInterface))
                 || empty($media->file)
                 || ($media instanceof CatalogItemInterface && !Catalog::has_access($media->getCatalogId(), $userId))
             ) {
@@ -140,14 +140,6 @@ final class ZipHandler implements ZipHandlerInterface
         );
     }
 
-    /**
-     * takes array of full paths to medias
-     * zips them, adds art and m3u, and sends them
-     *
-     * @param string $name name of the zip file to be created
-     * @param array{total_size: int, files: iterable<iterable<string>>} $files array of full paths to medias to zip create w/ call to get_media_files
-     * @param bool $flat_path put the files into a single folder
-     */
     public function zip(
         ResponseInterface $response,
         string $name,

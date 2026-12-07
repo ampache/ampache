@@ -42,27 +42,27 @@ class SongEditFormRendererTest extends TestCase
     private mixed $previousUser;
 
     /**
-     * @return iterable<string, array{?AccessLevelEnum, ?int, bool, bool}>
+     * @return iterable<string, array{?AccessLevelEnum, ?int, bool}>
      */
     public static function provideRoles(): iterable
     {
-        // role, the owner the artist and album lists are narrowed to, content manager controls, owner menu
-        yield 'nobody' => [null, null, false, false];
-        yield 'user' => [AccessLevelEnum::USER, 42, false, false];
-        yield 'content manager' => [AccessLevelEnum::CONTENT_MANAGER, null, true, false];
-        yield 'manager' => [AccessLevelEnum::MANAGER, null, true, true];
+        // role, the owner the artist and album lists are narrowed to, content manager controls and owner menu
+        yield 'nobody' => [null, null, false];
+        yield 'user' => [AccessLevelEnum::USER, 42, false];
+        yield 'content manager' => [AccessLevelEnum::CONTENT_MANAGER, null, true];
+        yield 'manager' => [AccessLevelEnum::MANAGER, null, true];
     }
 
     #[DataProvider('provideRoles')]
-    public function testEachRoleIsOfferedOnlyItsOwnControls(?AccessLevelEnum $role, ?int $parentOwnerId, bool $manage, bool $ownerMenu): void
+    public function testEachRoleIsOfferedOnlyItsOwnControls(?AccessLevelEnum $role, ?int $parentOwnerId, bool $manage): void
     {
         $this->signIn($role);
 
         $subject = new SongEditFormRenderer();
 
         self::assertSame(
-            [$parentOwnerId, $manage, $ownerMenu],
-            [$subject->getParentOwnerId(), $subject->mayManage(), $subject->mayChangeOwner()]
+            [$parentOwnerId, $manage],
+            [$subject->getParentOwnerId(), $subject->mayManage()]
         );
     }
 

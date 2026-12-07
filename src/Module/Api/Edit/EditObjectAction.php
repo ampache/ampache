@@ -109,20 +109,15 @@ final class EditObjectAction extends AbstractEditAction
         if (
             $this->isUpload($libitem)
             && !$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            && $gatekeeper->mayEditUpload($libitem->get_user_owner())
         ) {
             // an uploader may not re-file their own item onto another account, so the ownership and parent keys are dropped
             $requested = $data;
             unset($data['user'], $data['user_upload'], $data['artist'], $data['artist_name'], $data['album'], $data['album_name'], $data['catalog']);
             // mbid and mbid_group identify the item, so a forged one could slip a rename past the guard below
-            if (property_exists($libitem, 'mbid')) {
-                $data['mbid'] = $libitem->mbid;
-            }
-            if (property_exists($libitem, 'mbid_group')) {
-                $data['mbid_group'] = $libitem->mbid_group;
-            }
+            $data['mbid'] = $libitem->mbid;
             // an album keeps its own album artist, as a missing one would leave it with no owner at all
             if ($libitem instanceof Album || $libitem instanceof AlbumDisk) {
+                $data['mbid_group']   = $libitem->mbid_group;
                 $data['album_artist'] = $libitem->album_artist;
             }
             // a new name is looked up as Artist::update will, mbid first: a match not theirs takes their songs
@@ -130,9 +125,11 @@ final class EditObjectAction extends AbstractEditAction
             if ($libitem instanceof Artist && $name !== '' && $name !== (string) $libitem->get_fullname()) {
                 $match = (int) Artist::check(Catalog::trim_prefix($name)['string'], $libitem->mbid, null, true);
                 if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
-                    return $this->responseFactory->createResponse(409)
-                        ->withHeader('Content-Type', 'text/plain; charset=UTF-8')
-                        ->withBody($this->streamFactory->createStream(T_('An artist by this name already exists')));
+                    $response = $this->responseFactory->createResponse(409)
+                        ->withHeader('Content-Type', 'text/plain; charset=UTF-8');
+                    $response->getBody()->write(T_('An artist by this name already exists'));
+
+                    return $response;
                 }
             }
             // only the resolver picks the artist and album, put first so the song moves album before disk

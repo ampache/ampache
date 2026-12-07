@@ -2764,7 +2764,7 @@ class Song extends database_object implements
         foreach (['artist', 'song_artist', 'album_artist'] as $map_type) {
             self::getCatalogMapRepository()->deleteForObject($map_type, $old_artist_id);
         }
-        self::getCatalogMapRepository()->addForArtist($old_artist_id);
+        Catalog::update_map($this->catalog, 'artist', $old_artist_id);
         // the artist plays made by this song follow it, the old artist keeps those of its other songs
         Stats::migrate('artist', $old_artist_id, $new_artist_id, $this->id);
         Artist::update_artist_count($new_artist_id);

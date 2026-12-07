@@ -32,6 +32,7 @@ use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Playback\Stream;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -140,6 +141,7 @@ final class Download6Method implements MethodInterface
             default => null,
         };
 
+        $params .= Stream::get_user_session_param($user);
         $url = ($media !== null)
             ? $media->play_url($params, 'api', false, $user->getId(), $user->streamtoken)
             : '';

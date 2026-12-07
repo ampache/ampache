@@ -27,11 +27,15 @@ namespace Ampache\Database;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
+use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\Api8\Download8Method;
+use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Application\Playback\PlayAction;
 use Ampache\Module\Application\Stream\DownloadAction;
 use Ampache\Module\Authentication\AuthenticationManagerInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
 use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Module\Authorization\Check\PrivilegeChecker;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
@@ -45,14 +49,20 @@ use Ampache\Module\Pow\PowServiceInterface;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Util\Horde_Browser;
 use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\PreferenceRepositoryInterface;
 use Ampache\Repository\UserRepository;
 use Ampache\Repository\UserRepositoryInterface;
 use Closure;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -71,20 +81,46 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
     /** @var array<string, mixed> */
     private array $previousConfig = [];
 
+    /**
+     * @return iterable<string, array{bool, bool}>
+     */
+    public static function authenticationProvider(): iterable
+    {
+        yield 'use_auth and require_session' => [true, true];
+        yield 'use_auth alone' => [true, false];
+        yield 'require_session alone' => [false, true];
+        yield 'neither' => [false, false];
+    }
+
+    #[DataProvider('authenticationProvider')]
+    public function testAContentManagerDownloadingADisabledSongThroughTheApiIsRefused(bool $useAuth, bool $requireSession): void
+    {
+        AmpConfig::set('use_auth', $useAuth, true);
+        AmpConfig::set('require_session', $requireSession, true);
+
+        self::assertSame('This file is disabled', $this->downloadThroughTheApi(AccessLevelEnum::CONTENT_MANAGER));
+    }
+
     // a content manager sees no disabled song anywhere else, so their stream token does not unlock one either
     public function testAContentManagerSendingTheirStreamTokenMayNotDownloadADisabledSong(): void
     {
         self::assertSame('This file is disabled', $this->openPlayUrl('action/download/ssid/' . self::TOKEN, AccessLevelEnum::CONTENT_MANAGER));
     }
 
+    // an api client follows the redirect with no cookie, so the play url has to prove who the manager is
+    #[DataProvider('authenticationProvider')]
+    public function testAManagerDownloadsADisabledSongThroughTheApi(bool $useAuth, bool $requireSession): void
+    {
+        AmpConfig::set('use_auth', $useAuth, true);
+        AmpConfig::set('require_session', $requireSession, true);
+        $this->reachTheCatalog();
+
+        self::assertSame('the withdrawn song', $this->downloadThroughTheApi(AccessLevelEnum::MANAGER));
+    }
+
     public function testAManagerSendingTheirStreamTokenMayDownloadADisabledSong(): void
     {
-        // the manager reaches the catalog the song lies in, so what ends the request is the file being sent
-        $catalogs = $this->createStub(CatalogRepositoryInterface::class);
-        $catalogs->method('getIds')->willReturn([1]);
-        $catalogs->method('findType')->willReturn('local');
-        $catalogs->method('findEnabled')->willReturn(true);
-        $this->provide(CatalogRepositoryInterface::class, $catalogs);
+        $this->reachTheCatalog();
 
         self::assertSame('the withdrawn song', $this->openPlayUrl('action/download/ssid/' . self::TOKEN));
     }
@@ -108,11 +144,7 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
     {
         AmpConfig::set('share', true, true);
         AmpConfig::set('download', true, true);
-        $catalogs = $this->createStub(CatalogRepositoryInterface::class);
-        $catalogs->method('getIds')->willReturn([1]);
-        $catalogs->method('findType')->willReturn('local');
-        $catalogs->method('findEnabled')->willReturn(true);
-        $this->provide(CatalogRepositoryInterface::class, $catalogs);
+        $this->reachTheCatalog();
         self::insert('user', ['username' => 'visitor', 'access' => 25, 'disabled' => 0, 'streamtoken' => 'visitor-stream-token']);
 
         $output = $this->openPlayUrl(
@@ -208,6 +240,25 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
     }
 
     /**
+     * Inserts a user of that level and a disabled song whose file holds a known text, and returns both ids
+     *
+     * @return array{int, int}
+     */
+    private function disabledSong(AccessLevelEnum $level, ?string $streamToken): array
+    {
+        $user   = self::insert('user', ['username' => 'manager', 'access' => $level->value, 'disabled' => 0, 'streamtoken' => $streamToken]);
+        $artist = self::insert('artist', ['name' => 'Band']);
+        $album  = $this->album('Withdrawn', $artist);
+        $disk   = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => 1]);
+        $song   = $this->song($artist, $album, $disk);
+        self::$pdo->exec('UPDATE `song` SET `enabled` = 0 WHERE `id` = ' . $song);
+        $this->file = (string) $this->value('SELECT `file` FROM `song` WHERE `id` = ' . $song);
+        file_put_contents($this->file, 'the withdrawn song');
+
+        return [$song, $user];
+    }
+
+    /**
      * Follows the download link of a song as a content manager, asking for options a player would, and returns what
      * the page prints
      */
@@ -252,6 +303,47 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
     }
 
     /**
+     * Downloads a disabled song through the api as a user of that level who has no stream token, following the
+     * redirect the way a client with no cookie would, and returns what the play url prints
+     */
+    private function downloadThroughTheApi(AccessLevelEnum $level): string
+    {
+        [$song, $userId] = $this->disabledSong($level, null);
+        // new User() reads its row through the repository the container hands out, so it is provided first
+        $this->provide(UserRepositoryInterface::class, new UserRepository(new DbaDatabaseConnection(), new NullLogger()));
+        $user            = new User($userId);
+        $GLOBALS['user'] = $user;
+        // building the play url asks whether the user is on the local network, which decides the transcode
+        $network = $this->createStub(NetworkCheckerInterface::class);
+        $network->method('check')->willReturn(true);
+        $this->provide(NetworkCheckerInterface::class, $network);
+        $models = $this->createStub(ModelFactoryInterface::class);
+        $models->method('createSong')->willReturnCallback(static fn(int $songId): Song => new Song($songId));
+
+        $response = new Download8Method($models, $this->createStub(LibraryItemLoaderInterface::class), $this->createStub(ZipHandlerInterface::class), $this->createStub(FunctionCheckerInterface::class))->handle(
+            $this->createStub(GatekeeperInterface::class),
+            new Psr17Factory()->createResponse(),
+            $this->createStub(ApiOutputInterface::class),
+            ['id' => (string) $song, 'type' => 'song', 'format' => 'raw', 'api_format' => 'json', 'auth' => ''],
+            $user,
+            8
+        );
+        self::assertSame(302, $response->getStatusCode());
+
+        // the play url is a request of its own, with neither the api user nor its stream session in memory
+        unset($GLOBALS['user']);
+        new ReflectionProperty(Stream::class, 'session')->setValue(null, '');
+        $query = (string) parse_url($response->getHeaderLine('Location'), PHP_URL_QUERY);
+        // no web session names the user, so the user the play url serves reads preferences from the database
+        $_SESSION    = [];
+        $preferences = $this->createStub(PreferenceRepositoryInterface::class);
+        $preferences->method('getInitRows')->willReturn([['name' => 'allow_stream_playback', 'type' => 'boolean', 'value' => '1', 'system_value' => null]]);
+        $this->provide(PreferenceRepositoryInterface::class, $preferences);
+
+        return $this->runPlayAction(str_replace(['&', '='], '/', trim($query, '&')));
+    }
+
+    /**
      * Opens the play url of a disabled song carrying the uid of a user of that level, plus the given path parameters
      * and those the arrange step adds once the song exists, and returns what the page prints
      *
@@ -259,17 +351,33 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
      */
     private function openPlayUrl(string $parameters, AccessLevelEnum $level = AccessLevelEnum::MANAGER, ?Closure $arrange = null): string
     {
-        $manager = self::insert('user', ['username' => 'manager', 'access' => $level->value, 'disabled' => 0, 'streamtoken' => self::TOKEN]);
-        $artist  = self::insert('artist', ['name' => 'Band']);
-        $album   = $this->album('Withdrawn', $artist);
-        $disk    = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => 1]);
-        $song    = $this->song($artist, $album, $disk);
-        self::$pdo->exec('UPDATE `song` SET `enabled` = 0 WHERE `id` = ' . $song);
-        $this->file = (string) $this->value('SELECT `file` FROM `song` WHERE `id` = ' . $song);
-        file_put_contents($this->file, 'the withdrawn song');
+        [$song, $manager] = $this->disabledSong($level, self::TOKEN);
         if ($arrange instanceof Closure) {
             $parameters .= $arrange($song, $manager);
         }
+        $_SESSION = ['userdata' => ['uid' => $manager, 'preferences' => ['allow_stream_playback' => 1]]];
+
+        // the rewritten form of the url, which the action reads off the query string
+        return $this->runPlayAction(sprintf('type/song/oid/%d/uid/%d/%s/name/song.mp3', $song, $manager, $parameters));
+    }
+
+    /**
+     * Lets the user reach the catalog the song lies in, so what ends the request is the file being sent
+     */
+    private function reachTheCatalog(): void
+    {
+        $catalogs = $this->createStub(CatalogRepositoryInterface::class);
+        $catalogs->method('getIds')->willReturn([1]);
+        $catalogs->method('findType')->willReturn('local');
+        $catalogs->method('findEnabled')->willReturn(true);
+        $this->provide(CatalogRepositoryInterface::class, $catalogs);
+    }
+
+    /**
+     * Runs the play action on the rewritten form of a play url and returns what the page prints
+     */
+    private function runPlayAction(string $queryString): string
+    {
         $users = new UserRepository(new DbaDatabaseConnection(), new NullLogger());
         $this->provide(UserRepositoryInterface::class, $users);
         // the level of the user is read from the database, as the play url is the one place that judges it
@@ -279,9 +387,7 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
         // no stream control plugin is installed
         $GLOBALS['dic']->shouldReceive('make')->andReturnNull();
 
-        // the rewritten form of the url, which the action reads off the query string
-        $_SERVER['QUERY_STRING'] = sprintf('type/song/oid/%d/uid/%d/%s/name/song.mp3', $song, $manager, $parameters);
-        $_SESSION                = ['userdata' => ['uid' => $manager, 'preferences' => ['allow_stream_playback' => 1]]];
+        $_SERVER['QUERY_STRING'] = $queryString;
 
         $action = new PlayAction(
             $this->createStub(RequestParserInterface::class),

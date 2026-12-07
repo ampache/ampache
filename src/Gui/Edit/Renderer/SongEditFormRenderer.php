@@ -191,17 +191,7 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
     }
 
     /**
-     * Only a manager is offered the owner menu, though saving a new owner takes a content manager.
-     */
-    public function mayChangeOwner(): bool
-    {
-        $user = Core::get_global('user');
-
-        return $user instanceof User && Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $user->getId());
-    }
-
-    /**
-     * A content manager corrects the MusicBrainz id and files the song under any artist and album.
+     * A content manager fixes the MusicBrainz id and the owner, and files the song under any artist or album.
      */
     public function mayManage(): bool
     {

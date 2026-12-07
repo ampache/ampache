@@ -42,16 +42,18 @@ class GuiGatekeeperTest extends MockeryTestCase
     private GuiGatekeeper $subject;
 
     /**
-     * @return iterable<string, array{bool, ?int, bool, bool}>
+     * @return iterable<string, array{bool, ?int, ?int, bool, bool}>
      */
     public static function provideUploadEdits(): iterable
     {
-        // content manager, owner of the upload, upload_allow_edit, may edit
-        yield 'a content manager, upload_allow_edit off' => [true, 7, false, true];
-        yield 'the owner, upload_allow_edit on' => [false, 24, true, true];
-        yield 'the owner, upload_allow_edit off' => [false, 24, false, false];
-        yield 'another user, upload_allow_edit on' => [false, 7, true, false];
-        yield 'nobody owns it, upload_allow_edit on' => [false, null, true, false];
+        // content manager, user signed in, owner of the upload, upload_allow_edit, may edit
+        yield 'a content manager, upload_allow_edit off' => [true, 24, 7, false, true];
+        yield 'the owner, upload_allow_edit on' => [false, 24, 24, true, true];
+        yield 'the owner, upload_allow_edit off' => [false, 24, 24, false, false];
+        yield 'another user, upload_allow_edit on' => [false, 24, 7, true, false];
+        yield 'nobody owns it, upload_allow_edit on' => [false, 24, null, true, false];
+        // a song uploaded with no account reads as owner 0, which is also the id of nobody signed in
+        yield 'owner 0, nobody signed in, upload_allow_edit on' => [false, null, 0, true, false];
     }
 
     public function testIsDemoModeReadsTheConfigFlag(): void
@@ -113,13 +115,17 @@ class GuiGatekeeperTest extends MockeryTestCase
     #[DataProvider('provideUploadEdits')]
     public function testMayEditUploadGoesToAContentManagerOrToTheOwnerWithUploadAllowEdit(
         bool $contentManager,
+        ?int $userId,
         ?int $ownerId,
         bool $uploadAllowEdit,
         bool $expected,
     ): void {
-        $user = $this->mock(User::class);
-        $user->shouldReceive('getId')->andReturn(24);
-        $GLOBALS['user'] = $user;
+        unset($GLOBALS['user']);
+        if ($userId !== null) {
+            $user = $this->mock(User::class);
+            $user->shouldReceive('getId')->andReturn($userId);
+            $GLOBALS['user'] = $user;
+        }
         $this->privilegeChecker->shouldReceive('check')
             ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
             ->andReturn($contentManager);

@@ -106,7 +106,7 @@ $parentOwnerId = $this->getParentOwnerId(); ?>
             <tr>
                 <td><?php echo T_('Owner'); ?><br /></td>
                 <td>
-                    <?php if ($this->mayChangeOwner()) { ?>
+                    <?php if ($this->mayManage()) { ?>
                     <select name="user_upload">
                         <option value="0"<?php echo ($ownerId === 0) ? ' selected="selected"' : ''; ?>></option>
                         <?php foreach ($this->getUsers() as $userId => $username) {

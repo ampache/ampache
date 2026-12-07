@@ -35,6 +35,7 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessFunctionEnum;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\Model\container_item;
 use Ampache\Repository\Model\LibraryItemEnum;
@@ -148,6 +149,7 @@ final class Download8Method implements MethodInterface
             $media  = $this->modelFactory->createSong($songId);
         }
 
+        $params .= Stream::get_user_session_param($user);
         $url = $media?->play_url($params, 'api', false, $user->getId(), $user->streamtoken) ?? '';
         if ($url === '') {
             throw new ResultEmptyException((string) $objectId);
