@@ -56,9 +56,11 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
 * The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
 * The `kunalvarma05/dropbox-php-sdk` dependency and the 7 packages it pulled; the Dropbox catalog makes its own api calls
+* Config options `throttle_download` and `mail_check`, which did nothing
 
 ### Fixed (8.6.0)
 
+* Playing a song from a Seafile catalog left a copy of the whole file in the temporary folder
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Dropbox catalogs stopped working 4 hours after setup; an existing one shows Connect to Dropbox on its row to be connected again
 * Dropbox catalog verify and playback left every file in the temporary folder, and verify removed a song when its download failed

@@ -349,14 +349,20 @@ class Catalog_Seafile extends Catalog
     }
 
     /**
-     * clean_tmp_file
-     *
-     * Clean up temp files after use.
+     * Removes a downloaded copy and the folder it was given
      */
     public function clean_tmp_file(?string $tempfilename = null): void
     {
-        if ($tempfilename !== null && file_exists($tempfilename)) {
+        if ($tempfilename === null) {
+            return;
+        }
+
+        if (file_exists($tempfilename)) {
             unlink($tempfilename);
+        }
+
+        if (is_dir(dirname($tempfilename))) {
+            rmdir(dirname($tempfilename));
         }
     }
 
@@ -524,6 +530,9 @@ class Catalog_Seafile extends Catalog
             if ($file instanceof stdClass) {
                 $stream_path = $this->seafile->download($file);
                 $stream_name = $fileinfo['filename'];
+
+                // the copy is only needed while this request streams or reads it
+                register_shutdown_function($this->clean_tmp_file(...), $stream_path);
             }
 
             // in case this didn't get set for some reason
