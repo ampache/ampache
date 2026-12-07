@@ -33,6 +33,8 @@ use Ampache\Module\Authentication\AuthenticationManagerInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
+use Ampache\Module\Authorization\Check\PrivilegeChecker;
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\DbaDatabaseConnection;
 use Ampache\Module\Playback\PlaylistUrlResolverInterface;
@@ -45,9 +47,11 @@ use Ampache\Module\Util\Horde_Browser;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepository;
 use Ampache\Repository\UserRepositoryInterface;
+use Closure;
 use PDO;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\NullLogger;
@@ -66,6 +70,12 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
 
     /** @var array<string, mixed> */
     private array $previousConfig = [];
+
+    // a content manager sees no disabled song anywhere else, so their stream token does not unlock one either
+    public function testAContentManagerSendingTheirStreamTokenMayNotDownloadADisabledSong(): void
+    {
+        self::assertSame('This file is disabled', $this->openPlayUrl('action/download/ssid/' . self::TOKEN, AccessLevelEnum::CONTENT_MANAGER));
+    }
 
     public function testAManagerSendingTheirStreamTokenMayDownloadADisabledSong(): void
     {
@@ -91,6 +101,30 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
         self::insert('session', ['id' => 'anonymous-stream', 'username' => '', 'expire' => time() + 3600, 'value' => '', 'type' => 'stream']);
 
         self::assertSame('This file is disabled', $this->openPlayUrl('action/download/ssid/anonymous-stream'));
+    }
+
+    // the link plays as the manager who shared it, so a visitor who signed in still gets no disabled song from it
+    public function testAShareOfAManagerNeverServesADisabledSongEvenToASignedInVisitor(): void
+    {
+        AmpConfig::set('share', true, true);
+        AmpConfig::set('download', true, true);
+        $catalogs = $this->createStub(CatalogRepositoryInterface::class);
+        $catalogs->method('getIds')->willReturn([1]);
+        $catalogs->method('findType')->willReturn('local');
+        $catalogs->method('findEnabled')->willReturn(true);
+        $this->provide(CatalogRepositoryInterface::class, $catalogs);
+        self::insert('user', ['username' => 'visitor', 'access' => 25, 'disabled' => 0, 'streamtoken' => 'visitor-stream-token']);
+
+        $output = $this->openPlayUrl(
+            'action/download/ssid/visitor-stream-token',
+            AccessLevelEnum::MANAGER,
+            static fn(int $song, int $manager): string => sprintf(
+                '/share_id/%d/share_secret/shared',
+                self::insert('share', ['user' => $manager, 'object_type' => 'song', 'object_id' => $song, 'allow_stream' => 1, 'allow_download' => 1, 'secret' => 'shared', 'creation_date' => time()])
+            )
+        );
+
+        self::assertSame('This file is disabled', $output);
     }
 
     public function testNobodyPlaysADisabledSongEvenAManager(): void
@@ -145,12 +179,12 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
     {
         parent::setUp();
 
-        foreach (['use_auth' => true, 'require_session' => false, 'allow_stream_playback' => true, 'share' => false, 'access_control' => false, 'demo_mode' => false] as $key => $value) {
+        foreach (['use_auth' => true, 'require_session' => false, 'allow_stream_playback' => true, 'share' => false, 'download' => false, 'access_control' => false, 'demo_mode' => false] as $key => $value) {
             $this->previousConfig[$key] = AmpConfig::get($key);
             AmpConfig::set($key, $value, true);
         }
 
-        self::$pdo->exec('DELETE FROM `user`; DELETE FROM `session`; DELETE FROM `stream_playlist`;');
+        self::$pdo->exec('DELETE FROM `user`; DELETE FROM `session`; DELETE FROM `stream_playlist`; DELETE FROM `share`;');
     }
 
     protected function tearDown(): void
@@ -218,12 +252,14 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
     }
 
     /**
-     * Opens the play url of a disabled song carrying a manager's uid, plus the given path parameters, and returns
-     * what the page prints
+     * Opens the play url of a disabled song carrying the uid of a user of that level, plus the given path parameters
+     * and those the arrange step adds once the song exists, and returns what the page prints
+     *
+     * @param null|Closure(int, int): string $arrange
      */
-    private function openPlayUrl(string $parameters): string
+    private function openPlayUrl(string $parameters, AccessLevelEnum $level = AccessLevelEnum::MANAGER, ?Closure $arrange = null): string
     {
-        $manager = self::insert('user', ['username' => 'manager', 'access' => 75, 'disabled' => 0, 'streamtoken' => self::TOKEN]);
+        $manager = self::insert('user', ['username' => 'manager', 'access' => $level->value, 'disabled' => 0, 'streamtoken' => self::TOKEN]);
         $artist  = self::insert('artist', ['name' => 'Band']);
         $album   = $this->album('Withdrawn', $artist);
         $disk    = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => 1]);
@@ -231,8 +267,15 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
         self::$pdo->exec('UPDATE `song` SET `enabled` = 0 WHERE `id` = ' . $song);
         $this->file = (string) $this->value('SELECT `file` FROM `song` WHERE `id` = ' . $song);
         file_put_contents($this->file, 'the withdrawn song');
+        if ($arrange instanceof Closure) {
+            $parameters .= $arrange($song, $manager);
+        }
         $users = new UserRepository(new DbaDatabaseConnection(), new NullLogger());
         $this->provide(UserRepositoryInterface::class, $users);
+        // the level of the user is read from the database, as the play url is the one place that judges it
+        $models = $this->createStub(ModelFactoryInterface::class);
+        $models->method('createUser')->willReturnCallback(static fn(?int $userId): User => new User((int) $userId));
+        $this->provide(PrivilegeCheckerInterface::class, new PrivilegeChecker($this->createStub(ConfigContainerInterface::class), $models));
         // no stream control plugin is installed
         $GLOBALS['dic']->shouldReceive('make')->andReturnNull();
 

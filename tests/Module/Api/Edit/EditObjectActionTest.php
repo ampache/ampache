@@ -36,6 +36,7 @@ use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\AlbumDisk;
 use Ampache\Repository\Model\Artist;
+use Ampache\Repository\Model\Label;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
@@ -137,7 +138,7 @@ class EditObjectActionTest extends TestCase
     public function testRunDropsALabelThatDoesNotExistWhenAnUploaderEditsTheirOwnArtist(): void
     {
 
-        $libitem = $this->createMock(library_item::class);
+        $libitem = $this->createMock(Artist::class);
         $libitem->method('get_user_owner')->willReturn(42);
 
         $this->arrangeUploaderEdit($libitem);
@@ -152,7 +153,7 @@ class EditObjectActionTest extends TestCase
             ->willReturn(666);
 
         $this->subject->run(
-            $this->createRequest(['type' => 'label_row', 'id' => '666'], ['id' => '666', 'edit_labels' => 'Known, Made Up ,, ']),
+            $this->createRequest(['type' => 'artist_row', 'id' => '666'], ['id' => '666', 'edit_labels' => 'Known, Made Up ,, ']),
             $this->createUploaderGatekeeper()
         );
     }
@@ -164,7 +165,10 @@ class EditObjectActionTest extends TestCase
     public function testRunDropsEveryOwnershipAndParentKeyWhenAnUploaderEditsTheirOwnItem(string $key): void
     {
 
-        $libitem = $this->createMock(library_item::class);
+        $libitem               = $this->createMock(AlbumDisk::class);
+        $libitem->album_artist = 7;
+        $libitem->mbid         = null;
+        $libitem->mbid_group   = null;
         $libitem->method('get_user_owner')->willReturn(42);
 
         $this->arrangeUploaderEdit($libitem);
@@ -175,30 +179,7 @@ class EditObjectActionTest extends TestCase
             ->willReturn(666);
 
         $this->subject->run(
-            $this->createRequest(['type' => 'label_row', 'id' => '666'], ['id' => '666', 'summary' => 'kept', $key => '9']),
-            $this->createUploaderGatekeeper()
-        );
-    }
-
-    public function testRunDropsTheCatalogWhenAnUploaderEditsTheirOwnDisk(): void
-    {
-
-        $libitem               = $this->createMock(AlbumDisk::class);
-        $libitem->album_artist = 7;
-        $libitem->mbid         = null;
-        $libitem->mbid_group   = null;
-        $libitem->method('get_user_owner')->willReturn(42);
-
-        $this->arrangeUploaderEdit($libitem);
-
-        // a disk moved to another catalog drags along every song of that disk, whoever uploaded them
-        $libitem->expects(static::once())
-            ->method('update')
-            ->with(self::callback(static fn(array $data): bool => !array_key_exists('catalog', $data)))
-            ->willReturn(666);
-
-        $this->subject->run(
-            $this->createRequest(['type' => 'album_disk_row', 'id' => '666'], ['id' => '666', 'name' => 'x', 'catalog' => '1']),
+            $this->createRequest(['type' => 'album_disk_row', 'id' => '666'], ['id' => '666', 'summary' => 'kept', $key => '9']),
             $this->createUploaderGatekeeper()
         );
     }
@@ -347,6 +328,27 @@ class EditObjectActionTest extends TestCase
         );
     }
 
+    // a label is no upload, so its owner still sets its MusicBrainz id like before
+    public function testRunLetsTheOwnerOfALabelSetItsMbid(): void
+    {
+
+        $libitem       = $this->createMock(Label::class);
+        $libitem->mbid = null;
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => $data['mbid'] === '99999999-8888-7777-6666-555555555555'))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'label_row', 'id' => '666'], ['id' => '666', 'mbid' => '99999999-8888-7777-6666-555555555555']),
+            $this->createUploaderGatekeeper()
+        );
+    }
+
     public function testRunLoadsATypeThatCarriesNoRowSuffix(): void
     {
         $libitem = $this->createMock(library_item::class);
@@ -393,7 +395,7 @@ class EditObjectActionTest extends TestCase
     public function testRunNeverAsksTheResolverAboutAnItemThatIsNotASong(): void
     {
 
-        $libitem = $this->createMock(library_item::class);
+        $libitem = $this->createMock(Artist::class);
         $libitem->method('get_user_owner')->willReturn(42);
 
         $this->arrangeUploaderEdit($libitem);
@@ -406,7 +408,7 @@ class EditObjectActionTest extends TestCase
             ->willReturn(666);
 
         $this->subject->run(
-            $this->createRequest(['type' => 'album_row', 'id' => '666'], ['id' => '666', 'artist' => '7']),
+            $this->createRequest(['type' => 'artist_row', 'id' => '666'], ['id' => '666', 'artist' => '7']),
             $this->createUploaderGatekeeper()
         );
     }
@@ -654,7 +656,7 @@ class EditObjectActionTest extends TestCase
         $user = $this->createMock(User::class);
         $user->method('getId')->willReturn(42);
 
-        $libitem = $this->createMock(library_item::class);
+        $libitem = $this->createMock(Song::class);
         $libitem->method('get_user_owner')->willReturn(42);
 
         $gatekeeper = $this->createMock(GuiGatekeeperInterface::class);

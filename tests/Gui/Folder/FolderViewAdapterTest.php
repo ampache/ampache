@@ -43,9 +43,9 @@ class FolderViewAdapterTest extends MockeryTestCase
         $song       = $this->mock(Song::class);
 
         $song->shouldReceive('get_user_owner')->withNoArgs()->once()->andReturn(42);
-        $gatekeeper->shouldReceive('mayEditUpload')->with(42)->once()->andReturnFalse();
+        $gatekeeper->shouldReceive('mayEditUpload')->with(42)->once()->andReturnTrue();
 
-        self::assertFalse($this->createSubject($gatekeeper, $song, 'song')->isEditable());
+        self::assertTrue($this->createSubject($gatekeeper, $song, 'song')->isEditable());
     }
 
     public function testIsEditableIsFalseForAFolder(): void

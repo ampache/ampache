@@ -154,7 +154,7 @@ abstract class AbstractEditAction implements ApplicationActionInterface
     /**
      * The item types an upload creates, whose owner edits them only while upload_allow_edit is on.
      */
-    private function isUpload(library_item|Share $libitem): bool
+    protected function isUpload(library_item|Share $libitem): bool
     {
         return $libitem instanceof Song
             || $libitem instanceof Album

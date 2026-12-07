@@ -87,10 +87,11 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
     /**
      * @return iterable<string, array{array<string, string>}>
      */
-    public static function provideRenamesOntoAnotherAccountsArtist(): iterable
+    public static function provideRenamesOntoAnArtistNotTheirOwn(): iterable
     {
         yield 'name alone' => [['name' => 'Theirs']];
         yield 'name and a forged mbid' => [['name' => 'Theirs', 'mbid' => '99999999-8888-7777-6666-555555555555']];
+        yield 'name of a catalog artist nobody owns' => [['name' => 'Nobodys']];
     }
 
     // a content manager renaming an album after another one of the same artist still merges the two, as before
@@ -168,11 +169,44 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame($orphansBefore, $this->orphanRows());
     }
 
+    // the album is moved first, so the new disk number is made on the new album and none is left empty on the old one
+    public function testAnUploaderMovingTheirSongToAnotherAlbumAndDiskLeavesNoEmptyDisk(): void
+    {
+        $this->arrangeLibrary();
+        $second     = $this->album('Mine Too', $this->ids['myArtist']);
+        $secondDisk = self::insert('album_disk', ['album_id' => $second, 'disk' => 1, 'catalog' => 1]);
+        $this->song($this->ids['myArtist'], $second, $secondDisk, self::UPLOADER);
+        $moved = $this->song($this->ids['myArtist'], $this->ids['myAlbum'], $this->ids['myDisk'], self::UPLOADER);
+
+        $this->edit('song', $moved, ['album' => (string) $second, 'disk' => '2']);
+
+        [$album, $disk] = $this->albumAndDisk($moved);
+        self::assertSame($second, $album);
+        self::assertSame([$second, 2], [$this->diskAlbum($disk), (int) $this->value('SELECT `disk` FROM `album_disk` WHERE `id` = ' . $disk)]);
+        self::assertSame(0, (int) $this->value('SELECT COUNT(*) FROM `album_disk` WHERE NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album_disk` = `album_disk`.`id`)'));
+        self::assertSame(1, (int) $this->value('SELECT `disk_count` FROM `album` WHERE `id` = ' . $this->ids['myAlbum']));
+        self::assertSame(2, (int) $this->value('SELECT `disk_count` FROM `album` WHERE `id` = ' . $second));
+        self::assertSame(1, (int) $this->value('SELECT `song_count` FROM `album_disk` WHERE `id` = ' . $disk));
+    }
+
+    public function testAnUploaderRenamingTheirArtistAfterAnotherOfTheirOwnMergesThem(): void
+    {
+        $this->arrangeLibrary();
+        $second = self::insert('artist', ['name' => 'Mine Too', 'user' => self::UPLOADER]);
+        $song   = $this->song($second, $this->ids['myAlbum'], $this->ids['myDisk'], self::UPLOADER);
+
+        $response = $this->edit('artist', $this->ids['myArtist'], ['name' => 'Mine Too']);
+
+        self::assertSame(200, $response?->getStatusCode());
+        self::assertSame([$second], $this->songArtists($this->ids['myOwnSong']));
+        self::assertSame([$second], $this->songArtists($song));
+    }
+
     /**
      * @param array<string, string> $posted
      */
-    #[DataProvider('provideRenamesOntoAnotherAccountsArtist')]
-    public function testAnUploaderRenamingTheirArtistAfterAnotherAccountsIsRefusedWithAMessage(array $posted): void
+    #[DataProvider('provideRenamesOntoAnArtistNotTheirOwn')]
+    public function testAnUploaderRenamingTheirArtistAfterOneNotTheirOwnIsRefusedWithAMessage(array $posted): void
     {
         $this->arrangeLibrary();
         $before = $this->maps();
@@ -181,12 +215,39 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
 
         // the whole save is refused and says why, rather than quietly keeping the old name and saving the rest
         self::assertSame(409, $response?->getStatusCode());
-        self::assertSame('Another account already has an artist by this name', (string) $response->getBody());
+        self::assertSame('An artist by this name already exists', (string) $response->getBody());
         self::assertSame('text/plain; charset=UTF-8', $response->getHeaderLine('Content-Type'));
         self::assertSame(['Mine', null], array_values(self::$pdo->query('SELECT `name`, `summary` FROM `artist` WHERE `id` = ' . $this->ids['myArtist'])->fetch(PDO::FETCH_ASSOC)));
         self::assertSame([$this->ids['myArtist']], $this->songArtists($this->ids['myOwnSong']));
         self::assertSame([$this->ids['theirArtist']], $this->songArtists($this->ids['theirOwnSong']));
         self::assertSame($before, $this->maps());
+    }
+
+    // a scan copies an mbid onto every artist sharing the name, and the save looks the new name up by that mbid
+    public function testAnUploaderRenamingTheirArtistKeepsTheirSongsWhenTheOrphanSharesItsMbid(): void
+    {
+        $this->arrangeLibrary();
+        self::$pdo->exec("UPDATE `artist` SET `mbid` = '11111111-2222-3333-4444-555555555555' WHERE `id` IN (" . $this->ids['orphan'] . ', ' . $this->ids['myArtist'] . ')');
+        $orphansBefore = $this->orphanRows();
+
+        $this->edit('artist', $this->ids['myArtist'], ['name' => 'Brand New']);
+
+        self::assertSame([$this->ids['myArtist']], $this->songArtists($this->ids['myOwnSong']));
+        self::assertSame($orphansBefore, $this->orphanRows());
+    }
+
+    // the mbid of the artist finds the artist itself first, so the save renames it and merges nothing
+    public function testAnUploaderRenamingTheirArtistWithItsOwnMbidAfterAnotherIsNotRefused(): void
+    {
+        $this->arrangeLibrary();
+        self::$pdo->exec("UPDATE `artist` SET `mbid` = '11111111-2222-3333-4444-666666666666' WHERE `id` = " . $this->ids['myArtist']);
+
+        $response = $this->edit('artist', $this->ids['myArtist'], ['name' => 'Theirs']);
+
+        self::assertSame(200, $response?->getStatusCode());
+        self::assertSame('Theirs', $this->value('SELECT `name` FROM `artist` WHERE `id` = ' . $this->ids['myArtist']));
+        self::assertSame([$this->ids['myArtist']], $this->songArtists($this->ids['myOwnSong']));
+        self::assertSame([$this->ids['theirArtist']], $this->songArtists($this->ids['theirOwnSong']));
     }
 
     public function testAnUploaderSavingTheirAlbumWithAnEmptyNameKeepsItsNameAndSongs(): void
@@ -197,6 +258,18 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
 
         self::assertSame('Mine', $this->value('SELECT `name` FROM `album` WHERE `id` = ' . $this->ids['myAlbum']));
         self::assertSame([$this->ids['myAlbum'], $this->ids['myDisk']], $this->albumAndDisk($this->ids['myOwnSong']));
+    }
+
+    // the name is unchanged, so nothing is looked up and an mbid the orphan shares cannot refuse the save
+    public function testAnUploaderSavingTheirArtistUnderItsOwnNameIsNotRefusedWhenTheOrphanSharesItsMbid(): void
+    {
+        $this->arrangeLibrary();
+        self::$pdo->exec("UPDATE `artist` SET `mbid` = '11111111-2222-3333-4444-555555555555' WHERE `id` IN (" . $this->ids['orphan'] . ', ' . $this->ids['myArtist'] . ')');
+
+        $response = $this->edit('artist', $this->ids['myArtist'], ['name' => 'Mine', 'summary' => 'bio']);
+
+        self::assertSame(200, $response?->getStatusCode());
+        self::assertSame('bio', $this->value('SELECT `summary` FROM `artist` WHERE `id` = ' . $this->ids['myArtist']));
     }
 
     /**
@@ -257,6 +330,8 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
         $theirArtist = self::insert('artist', ['name' => 'Theirs', 'user' => self::OTHER]);
         $theirAlbum  = $this->album('Their Album', $theirArtist);
         $theirDisk   = self::insert('album_disk', ['album_id' => $theirAlbum, 'disk' => 1, 'catalog' => 1]);
+        // an artist a catalog scan made, which no account owns
+        self::insert('artist', ['name' => 'Nobodys']);
 
         $this->ids = [
             'orphan' => $orphan,

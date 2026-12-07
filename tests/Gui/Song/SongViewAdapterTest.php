@@ -542,9 +542,9 @@ class SongViewAdapterTest extends MockeryTestCase
     public function testIsEditableAsksWhetherTheUploadMayBeEdited(): void
     {
         $this->song->shouldReceive('get_user_owner')->withNoArgs()->once()->andReturn(42);
-        $this->gatekeeper->shouldReceive('mayEditUpload')->with(42)->once()->andReturnFalse();
+        $this->gatekeeper->shouldReceive('mayEditUpload')->with(42)->once()->andReturnTrue();
 
-        self::assertFalse($this->subject->isEditable());
+        self::assertTrue($this->subject->isEditable());
     }
 
     public function testPlayDurationReturnsValue(): void

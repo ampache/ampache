@@ -107,7 +107,8 @@ final class EditObjectAction extends AbstractEditAction
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
         if (
-            !$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
+            $this->isUpload($libitem)
+            && !$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
             && $gatekeeper->mayEditUpload($libitem->get_user_owner())
         ) {
             // an uploader may not re-file their own item onto another account, so the ownership and parent keys are dropped
@@ -124,20 +125,19 @@ final class EditObjectAction extends AbstractEditAction
             if ($libitem instanceof Album || $libitem instanceof AlbumDisk) {
                 $data['album_artist'] = $libitem->album_artist;
             }
-            // renaming an artist after another account's would merge every song into theirs; a blank name
-            // keeps the current one and skips the check, which would take it for the orphan artist and refuse
+            // a new name is looked up as Artist::update will, mbid first: a match not theirs takes their songs
             $name = trim((string) ($data['name'] ?? ''));
-            if ($libitem instanceof Artist && $name !== '') {
-                $match = (int) Artist::check(Catalog::trim_prefix($name)['string'], null, null, true);
+            if ($libitem instanceof Artist && $name !== '' && $name !== (string) $libitem->get_fullname()) {
+                $match = (int) Artist::check(Catalog::trim_prefix($name)['string'], $libitem->mbid, null, true);
                 if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
                     return $this->responseFactory->createResponse(409)
                         ->withHeader('Content-Type', 'text/plain; charset=UTF-8')
-                        ->withBody($this->streamFactory->createStream(T_('Another account already has an artist by this name')));
+                        ->withBody($this->streamFactory->createStream(T_('An artist by this name already exists')));
                 }
             }
-            // a song may still move to an artist and album the uploader owns, and only the resolver judges that
+            // only the resolver picks the artist and album, put first so the song moves album before disk
             if ($libitem instanceof Song && $userId !== null) {
-                $data = array_merge($data, $this->uploaderRefilingResolver->resolve($libitem, $userId, $requested));
+                $data = $this->uploaderRefilingResolver->resolve($libitem, $userId, $requested) + $data;
             }
             if (isset($data['edit_tags'])) {
                 $data['edit_tags'] = Tag::clean_to_existing($data['edit_tags']);

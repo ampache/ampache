@@ -59,7 +59,7 @@ class SongMoveDatabaseTest extends SongLibraryDatabaseTestCase
         $album  = $this->album('Retagged', $artist);
         $disk   = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => 1, 'disksubtitle' => 'Kept']);
 
-        self::assertSame($disk, AlbumDisk::check($album, 1, 1, null));
+        self::assertSame($disk, AlbumDisk::check($album, 1, 1));
         self::assertSame('Kept', self::$pdo->query('SELECT `disksubtitle` FROM `album_disk` WHERE `id` = ' . $disk)->fetchColumn());
     }
 
@@ -375,7 +375,9 @@ class SongMoveDatabaseTest extends SongLibraryDatabaseTestCase
 
     public function testSavingAnAlbumWithAnEmptyNameKeepsItsNameAndSongs(): void
     {
-        self::insert('artist', ['name' => 'Unknown (Orphaned)']);
+        // an empty name used to resolve to the shared orphan album and merge every song of this one into it
+        $orphan = self::insert('artist', ['name' => 'Unknown (Orphaned)']);
+        $this->album('Unknown (Orphaned)', $orphan, 0);
         $artist = self::insert('artist', ['name' => 'Band']);
         $album  = $this->album('Kept', $artist);
         $disk   = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => 1]);

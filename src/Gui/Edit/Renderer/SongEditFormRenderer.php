@@ -191,7 +191,7 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
     }
 
     /**
-     * Only a manager hands the song over to another owner.
+     * Only a manager is offered the owner menu, though saving a new owner takes a content manager.
      */
     public function mayChangeOwner(): bool
     {

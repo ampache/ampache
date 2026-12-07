@@ -36,6 +36,7 @@ use Ampache\Repository\Model\container_item;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\WithdrawableInterface;
 use Exception;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -96,28 +97,30 @@ final class ZipHandler implements ZipHandlerInterface
             }
 
             if (
-                $media instanceof container_item
-                && property_exists($media, 'enabled')
-                && ($withDisabled || $media->enabled)
-                && !empty($media->file)
-                && (!$media instanceof CatalogItemInterface || Catalog::has_access($media->getCatalogId(), $userId))
+                !$media instanceof container_item
+                || !property_exists($media, 'enabled')
+                || (!$media->enabled && (!$withDisabled || !$media instanceof WithdrawableInterface))
+                || empty($media->file)
+                || ($media instanceof CatalogItemInterface && !Catalog::has_access($media->getCatalogId(), $userId))
             ) {
-                $total_size += $media->size ?? 0;
-                $dirname = '';
-                $parent  = $media->get_parent();
-                if ($parent != null) {
-                    $className = ObjectTypeToClassNameMapper::map($parent['object_type']->value);
-                    /** @var class-string<library_item> $className */
-                    $pobj    = new $className($parent['object_id']);
-                    $dirname = (string) $pobj->get_fullname();
-                }
-
-                if ($dirname !== '' && $dirname !== '0' && !array_key_exists($dirname, $media_files)) {
-                    $media_files[$dirname] = [];
-                }
-
-                $media_files[$dirname][] = Core::conv_lc_file($media->file);
+                continue;
             }
+
+            $total_size += $media->size ?? 0;
+            $dirname = '';
+            $parent  = $media->get_parent();
+            if ($parent != null) {
+                $className = ObjectTypeToClassNameMapper::map($parent['object_type']->value);
+                /** @var class-string<library_item> $className */
+                $pobj    = new $className($parent['object_id']);
+                $dirname = (string) $pobj->get_fullname();
+            }
+
+            if ($dirname !== '' && $dirname !== '0' && !array_key_exists($dirname, $media_files)) {
+                $media_files[$dirname] = [];
+            }
+
+            $media_files[$dirname][] = Core::conv_lc_file($media->file);
         }
 
         return [

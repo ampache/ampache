@@ -49,6 +49,7 @@ use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 use Ampache\Repository\UserRepositoryInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
@@ -72,6 +73,15 @@ class ZipHandlerDatabaseTest extends SongLibraryDatabaseTestCase
         [$enabled, $disabled] = $this->enabledAndDisabledSong();
 
         self::assertSame([$this->file($enabled)], $this->filesFor([$enabled, $disabled], AccessLevelEnum::CONTENT_MANAGER));
+    }
+
+    // only a song is checked by a manager before it is turned back on, a disabled video stays out of their zip
+    public function testAManagerDoesNotGetADisabledVideo(): void
+    {
+        [$enabled] = $this->enabledAndDisabledSong();
+        $video     = self::insert('video', ['file' => '/tmp/' . uniqid() . '.mkv', 'catalog' => 1, 'title' => 'Withdrawn', 'enabled' => 0]);
+
+        self::assertSame([$this->file($enabled)], $this->filesFor([$enabled], AccessLevelEnum::MANAGER, [$video]));
     }
 
     public function testAManagerGetsTheDisabledSongToo(): void
@@ -277,9 +287,10 @@ class ZipHandlerDatabaseTest extends SongLibraryDatabaseTestCase
      * The files a zip of these songs would hold for a user of that access level
      *
      * @param list<int> $songs
+     * @param list<int> $videos
      * @return list<string>
      */
-    private function filesFor(array $songs, AccessLevelEnum $level): array
+    private function filesFor(array $songs, AccessLevelEnum $level, array $videos = []): array
     {
         $privileges = $this->createStub(PrivilegeCheckerInterface::class);
         $privileges->method('check')->willReturnCallback(
@@ -288,10 +299,13 @@ class ZipHandlerDatabaseTest extends SongLibraryDatabaseTestCase
         $this->provide(PrivilegeCheckerInterface::class, $privileges);
 
         $loader = $this->createStub(LibraryItemLoaderInterface::class);
-        $loader->method('load')->willReturnCallback(static fn(LibraryItemEnum $type, int $id): Song => new Song($id));
+        $loader->method('load')->willReturnCallback(static fn(LibraryItemEnum $type, int $id): Song|Video => ($type === LibraryItemEnum::VIDEO) ? new Video($id) : new Song($id));
 
         $files = new ZipHandler($this->createStub(ConfigContainerInterface::class), new Psr17Factory(), new NullLogger(), $loader)->getMediaFiles(
-            array_map(static fn(int $song): array => ['object_type' => LibraryItemEnum::SONG, 'object_id' => $song], $songs),
+            [
+                ...array_map(static fn(int $song): array => ['object_type' => LibraryItemEnum::SONG, 'object_id' => $song], $songs),
+                ...array_map(static fn(int $video): array => ['object_type' => LibraryItemEnum::VIDEO, 'object_id' => $video], $videos),
+            ],
             self::USER
         );
 

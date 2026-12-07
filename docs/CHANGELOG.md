@@ -67,9 +67,10 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 * Editing your own upload lets you move it to an artist and album of your own (#4622)
 * With `upload_allow_edit` off, uploaders can no longer edit their songs, albums and artists or update them from tags
-* Renaming your artist after another account's artist is refused with a message instead of merging the two
+* Renaming your artist after an artist that is not yours is refused with a message instead of merging the two
 * Saving an artist or album with an empty name keeps its current name
 * Uploaders can no longer change the MusicBrainz id of their songs, albums and artists
+* Updating an artist from MusicBrainz now requires content manager access
 * Changing a song's artist or album moves that song and its plays only, not the other songs, ratings, genres and shares
 * Moving a song to another album or disk no longer wipes the disk already there, with its subtitle, plays and ratings
 * Verifying a Beets catalog no longer moves songs to the wrong artist or album when their name starts with a number
