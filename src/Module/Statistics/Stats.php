@@ -1173,7 +1173,8 @@ final class Stats
         $sql    = "UPDATE IGNORE `object_count` SET `object_id` = ? WHERE `object_type` = ? AND `object_id` = ?";
         $params = [$new_object_id, $object_type, $old_object_id];
         if ($child_id > 0) {
-            $sql .= " AND `date` IN (SELECT `date` FROM (SELECT `date` FROM `object_count` WHERE `object_type` = 'song' AND `object_id` = ?) AS `song_date`)";
+            // a play is told apart by its time, user and agent, as two songs can be played in the same second
+            $sql .= " AND (`date`, COALESCE(`user`, 0), COALESCE(`agent`, '')) IN (SELECT `date`, `user`, `agent` FROM (SELECT `date`, COALESCE(`user`, 0) AS `user`, COALESCE(`agent`, '') AS `agent` FROM `object_count` WHERE `object_type` = 'song' AND `object_id` = ?) AS `song_play`)";
             $params[] = $child_id;
         }
 

@@ -1031,6 +1031,10 @@ class Album extends database_object implements
         $barcode        = $data['barcode'] ?? null;
         $catalog_number = $data['catalog_number'] ?? null;
         $version        = $data['version'] ?? null;
+        // an empty name is the shared orphan album, which every song of this one would be merged into
+        if (trim((string) $name) === '') {
+            $name = $this->get_fullname(true);
+        }
 
         // the form always carries the menu, so the cascade only runs when the state actually moved: a save
         // that only fixed a typo must not sweep away a song someone had turned back on by hand

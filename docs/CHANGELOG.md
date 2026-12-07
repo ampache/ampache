@@ -67,6 +67,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Editing your own upload lets you move it to an artist and album of your own (#4622)
 * With `upload_allow_edit` off, an uploader can no longer edit or update from tags their own songs, albums and artists
 * Changing a song's artist or album moves that song only, not the other songs, ratings, genres and shares of the old one
+* Moving a song to another album or disk no longer wipes the disk already there, with its subtitle, plays and ratings
+* A song moved to another artist or album takes its plays along
 * Verifying a Beets catalog no longer moves songs to a random artist or album when their name starts with a number
 * Web player
   * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser

@@ -79,6 +79,30 @@ class EditObjectActionTest extends TestCase
         yield 'artist' => [Artist::class];
     }
 
+    public function testRunDropsTheCatalogWhenAnUploaderEditsTheirOwnDisk(): void
+    {
+        AmpConfig::set('upload_allow_edit', true, true);
+
+        $libitem               = $this->createMock(AlbumDisk::class);
+        $libitem->album_artist = 7;
+        $libitem->mbid         = null;
+        $libitem->mbid_group   = null;
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        // a disk moved to another catalog drags along every song of that disk, whoever uploaded them
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => !array_key_exists('catalog', $data)))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'album_disk_row', 'id' => '666'], ['id' => '666', 'name' => 'x', 'catalog' => '1']),
+            $this->createUploaderGatekeeper()
+        );
+    }
+
     public function testRunKeepsTheAlbumArtistWhenAnUploaderEditsTheirOwnAlbum(): void
     {
         AmpConfig::set('upload_allow_edit', true, true);
@@ -97,6 +121,27 @@ class EditObjectActionTest extends TestCase
 
         $this->subject->run(
             $this->createRequest(['type' => 'album_row', 'id' => '666'], ['id' => '666', 'name' => 'x', 'album_artist' => '9']),
+            $this->createUploaderGatekeeper()
+        );
+    }
+
+    public function testRunKeepsTheMbidWhenAnUploaderEditsTheirOwnArtist(): void
+    {
+        AmpConfig::set('upload_allow_edit', true, true);
+
+        $libitem = $this->createMock(Artist::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        // a forged mbid would find nothing, so the rename guard would let a name already taken through
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => array_key_exists('mbid', $data) && $data['mbid'] === null))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'artist_row', 'id' => '666'], ['id' => '666', 'mbid' => '99999999-8888-7777-6666-555555555555']),
             $this->createUploaderGatekeeper()
         );
     }

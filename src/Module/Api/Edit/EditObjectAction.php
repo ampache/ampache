@@ -113,14 +113,21 @@ final class EditObjectAction extends AbstractEditAction
         ) {
             // an uploader may not re-file their own item onto another account, so the ownership and parent keys are dropped
             $requested = $data;
-            unset($data['user'], $data['user_upload'], $data['artist'], $data['artist_name'], $data['album'], $data['album_name']);
+            unset($data['user'], $data['user_upload'], $data['artist'], $data['artist_name'], $data['album'], $data['album_name'], $data['catalog']);
+            // mbid and mbid_group identify the item, so a forged one could slip a rename past the guard below
+            if (property_exists($libitem, 'mbid')) {
+                $data['mbid'] = $libitem->mbid;
+            }
+            if (property_exists($libitem, 'mbid_group')) {
+                $data['mbid_group'] = $libitem->mbid_group;
+            }
             // an album keeps its own album artist, as a missing one would leave it with no owner at all
             if ($libitem instanceof Album || $libitem instanceof AlbumDisk) {
                 $data['album_artist'] = $libitem->album_artist;
             }
             // renaming an artist after someone else's existing one would merge every song into theirs
             if ($libitem instanceof Artist && isset($data['name'])) {
-                $match = (int) Artist::check(Catalog::trim_prefix((string) $data['name'])['string'], $data['mbid'] ?? null, null, true);
+                $match = (int) Artist::check(Catalog::trim_prefix((string) $data['name'])['string'], null, null, true);
                 if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
                     $data['name'] = $libitem->get_fullname();
                 }
@@ -137,13 +144,6 @@ final class EditObjectAction extends AbstractEditAction
             }
             if (isset($data['edit_labels'])) {
                 $data['edit_labels'] = $this->clean_to_existing($data['edit_labels']);
-            }
-            // Check mbid and *_mbid match as it is used as identifier
-            if (isset($data['mbid']) && isset($libitem->mbid)) {
-                $data['mbid'] = $libitem->mbid;
-            }
-            if (isset($data['mbid_group']) && isset($libitem->mbid_group)) {
-                $data['mbid_group'] = $libitem->mbid_group;
             }
         }
 

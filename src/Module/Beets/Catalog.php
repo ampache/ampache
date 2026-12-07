@@ -433,8 +433,14 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
         $album_artist_id = (isset($song['album_artist']))
             ? Artist::check($song['album_artist'], $song['mb_albumartistid'] ?? null)
             : null;
+        // the command line handler sends every field as a string, where Album::check takes typed arguments
+        $text          = static fn(string $key): ?string => (isset($song[$key])) ? (string) $song[$key] : null;
+        $original_year = null;
+        if (is_numeric($song['original_year'] ?? null)) {
+            $original_year = (int) $song['original_year'];
+        }
 
-        return Album::check($song['catalog'], (string) ($song['album'] ?? ''), (int) ($song['year'] ?? 0), $song['mbid'] ?? null, $song['mb_releasegroupid'] ?? null, $album_artist_id, $song['release_type'] ?? null, $song['release_status'] ?? null, $song['original_year'] ?? null, $song['barcode'] ?? null, $song['catalog_number'] ?? null, $song['version'] ?? null);
+        return Album::check((int) $song['catalog'], (string) ($song['album'] ?? ''), (int) ($song['year'] ?? 0), $text('mbid'), $text('mb_releasegroupid'), $album_artist_id, $text('release_type'), $text('release_status'), $original_year, $text('barcode'), $text('catalog_number'), $text('version'));
     }
 
     private function getMetadataManager(): MetadataManagerInterface

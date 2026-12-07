@@ -51,7 +51,9 @@ use Ampache\Module\User\Activity\Useractivity;
 use Ampache\Module\User\Activity\UserActivityPosterInterface;
 use Ampache\Module\Util\Recommendation;
 use Ampache\Plugin\PluginGetLyricsInterface;
+use Ampache\Repository\AlbumDiskRepositoryInterface;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\CatalogMapRepositoryInterface;
 use Ampache\Repository\FolderRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -1334,6 +1336,29 @@ class Song extends database_object implements
         return self::getSongRepository()->setField($song_id, $column, $value);
     }
 
+    /**
+     * @deprecated inject dependency
+     */
+    private static function getAlbumDiskRepository(): AlbumDiskRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(AlbumDiskRepositoryInterface::class);
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
+    private static function getCatalogMapRepository(): CatalogMapRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(CatalogMapRepositoryInterface::class);
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
     private static function getFolderRepository(): FolderRepositoryInterface
     {
         global $dic;
@@ -1401,9 +1426,6 @@ class Song extends database_object implements
         return $dic->get(Stats::class);
     }
 
-    /**
-     * @deprecated inject dependency
-     */
     /**
      * The name an upload with no artist or album tag is filed under, empty when the file did not come from a user
      */
@@ -2472,7 +2494,7 @@ class Song extends database_object implements
                     if ($value != $this->disk) {
                         // create the album_disk (if missing) and point this song at it
                         $new_disk       = (int) $value;
-                        $new_album_disk = AlbumDisk::check($this->album, $new_disk, $this->catalog, $this->get_album_disk_subtitle());
+                        $new_album_disk = AlbumDisk::check($this->album, $new_disk, $this->catalog, $this->_disk_subtitle($this->album, $new_disk));
 
                         self::update_disk($new_disk, $this->id);
                         $this->disk = $new_disk;
@@ -2482,6 +2504,9 @@ class Song extends database_object implements
                             self::_update_item('album_disk', $new_album_disk, $this->id, AccessLevelEnum::CONTENT_MANAGER, true);
                             $this->album_disk = $new_album_disk;
                         }
+
+                        // a move to another album earlier in this save counted it on its old disk number
+                        Album::update_album_count($this->album);
                     }
                     break;
                 case 'bitrate':
@@ -2647,6 +2672,19 @@ class Song extends database_object implements
     }
 
     /**
+     * The subtitle a song moving onto that disk passes on: the disk's own when it exists, else the song's
+     */
+    private function _disk_subtitle(int $album_id, int $disk): ?string
+    {
+        $album_disk_id = self::getAlbumDiskRepository()->findIdByNumber($album_id, $disk, $this->catalog);
+        if ($album_disk_id === null) {
+            return $this->get_album_disk_subtitle();
+        }
+
+        return new AlbumDisk($album_disk_id)->disksubtitle;
+    }
+
+    /**
      * _get_ext_info
      * This function gathers information from the song_ext_info table and adds it to the current object
      * @return array<string, scalar>
@@ -2689,7 +2727,7 @@ class Song extends database_object implements
             return false;
         }
 
-        $album_disk_id = AlbumDisk::check($new_album_id, (int) $this->disk, $this->catalog, $this->get_album_disk_subtitle());
+        $album_disk_id = AlbumDisk::check($new_album_id, (int) $this->disk, $this->catalog, $this->_disk_subtitle($new_album_id, (int) $this->disk));
         self::_update_item('album_disk', $album_disk_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true);
         foreach (self::getSongRepository()->getParentIds($this->id, false) as $artist_id) {
             Album::add_album_map($new_album_id, 'song', $artist_id);
@@ -2697,6 +2735,8 @@ class Song extends database_object implements
         }
         Catalog::update_map($this->catalog, 'album', $new_album_id);
         Catalog::update_map($this->catalog, 'album_disk', $album_disk_id);
+        // the album plays made by this song follow it, the old album keeps those of its other songs
+        Stats::migrate('album', $old_album_id, $new_album_id, $this->id);
         Album::update_album_count($new_album_id);
         Album::update_album_count($old_album_id);
         $this->album      = $new_album_id;
@@ -2724,6 +2764,13 @@ class Song extends database_object implements
         Album::add_album_map($this->album, 'song', $new_artist_id);
         Album::check_album_map($this->album, 'song', $old_artist_id);
         Catalog::update_map($this->catalog, 'artist', $new_artist_id);
+        // the old artist stays listed only in the catalogs where it still has a song or an album of its own
+        foreach (['artist', 'song_artist', 'album_artist'] as $map_type) {
+            self::getCatalogMapRepository()->deleteForObject($map_type, $old_artist_id);
+        }
+        self::getCatalogMapRepository()->addForArtist($old_artist_id);
+        // the artist plays made by this song follow it, the old artist keeps those of its other songs
+        Stats::migrate('artist', $old_artist_id, $new_artist_id, $this->id);
         Artist::update_artist_count($new_artist_id);
         Artist::update_artist_count($old_artist_id);
         Album::update_album_count($this->album);
