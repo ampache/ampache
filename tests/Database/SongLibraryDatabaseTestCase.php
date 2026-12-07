@@ -60,6 +60,9 @@ abstract class SongLibraryDatabaseTestCase extends DatabaseTestCase
 {
     private mixed $previousDic;
 
+    /** @var array<string, object> */
+    private array $services = [];
+
     protected function album(string $name, int $artist, int $catalog = 1): int
     {
         $album = self::insert('album', ['name' => $name, 'year' => 0, 'album_artist' => $artist, 'catalog' => $catalog]);
@@ -118,6 +121,14 @@ abstract class SongLibraryDatabaseTestCase extends DatabaseTestCase
         return array_map(intval(...), self::$pdo->query("SELECT `date` FROM `object_count` WHERE `object_type` = '$type' AND `object_id` = $id ORDER BY `date`")->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    /**
+     * Swaps in a service a test needs for real, in place of the do-nothing one
+     */
+    protected function provide(string $id, object $service): void
+    {
+        $this->services[$id] = $service;
+    }
+
     protected function setUp(): void
     {
         $connection = new DbaDatabaseConnection();
@@ -126,7 +137,7 @@ abstract class SongLibraryDatabaseTestCase extends DatabaseTestCase
         $catalogMap = new CatalogMapRepository($connection, $logger);
         $privileges = Mockery::mock(PrivilegeCheckerInterface::class);
         $privileges->shouldReceive('check')->andReturnTrue();
-        $services = [
+        $this->services = [
             AlbumDiskRepositoryInterface::class => new AlbumDiskRepository(
                 $connection,
                 Mockery::mock(ConfigContainerInterface::class)->shouldIgnoreMissing(),
@@ -143,7 +154,7 @@ abstract class SongLibraryDatabaseTestCase extends DatabaseTestCase
         ];
         // anything else, such as the tag writer the save ends with, does nothing
         $dic = Mockery::mock(ContainerInterface::class);
-        $dic->shouldReceive('get')->andReturnUsing(static fn(string $id): mixed => $services[$id] ?? Mockery::mock($id)->shouldIgnoreMissing());
+        $dic->shouldReceive('get')->andReturnUsing(fn(string $id): mixed => $this->services[$id] ?? Mockery::mock($id)->shouldIgnoreMissing());
 
         $this->previousDic = $GLOBALS['dic'] ?? null;
         $GLOBALS['dic']    = $dic;

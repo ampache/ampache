@@ -41,6 +41,7 @@ use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\playlist_object;
+use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Share;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
@@ -69,6 +70,20 @@ class EditObjectActionTest extends TestCase
     private UploaderRefilingResolverInterface&MockObject $uploaderRefilingResolver;
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideKeysAnUploaderMayNotPost(): iterable
+    {
+        yield 'owner of an artist' => ['user'];
+        yield 'owner of a song' => ['user_upload'];
+        yield 'artist id' => ['artist'];
+        yield 'artist name' => ['artist_name'];
+        yield 'album id' => ['album'];
+        yield 'album name' => ['album_name'];
+        yield 'catalog' => ['catalog'];
+    }
+
+    /**
      * @return iterable<string, array{class-string<library_item>}>
      */
     public static function provideUploadTypes(): iterable
@@ -77,6 +92,95 @@ class EditObjectActionTest extends TestCase
         yield 'album' => [Album::class];
         yield 'album disk' => [AlbumDisk::class];
         yield 'artist' => [Artist::class];
+    }
+
+    public function testRunAnswersInJsonOnlyWhenAsked(): void
+    {
+        $libitem = $this->createMock(library_item::class);
+        $this->libraryItemLoader->method('load')->willReturn($libitem);
+
+        $headers  = [];
+        $response = $this->createMock(ResponseInterface::class);
+        $response->method('withBody')->willReturnSelf();
+        $response->method('withHeader')->willReturnCallback(function (string $name, string $value) use (&$headers, $response): ResponseInterface {
+            $headers[$name] = $value;
+
+            return $response;
+        });
+        $responseFactory = $this->createMock(ResponseFactoryInterface::class);
+        $responseFactory->method('createResponse')->willReturn($response);
+
+        // the dialog reads the saved id back out of the body
+        $this->streamFactory->expects(static::exactly(2))
+            ->method('createStream')
+            ->with(self::stringContains('666'));
+
+        $subject = new EditObjectAction(
+            $this->configContainer,
+            $this->labelRepository,
+            $this->libraryItemLoader,
+            $this->logger,
+            $responseFactory,
+            $this->shareRepository,
+            $this->browseFactory,
+            $this->streamFactory,
+            $this->uploaderRefilingResolver
+        );
+
+        $subject->run($this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666']), $this->createGatekeeper());
+        self::assertStringStartsWith('text/xml', $headers['Content-Type']);
+        self::assertSame('no-store, no-cache, must-revalidate', $headers['Cache-Control']);
+
+        $subject->run($this->createRequest(['type' => 'song_row', 'id' => '666', 'xoutput' => 'json'], ['id' => '666']), $this->createGatekeeper());
+        self::assertStringStartsWith('application/json', $headers['Content-Type']);
+    }
+
+    public function testRunDropsALabelThatDoesNotExistWhenAnUploaderEditsTheirOwnArtist(): void
+    {
+        AmpConfig::set('upload_allow_edit', true, true);
+
+        $libitem = $this->createMock(library_item::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        // an uploader tags with the labels that are there, they do not create one
+        $this->labelRepository->method('lookup')
+            ->willReturnCallback(static fn(string $name): int => ($name === 'Known') ? 3 : 0);
+
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => $data['edit_labels'] === 'Known'))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'label_row', 'id' => '666'], ['id' => '666', 'edit_labels' => 'Known, Made Up ,, ']),
+            $this->createUploaderGatekeeper()
+        );
+    }
+
+    /**
+     * What the uploader's own form never offers must not get through when it is posted by hand
+     */
+    #[DataProvider('provideKeysAnUploaderMayNotPost')]
+    public function testRunDropsEveryOwnershipAndParentKeyWhenAnUploaderEditsTheirOwnItem(string $key): void
+    {
+        AmpConfig::set('upload_allow_edit', true, true);
+
+        $libitem = $this->createMock(library_item::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => !array_key_exists($key, $data) && $data['summary'] === 'kept'))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'label_row', 'id' => '666'], ['id' => '666', 'summary' => 'kept', $key => '9']),
+            $this->createUploaderGatekeeper()
+        );
     }
 
     public function testRunDropsTheCatalogWhenAnUploaderEditsTheirOwnDisk(): void
@@ -99,6 +203,35 @@ class EditObjectActionTest extends TestCase
 
         $this->subject->run(
             $this->createRequest(['type' => 'album_disk_row', 'id' => '666'], ['id' => '666', 'name' => 'x', 'catalog' => '1']),
+            $this->createUploaderGatekeeper()
+        );
+    }
+
+    public function testRunKeepsBothMbidsWhenAnUploaderEditsTheirOwnAlbum(): void
+    {
+        AmpConfig::set('upload_allow_edit', true, true);
+
+        $libitem               = $this->createMock(Album::class);
+        $libitem->album_artist = 7;
+        $libitem->mbid         = 'aaaaaaaa-1111-2222-3333-444444444444';
+        $libitem->mbid_group   = null;
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        // the mbids are what Album::check() matches on first, so a forged one would merge the album into another
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => $data['mbid'] === 'aaaaaaaa-1111-2222-3333-444444444444'
+                && array_key_exists('mbid_group', $data)
+                && $data['mbid_group'] === null))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(
+                ['type' => 'album_row', 'id' => '666'],
+                ['id' => '666', 'mbid' => '99999999-8888-7777-6666-555555555555', 'mbid_group' => '99999999-8888-7777-6666-555555555555']
+            ),
             $this->createUploaderGatekeeper()
         );
     }
@@ -143,6 +276,51 @@ class EditObjectActionTest extends TestCase
         $this->subject->run(
             $this->createRequest(['type' => 'artist_row', 'id' => '666'], ['id' => '666', 'mbid' => '99999999-8888-7777-6666-555555555555']),
             $this->createUploaderGatekeeper()
+        );
+    }
+
+    public function testRunLeavesAContentManagerEveryKeyOfTheirOwnUpload(): void
+    {
+        AmpConfig::set('upload_allow_edit', true, true);
+
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn(42);
+
+        $libitem = $this->createMock(Song::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+        $this->uploaderRefilingResolver->expects(static::never())->method('resolve');
+
+        // the uploader limits are for accounts that only pass as the owner
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => $data['artist'] === '7'
+                && $data['album_name'] === 'New'
+                && $data['user_upload'] === '9'
+                && $data['mbid'] === 'forged'))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(
+                ['type' => 'song_row', 'id' => '666'],
+                ['id' => '666', 'artist' => '7', 'album_name' => 'New', 'user_upload' => '9', 'mbid' => 'forged']
+            ),
+            $this->createGatekeeper($user)
+        );
+    }
+
+    public function testRunLeavesAPodcastAloneWhenItsFeedIsNotAUrl(): void
+    {
+        $libitem = $this->createMock(Podcast::class);
+        $this->libraryItemLoader->method('load')->willReturn($libitem);
+
+        $libitem->expects(static::never())->method('setTitle');
+        $libitem->expects(static::never())->method('save');
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'podcast_row', 'id' => '666'], ['id' => '666', 'feed' => 'not a url', 'title' => 'x', 'website' => '']),
+            $this->createGatekeeper()
         );
     }
 
@@ -424,6 +602,31 @@ class EditObjectActionTest extends TestCase
                 $this->createRequest(['type' => 'catalog_row', 'id' => '666'], ['id' => '666']),
                 $this->createGatekeeper()
             )
+        );
+    }
+
+    public function testRunSavesAPodcastWithTheFeedAndTitleThatWerePosted(): void
+    {
+        $libitem = $this->createMock(Podcast::class);
+        $this->libraryItemLoader->method('load')->willReturn($libitem);
+
+        $libitem->expects(static::once())->method('setTitle')->with('New Title')->willReturnSelf();
+        $libitem->expects(static::once())->method('setFeedUrl')->with('https://example.org/feed.xml')->willReturnSelf();
+        // a website that is no url keeps the stored one
+        $libitem->method('getWebsite')->willReturn('https://example.org');
+        $libitem->expects(static::once())->method('setWebsite')->with('https://example.org')->willReturnSelf();
+        $libitem->method('setDescription')->willReturnSelf();
+        $libitem->method('setLanguage')->willReturnSelf();
+        $libitem->method('setGenerator')->willReturnSelf();
+        $libitem->method('setCopyright')->willReturnSelf();
+        $libitem->expects(static::once())->method('save');
+
+        $this->subject->run(
+            $this->createRequest(
+                ['type' => 'podcast_row', 'id' => '666'],
+                ['id' => '666', 'feed' => 'https://example.org/feed.xml', 'title' => 'New Title', 'website' => 'nonsense']
+            ),
+            $this->createGatekeeper()
         );
     }
 

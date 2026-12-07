@@ -25,11 +25,14 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Config\AmpConfig;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Song\Deletion\SongDeleterInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Song;
@@ -37,10 +40,11 @@ use Ampache\Repository\Model\User;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * The permission check runs through the Catalog::can_remove() database static, so only the guards
+ * A delete that goes through recounts the song table through a Catalog database static, so only the guards
  * ahead of it can be exercised without a database fixture.
  */
 class SongDeleteMethodTest extends MockeryTestCase
@@ -60,6 +64,49 @@ class SongDeleteMethodTest extends MockeryTestCase
             'api6' => [6],
             'api8' => [8],
         ];
+    }
+
+    /**
+     * The api reaches the same guard as the web page: an upload is only removed by its owner or a manager
+     */
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesAUserWhoDoesNotOwnTheSong(int $apiVersion): void
+    {
+        $user = $this->mock(User::class);
+        $song = $this->mock(Song::class);
+
+        $user->shouldReceive('getId')->andReturn(42);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('get_user_owner')->andReturn(7);
+        $this->modelFactory->shouldReceive('createSong')->with(666)->andReturn($song);
+        $this->songDeleter->shouldNotReceive('delete');
+
+        $privilegeChecker = $this->mock(PrivilegeCheckerInterface::class);
+        $privilegeChecker->shouldReceive('check')->andReturnFalse();
+        $dic = $this->mock(ContainerInterface::class);
+        $dic->shouldReceive('get')->with(PrivilegeCheckerInterface::class)->andReturn($privilegeChecker);
+
+        $previousDic    = $GLOBALS['dic'] ?? null;
+        $GLOBALS['dic'] = $dic;
+        AmpConfig::set('delete_from_disk', true, true);
+        AmpConfig::set('upload_allow_remove', true, true);
+
+        $this->expectException(AccessFailedException::class);
+
+        try {
+            $this->subject->handle(
+                $this->mock(GatekeeperInterface::class),
+                $this->mock(ResponseInterface::class),
+                $this->mock(ApiOutputInterface::class),
+                ['filter' => '666', 'api_format' => 'json', 'auth' => 'some-auth'],
+                $user,
+                $apiVersion
+            );
+        } finally {
+            $GLOBALS['dic'] = $previousDic;
+            AmpConfig::set('delete_from_disk', false, true);
+            AmpConfig::set('upload_allow_remove', false, true);
+        }
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
