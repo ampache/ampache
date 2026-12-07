@@ -65,6 +65,15 @@ class AlbumDiskViewAdapterTest extends MockeryTestCase
         self::assertFalse($this->subject->isDisabled());
     }
 
+    // the edit button of a disk follows the rule the edit action applies, upload_allow_edit included
+    public function testIsEditableAsksWhetherTheUploadMayBeEdited(): void
+    {
+        $this->albumDisk->shouldReceive('get_user_owner')->withNoArgs()->once()->andReturn(42);
+        $this->gatekeeper->shouldReceive('mayEditUpload')->with(42)->once()->andReturnFalse();
+
+        self::assertFalse($this->subject->isEditable());
+    }
+
     #[Override]
     protected function setUp(): void
     {

@@ -37,17 +37,19 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\DbaDatabaseConnection;
 use Ampache\Module\Playback\PlaylistUrlResolverInterface;
 use Ampache\Module\Playback\Stream;
+use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Playback\StreamProxyInterface;
 use Ampache\Module\Pow\PowServiceInterface;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Util\Horde_Browser;
 use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Repository\CatalogRepositoryInterface;
+use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepository;
 use Ampache\Repository\UserRepositoryInterface;
 use PDO;
 use Psr\Http\Message\ServerRequestInterface;
-use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use ReflectionClass;
 use ReflectionProperty;
@@ -60,17 +62,21 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
 {
     private const string TOKEN = 'manager-stream-token';
 
+    private ?string $file = null;
+
     /** @var array<string, mixed> */
     private array $previousConfig = [];
 
-    /** @var list<string> */
-    private array $warnings = [];
-
     public function testAManagerSendingTheirStreamTokenMayDownloadADisabledSong(): void
     {
-        self::assertSame('', $this->openPlayUrl('action/download/ssid/' . self::TOKEN));
-        // past the gate, the catalog check is what ends the request, as this manager was given no catalog
-        self::assertContains('Error: You are not allowed to play ' . $this->value('SELECT `file` FROM `song`'), $this->warnings);
+        // the manager reaches the catalog the song lies in, so what ends the request is the file being sent
+        $catalogs = $this->createStub(CatalogRepositoryInterface::class);
+        $catalogs->method('getIds')->willReturn([1]);
+        $catalogs->method('findType')->willReturn('local');
+        $catalogs->method('findEnabled')->willReturn(true);
+        $this->provide(CatalogRepositoryInterface::class, $catalogs);
+
+        self::assertSame('the withdrawn song', $this->openPlayUrl('action/download/ssid/' . self::TOKEN));
     }
 
     // anyone may write a manager's uid into a url, which proves nothing
@@ -113,6 +119,28 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame(str_replace('oid=' . $enabled, 'oid=' . $disabled, $urls[0]), $urls[1]);
     }
 
+    // only a media whose play url judges its disabled state is kept when asked, a video would be served as is
+    public function testTheStreamPlaylistKeepsADisabledSongOnlyWhenAskedAndNeverADisabledVideo(): void
+    {
+        $artist = self::insert('artist', ['name' => 'Band']);
+        $album  = $this->album('Withdrawn', $artist);
+        $disk   = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => 1]);
+        $song   = $this->song($artist, $album, $disk);
+        $video  = self::insert('video', ['file' => '/tmp/withdrawn.mkv', 'catalog' => 1, 'title' => 'Withdrawn', 'enabled' => 0]);
+        self::$pdo->exec('UPDATE `song` SET `enabled` = 0 WHERE `id` = ' . $song);
+        $network = $this->createStub(NetworkCheckerInterface::class);
+        $network->method('check')->willReturn(true);
+        $this->provide(NetworkCheckerInterface::class, $network);
+        $_SESSION = [];
+
+        $disabledSong  = ['object_type' => LibraryItemEnum::SONG, 'object_id' => $song];
+        $disabledVideo = ['object_type' => LibraryItemEnum::VIDEO, 'object_id' => $video];
+
+        self::assertNull(Stream_Playlist::media_to_url($disabledSong));
+        self::assertStringContainsString('oid=' . $song, (string) Stream_Playlist::media_to_url($disabledSong, withWithdrawn: true)?->url);
+        self::assertNull(Stream_Playlist::media_to_url($disabledVideo, withWithdrawn: true));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -127,6 +155,10 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
 
     protected function tearDown(): void
     {
+        if ($this->file !== null && is_file($this->file)) {
+            unlink($this->file);
+        }
+
         foreach ($this->previousConfig as $key => $value) {
             AmpConfig::set($key, $value, true);
         }
@@ -197,6 +229,8 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
         $disk    = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => 1]);
         $song    = $this->song($artist, $album, $disk);
         self::$pdo->exec('UPDATE `song` SET `enabled` = 0 WHERE `id` = ' . $song);
+        $this->file = (string) $this->value('SELECT `file` FROM `song` WHERE `id` = ' . $song);
+        file_put_contents($this->file, 'the withdrawn song');
         $users = new UserRepository(new DbaDatabaseConnection(), new NullLogger());
         $this->provide(UserRepositoryInterface::class, $users);
         // no stream control plugin is installed
@@ -206,18 +240,13 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
         $_SERVER['QUERY_STRING'] = sprintf('type/song/oid/%d/uid/%d/%s/name/song.mp3', $song, $manager, $parameters);
         $_SESSION                = ['userdata' => ['uid' => $manager, 'preferences' => ['allow_stream_playback' => 1]]];
 
-        $logger = $this->createStub(LoggerInterface::class);
-        $logger->method('warning')->willReturnCallback(function (string $message): void {
-            $this->warnings[] = $message;
-        });
-
         $action = new PlayAction(
             $this->createStub(RequestParserInterface::class),
             $this->createStub(Horde_Browser::class),
             $this->createStub(AuthenticationManagerInterface::class),
             $this->createStub(NetworkCheckerInterface::class),
             $users,
-            $logger,
+            new NullLogger(),
             new ReflectionClass(Stats::class)->newInstanceWithoutConstructor(),
             $this->createStub(StreamProxyInterface::class),
             $this->createStub(PlaylistUrlResolverInterface::class),

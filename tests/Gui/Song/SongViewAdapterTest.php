@@ -38,10 +38,8 @@ use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\License;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Song;
-use Ampache\Repository\Model\User;
 use Mockery\MockInterface;
 use Override;
-use PHPUnit\Framework\Attributes\DataProvider;
 
 class SongViewAdapterTest extends MockeryTestCase
 {
@@ -52,17 +50,6 @@ class SongViewAdapterTest extends MockeryTestCase
     private ModelFactoryInterface|MockInterface|null $modelFactory;
     private Song|MockInterface|null $song;
     private SongViewAdapter $subject;
-
-    /**
-     * @return iterable<string, array{bool, int, bool, bool}>
-     */
-    public static function provideEditors(): iterable
-    {
-        yield 'a content manager' => [true, 7, false, true];
-        yield 'the owner while upload_allow_edit is on' => [false, 42, true, true];
-        yield 'the owner while upload_allow_edit is off' => [false, 42, false, false];
-        yield 'another user while upload_allow_edit is on' => [false, 7, true, false];
-    }
 
     public function testCanBeReorderedReturnsValues(): void
     {
@@ -551,31 +538,13 @@ class SongViewAdapterTest extends MockeryTestCase
         );
     }
 
-    /**
-     * The edit button of a song is shown to whoever the edit action lets through, and to nobody else
-     */
-    #[DataProvider('provideEditors')]
-    public function testIsEditableForAContentManagerOrTheOwnerWithUploadAllowEdit(bool $contentManager, int $ownerId, bool $uploadAllowEdit, bool $expected): void
+    // the edit button of a song follows the rule the edit action applies, upload_allow_edit included
+    public function testIsEditableAsksWhetherTheUploadMayBeEdited(): void
     {
-        $user     = $this->mock(User::class);
-        $user->id = 42;
+        $this->song->shouldReceive('get_user_owner')->withNoArgs()->once()->andReturn(42);
+        $this->gatekeeper->shouldReceive('mayEditUpload')->with(42)->once()->andReturnFalse();
 
-        $previousUser    = $GLOBALS['user'] ?? null;
-        $GLOBALS['user'] = $user;
-
-        $this->gatekeeper->shouldReceive('mayAccess')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            ->andReturn($contentManager);
-        $this->song->shouldReceive('get_user_owner')->andReturn($ownerId);
-        $this->configContainer->shouldReceive('isFeatureEnabled')
-            ->with(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT)
-            ->andReturn($uploadAllowEdit);
-
-        try {
-            self::assertSame($expected, $this->subject->isEditable());
-        } finally {
-            $GLOBALS['user'] = $previousUser;
-        }
+        self::assertFalse($this->subject->isEditable());
     }
 
     public function testPlayDurationReturnsValue(): void

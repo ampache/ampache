@@ -2494,7 +2494,7 @@ class Song extends database_object implements
                     if ($value != $this->disk) {
                         // create the album_disk (if missing) and point this song at it
                         $new_disk       = (int) $value;
-                        $new_album_disk = AlbumDisk::check($this->album, $new_disk, $this->catalog, $this->_disk_subtitle($this->album, $new_disk));
+                        $new_album_disk = self::getAlbumDiskRepository()->findIdByNumber($this->album, $new_disk, $this->catalog) ?? AlbumDisk::check($this->album, $new_disk, $this->catalog, $this->get_album_disk_subtitle());
 
                         self::update_disk($new_disk, $this->id);
                         $this->disk = $new_disk;
@@ -2672,19 +2672,6 @@ class Song extends database_object implements
     }
 
     /**
-     * The subtitle a song moving onto that disk passes on: the disk's own when it exists, else the song's
-     */
-    private function _disk_subtitle(int $album_id, int $disk): ?string
-    {
-        $album_disk_id = self::getAlbumDiskRepository()->findIdByNumber($album_id, $disk, $this->catalog);
-        if ($album_disk_id === null) {
-            return $this->get_album_disk_subtitle();
-        }
-
-        return new AlbumDisk($album_disk_id)->disksubtitle;
-    }
-
-    /**
      * _get_ext_info
      * This function gathers information from the song_ext_info table and adds it to the current object
      * @return array<string, scalar>
@@ -2727,7 +2714,7 @@ class Song extends database_object implements
             return false;
         }
 
-        $album_disk_id = AlbumDisk::check($new_album_id, (int) $this->disk, $this->catalog, $this->_disk_subtitle($new_album_id, (int) $this->disk));
+        $album_disk_id = self::getAlbumDiskRepository()->findIdByNumber($new_album_id, (int) $this->disk, $this->catalog) ?? AlbumDisk::check($new_album_id, (int) $this->disk, $this->catalog, $this->get_album_disk_subtitle());
         self::_update_item('album_disk', $album_disk_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true);
         foreach (self::getSongRepository()->getParentIds($this->id, false) as $artist_id) {
             Album::add_album_map($new_album_id, 'song', $artist_id);

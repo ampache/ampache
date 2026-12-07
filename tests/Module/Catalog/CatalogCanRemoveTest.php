@@ -23,7 +23,7 @@ declare(strict_types=1);
  *
  */
 
-namespace Ampache\Module\Application;
+namespace Ampache\Module\Catalog;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
@@ -39,7 +39,6 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Song\Deletion\SongDeleterInterface;
 use Ampache\Module\Util\DeletionUrlResolverInterface;
 use Ampache\Module\Util\RequestParserInterface;
@@ -59,7 +58,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * Deleting an upload from disk: managers always may, its owner only while upload_allow_remove is on, and nobody
  * while delete_from_disk is off.
  */
-class UploadAllowRemoveTest extends TestCase
+class CatalogCanRemoveTest extends TestCase
 {
     private const int SOMEONE_ELSE = 7;
     private const int VIEWER       = 42;

@@ -23,11 +23,8 @@ declare(strict_types=1);
  *
  */
 
-namespace Ampache\Gui\Edit;
+namespace Ampache\Gui\Edit\Renderer;
 
-use Ampache\Gui\Edit\Renderer\AlbumEditFormRenderer;
-use Ampache\Gui\Edit\Renderer\ArtistEditFormRenderer;
-use Ampache\Gui\Edit\Renderer\SongEditFormRenderer;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
@@ -37,55 +34,35 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
- * Which controls of the song, album and artist dialogs each role is offered.
- *
- * The save refuses what a role may not post either way; these keep the form from offering it.
+ * Which controls of the song dialog each role is offered; the save refuses what a role may not post either way.
  */
-class EditFormRendererRoleTest extends TestCase
+class SongEditFormRendererTest extends TestCase
 {
     private mixed $previousDic;
     private mixed $previousUser;
 
     /**
-     * @return iterable<string, array{?AccessLevelEnum, ?int, bool, bool, bool}>
+     * @return iterable<string, array{?AccessLevelEnum, ?int, bool, bool}>
      */
     public static function provideRoles(): iterable
     {
-        // role, the owner the artist and album lists are narrowed to, song mbid, song owner menu, album and artist manage
-        yield 'nobody' => [null, null, false, false, false];
-        yield 'user' => [AccessLevelEnum::USER, 42, false, false, false];
-        yield 'content manager' => [AccessLevelEnum::CONTENT_MANAGER, null, true, false, true];
-        yield 'manager' => [AccessLevelEnum::MANAGER, null, true, true, true];
-        yield 'admin' => [AccessLevelEnum::ADMIN, null, true, true, true];
+        // role, the owner the artist and album lists are narrowed to, content manager controls, owner menu
+        yield 'nobody' => [null, null, false, false];
+        yield 'user' => [AccessLevelEnum::USER, 42, false, false];
+        yield 'content manager' => [AccessLevelEnum::CONTENT_MANAGER, null, true, false];
+        yield 'manager' => [AccessLevelEnum::MANAGER, null, true, true];
     }
 
     #[DataProvider('provideRoles')]
-    public function testEachRoleIsOfferedOnlyItsOwnControls(
-        ?AccessLevelEnum $role,
-        ?int $parentOwnerId,
-        bool $songMbid,
-        bool $songOwnerMenu,
-        bool $manage,
-    ): void {
+    public function testEachRoleIsOfferedOnlyItsOwnControls(?AccessLevelEnum $role, ?int $parentOwnerId, bool $manage, bool $ownerMenu): void
+    {
         $this->signIn($role);
 
-        $song = new SongEditFormRenderer();
+        $subject = new SongEditFormRenderer();
 
         self::assertSame(
-            [
-                'song lists narrowed to' => $parentOwnerId,
-                'song mbid' => $songMbid,
-                'song owner menu' => $songOwnerMenu,
-                'album artist, catalog and mbids' => $manage,
-                'artist owner menu and mbid' => $manage,
-            ],
-            [
-                'song lists narrowed to' => $song->getParentOwnerId(),
-                'song mbid' => $song->mayEditMbid(),
-                'song owner menu' => $song->mayEdit(),
-                'album artist, catalog and mbids' => new AlbumEditFormRenderer()->mayManage(),
-                'artist owner menu and mbid' => new ArtistEditFormRenderer()->mayManage(),
-            ]
+            [$parentOwnerId, $manage, $ownerMenu],
+            [$subject->getParentOwnerId(), $subject->mayManage(), $subject->mayChangeOwner()]
         );
     }
 

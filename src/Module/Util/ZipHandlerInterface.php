@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Util;
 
+use Ampache\Repository\Model\LibraryItemEnum;
 use Psr\Http\Message\ResponseInterface;
 
 interface ZipHandlerInterface
@@ -33,6 +34,17 @@ interface ZipHandlerInterface
      * Clean up the generated zip file
      */
     public static function destroyZip(?string $zipFile): void;
+
+    /**
+     * The files to zip by parent name, without what is gone, out of reach, or disabled for a non-manager
+     *
+     * @param iterable<array{object_type: LibraryItemEnum|string, object_id: int}> $medias
+     * @return array{
+     *     files: array<string, list<string>>,
+     *     total_size: int
+     * }
+     */
+    public function getMediaFiles(iterable $medias, int $userId): array;
 
     /**
      * Check that an object type is allowed to be zipped.

@@ -73,6 +73,15 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
         yield 'an owner that is no number' => ['user', 'someone', 2];
     }
 
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function provideNamelessAlbumForms(): iterable
+    {
+        yield 'no name' => [['year' => '1999']];
+        yield 'blank name' => [['name' => ' ', 'year' => '1999']];
+    }
+
     public function testADiskDialogSavesTheFieldsOfItsAlbumToo(): void
     {
         new AlbumDisk($this->disk)->update($this->albumForm(['year' => '1999', 'barcode' => '0123456789012']));
@@ -110,6 +119,20 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
         new Album($this->album)->update($this->albumForm([]));
 
         self::assertSame($before, [$this->albumRow(), $this->maps(), $this->value('SELECT `year` FROM `song` WHERE `id` = ' . $this->song)]);
+    }
+
+    /**
+     * @param array<string, string> $posted
+     */
+    #[DataProvider('provideNamelessAlbumForms')]
+    public function testAnAlbumSavedWithoutANameKeepsItsPrefixAndName(array $posted): void
+    {
+        self::$pdo->exec("UPDATE `album` SET `prefix` = 'The' WHERE `id` = " . $this->album);
+
+        $id = new Album($this->album)->update($posted);
+
+        self::assertSame($this->album, $id);
+        self::assertSame(['The', 'Record', 1999], [$this->albumRow()['prefix'], $this->albumRow()['name'], $this->albumRow()['year']]);
     }
 
     #[DataProvider('provideAlbumFields')]

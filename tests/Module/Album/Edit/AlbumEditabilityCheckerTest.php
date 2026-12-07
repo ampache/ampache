@@ -25,133 +25,21 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Album\Edit;
 
-use Ampache\Config\ConfigContainerInterface;
-use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\MockeryTestCase;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
-use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
-use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\AlbumDisk;
-use Mockery\MockInterface;
-use Override;
 
 class AlbumEditabilityCheckerTest extends MockeryTestCase
 {
-    private ConfigContainerInterface&MockInterface $configContainer;
-    private PrivilegeCheckerInterface&MockInterface $privilegeChecker;
-    private AlbumEditabilityChecker $subject;
-
-    public function testCheckReturnsFalseIfAlbumHasNoAlbumArtist(): void
+    // an album is an upload like any other, so its edit button follows the rule the edit action applies
+    public function testCheckAsksWhetherTheUploadMayBeEdited(): void
     {
-        $album = $this->mock(Album::class);
-
-        $this->privilegeChecker->shouldReceive('check')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            ->once()
-            ->andReturnFalse();
-
-        $album->shouldReceive('getAlbumArtist')
-            ->withNoArgs()
-            ->once()
-            ->andReturn(0);
-
-        $this->assertFalse(
-            $this->subject->check($this->mock(GuiGatekeeperInterface::class), $album)
-        );
-    }
-
-    public function testCheckReturnsFalseIfUploadEditingIsDisabled(): void
-    {
-        $album = $this->mock(Album::class);
-
-        $this->privilegeChecker->shouldReceive('check')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            ->once()
-            ->andReturnFalse();
-
-        $album->shouldReceive('getAlbumArtist')
-            ->withNoArgs()
-            ->once()
-            ->andReturn(123);
-
-        $this->configContainer->shouldReceive('isFeatureEnabled')
-            ->with(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT)
-            ->once()
-            ->andReturnFalse();
-
-        $this->assertFalse(
-            $this->subject->check($this->mock(GuiGatekeeperInterface::class), $album)
-        );
-    }
-
-    public function testCheckReturnsFalseIfUploaderIsSomeoneElse(): void
-    {
-        $album      = $this->mock(Album::class);
+        $albumDisk  = $this->mock(AlbumDisk::class);
         $gatekeeper = $this->mock(GuiGatekeeperInterface::class);
 
-        $this->privilegeChecker->shouldReceive('check')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            ->once()
-            ->andReturnFalse();
-
-        $album->shouldReceive('getAlbumArtist')->withNoArgs()->once()->andReturn(123);
-        $album->shouldReceive('get_user_owner')->withNoArgs()->once()->andReturn(42);
-
-        $this->configContainer->shouldReceive('isFeatureEnabled')
-            ->with(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT)
-            ->once()
-            ->andReturnTrue();
-
-        $gatekeeper->shouldReceive('getUserId')->withNoArgs()->once()->andReturn(666);
-
-        $this->assertFalse($this->subject->check($gatekeeper, $album));
-    }
-
-    public function testCheckReturnsTrueForAContentManager(): void
-    {
-        $this->privilegeChecker->shouldReceive('check')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            ->once()
-            ->andReturnTrue();
-
-        $this->assertTrue(
-            $this->subject->check($this->mock(GuiGatekeeperInterface::class), $this->mock(Album::class))
-        );
-    }
-
-    public function testCheckReturnsTrueForTheUploaderOfAnAlbumDisk(): void
-    {
-        $albumDisk               = $this->mock(AlbumDisk::class);
-        $gatekeeper              = $this->mock(GuiGatekeeperInterface::class);
-        $albumDisk->album_artist = 123;
-
-        $this->privilegeChecker->shouldReceive('check')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            ->once()
-            ->andReturnFalse();
-
-        $this->configContainer->shouldReceive('isFeatureEnabled')
-            ->with(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT)
-            ->once()
-            ->andReturnTrue();
-
         $albumDisk->shouldReceive('get_user_owner')->withNoArgs()->once()->andReturn(42);
-        $gatekeeper->shouldReceive('getUserId')->withNoArgs()->once()->andReturn(42);
+        $gatekeeper->shouldReceive('mayEditUpload')->with(42)->once()->andReturnTrue();
 
-        $this->assertTrue($this->subject->check($gatekeeper, $albumDisk));
-    }
-
-    #[Override]
-    protected function setUp(): void
-    {
-        $this->privilegeChecker = $this->mock(PrivilegeCheckerInterface::class);
-        $this->configContainer  = $this->mock(ConfigContainerInterface::class);
-
-        $this->subject = new AlbumEditabilityChecker(
-            $this->privilegeChecker,
-            $this->configContainer
-        );
+        $this->assertTrue(new AlbumEditabilityChecker()->check($gatekeeper, $albumDisk));
     }
 }

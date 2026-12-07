@@ -430,6 +430,15 @@ class AlbumViewAdapterTest extends MockeryTestCase
         );
     }
 
+    // the edit button of an album follows the rule the edit action applies, upload_allow_edit included
+    public function testIsEditableAsksWhetherTheUploadMayBeEdited(): void
+    {
+        $this->album->shouldReceive('get_user_owner')->withNoArgs()->once()->andReturn(42);
+        $this->gatekeeper->shouldReceive('mayEditUpload')->with(42)->once()->andReturnFalse();
+
+        self::assertFalse($this->subject->isEditable());
+    }
+
     #[Override]
     protected function setUp(): void
     {

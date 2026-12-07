@@ -76,7 +76,7 @@ $parentOwnerId = $this->getParentOwnerId(); ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('MusicBrainz ID'); ?></td>
                 <td>
-                    <?php if ($this->mayEditMbid()) { ?>
+                    <?php if ($this->mayManage()) { ?>
                     <input type="text" name="mbid" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbid()); ?>" />
                     <?php } else { ?>
                     <input type="hidden" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" /><?php echo $this->e($this->getMbid()); ?>
@@ -106,7 +106,7 @@ $parentOwnerId = $this->getParentOwnerId(); ?>
             <tr>
                 <td><?php echo T_('Owner'); ?><br /></td>
                 <td>
-                    <?php if ($this->mayEdit()) { ?>
+                    <?php if ($this->mayChangeOwner()) { ?>
                     <select name="user_upload">
                         <option value="0"<?php echo ($ownerId === 0) ? ' selected="selected"' : ''; ?>></option>
                         <?php foreach ($this->getUsers() as $userId => $username) {

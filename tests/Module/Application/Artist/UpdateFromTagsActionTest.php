@@ -27,6 +27,8 @@ namespace Ampache\Module\Application\Artist;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\MockeryTestCase;
+use Ampache\Module\Application\Exception\AccessDeniedException;
+use Ampache\Module\Application\Exception\ObjectNotFoundException;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\SingleItemUpdaterInterface;
 use Ampache\Module\Util\UiInterface;
@@ -43,6 +45,40 @@ class UpdateFromTagsActionTest extends MockeryTestCase
     private SingleItemUpdaterInterface|MockInterface|null $singleItemUpdater;
     private ?UpdateFromTagsAction $subject;
     private UiInterface|MockInterface|null $ui;
+
+    public function testRunIsNotFoundBeforeAnyRightIsRead(): void
+    {
+        $request    = $this->mock(ServerRequestInterface::class);
+        $gatekeeper = $this->mock(GuiGatekeeperInterface::class);
+        $item       = $this->mock(Artist::class);
+
+        $request->shouldReceive('getQueryParams')->withNoArgs()->once()->andReturn(['artist' => '666']);
+        $this->modelFactory->shouldReceive('createArtist')->with(666)->once()->andReturn($item);
+        $item->shouldReceive('isNew')->withNoArgs()->once()->andReturnTrue();
+        $gatekeeper->shouldNotReceive('mayEditUpload');
+
+        $this->expectException(ObjectNotFoundException::class);
+
+        $this->subject->run($request, $gatekeeper);
+    }
+
+    public function testRunRefusesWhoMayNotEditTheUpload(): void
+    {
+        $request    = $this->mock(ServerRequestInterface::class);
+        $gatekeeper = $this->mock(GuiGatekeeperInterface::class);
+        $artist     = $this->mock(Artist::class);
+
+        $request->shouldReceive('getQueryParams')->withNoArgs()->once()->andReturn(['artist' => '666']);
+        $this->modelFactory->shouldReceive('createArtist')->with(666)->once()->andReturn($artist);
+        $artist->shouldReceive('isNew')->withNoArgs()->once()->andReturnFalse();
+        $artist->shouldReceive('get_user_owner')->withNoArgs()->once()->andReturn(24);
+        $gatekeeper->shouldReceive('mayEditUpload')->with(24)->once()->andReturnFalse();
+        $this->singleItemUpdater->shouldNotReceive('update');
+
+        $this->expectException(AccessDeniedException::class);
+
+        $this->subject->run($request, $gatekeeper);
+    }
 
     public function testRunRenders(): void
     {

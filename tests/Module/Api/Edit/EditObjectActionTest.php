@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Edit;
 
-use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Authorization\AccessLevelEnum;
@@ -137,7 +136,6 @@ class EditObjectActionTest extends TestCase
 
     public function testRunDropsALabelThatDoesNotExistWhenAnUploaderEditsTheirOwnArtist(): void
     {
-        AmpConfig::set('upload_allow_edit', true, true);
 
         $libitem = $this->createMock(library_item::class);
         $libitem->method('get_user_owner')->willReturn(42);
@@ -165,7 +163,6 @@ class EditObjectActionTest extends TestCase
     #[DataProvider('provideKeysAnUploaderMayNotPost')]
     public function testRunDropsEveryOwnershipAndParentKeyWhenAnUploaderEditsTheirOwnItem(string $key): void
     {
-        AmpConfig::set('upload_allow_edit', true, true);
 
         $libitem = $this->createMock(library_item::class);
         $libitem->method('get_user_owner')->willReturn(42);
@@ -185,7 +182,6 @@ class EditObjectActionTest extends TestCase
 
     public function testRunDropsTheCatalogWhenAnUploaderEditsTheirOwnDisk(): void
     {
-        AmpConfig::set('upload_allow_edit', true, true);
 
         $libitem               = $this->createMock(AlbumDisk::class);
         $libitem->album_artist = 7;
@@ -209,7 +205,6 @@ class EditObjectActionTest extends TestCase
 
     public function testRunKeepsBothMbidsWhenAnUploaderEditsTheirOwnAlbum(): void
     {
-        AmpConfig::set('upload_allow_edit', true, true);
 
         $libitem               = $this->createMock(Album::class);
         $libitem->album_artist = 7;
@@ -238,7 +233,6 @@ class EditObjectActionTest extends TestCase
 
     public function testRunKeepsTheAlbumArtistWhenAnUploaderEditsTheirOwnAlbum(): void
     {
-        AmpConfig::set('upload_allow_edit', true, true);
 
         $libitem               = $this->createMock(Album::class);
         $libitem->album_artist = 7;
@@ -260,7 +254,6 @@ class EditObjectActionTest extends TestCase
 
     public function testRunKeepsTheMbidWhenAnUploaderEditsTheirOwnArtist(): void
     {
-        AmpConfig::set('upload_allow_edit', true, true);
 
         $libitem = $this->createMock(Artist::class);
         $libitem->method('get_user_owner')->willReturn(42);
@@ -281,7 +274,6 @@ class EditObjectActionTest extends TestCase
 
     public function testRunLeavesAContentManagerEveryKeyOfTheirOwnUpload(): void
     {
-        AmpConfig::set('upload_allow_edit', true, true);
 
         $user = $this->createMock(User::class);
         $user->method('getId')->willReturn(42);
@@ -326,7 +318,6 @@ class EditObjectActionTest extends TestCase
 
     public function testRunLetsAnUploaderRefileTheirSongOnlyToWhatTheResolverAllows(): void
     {
-        AmpConfig::set('upload_allow_edit', true, true);
 
         $libitem = $this->createMock(Song::class);
         $libitem->method('get_user_owner')->willReturn(42);
@@ -401,7 +392,6 @@ class EditObjectActionTest extends TestCase
 
     public function testRunNeverAsksTheResolverAboutAnItemThatIsNotASong(): void
     {
-        AmpConfig::set('upload_allow_edit', true, true);
 
         $libitem = $this->createMock(library_item::class);
         $libitem->method('get_user_owner')->willReturn(42);
@@ -435,6 +425,7 @@ class EditObjectActionTest extends TestCase
         $gatekeeper->method('getUser')->willReturn($user);
         $gatekeeper->method('mayAccess')
             ->willReturnCallback(static fn(AccessTypeEnum $type, AccessLevelEnum $level): bool => $level === AccessLevelEnum::USER);
+        $gatekeeper->method('mayEditUpload')->willReturn(true);
 
         $this->configContainer->method('isFeatureEnabled')
             ->with(ConfigurationKeyEnum::DEMO_MODE)
@@ -486,12 +477,11 @@ class EditObjectActionTest extends TestCase
     #[DataProvider('provideUploadTypes')]
     public function testRunRefusesTheOwnerOfAnUploadWhenUploadAllowEditIsOff(string $className): void
     {
-        AmpConfig::set('upload_allow_edit', false, true);
 
         $libitem = $this->createMock($className);
         $libitem->method('get_user_owner')->willReturn(42);
 
-        $this->arrangeUploaderEdit($libitem, false);
+        $this->arrangeUploaderEdit($libitem);
 
         // the edit button is hidden then, and a posted form must not re-file the upload either
         $libitem->expects(static::never())->method('update');
@@ -499,7 +489,7 @@ class EditObjectActionTest extends TestCase
         self::assertNull(
             $this->subject->run(
                 $this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666', 'artist' => '7']),
-                $this->createUploaderGatekeeper()
+                $this->createUploaderGatekeeper(false)
             )
         );
     }
@@ -661,8 +651,6 @@ class EditObjectActionTest extends TestCase
     public function testRunStripsUserUploadWhenAnUploaderEditsTheirOwnSong(): void
     {
         // an uploader may not re-file their own upload onto another account, so user_upload never reaches update()
-        AmpConfig::set('upload_allow_edit', true, true);
-
         $user = $this->createMock(User::class);
         $user->method('getId')->willReturn(42);
 
@@ -674,6 +662,7 @@ class EditObjectActionTest extends TestCase
         // the owner passes the edit gate at USER level, but is below content manager, which triggers the stripping
         $gatekeeper->method('mayAccess')
             ->willReturnCallback(static fn(AccessTypeEnum $type, AccessLevelEnum $level): bool => $level === AccessLevelEnum::USER);
+        $gatekeeper->method('mayEditUpload')->willReturn(true);
 
         $this->configContainer->method('isFeatureEnabled')
             ->with(ConfigurationKeyEnum::DEMO_MODE)
@@ -730,13 +719,9 @@ class EditObjectActionTest extends TestCase
         );
     }
 
-    private function arrangeUploaderEdit(library_item $libitem, bool $uploadAllowEdit = true): void
+    private function arrangeUploaderEdit(library_item $libitem): void
     {
-        $this->configContainer->method('isFeatureEnabled')
-            ->willReturnMap([
-                [ConfigurationKeyEnum::DEMO_MODE, false],
-                [ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT, $uploadAllowEdit],
-            ]);
+        $this->configContainer->method('isFeatureEnabled')->willReturn(false);
         $this->libraryItemLoader->method('load')->willReturn($libitem);
     }
 
@@ -765,7 +750,7 @@ class EditObjectActionTest extends TestCase
         return $request;
     }
 
-    private function createUploaderGatekeeper(): GuiGatekeeperInterface&MockObject
+    private function createUploaderGatekeeper(bool $mayEditUpload = true): GuiGatekeeperInterface&MockObject
     {
         $user = $this->createMock(User::class);
         $user->method('getId')->willReturn(42);
@@ -774,9 +759,7 @@ class EditObjectActionTest extends TestCase
         $gatekeeper->method('getUser')->willReturn($user);
         $gatekeeper->method('mayAccess')
             ->willReturnCallback(static fn(AccessTypeEnum $type, AccessLevelEnum $level): bool => $level === AccessLevelEnum::USER);
-        // below content manager, the owner may edit their upload only while upload_allow_edit is on
-        $gatekeeper->method('mayEditUpload')
-            ->willReturnCallback(static fn(?int $ownerId): bool => $ownerId === 42 && (bool) AmpConfig::get('upload_allow_edit'));
+        $gatekeeper->method('mayEditUpload')->willReturn($mayEditUpload);
 
         return $gatekeeper;
     }

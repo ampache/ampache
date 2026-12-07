@@ -150,7 +150,7 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
     public function getParentOwnerId(): ?int
     {
         $user = Core::get_global('user');
-        if (!$user instanceof User || $this->mayEditMbid()) {
+        if (!$user instanceof User || $this->mayManage()) {
             return null;
         }
 
@@ -191,16 +191,19 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
     }
 
     /**
-     * The artist, album and owner controls need manage rights; the MusicBrainz id asks for more.
+     * Only a manager hands the song over to another owner.
      */
-    public function mayEdit(): bool
+    public function mayChangeOwner(): bool
     {
         $user = Core::get_global('user');
 
         return $user instanceof User && Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $user->getId());
     }
 
-    public function mayEditMbid(): bool
+    /**
+     * A content manager corrects the MusicBrainz id and files the song under any artist and album.
+     */
+    public function mayManage(): bool
     {
         return Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER);
     }

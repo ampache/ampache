@@ -34,15 +34,9 @@ use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessFunctionEnum;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Random;
-use Ampache\Module\Database\Search\WithdrawnFilter;
-use Ampache\Module\System\Core;
-use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\ZipHandlerInterface;
-use Ampache\Repository\Model\CatalogItemInterface;
 use Ampache\Repository\Model\container_item;
-use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -198,8 +192,7 @@ final class Download8Method implements MethodInterface
             throw new AccessDeniedException();
         }
 
-        // a manager still gets the disabled songs in the zip, to check them before turning them back on
-        $files = $this->getMediaFiles($mediaIds, $user->getId(), WithdrawnFilter::seesWithdrawn($user->getId()));
+        $files = $this->zipHandler->getMediaFiles($mediaIds, $user->getId());
         if ($files['files'] === []) {
             throw new ResultEmptyException((string) $objectId);
         }
@@ -210,59 +203,5 @@ final class Download8Method implements MethodInterface
             $files,
             $type === LibraryItemEnum::PLAYLIST->value,
         );
-    }
-
-    /**
-     * The files to zip by parent name, without what is gone, disabled unless asked or out of the user's reach
-     *
-     * @param array<int, array{object_type: LibraryItemEnum, object_id: int}> $medias
-     * @return array{
-     *     files: array<string, list<string>>,
-     *     total_size: int
-     * }
-     */
-    private function getMediaFiles(array $medias, int $userId, bool $withDisabled): array
-    {
-        $mediaFiles = [];
-        $totalSize  = 0;
-        foreach ($medias as $element) {
-            $media = $this->libraryItemLoader->load(
-                $element['object_type'],
-                $element['object_id'],
-            );
-
-            if ($media === null) {
-                continue;
-            }
-
-            if (
-                $media instanceof container_item
-                && property_exists($media, 'enabled')
-                && ($withDisabled || $media->enabled)
-                && !empty($media->file)
-                && (!$media instanceof CatalogItemInterface || Catalog::has_access($media->getCatalogId(), $userId))
-            ) {
-                $totalSize += $media->size ?? 0;
-                $dirname = '';
-                $parent  = $media->get_parent();
-                if ($parent !== null) {
-                    $className = ObjectTypeToClassNameMapper::map($parent['object_type']->value);
-                    /** @var class-string<library_item> $className */
-                    $pobj    = new $className($parent['object_id']);
-                    $dirname = (string) $pobj->get_fullname();
-                }
-
-                if ($dirname !== '' && $dirname !== '0' && !array_key_exists($dirname, $mediaFiles)) {
-                    $mediaFiles[$dirname] = [];
-                }
-
-                $mediaFiles[$dirname][] = Core::conv_lc_file($media->file);
-            }
-        }
-
-        return [
-            'files' => $mediaFiles,
-            'total_size' => $totalSize,
-        ];
     }
 }

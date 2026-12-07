@@ -182,6 +182,7 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
         // the whole save is refused and says why, rather than quietly keeping the old name and saving the rest
         self::assertSame(409, $response?->getStatusCode());
         self::assertSame('Another account already has an artist by this name', (string) $response->getBody());
+        self::assertSame('text/plain; charset=UTF-8', $response->getHeaderLine('Content-Type'));
         self::assertSame(['Mine', null], array_values(self::$pdo->query('SELECT `name`, `summary` FROM `artist` WHERE `id` = ' . $this->ids['myArtist'])->fetch(PDO::FETCH_ASSOC)));
         self::assertSame([$this->ids['myArtist']], $this->songArtists($this->ids['myOwnSong']));
         self::assertSame([$this->ids['theirArtist']], $this->songArtists($this->ids['theirOwnSong']));
@@ -207,9 +208,10 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
         $this->arrangeLibrary();
         $orphansBefore = $this->orphanRows();
 
-        $this->edit('artist', $this->ids['myArtist'], $posted);
+        $response = $this->edit('artist', $this->ids['myArtist'], $posted);
 
-        self::assertSame('Mine', $this->value('SELECT `name` FROM `artist` WHERE `id` = ' . $this->ids['myArtist']));
+        self::assertSame(200, $response?->getStatusCode());
+        self::assertSame(['Mine', 'bio'], array_values(self::$pdo->query('SELECT `name`, `summary` FROM `artist` WHERE `id` = ' . $this->ids['myArtist'])->fetch(PDO::FETCH_ASSOC)));
         self::assertSame([$this->ids['myArtist']], $this->songArtists($this->ids['myOwnSong']));
         self::assertSame($orphansBefore, $this->orphanRows());
     }

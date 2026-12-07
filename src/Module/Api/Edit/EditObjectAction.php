@@ -107,9 +107,8 @@ final class EditObjectAction extends AbstractEditAction
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
         if (
-            $libitem->get_user_owner() === $userId
-            && AmpConfig::get('upload_allow_edit')
-            && !$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
+            !$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
+            && $gatekeeper->mayEditUpload($libitem->get_user_owner())
         ) {
             // an uploader may not re-file their own item onto another account, so the ownership and parent keys are dropped
             $requested = $data;
@@ -125,11 +124,14 @@ final class EditObjectAction extends AbstractEditAction
             if ($libitem instanceof Album || $libitem instanceof AlbumDisk) {
                 $data['album_artist'] = $libitem->album_artist;
             }
-            // renaming an artist after someone else's existing one would merge every song into theirs
-            if ($libitem instanceof Artist && isset($data['name'])) {
-                $match = (int) Artist::check(Catalog::trim_prefix((string) $data['name'])['string'], null, null, true);
+            // renaming an artist after another account's would merge every song into theirs; a blank name
+            // keeps the current one and skips the check, which would take it for the orphan artist and refuse
+            $name = trim((string) ($data['name'] ?? ''));
+            if ($libitem instanceof Artist && $name !== '') {
+                $match = (int) Artist::check(Catalog::trim_prefix($name)['string'], null, null, true);
                 if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
                     return $this->responseFactory->createResponse(409)
+                        ->withHeader('Content-Type', 'text/plain; charset=UTF-8')
                         ->withBody($this->streamFactory->createStream(T_('Another account already has an artist by this name')));
                 }
             }

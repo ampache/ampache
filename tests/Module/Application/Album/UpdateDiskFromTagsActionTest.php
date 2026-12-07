@@ -27,6 +27,7 @@ namespace Ampache\Module\Application\Album;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
+use Ampache\Module\Application\Exception\ObjectNotFoundException;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\SingleItemUpdaterInterface;
 use Ampache\Module\Util\UiInterface;
@@ -54,6 +55,22 @@ class UpdateDiskFromTagsActionTest extends TestCase
             ->willReturn(false);
 
         static::expectException(AccessDeniedException::class);
+
+        $this->subject->run($request, $gatekeeper);
+    }
+
+    public function testRunIsNotFoundBeforeAnyRightIsRead(): void
+    {
+        $request    = $this->createMock(ServerRequestInterface::class);
+        $gatekeeper = $this->createMock(GuiGatekeeperInterface::class);
+        $albumDisk  = $this->createMock(AlbumDisk::class);
+
+        $request->method('getQueryParams')->willReturn(['album_disk' => '666']);
+        $this->modelFactory->expects(static::once())->method('createAlbumDisk')->with(666)->willReturn($albumDisk);
+        $albumDisk->method('isNew')->willReturn(true);
+        $gatekeeper->expects(static::never())->method('mayEditUpload');
+
+        static::expectException(ObjectNotFoundException::class);
 
         $this->subject->run($request, $gatekeeper);
     }

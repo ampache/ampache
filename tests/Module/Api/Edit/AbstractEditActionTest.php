@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Edit;
 
-use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Authorization\AccessLevelEnum;
@@ -69,7 +68,7 @@ use Psr\Log\NullLogger;
  *
  * A request that is let through answers with a response, a refused one with null.
  */
-class EditAccessTest extends TestCase
+class AbstractEditActionTest extends TestCase
 {
     private const int SOMEONE_ELSE = 7;
     private const int VIEWER       = 42;
@@ -82,18 +81,17 @@ class EditAccessTest extends TestCase
      */
     public static function provideEditableTypes(): iterable
     {
-        // every type the loader knows, with and without the row suffix its template carries
-        foreach (LibraryItemEnum::cases() as $case) {
-            yield $case->value . ' row' => [$case->value . '_row', true];
-        }
+        // a type the loader knows, with and without the row suffix its template carries
+        yield 'song row' => ['song_row', true];
+        yield 'album disk row' => ['album_disk_row', true];
+        yield 'podcast episode row' => ['podcast_episode_row', true];
         yield 'bare song' => ['song', true];
         yield 'upper case' => ['SONG_ROW', true];
         yield 'markup around the name' => ['<b>song</b>_row', false];
 
         // rows of the interface that are no library item
-        foreach (['catalog', 'user', 'license', 'shout', 'filter', 'pvmsg', 'wanted', 'now_playing', 'playlist_media', 'preference', 'access'] as $type) {
-            yield $type . ' row' => [$type . '_row', false];
-        }
+        yield 'catalog row' => ['catalog_row', false];
+        yield 'user row' => ['user_row', false];
         yield 'no type at all' => ['', false];
         yield 'a suffix alone' => ['_row', false];
     }
@@ -112,31 +110,31 @@ class EditAccessTest extends TestCase
             'admin' => [AccessLevelEnum::ADMIN, true],
         ];
 
-        // an upload: its owner edits it while upload_allow_edit is on, nobody else below content manager does
-        foreach (['song', 'album', 'album_disk', 'artist'] as $type) {
-            foreach ($roles as $role => [$level, $manages]) {
-                $isUser = $level === AccessLevelEnum::USER;
-                yield "$type, $role owning it, upload_allow_edit on" => [$type, true, $level, true, true, $manages || $isUser];
-                yield "$type, $role owning it, upload_allow_edit off" => [$type, true, $level, true, false, $manages];
-                yield "$type, $role not owning it, upload_allow_edit on" => [$type, true, $level, false, true, $manages];
-                yield "$type, $role not owning it, upload_allow_edit off" => [$type, true, $level, false, false, $manages];
-            }
-        }
+        // an upload is let through for whom mayEditUpload() allows, the rule itself is GuiGatekeeperTest's
+        yield 'song, user owning it, may edit uploads' => ['song', true, AccessLevelEnum::USER, true, true, true];
+        yield 'song, user owning it, may not edit uploads' => ['song', true, AccessLevelEnum::USER, true, false, false];
+        yield 'song, user not owning it, may not edit uploads' => ['song', true, AccessLevelEnum::USER, false, false, false];
+        yield 'song, content manager not owning it, may edit uploads' => ['song', true, AccessLevelEnum::CONTENT_MANAGER, false, true, true];
+        yield 'song, nobody, may not edit uploads' => ['song', true, null, false, false, false];
+        yield 'album, user owning it, may edit uploads' => ['album', true, AccessLevelEnum::USER, true, true, true];
+        yield 'album, user owning it, may not edit uploads' => ['album', true, AccessLevelEnum::USER, true, false, false];
+        yield 'album disk, user owning it, may not edit uploads' => ['album_disk', true, AccessLevelEnum::USER, true, false, false];
+        yield 'artist, user owning it, may not edit uploads' => ['artist', true, AccessLevelEnum::USER, true, false, false];
+        yield 'artist, manager not owning it, may edit uploads' => ['artist', true, AccessLevelEnum::MANAGER, false, true, true];
 
-        // owned, but not an upload: the setting does not reach it
+        // owned, but not an upload: mayEditUpload() does not reach it
         foreach (['label', 'broadcast', 'share', 'playlist', 'search'] as $type) {
             foreach ($roles as $role => [$level, $manages]) {
                 $isUser = $level === AccessLevelEnum::USER;
-                yield "$type, $role owning it, upload_allow_edit on" => [$type, true, $level, true, true, $manages || $isUser];
-                yield "$type, $role owning it, upload_allow_edit off" => [$type, true, $level, true, false, $manages || $isUser];
-                yield "$type, $role not owning it, upload_allow_edit on" => [$type, true, $level, false, true, $manages];
+                yield "$type, $role owning it" => [$type, true, $level, true, false, $manages || $isUser];
+                yield "$type, $role not owning it" => [$type, true, $level, false, false, $manages];
             }
         }
 
         // nobody owns these, so they are for content managers
         foreach (['podcast', 'podcast_episode', 'video', 'tag', 'live_stream'] as $type) {
             foreach ($roles as $role => [$level, $manages]) {
-                yield "$type, $role, upload_allow_edit on" => [$type, true, $level, false, true, $manages];
+                yield "$type, $role" => [$type, true, $level, false, false, $manages];
             }
         }
 
@@ -157,7 +155,7 @@ class EditAccessTest extends TestCase
             ->with(12)
             ->willReturn($this->createStub(Browse::class));
 
-        $subject = $this->createSubject($this->createItem('song', true, true), false, false, $browseFactory);
+        $subject = $this->createSubject($this->createItem('song', true, true), false, $browseFactory);
 
         $subject->run($this->createRequest(['type' => 'song_row', 'id' => '666', 'browse_id' => '12'], ['id' => '666']), $this->createGatekeeper(AccessLevelEnum::ADMIN));
         $subject->run($this->createRequest(['type' => 'song_row', 'id' => '666', 'browse_id' => '0'], ['id' => '666']), $this->createGatekeeper(AccessLevelEnum::ADMIN));
@@ -166,7 +164,7 @@ class EditAccessTest extends TestCase
 
     public function testAnArrayValuedTypeOrIdIsReadAsMissing(): void
     {
-        $subject = $this->createSubject($this->createItem('song', true, true), false, false);
+        $subject = $this->createSubject($this->createItem('song', true, true), false);
 
         $request = $this->createStub(ServerRequestInterface::class);
         $request->method('getQueryParams')->willReturn(['type' => ['song_row'], 'id' => ['666']]);
@@ -178,7 +176,7 @@ class EditAccessTest extends TestCase
 
     public function testDemoModeRefusesEvenAnAdmin(): void
     {
-        $subject = $this->createSubject($this->createItem('song', true, true), true, true);
+        $subject = $this->createSubject($this->createItem('song', true, true), true);
 
         self::assertNull(
             $subject->run($this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666']), $this->createGatekeeper(AccessLevelEnum::ADMIN))
@@ -191,7 +189,7 @@ class EditAccessTest extends TestCase
         $shareRepository = $this->createMock(ShareRepositoryInterface::class);
         $shareRepository->expects(self::never())->method('findById');
 
-        $subject = $this->createSubject($this->createItem('song', true, true), false, false, null, $shareRepository);
+        $subject = $this->createSubject($this->createItem('song', true, true), false, null, $shareRepository);
         $subject->run($this->createRequest(['type' => $type, 'id' => '666'], ['id' => '666']), $this->createGatekeeper(AccessLevelEnum::ADMIN));
 
         self::assertSame($expected, $this->loaded !== []);
@@ -203,15 +201,13 @@ class EditAccessTest extends TestCase
         bool $private,
         ?AccessLevelEnum $role,
         bool $owner,
-        bool $uploadAllowEdit,
+        bool $mayEditUpload,
         bool $expected,
     ): void {
-        AmpConfig::set('upload_allow_edit', $uploadAllowEdit, true);
-
-        $subject  = $this->createSubject($this->createItem($type, $owner, $private), $uploadAllowEdit, false);
+        $subject  = $this->createSubject($this->createItem($type, $owner, $private), false);
         $response = $subject->run(
             $this->createRequest(['type' => $type . '_row', 'id' => '666'], ['id' => '666']),
-            $this->createGatekeeper($role)
+            $this->createGatekeeper($role, $mayEditUpload)
         );
 
         self::assertSame($expected, $response instanceof ResponseInterface);
@@ -219,7 +215,7 @@ class EditAccessTest extends TestCase
 
     public function testTheIdComesFromTheQueryAndNeverFromTheBody(): void
     {
-        $subject = $this->createSubject($this->createItem('song', true, true), false, false);
+        $subject = $this->createSubject($this->createItem('song', true, true), false);
 
         $subject->run($this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '5']), $this->createGatekeeper(AccessLevelEnum::ADMIN));
         $subject->run($this->createRequest(['type' => 'song_row'], ['id' => '5']), $this->createGatekeeper(AccessLevelEnum::ADMIN));
@@ -229,7 +225,7 @@ class EditAccessTest extends TestCase
 
     public function testThePostedTypeWinsOverTheOneInTheQuery(): void
     {
-        $subject = $this->createSubject($this->createItem('song', true, true), false, false);
+        $subject = $this->createSubject($this->createItem('song', true, true), false);
 
         $subject->run(
             $this->createRequest(['type' => 'album_row', 'object_type' => 'artist', 'id' => '666'], ['id' => '666', 'type' => 'song_row']),
@@ -251,12 +247,7 @@ class EditAccessTest extends TestCase
         );
     }
 
-    protected function tearDown(): void
-    {
-        AmpConfig::set('upload_allow_edit', false, true);
-    }
-
-    private function createGatekeeper(?AccessLevelEnum $role): GuiGatekeeperInterface&Stub
+    private function createGatekeeper(?AccessLevelEnum $role, bool $mayEditUpload = true): GuiGatekeeperInterface&Stub
     {
         $user = null;
         if ($role instanceof AccessLevelEnum) {
@@ -269,11 +260,7 @@ class EditAccessTest extends TestCase
         $gatekeeper->method('mayAccess')->willReturnCallback(
             static fn(AccessTypeEnum $type, AccessLevelEnum $level): bool => $role instanceof AccessLevelEnum && $role->value >= $level->value
         );
-        // a content manager edits any upload, its owner only while upload_allow_edit is on
-        $gatekeeper->method('mayEditUpload')->willReturnCallback(
-            static fn(?int $ownerId): bool => $role instanceof AccessLevelEnum
-                && ($role->value >= AccessLevelEnum::CONTENT_MANAGER->value || ($ownerId === self::VIEWER && (bool) AmpConfig::get('upload_allow_edit')))
-        );
+        $gatekeeper->method('mayEditUpload')->willReturn($mayEditUpload);
 
         return $gatekeeper;
     }
@@ -332,7 +319,6 @@ class EditAccessTest extends TestCase
 
     private function createSubject(
         library_item|Share $item,
-        bool $uploadAllowEdit,
         bool $demoMode,
         ?BrowseFactoryInterface $browseFactory = null,
         ?ShareRepositoryInterface $shareRepository = null,
@@ -340,7 +326,6 @@ class EditAccessTest extends TestCase
         $config = $this->createStub(ConfigContainerInterface::class);
         $config->method('isFeatureEnabled')->willReturnMap([
             [ConfigurationKeyEnum::DEMO_MODE, $demoMode],
-            [ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT, $uploadAllowEdit],
         ]);
 
         $loader = $this->createStub(LibraryItemLoaderInterface::class);

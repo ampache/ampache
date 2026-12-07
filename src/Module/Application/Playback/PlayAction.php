@@ -679,6 +679,7 @@ final readonly class PlayAction implements ApplicationActionInterface
             )
         ) {
             header('HTTP/1.1 404 File disabled');
+            header('Content-Type: text/plain; charset=UTF-8');
             // a download link opened in the browser would otherwise land on a blank page with no hint why
             echo T_('This file is disabled');
 

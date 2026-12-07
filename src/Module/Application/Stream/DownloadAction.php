@@ -27,10 +27,8 @@ namespace Ampache\Module\Application\Stream;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
-use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Pow\PowServiceInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
-use Ampache\Repository\Model\Song;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -104,31 +102,7 @@ final class DownloadAction extends AbstractStreamAction
             $mediaIds[0]['transcode_to'] = scrub_in((string) $_REQUEST['transcode_to']);
         }
 
-        // the stream playlist skips a disabled song, so it goes to its play url, which judges who may have it
-        $song = null;
-        if ($mediaIds[0]['object_type'] === LibraryItemEnum::SONG) {
-            $song = new Song($mediaIds[0]['object_id']);
-        }
-        if ($song instanceof Song && $song->isNew() === false && !$song->isEnabled()) {
-            $this->authorizeStream($mediaIds, 'download');
-            $params = '';
-            foreach (['client', 'cache', 'player', 'format', 'transcode_to'] as $key) {
-                if (array_key_exists($key, $mediaIds[0])) {
-                    $params .= '&' . $key . '=' . $mediaIds[0][$key];
-                }
-            }
-            $user     = $gatekeeper->getUser();
-            $playlist = new Stream_Playlist();
-            $playlist->add_urls([$song->play_url($params, '', false, $user?->getId(), $user?->streamtoken)]);
-            $this->streamPlaylist($playlist, 'download');
-
-            return null;
-        }
-
-        return $this->stream(
-            $mediaIds,
-            [],
-            'download'
-        );
+        // a disabled song still goes on to its play url, which alone judges whether this user may download it
+        return $this->stream($mediaIds, [], 'download', withWithdrawn: true);
     }
 }
