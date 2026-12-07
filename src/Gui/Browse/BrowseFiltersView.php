@@ -44,7 +44,6 @@ final class BrowseFiltersView extends AbstractView
         'unplayed',
         'playlist_type',
         'catalog',
-        'show_art',
     ];
 
     /**

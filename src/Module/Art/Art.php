@@ -1728,11 +1728,10 @@ class Art extends database_object
     }
 
     /**
-     * insert
-     * This takes the string representation of an image and inserts it into
-     * the database. You must also pass the mime type.
+     * Stores the image in the database; its mime is read from the image, the one passed is only a fallback.
+     * With $write_tags false the image stays out of the song files even when the write_tags option is on.
      */
-    public function insert(string $source, ?string $mime = ''): bool|string
+    public function insert(string $source, ?string $mime = '', bool $write_tags = true): bool|string
     {
         // Disabled in demo mode cause people suck and upload porn
         if (AmpConfig::get('demo_mode')) {
@@ -1770,7 +1769,7 @@ class Art extends database_object
         $this->reset();
         $picturetypeid = ($this->object_type === 'album') ? 3 : 8;
 
-        if (AmpConfig::get('write_tags', false)) {
+        if ($write_tags && AmpConfig::get('write_tags', false)) {
             $className = ObjectTypeToClassNameMapper::map($this->object_type);
             /** @var library_item $object */
             $object = new $className($this->object_id);
@@ -1831,8 +1830,8 @@ class Art extends database_object
                                 $ndata['attached_picture'][] = [
                                     'data' => $apics[0]['data'],
                                     'description' => $apics[0]['description'],
-                                    'mime' => $apics[0]['mime'],
-                                    'picturetypeid' => $apics[0]['picturetypeid'],
+                                    'mime' => $apics[0][$apic_mimetype],
+                                    'picturetypeid' => $apics[0][$apic_typeid],
                                 ];
                             }
 
@@ -1890,9 +1889,9 @@ class Art extends database_object
     }
 
     /**
-     * This insert art from url.
+     * Stores the image found at $url, see insert() for $write_tags.
      */
-    public function insert_url(string $url): void
+    public function insert_url(string $url, bool $write_tags = true): void
     {
         debug_event(self::class, 'Insert art from url ' . $url, 4);
         $image = self::get_from_source(['url' => $url], $this->object_type);
@@ -1905,7 +1904,7 @@ class Art extends database_object
 
         $ext  = (isset($rurl['extension']) && !str_starts_with($rurl['extension'], 'php')) ? $rurl['extension'] : 'jpeg';
         $mime = "image/" . $ext;
-        $this->insert($image, $mime);
+        $this->insert($image, $mime, $write_tags);
     }
 
     /**
