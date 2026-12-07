@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authentication\AuthenticationManagerInterface;
+use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
@@ -663,8 +664,21 @@ final readonly class PlayAction implements ApplicationActionInterface
             return null;
         }
 
-        if ($media instanceof WithdrawableInterface && !$media->isEnabled()) {
+        // a manager, who sees disabled songs, may still download one to check it; nobody plays it, no share serves it,
+        // and a bare uid in the url proves nothing without a session or credentials behind it
+        if (
+            $media instanceof WithdrawableInterface
+            && !$media->isEnabled()
+            && !(
+                $is_download
+                && $share_id === 0
+                && ($user_auth || Session::exists(AccessTypeEnum::STREAM->value, (string) $session_id) || Session::exists(AccessTypeEnum::INTERFACE->value, (string) ($_COOKIE[$session_name] ?? '')))
+                && Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $user->getId())
+            )
+        ) {
             header('HTTP/1.1 404 File disabled');
+            // a download link opened in the browser would otherwise land on a blank page with no hint why
+            echo T_('This file is disabled');
 
             return null;
         }

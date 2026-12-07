@@ -29,6 +29,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Changed (8.6.0)
 
+* Managers can download disabled songs, one by one or in a zip
 * With `write_tags`, art a scan finds is no longer written into the song files
 * Missing artist search results show the MusicBrainz note, such as "Swedish metal band", that tells apart artists sharing a name
 * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
@@ -70,6 +71,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Moving a song to another album or disk no longer wipes the disk already there, with its subtitle, plays and ratings
 * A song moved to another artist or album takes its plays along
 * Verifying a Beets catalog no longer moves songs to a random artist or album when their name starts with a number
+* Downloading a disabled song shows a message instead of a blank page
 * Web player
   * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
   * AAC and Vorbis radios play

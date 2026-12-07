@@ -28,6 +28,8 @@ namespace Ampache\Module\Application\Batch;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\AccessFunctionEnum;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\Catalog;
@@ -212,21 +214,23 @@ final readonly class DefaultAction implements ApplicationActionInterface
             throw new AccessDeniedException();
         }
 
+        // a manager, who sees disabled songs, still gets them in the zip to check them before turning them back on
+        $files = $this->getMediaFiles($media_ids, $userId, $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER));
+        // when everything was left out (disabled, gone or out of reach) the zip would otherwise come down empty
+        $response = $this->responseFactory->createResponse(404, 'Nothing to download');
+        if ($files['files'] === []) {
+            $response->getBody()->write(T_('Nothing to download'));
+        } else {
+            $response = $this->zipHandler->zip($this->responseFactory->createResponse(), $name, $files, $flat_path);
+        }
+
         // The archive is written in full before these headers go out, so the cookie riding along with
         // them is the first moment the interstitial can know the transfer has begun.
-        return $this->powService->confirmDelivery(
-            $request,
-            $this->zipHandler->zip(
-                $this->responseFactory->createResponse(),
-                $name,
-                $this->getMediaFiles($media_ids, $userId),
-                $flat_path
-            )
-        );
+        return $this->powService->confirmDelivery($request, $response);
     }
 
     /**
-     * The files to zip by parent name, without what is gone, disabled or in a catalog the user cannot reach
+     * The files to zip by parent name, without what is gone, disabled (unless asked) or in a catalog the user cannot reach
      *
      * @param iterable<array{object_type: LibraryItemEnum|string, object_id: int}> $medias
      * @return array{
@@ -234,7 +238,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
      *     total_size: int
      * }
      */
-    private function getMediaFiles(iterable $medias, int $userId): array
+    private function getMediaFiles(iterable $medias, int $userId, bool $withDisabled): array
     {
         $media_files = [];
         $total_size  = 0;
@@ -257,7 +261,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
             if (
                 $media instanceof container_item
                 && property_exists($media, 'enabled')
-                && $media->enabled
+                && ($withDisabled || $media->enabled)
                 && !empty($media->file)
                 && (!$media instanceof CatalogItemInterface || Catalog::has_access($media->getCatalogId(), $userId))
             ) {
