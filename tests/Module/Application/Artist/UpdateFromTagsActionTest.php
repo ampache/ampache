@@ -27,8 +27,6 @@ namespace Ampache\Module\Application\Artist;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\MockeryTestCase;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\SingleItemUpdaterInterface;
 use Ampache\Module\Util\UiInterface;
@@ -70,8 +68,13 @@ class UpdateFromTagsActionTest extends MockeryTestCase
             ->once()
             ->andReturnFalse();
 
-        $gatekeeper->shouldReceive('mayAccess')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
+        $artist->shouldReceive('get_user_owner')
+            ->withNoArgs()
+            ->once()
+            ->andReturn(24);
+
+        $gatekeeper->shouldReceive('mayEditUpload')
+            ->with(24)
             ->once()
             ->andReturnTrue();
 

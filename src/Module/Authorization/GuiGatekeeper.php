@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Authorization;
 
 use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\System\Core;
 use Ampache\Repository\Model\User;
@@ -78,5 +79,17 @@ final readonly class GuiGatekeeper implements GuiGatekeeperInterface
         // demo mode answers every privilege check with true, so it never reaches the level test
         return $this->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN)
             && !$this->isDemoMode();
+    }
+
+    #[Override]
+    public function mayEditUpload(?int $ownerId): bool
+    {
+        if ($this->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)) {
+            return true;
+        }
+
+        return $ownerId !== null
+            && $ownerId === $this->getUserId()
+            && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT);
     }
 }

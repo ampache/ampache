@@ -269,6 +269,11 @@ class EditAccessTest extends TestCase
         $gatekeeper->method('mayAccess')->willReturnCallback(
             static fn(AccessTypeEnum $type, AccessLevelEnum $level): bool => $role instanceof AccessLevelEnum && $role->value >= $level->value
         );
+        // a content manager edits any upload, its owner only while upload_allow_edit is on
+        $gatekeeper->method('mayEditUpload')->willReturnCallback(
+            static fn(?int $ownerId): bool => $role instanceof AccessLevelEnum
+                && ($role->value >= AccessLevelEnum::CONTENT_MANAGER->value || ($ownerId === self::VIEWER && (bool) AmpConfig::get('upload_allow_edit')))
+        );
 
         return $gatekeeper;
     }

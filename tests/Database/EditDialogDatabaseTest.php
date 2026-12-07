@@ -44,7 +44,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * What the song, album and artist dialogs put in front of each role: an uploader picks among their own artists and
- * albums and is shown, not offered, the owner and the album artist.
+ * albums and is shown, not offered, the owner, the album artist and the MusicBrainz ids.
  */
 class EditDialogDatabaseTest extends SongLibraryDatabaseTestCase
 {
@@ -85,6 +85,9 @@ class EditDialogDatabaseTest extends SongLibraryDatabaseTestCase
         }
         self::assertSame($stateMenu, $this->options($html, 'enabled') !== []);
         self::assertStringContainsString('<input type="hidden" name="type" value="album_row" />', $html);
+        // the save keeps an uploader's mbids, so they are shown and not offered
+        self::assertSame($manages, str_contains($html, '<input type="text" name="mbid"'));
+        self::assertSame($manages, str_contains($html, '<input type="text" name="mbid_group"'));
     }
 
     #[DataProvider('provideRoles')]
@@ -101,6 +104,7 @@ class EditDialogDatabaseTest extends SongLibraryDatabaseTestCase
             self::assertStringContainsString('<input type="hidden" name="user" value="' . self::UPLOADER . '" />', $html);
         }
         self::assertSame($stateMenu, $this->options($html, 'enabled') !== []);
+        self::assertSame($manages, str_contains($html, '<input type="text" name="mbid"'));
     }
 
     #[DataProvider('provideRoles')]

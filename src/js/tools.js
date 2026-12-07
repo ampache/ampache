@@ -483,6 +483,13 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
                     }
                 },
                 error(resp) {
+                    // a refused save says why, and the dialog stays open for the name to be changed
+                    if (resp.status === 409 && resp.responseText) {
+                        displayNotification(resp.responseText, 5000);
+
+                        return;
+                    }
+
                     $("#editdialog").dialog("close");
                 }
             });

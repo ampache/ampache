@@ -34,10 +34,13 @@ use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessFunctionEnum;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\Core;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\ZipHandlerInterface;
+use Ampache\Repository\Model\CatalogItemInterface;
 use Ampache\Repository\Model\container_item;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
@@ -195,17 +198,22 @@ final class Download8Method implements MethodInterface
             throw new AccessDeniedException();
         }
 
+        // a manager still gets the disabled songs in the zip, to check them before turning them back on
+        $files = $this->getMediaFiles($mediaIds, $user->getId(), WithdrawnFilter::seesWithdrawn($user->getId()));
+        if ($files['files'] === []) {
+            throw new ResultEmptyException((string) $objectId);
+        }
+
         return $this->zipHandler->zip(
             $response,
             (string) $libItem->get_fullname(),
-            $this->getMediaFiles($mediaIds),
+            $files,
             $type === LibraryItemEnum::PLAYLIST->value,
         );
     }
 
     /**
-     * Takes an array of media ids (as returned by container_item::get_medias()) and returns
-     * the actual filenames, grouped by their parent's name
+     * The files to zip by parent name, without what is gone, disabled unless asked or out of the user's reach
      *
      * @param array<int, array{object_type: LibraryItemEnum, object_id: int}> $medias
      * @return array{
@@ -213,7 +221,7 @@ final class Download8Method implements MethodInterface
      *     total_size: int
      * }
      */
-    private function getMediaFiles(array $medias): array
+    private function getMediaFiles(array $medias, int $userId, bool $withDisabled): array
     {
         $mediaFiles = [];
         $totalSize  = 0;
@@ -230,8 +238,9 @@ final class Download8Method implements MethodInterface
             if (
                 $media instanceof container_item
                 && property_exists($media, 'enabled')
-                && $media->enabled
+                && ($withDisabled || $media->enabled)
                 && !empty($media->file)
+                && (!$media instanceof CatalogItemInterface || Catalog::has_access($media->getCatalogId(), $userId))
             ) {
                 $totalSize += $media->size ?? 0;
                 $dirname = '';

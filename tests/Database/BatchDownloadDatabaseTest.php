@@ -29,6 +29,7 @@ use Ampache\Module\Application\Batch\DefaultAction;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Pow\PowServiceInterface;
@@ -50,7 +51,12 @@ use Psr\Log\NullLogger;
  */
 class BatchDownloadDatabaseTest extends SongLibraryDatabaseTestCase
 {
-    private bool $zipBuilt = false;
+    private const string SSID = 'manager-stream-session';
+
+    private const int USER = 5;
+
+    private bool $delivered = false;
+    private bool $zipBuilt  = false;
 
     /** @var list<string> */
     private array $zipped = [];
@@ -62,6 +68,17 @@ class BatchDownloadDatabaseTest extends SongLibraryDatabaseTestCase
         $this->download([$enabled, $disabled], AccessLevelEnum::CONTENT_MANAGER);
 
         self::assertSame([$this->file($enabled)], $this->zipped);
+    }
+
+    // a player sends its stream session rather than a cookie, which leaves no user signed in to ask
+    public function testAManagerDownloadingWithTheirStreamSessionGetsTheDisabledSongInTheZip(): void
+    {
+        [$enabled, $disabled] = $this->enabledAndDisabledSong();
+        self::insert('session', ['id' => self::SSID, 'username' => 'manager', 'expire' => time() + 3600, 'value' => '', 'type' => 'stream']);
+
+        $this->download([$enabled, $disabled], AccessLevelEnum::MANAGER, true);
+
+        self::assertSame([$this->file($enabled), $this->file($disabled)], $this->zipped);
     }
 
     public function testAManagerGetsTheDisabledSongInTheZip(): void
@@ -82,6 +99,8 @@ class BatchDownloadDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertFalse($this->zipBuilt);
         self::assertSame(404, $response->getStatusCode());
         self::assertSame('Nothing to download', (string) $response->getBody());
+        // the cookie of a delivery tells the waiting page a transfer began, which a 404 is not
+        self::assertFalse($this->delivered);
     }
 
     protected function setUp(): void
@@ -90,23 +109,31 @@ class BatchDownloadDatabaseTest extends SongLibraryDatabaseTestCase
 
         // no stream control plugin is installed, so none has a say over the zip
         $GLOBALS['dic']->shouldReceive('make')->andReturnNull();
+        self::$pdo->exec('DELETE FROM `session`;');
     }
 
     /**
-     * Asks for a zip of these songs as a user of that access level
+     * Asks for a zip of these songs as a user of that access level, signed in or sending their stream session only
      *
      * @param list<int> $songs
      */
-    private function download(array $songs, AccessLevelEnum $level): ResponseInterface
+    private function download(array $songs, AccessLevelEnum $level, bool $streamSession = false): ResponseInterface
     {
         $gatekeeper = $this->createStub(GuiGatekeeperInterface::class);
-        $gatekeeper->method('getUserId')->willReturn(5);
+        $gatekeeper->method('getUserId')->willReturn(($streamSession) ? 0 : self::USER);
         $gatekeeper->method('mayAccess')->willReturnCallback(
-            static fn(AccessTypeEnum $type, AccessLevelEnum $asked): bool => $asked->value <= $level->value
+            static fn(AccessTypeEnum $type, AccessLevelEnum $asked): bool => !$streamSession && $asked->value <= $level->value
         );
+
+        $privileges = $this->createStub(PrivilegeCheckerInterface::class);
+        $privileges->method('check')->willReturnCallback(
+            static fn(AccessTypeEnum $type, AccessLevelEnum $asked, ?int $userId = null): bool => $userId === self::USER && $asked->value <= $level->value
+        );
+        $this->provide(PrivilegeCheckerInterface::class, $privileges);
 
         $users = $this->createStub(UserRepositoryInterface::class);
         $users->method('findById')->willReturn($this->createStub(User::class));
+        $users->method('idByUsername')->willReturnMap([['manager', self::USER]]);
 
         $functionChecker = $this->createStub(FunctionCheckerInterface::class);
         $functionChecker->method('check')->willReturn(true);
@@ -116,6 +143,7 @@ class BatchDownloadDatabaseTest extends SongLibraryDatabaseTestCase
             static fn(string $key): string => match ($key) {
                 'action' => 'song',
                 'id' => implode(',', $songs),
+                'ssid' => ($streamSession) ? self::SSID : '',
                 default => '',
             }
         );
@@ -136,7 +164,11 @@ class BatchDownloadDatabaseTest extends SongLibraryDatabaseTestCase
 
         $pow = $this->createStub(PowServiceInterface::class);
         $pow->method('isRequired')->willReturn(false);
-        $pow->method('confirmDelivery')->willReturnArgument(1);
+        $pow->method('confirmDelivery')->willReturnCallback(function (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
+            $this->delivered = true;
+
+            return $response;
+        });
 
         return new DefaultAction(
             $requestParser,

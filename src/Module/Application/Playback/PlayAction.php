@@ -29,7 +29,6 @@ use Ampache\Config\AmpConfig;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authentication\AuthenticationManagerInterface;
-use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
@@ -39,6 +38,7 @@ use Ampache\Module\Catalog\Catalog_local;
 use Ampache\Module\Catalog\Catalog_remote;
 use Ampache\Module\Catalog\Catalog_subsonic;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\PlaylistUrlResolverInterface;
 use Ampache\Module\Playback\Stream;
@@ -360,6 +360,9 @@ final readonly class PlayAction implements ApplicationActionInterface
             }
         }
 
+        // a uid in the url names a user without proving anything, unlike the credentials and sessions above
+        $identified = $user instanceof User;
+
         // did you pass a specific user id? (uid)
         $user_id = ($user instanceof User)
             ? $user->id
@@ -664,16 +667,15 @@ final readonly class PlayAction implements ApplicationActionInterface
             return null;
         }
 
-        // a manager, who sees disabled songs, may still download one to check it; nobody plays it, no share serves it,
-        // and a bare uid in the url proves nothing without a session or credentials behind it
+        // an identified manager may download a disabled song to check it; nobody plays it, no share serves it
         if (
             $media instanceof WithdrawableInterface
             && !$media->isEnabled()
             && !(
                 $is_download
                 && $share_id === 0
-                && ($user_auth || Session::exists(AccessTypeEnum::STREAM->value, (string) $session_id) || Session::exists(AccessTypeEnum::INTERFACE->value, (string) ($_COOKIE[$session_name] ?? '')))
-                && Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $user->getId())
+                && $identified
+                && WithdrawnFilter::seesWithdrawn($user->getId())
             )
         ) {
             header('HTTP/1.1 404 File disabled');

@@ -324,7 +324,7 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
         $beetsSong['album_id'] = $song->album;
 
         if ($song->isNew() === false) {
-            // beets sends names where Song::update takes ids, so "10cc" used to re-file the song onto artist 10
+            // beets sends names where Song::update takes ids, so "10cc" re-filed the song onto artist 10
             $data            = $beetsSong;
             $data['artist']  = (int) Artist::check((string) $beetsSong['artist'], (string) ($beetsSong['mb_artistid'] ?? ''));
             $data['album']   = $this->checkAlbum($beetsSong + ['catalog' => $this->id]);

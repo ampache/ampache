@@ -743,7 +743,7 @@ class Song extends database_object implements
             $artist_id   = (int) Artist::check($artist, $artist_mbid, $user_upload);
         }
 
-        // `song`.`artist` is NOT NULL, so an untagged artist lands on the uploader's own artist, else the orphan placeholder
+        // `song`.`artist` is NOT NULL, so an untagged artist goes to the uploader's artist, else the orphan
         if ($artist_id === null) {
             $artist_id = (int) Artist::check(self::getUploaderName($user_upload), null, $user_upload);
         }
@@ -982,7 +982,7 @@ class Song extends database_object implements
      * update_artist
      * updates the artist field
      */
-    public static function update_artist(int $new_artist, int $song_id, ?int $old_artist = null): bool
+    public static function update_artist(int $new_artist, int $song_id, int $old_artist): bool
     {
         return $old_artist != $new_artist && self::_update_item('artist', $new_artist, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
     }
@@ -1427,7 +1427,7 @@ class Song extends database_object implements
     }
 
     /**
-     * The name an upload with no artist or album tag is filed under, empty when the file did not come from a user
+     * The name an upload missing its artist or album tag is filed under, empty when no user sent the file
      */
     private static function getUploaderName(?int $user_upload): string
     {
@@ -2746,7 +2746,7 @@ class Song extends database_object implements
     }
 
     /**
-     * Moves this song only; the old artist keeps its other songs, ratings and shares and is collected once empty
+     * Moves this song only; the old artist keeps its other songs, ratings and shares, collected once empty
      */
     private function _move_to_artist(int $new_artist_id): bool
     {

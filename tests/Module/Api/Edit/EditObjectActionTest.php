@@ -747,6 +747,7 @@ class EditObjectActionTest extends TestCase
         $gatekeeper->method('mayAccess')
             ->with(AccessTypeEnum::INTERFACE, self::isInstanceOf(AccessLevelEnum::class))
             ->willReturn(true);
+        $gatekeeper->method('mayEditUpload')->willReturn(true);
 
         return $gatekeeper;
     }
@@ -773,6 +774,9 @@ class EditObjectActionTest extends TestCase
         $gatekeeper->method('getUser')->willReturn($user);
         $gatekeeper->method('mayAccess')
             ->willReturnCallback(static fn(AccessTypeEnum $type, AccessLevelEnum $level): bool => $level === AccessLevelEnum::USER);
+        // below content manager, the owner may edit their upload only while upload_allow_edit is on
+        $gatekeeper->method('mayEditUpload')
+            ->willReturnCallback(static fn(?int $ownerId): bool => $ownerId === 42 && (bool) AmpConfig::get('upload_allow_edit'));
 
         return $gatekeeper;
     }

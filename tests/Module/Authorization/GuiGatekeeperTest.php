@@ -26,16 +26,33 @@ declare(strict_types=1);
 namespace Ampache\Module\Authorization;
 
 use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
+use Ampache\Repository\Model\User;
 use Mockery\MockInterface;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class GuiGatekeeperTest extends MockeryTestCase
 {
     private MockInterface&ConfigContainerInterface $configContainer;
+    private mixed $previousUser;
     private MockInterface&PrivilegeCheckerInterface $privilegeChecker;
     private GuiGatekeeper $subject;
+
+    /**
+     * @return iterable<string, array{bool, ?int, bool, bool}>
+     */
+    public static function provideUploadEdits(): iterable
+    {
+        // content manager, owner of the upload, upload_allow_edit, may edit
+        yield 'a content manager, upload_allow_edit off' => [true, 7, false, true];
+        yield 'the owner, upload_allow_edit on' => [false, 24, true, true];
+        yield 'the owner, upload_allow_edit off' => [false, 24, false, false];
+        yield 'another user, upload_allow_edit on' => [false, 7, true, false];
+        yield 'nobody owns it, upload_allow_edit on' => [false, null, true, false];
+    }
 
     public function testIsDemoModeReadsTheConfigFlag(): void
     {
@@ -93,6 +110,26 @@ class GuiGatekeeperTest extends MockeryTestCase
         $this->assertTrue($this->subject->mayAdminister());
     }
 
+    #[DataProvider('provideUploadEdits')]
+    public function testMayEditUploadGoesToAContentManagerOrToTheOwnerWithUploadAllowEdit(
+        bool $contentManager,
+        ?int $ownerId,
+        bool $uploadAllowEdit,
+        bool $expected,
+    ): void {
+        $user = $this->mock(User::class);
+        $user->shouldReceive('getId')->andReturn(24);
+        $GLOBALS['user'] = $user;
+        $this->privilegeChecker->shouldReceive('check')
+            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
+            ->andReturn($contentManager);
+        $this->configContainer->shouldReceive('isFeatureEnabled')
+            ->with(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT)
+            ->andReturn($uploadAllowEdit);
+
+        $this->assertSame($expected, $this->subject->mayEditUpload($ownerId));
+    }
+
     #[Override]
     protected function setUp(): void
     {
@@ -104,5 +141,14 @@ class GuiGatekeeperTest extends MockeryTestCase
             $this->privilegeChecker,
             $this->configContainer
         );
+        $this->previousUser = $GLOBALS['user'] ?? null;
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        $GLOBALS['user'] = $this->previousUser;
+
+        parent::tearDown();
     }
 }

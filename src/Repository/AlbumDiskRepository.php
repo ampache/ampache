@@ -98,9 +98,6 @@ final readonly class AlbumDiskRepository implements AlbumDiskRepositoryInterface
         return $albumDisk;
     }
 
-    /**
-     * The disk holding that number on the album, whatever its subtitle, or null when there is none
-     */
     public function findIdByNumber(int $albumId, int $disk, int $catalogId): ?int
     {
         $objectId = $this->connection->fetchOne(
@@ -197,16 +194,13 @@ final readonly class AlbumDiskRepository implements AlbumDiskRepositoryInterface
     }
 
     /**
-     * Inserts the missing disk and seeds it with the song that triggered the create
-     *
-     * A disk already holding that number keeps its row and id, which other songs and ratings point at, and
-     * takes the subtitle given, so a retagged subtitle still reaches it on the next scan.
+     * Inserts the missing disk, or keeps the one with that number and its id, taking the subtitle if given
      */
     private function create(int $albumId, int $disk, int $catalogId, ?string $disksubtitle): int
     {
         try {
             $inserted = $this->connection->query(
-                'INSERT INTO `album_disk` (`album_id`, `disk`, `catalog`, `disksubtitle`) SELECT `album`.`id`, ?, CASE WHEN `album`.`catalog` = 0 THEN 0 ELSE ? END, ? FROM `album` WHERE `album`.`id` = ? ON DUPLICATE KEY UPDATE `album_disk`.`id` = LAST_INSERT_ID(`album_disk`.`id`), `album_disk`.`disksubtitle` = VALUES(`disksubtitle`);',
+                'INSERT INTO `album_disk` (`album_id`, `disk`, `catalog`, `disksubtitle`) SELECT `album`.`id`, ?, CASE WHEN `album`.`catalog` = 0 THEN 0 ELSE ? END, ? FROM `album` WHERE `album`.`id` = ? ON DUPLICATE KEY UPDATE `album_disk`.`id` = LAST_INSERT_ID(`album_disk`.`id`), `album_disk`.`disksubtitle` = COALESCE(VALUES(`disksubtitle`), `album_disk`.`disksubtitle`);',
                 [$disk, $catalogId, $disksubtitle ?: null, $albumId]
             );
         } catch (DatabaseException) {
@@ -215,7 +209,7 @@ final readonly class AlbumDiskRepository implements AlbumDiskRepositoryInterface
 
         $albumDiskId = $this->connection->getLastInsertedId();
 
-        // count a new song on a new disk right away; a disk already there is recounted by whoever moved the song
+        // only a new disk counts its song here; an existing one waits for the album recount, as with findId()
         if ($inserted->rowCount() === 1) {
             $this->connection->query(
                 'UPDATE `album_disk` SET `song_count` = `song_count` + 1 WHERE `id` = ?;',

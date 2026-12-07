@@ -43,12 +43,11 @@ use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\ShareRepositoryInterface;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Message\StreamFactoryInterface;
-use Psr\Http\Message\StreamInterface;
 use Psr\Log\NullLogger;
 
 /**
@@ -173,14 +172,17 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
      * @param array<string, string> $posted
      */
     #[DataProvider('provideRenamesOntoAnotherAccountsArtist')]
-    public function testAnUploaderRenamingTheirArtistAfterAnotherAccountsDoesNotMergeIntoIt(array $posted): void
+    public function testAnUploaderRenamingTheirArtistAfterAnotherAccountsIsRefusedWithAMessage(array $posted): void
     {
         $this->arrangeLibrary();
         $before = $this->maps();
 
-        $this->edit('artist', $this->ids['myArtist'], $posted);
+        $response = $this->edit('artist', $this->ids['myArtist'], $posted + ['summary' => 'bio']);
 
-        self::assertSame('Mine', $this->value('SELECT `name` FROM `artist` WHERE `id` = ' . $this->ids['myArtist']));
+        // the whole save is refused and says why, rather than quietly keeping the old name and saving the rest
+        self::assertSame(409, $response?->getStatusCode());
+        self::assertSame('Another account already has an artist by this name', (string) $response->getBody());
+        self::assertSame(['Mine', null], array_values(self::$pdo->query('SELECT `name`, `summary` FROM `artist` WHERE `id` = ' . $this->ids['myArtist'])->fetch(PDO::FETCH_ASSOC)));
         self::assertSame([$this->ids['myArtist']], $this->songArtists($this->ids['myOwnSong']));
         self::assertSame([$this->ids['theirArtist']], $this->songArtists($this->ids['theirOwnSong']));
         self::assertSame($before, $this->maps());
@@ -276,7 +278,7 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
      *
      * @param array<string, string> $posted
      */
-    private function edit(string $type, int $id, array $posted, bool $manager = false): void
+    private function edit(string $type, int $id, array $posted, bool $manager = false): ?ResponseInterface
     {
         $user = $this->createStub(User::class);
         $user->method('getId')->willReturn(($manager) ? 1 : self::UPLOADER);
@@ -285,6 +287,10 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
         $gatekeeper->method('getUser')->willReturn($user);
         $gatekeeper->method('mayAccess')->willReturnCallback(
             static fn(AccessTypeEnum $accessType, AccessLevelEnum $level): bool => $manager || $level === AccessLevelEnum::USER
+        );
+        // upload_allow_edit is on, so the uploader edits what they own
+        $gatekeeper->method('mayEditUpload')->willReturnCallback(
+            static fn(?int $ownerId): bool => $manager || $ownerId === self::UPLOADER
         );
 
         $config = $this->createStub(ConfigContainerInterface::class);
@@ -300,27 +306,21 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
             default => new Song($itemId),
         });
 
-        $response = $this->createStub(ResponseInterface::class);
-        $response->method('withHeader')->willReturnSelf();
-        $response->method('withBody')->willReturnSelf();
-        $responseFactory = $this->createStub(ResponseFactoryInterface::class);
-        $responseFactory->method('createResponse')->willReturn($response);
-        $streamFactory = $this->createStub(StreamFactoryInterface::class);
-        $streamFactory->method('createStream')->willReturn($this->createStub(StreamInterface::class));
+        $factory = new Psr17Factory();
 
         $request = $this->createStub(ServerRequestInterface::class);
         $request->method('getQueryParams')->willReturn(['type' => $type . '_row', 'id' => (string) $id]);
         $request->method('getParsedBody')->willReturn(['id' => (string) $id] + $posted);
 
-        new EditObjectAction(
+        return new EditObjectAction(
             $config,
             $this->createStub(LabelRepositoryInterface::class),
             $loader,
             new NullLogger(),
-            $responseFactory,
+            $factory,
             $this->createStub(ShareRepositoryInterface::class),
             $this->createStub(BrowseFactoryInterface::class),
-            $streamFactory,
+            $factory,
             new UploaderRefilingResolver(new NullLogger())
         )->run($request, $gatekeeper);
     }

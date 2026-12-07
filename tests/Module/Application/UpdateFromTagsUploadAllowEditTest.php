@@ -33,6 +33,8 @@ use Ampache\Module\Application\Artist\UpdateFromTagsAction as ArtistUpdateFromTa
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Exception\ObjectNotFoundException;
 use Ampache\Module\Application\Song\UpdateFromTagsAction as SongUpdateFromTagsAction;
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
+use Ampache\Module\Authorization\GuiGatekeeper;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\SingleItemUpdaterInterface;
 use Ampache\Module\Util\UiInterface;
@@ -41,6 +43,7 @@ use Ampache\Repository\Model\AlbumDisk;
 use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Song;
+use Ampache\Repository\Model\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
@@ -50,6 +53,8 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 class UpdateFromTagsUploadAllowEditTest extends TestCase
 {
+    private mixed $previousUser;
+
     /**
      * @return iterable<string, array{class-string<ApplicationActionInterface>, string, class-string, string}>
      */
@@ -68,6 +73,7 @@ class UpdateFromTagsUploadAllowEditTest extends TestCase
     {
         foreach (self::provideActions() as $name => $action) {
             yield "$name, its owner, upload_allow_edit on" => [...$action, false, true, true, true];
+            yield "$name, its owner, upload_allow_edit off" => [...$action, false, true, false, false];
             yield "$name, another user, upload_allow_edit on" => [...$action, false, false, true, false];
             yield "$name, another user, upload_allow_edit off" => [...$action, false, false, false, false];
             yield "$name, a content manager who is not the owner, upload_allow_edit off" => [...$action, true, false, false, true];
@@ -144,9 +150,12 @@ class UpdateFromTagsUploadAllowEditTest extends TestCase
         $request = $this->createStub(ServerRequestInterface::class);
         $request->method('getQueryParams')->willReturn([$queryKey => '666']);
 
-        $gatekeeper = $this->createStub(GuiGatekeeperInterface::class);
-        $gatekeeper->method('mayAccess')->willReturn($contentManager);
-        $gatekeeper->method('getUserId')->willReturn(24);
+        $privilegeChecker = $this->createStub(PrivilegeCheckerInterface::class);
+        $privilegeChecker->method('check')->willReturn($contentManager);
+        $user = $this->createStub(User::class);
+        $user->method('getId')->willReturn(24);
+        $GLOBALS['user'] = $user;
+        $gatekeeper      = new GuiGatekeeper($privilegeChecker, $configContainer);
 
         $refused = false;
         ob_start();
@@ -168,43 +177,13 @@ class UpdateFromTagsUploadAllowEditTest extends TestCase
         self::assertSame(!$expected, $refused);
     }
 
-    /**
-     * @param class-string<ApplicationActionInterface> $actionClass
-     * @param class-string $itemClass
-     */
-    #[DataProvider('provideActions')]
-    public function testTheOwnerIsRefusedWhenUploadAllowEditIsOff(string $actionClass, string $queryKey, string $itemClass, string $factoryMethod): void
+    protected function setUp(): void
     {
-        $item = $this->createStub($itemClass);
-        $item->method('isNew')->willReturn(false);
-        $item->method('get_user_owner')->willReturn(24);
+        $this->previousUser = $GLOBALS['user'] ?? null;
+    }
 
-        $modelFactory = $this->createStub(ModelFactoryInterface::class);
-        $modelFactory->method($factoryMethod)->willReturn($item);
-
-        $configContainer = $this->createStub(ConfigContainerInterface::class);
-        $configContainer->method('isFeatureEnabled')->willReturnCallback(
-            static fn(string $key): bool => $key !== ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT
-        );
-
-        $singleItemUpdater = $this->createMock(SingleItemUpdaterInterface::class);
-        $singleItemUpdater->expects(self::never())->method('update');
-
-        $request = $this->createStub(ServerRequestInterface::class);
-        $request->method('getQueryParams')->willReturn([$queryKey => '666']);
-
-        // the owner, who is not a content manager
-        $gatekeeper = $this->createStub(GuiGatekeeperInterface::class);
-        $gatekeeper->method('mayAccess')->willReturn(false);
-        $gatekeeper->method('getUserId')->willReturn(24);
-
-        $this->expectException(AccessDeniedException::class);
-
-        new $actionClass(
-            modelFactory: $modelFactory,
-            ui: $this->createStub(UiInterface::class),
-            configContainer: $configContainer,
-            singleItemUpdater: $singleItemUpdater,
-        )->run($request, $gatekeeper);
+    protected function tearDown(): void
+    {
+        $GLOBALS['user'] = $this->previousUser;
     }
 }

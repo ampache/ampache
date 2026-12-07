@@ -108,15 +108,8 @@ final class ArtistEditFormRenderer extends AbstractEditFormRenderer
         return $this->getItem()->enabled;
     }
 
-    public function mayEditMbid(): bool
-    {
-        $user = Core::get_global('user');
-
-        return $this->mayManage() || ($user instanceof User && $user->getId() === $this->getItem()->get_user_owner());
-    }
-
     /**
-     * A manager may reassign the owner; the owner themselves may only correct the MusicBrainz id.
+     * A content manager may reassign the owner and correct the MusicBrainz id, which an uploader's save keeps
      */
     public function mayManage(): bool
     {

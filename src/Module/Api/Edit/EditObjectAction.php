@@ -129,7 +129,8 @@ final class EditObjectAction extends AbstractEditAction
             if ($libitem instanceof Artist && isset($data['name'])) {
                 $match = (int) Artist::check(Catalog::trim_prefix((string) $data['name'])['string'], null, null, true);
                 if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
-                    $data['name'] = $libitem->get_fullname();
+                    return $this->responseFactory->createResponse(409)
+                        ->withBody($this->streamFactory->createStream(T_('Another account already has an artist by this name')));
                 }
             }
             // a song may still move to an artist and album the uploader owns, and only the resolver judges that

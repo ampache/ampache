@@ -122,10 +122,7 @@ abstract class AbstractEditAction implements ApplicationActionInterface
             $level = AccessLevelEnum::USER;
         }
         // with upload_allow_edit off, an uploaded song, album or artist is edited by content managers only
-        if (
-            $this->isUpload($libitem)
-            && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT) === false
-        ) {
+        if ($this->isUpload($libitem) && $gatekeeper->mayEditUpload($libitem->get_user_owner()) === false) {
             $level = AccessLevelEnum::CONTENT_MANAGER;
         }
         if ($action === 'show_edit_playlist') {

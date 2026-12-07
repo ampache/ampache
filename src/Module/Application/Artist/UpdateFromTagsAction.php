@@ -26,13 +26,10 @@ declare(strict_types=1);
 namespace Ampache\Module\Application\Artist;
 
 use Ampache\Config\ConfigContainerInterface;
-use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Gui\Form\UpdateItemsView;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Exception\ObjectNotFoundException;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\SingleItemUpdaterInterface;
 use Ampache\Module\Util\UiInterface;
@@ -60,13 +57,7 @@ final readonly class UpdateFromTagsAction implements ApplicationActionInterface
         }
 
         // the owner of an upload may only rewrite it from its tags while upload_allow_edit lets them edit it
-        if (
-            $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER) === false
-            && (
-                $gatekeeper->getUserId() !== $artist->get_user_owner()
-                || $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT) === false
-            )
-        ) {
+        if ($gatekeeper->mayEditUpload($artist->get_user_owner()) === false) {
             throw new AccessDeniedException();
         }
 

@@ -150,7 +150,7 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
     public function getParentOwnerId(): ?int
     {
         $user = Core::get_global('user');
-        if (!$user instanceof User || Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)) {
+        if (!$user instanceof User || $this->mayEditMbid()) {
             return null;
         }
 

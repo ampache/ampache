@@ -26,9 +26,8 @@ declare(strict_types=1);
 namespace Ampache\Module\Application\Stream;
 
 use Ampache\Config\ConfigContainerInterface;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Pow\PowServiceInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\Song;
@@ -105,22 +104,23 @@ final class DownloadAction extends AbstractStreamAction
             $mediaIds[0]['transcode_to'] = scrub_in((string) $_REQUEST['transcode_to']);
         }
 
-        // the stream playlist skips a disabled song, which left the download on a blank page with no hint why
+        // the stream playlist skips a disabled song, so it goes to its play url, which judges who may have it
         $song = null;
         if ($mediaIds[0]['object_type'] === LibraryItemEnum::SONG) {
             $song = new Song($mediaIds[0]['object_id']);
         }
         if ($song instanceof Song && $song->isNew() === false && !$song->isEnabled()) {
-            if ($gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER) === false) {
-                header('HTTP/1.1 404 File disabled');
-                echo T_('This file is disabled');
-
-                return null;
-            }
-            // a manager, who sees disabled songs, still gets the file to check it before turning it back on or removing it
             $this->authorizeStream($mediaIds, 'download');
-            $user = $gatekeeper->getUser();
-            header('Location: ' . $song->play_url('&format=raw&action=download&cache=1', '', false, $user?->getId(), $user?->streamtoken));
+            $params = '';
+            foreach (['client', 'cache', 'player', 'format', 'transcode_to'] as $key) {
+                if (array_key_exists($key, $mediaIds[0])) {
+                    $params .= '&' . $key . '=' . $mediaIds[0][$key];
+                }
+            }
+            $user     = $gatekeeper->getUser();
+            $playlist = new Stream_Playlist();
+            $playlist->add_urls([$song->play_url($params, '', false, $user?->getId(), $user?->streamtoken)]);
+            $this->streamPlaylist($playlist, 'download');
 
             return null;
         }

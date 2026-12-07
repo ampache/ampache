@@ -34,6 +34,7 @@ use Ampache\Repository\Model\AlbumDisk;
 use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\Song;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 
 /**
@@ -42,6 +43,26 @@ use Psr\Log\NullLogger;
  */
 class SongMoveDatabaseTest extends SongLibraryDatabaseTestCase
 {
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function provideOtherPlaysOfTheSameSecondAndUser(): iterable
+    {
+        // the moved song was streamed with no agent
+        yield 'from another agent' => [['agent' => 'phone', 'count_type' => 'stream']];
+        yield 'downloaded instead of streamed' => [['count_type' => 'download']];
+    }
+
+    public function testAFileWithNoSubtitleLeavesTheSubtitleOfTheDiskAlone(): void
+    {
+        $artist = self::insert('artist', ['name' => 'Band']);
+        $album  = $this->album('Retagged', $artist);
+        $disk   = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => 1, 'disksubtitle' => 'Kept']);
+
+        self::assertSame($disk, AlbumDisk::check($album, 1, 1, null));
+        self::assertSame('Kept', self::$pdo->query('SELECT `disksubtitle` FROM `album_disk` WHERE `id` = ' . $disk)->fetchColumn());
+    }
+
     public function testAnExistingDiskCheckedAgainDoesNotCountItsSongsTwice(): void
     {
         $artist = self::insert('artist', ['name' => 'Band']);
@@ -53,6 +74,32 @@ class SongMoveDatabaseTest extends SongLibraryDatabaseTestCase
         AlbumDisk::check($album, 1, 1, 'Live');
 
         self::assertSame(2, (int) $this->value('SELECT `song_count` FROM `album_disk` WHERE `album_id` = ' . $album . ' AND `disk` = 1'));
+    }
+
+    /**
+     * @param array<string, string> $otherPlay
+     */
+    #[DataProvider('provideOtherPlaysOfTheSameSecondAndUser')]
+    public function testAnotherSongPlayedInTheSameSecondByTheSameUserKeepsItsAlbumAndArtistPlays(array $otherPlay): void
+    {
+        $artist    = self::insert('artist', ['name' => 'Artist']);
+        $newArtist = self::insert('artist', ['name' => 'New Artist']);
+        $oldAlbum  = $this->album('Old', $artist);
+        $newAlbum  = $this->album('New', $newArtist);
+        $disk      = self::insert('album_disk', ['album_id' => $oldAlbum, 'disk' => 1, 'catalog' => 1]);
+        $moved     = $this->song($artist, $oldAlbum, $disk);
+        $stays     = $this->song($artist, $oldAlbum, $disk);
+        $this->play($moved, $oldAlbum, $artist, 1000);
+        foreach (['song' => $stays, 'album' => $oldAlbum, 'artist' => $artist] as $type => $id) {
+            self::insert('object_count', ['object_type' => $type, 'object_id' => $id, 'date' => 1000, 'user' => 2] + $otherPlay);
+        }
+
+        new Song($moved)->update(['artist' => $newArtist, 'album' => $newAlbum]);
+
+        self::assertSame([1000], $this->plays('album', $newAlbum));
+        self::assertSame([1000], $this->plays('album', $oldAlbum));
+        self::assertSame([1000], $this->plays('artist', $newArtist));
+        self::assertSame([1000], $this->plays('artist', $artist));
     }
 
     public function testAnotherSongPlayedInTheSameSecondKeepsItsAlbumAndArtistPlays(): void

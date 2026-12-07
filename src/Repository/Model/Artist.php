@@ -982,7 +982,7 @@ class Artist extends database_object implements
     public function update(array $data): int
     {
         //debug_event(self::class, "update: " . print_r($data, true), 5);
-        // a save with no name or a blank one keeps the current name, as an empty name is the shared orphan artist
+        // a missing or blank name keeps the current one, as an empty name is the shared orphan artist
         $full_name = trim((string) ($data['name'] ?? ''));
         if ($full_name === '') {
             $full_name = (string) $this->get_fullname();

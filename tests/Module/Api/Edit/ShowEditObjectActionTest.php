@@ -116,7 +116,7 @@ class ShowEditObjectActionTest extends TestCase
             ->with('<form>')
             ->willReturn($this->createStub(StreamInterface::class));
 
-        $this->subject->run($this->createRequest('song_row'), $this->createGatekeeper(AccessLevelEnum::USER));
+        $this->subject->run($this->createRequest('song_row'), $this->createGatekeeper(AccessLevelEnum::USER, true));
     }
 
     protected function setUp(): void
@@ -154,7 +154,7 @@ class ShowEditObjectActionTest extends TestCase
         );
     }
 
-    private function createGatekeeper(AccessLevelEnum $role): GuiGatekeeperInterface
+    private function createGatekeeper(AccessLevelEnum $role, bool $uploadAllowEdit = false): GuiGatekeeperInterface
     {
         $user = $this->createStub(User::class);
         $user->method('getId')->willReturn(42);
@@ -163,6 +163,10 @@ class ShowEditObjectActionTest extends TestCase
         $gatekeeper->method('getUser')->willReturn($user);
         $gatekeeper->method('mayAccess')->willReturnCallback(
             static fn(AccessTypeEnum $type, AccessLevelEnum $level): bool => $role->value >= $level->value
+        );
+        // a content manager edits any upload, its owner only while upload_allow_edit is on
+        $gatekeeper->method('mayEditUpload')->willReturnCallback(
+            static fn(?int $ownerId): bool => $role->value >= AccessLevelEnum::CONTENT_MANAGER->value || ($ownerId === 42 && $uploadAllowEdit)
         );
 
         return $gatekeeper;

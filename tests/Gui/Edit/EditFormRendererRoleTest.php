@@ -76,15 +76,15 @@ class EditFormRendererRoleTest extends TestCase
                 'song lists narrowed to' => $parentOwnerId,
                 'song mbid' => $songMbid,
                 'song owner menu' => $songOwnerMenu,
-                'album artist and catalog' => $manage,
-                'artist owner menu' => $manage,
+                'album artist, catalog and mbids' => $manage,
+                'artist owner menu and mbid' => $manage,
             ],
             [
                 'song lists narrowed to' => $song->getParentOwnerId(),
                 'song mbid' => $song->mayEditMbid(),
                 'song owner menu' => $song->mayEdit(),
-                'album artist and catalog' => new AlbumEditFormRenderer()->mayManage(),
-                'artist owner menu' => new ArtistEditFormRenderer()->mayManage(),
+                'album artist, catalog and mbids' => new AlbumEditFormRenderer()->mayManage(),
+                'artist owner menu and mbid' => new ArtistEditFormRenderer()->mayManage(),
             ]
         );
     }
