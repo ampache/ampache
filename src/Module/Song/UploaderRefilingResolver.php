@@ -58,7 +58,7 @@ final readonly class UploaderRefilingResolver implements UploaderRefilingResolve
             return null;
         }
 
-        if ((new Album($albumId))->get_user_owner() === $userId) {
+        if (new Album($albumId)->get_user_owner() === $userId) {
             return $albumId;
         }
 
@@ -73,7 +73,7 @@ final readonly class UploaderRefilingResolver implements UploaderRefilingResolve
             return null;
         }
 
-        if ((new Artist($artistId))->get_user_owner() === $userId) {
+        if (new Artist($artistId)->get_user_owner() === $userId) {
             return $artistId;
         }
 
