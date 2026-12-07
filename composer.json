@@ -4,7 +4,7 @@
     "homepage": "https://ampache.org",
     "keywords": ["php", "music", "video", "player", "stream"],
     "type": "project",
-    "license": "AGPL-3.0",
+    "license": "AGPL-3.0-or-later",
     "config":
     {
         "platform": {
@@ -30,11 +30,7 @@
         },
         "sort-packages": true,
         "allow-plugins": {
-            "composer/installers": true,
-            "php-http/discovery": true,
-            "phpstan/extension-installer": true,
-            "oomphinc/composer-installers-extender": false,
-            "robloach/component-installer": false
+            "phpstan/extension-installer": true
         }
     },
     "require": {
@@ -66,7 +62,6 @@
         "james-heinrich/getid3": "dev-master",
         "jumbojett/openid-connect-php": "^1.0",
         "jwilsson/spotify-web-api-php": "^6",
-        "kunalvarma05/dropbox-php-sdk": "^0.4",
         "lachlan-00/musicbrainz": "^0.6",
         "nyholm/psr7": "^1.3",
         "nyholm/psr7-server": "^1.0",

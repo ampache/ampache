@@ -541,8 +541,7 @@ abstract class Catalog extends database_object
      *     beetsdb?: string,
      *     apikey?: ?string,
      *     secret?: ?string,
-     *     authtoken?: ?string,
-     *     getchunk?: string|int|null,
+     *     dropbox_code?: ?string,
      * } $data
      */
     public static function create(array $data): int
@@ -4694,7 +4693,6 @@ abstract class Catalog extends database_object
      *     secret?: string,
      *     library_name?: string,
      *     authtoken?: string,
-     *     getchunk?: bool,
      *     username?: string,
      *     password?: string
      * }
@@ -4712,7 +4710,7 @@ abstract class Catalog extends database_object
 
         $sub_type_id = self::getCatalogRepository()->findSubTypeId($type, $object_id);
         if ($sub_type_id !== null) {
-            /** @var array{id?: int, catalog_id?: int, beetsdb?: string, uri?: string, server_uri?: string, path?: string, apikey?:string, secret?: string, authtoken?: string, getchunk?: bool, username?: string, password?: string, api_key?: string, api_call_delay?: int|null, secret?: string, library_name?: string} $info_type */
+            /** @var array{id?: int, catalog_id?: int, beetsdb?: string, uri?: string, server_uri?: string, path?: string, apikey?:string, secret?: string, authtoken?: string, username?: string, password?: string, api_key?: string, api_call_delay?: int|null, secret?: string, library_name?: string} $info_type */
             $info_type = parent::get_info($sub_type_id, $type->tableName());
             foreach ($info_type as $key => $value) {
                 if (!array_key_exists($key, $info) || !$info[$key]) {

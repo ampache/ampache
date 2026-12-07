@@ -137,12 +137,8 @@ final class AddCatalogAction extends AbstractCatalogAction
                 $data['secret'] = $_POST['secret'];
             }
 
-            if (array_key_exists('authtoken', $_POST)) {
-                $data['authtoken'] = $_POST['authtoken'];
-            }
-
-            if (array_key_exists('getchunk', $_POST)) {
-                $data['getchunk'] = $_POST['getchunk'];
+            if (array_key_exists('dropbox_code', $_POST)) {
+                $data['dropbox_code'] = $_POST['dropbox_code'];
             }
 
             $catalog_id = Catalog::create($data);

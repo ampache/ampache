@@ -76,7 +76,8 @@ class SeafileAdapterTest extends TestCase
             proc_close(self::$server);
         }
 
-        array_map(unlink(...), (array) glob(self::$tmp . '/*'));
+        array_map(unlink(...), (array) glob(self::$tmp . '/*/*'));
+        array_map(rmdir(...), (array) glob(self::$tmp . '/*'));
         rmdir(self::$tmp);
         unlink(self::$log);
         unlink(self::$throttle);
@@ -159,6 +160,20 @@ class SeafileAdapterTest extends TestCase
         self::assertSame(2, $added);
         self::assertSame(['Music|/|song.mp3', 'Music|/Été Bloom/CD 1/|09 - Wishing Well.mp3'], $paths);
         self::assertSame([['/api/v2.1/repos/music-id/dir/', ['p' => '/', 'recursive' => '1', 't' => 'f'], null]], $this->requests());
+    }
+
+    public function testTwoDownloadsOfOneFileKeepItsNameInTheirOwnFolder(): void
+    {
+        $adapter = $this->prepared();
+        $file    = $adapter->get_file('/', 'song.mp3');
+        self::assertInstanceOf(stdClass::class, $file);
+
+        $first  = $adapter->download($file, true);
+        $second = $adapter->download($file, true);
+
+        self::assertNotSame($first, $second);
+        self::assertSame('song.mp3', basename($first));
+        self::assertSame('song.mp3', basename($second));
     }
 
     protected function setUp(): void
