@@ -57,6 +57,13 @@ class Upload
         array $request,
         int $user_id,
     ): bool {
+        // an upload is attached to the account that sent it, so one from no account at all is refused
+        if ($user_id < 1 || (new User($user_id))->isNew()) {
+            debug_event(self::class, 'error: upload from an unknown user.', 3);
+
+            return false;
+        }
+
         try {
             // run upload script if set
             self::upload_script($targetdir, $targetfile);

@@ -741,16 +741,16 @@ class Song extends database_object implements
             $artist_id   = (int) Artist::check($artist, $artist_mbid, $user_upload);
         }
 
-        // `song`.`artist` is NOT NULL, so a file with no usable artist tag lands on the same placeholder an album does
+        // `song`.`artist` is NOT NULL, so an untagged artist lands on the uploader's own artist, else the orphan placeholder
         if ($artist_id === null) {
-            $artist_id = (int) Artist::check('', null, $user_upload);
+            $artist_id = (int) Artist::check(self::getUploaderName($user_upload), null, $user_upload);
         }
 
         if (isset($results['album_id'])) {
             $album_id = (int) ($results['album_id']);
         } else {
             $album_id = (empty($album))
-                ? Album::check($catalog, '', $year, null, null, ($albumartist_id ?? $artist_id))
+                ? Album::check($catalog, self::getUploaderName($user_upload), $year, null, null, ($albumartist_id ?? $artist_id))
                 : Album::check($catalog, $album, $year, $album_mbid, $album_mbid_group, $albumartist_id, $release_type, $release_status, $original_year, $barcode, $catalog_number, $version);
         }
 
@@ -1348,9 +1348,6 @@ class Song extends database_object implements
         return self::getSongRepository()->setField($song_id, $column, $value);
     }
 
-    /**
-     * @deprecated inject dependency
-     */
     private static function getFolderRepository(): FolderRepositoryInterface
     {
         global $dic;
@@ -1416,6 +1413,21 @@ class Song extends database_object implements
         global $dic;
 
         return $dic->get(Stats::class);
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
+    /**
+     * The name an upload with no artist or album tag is filed under, empty when the file did not come from a user
+     */
+    private static function getUploaderName(?int $user_upload): string
+    {
+        if (!$user_upload) {
+            return '';
+        }
+
+        return (new User($user_upload))->getUsername();
     }
 
     /**

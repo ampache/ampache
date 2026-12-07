@@ -48,6 +48,14 @@ class UploadTest extends TestCase
         ];
     }
 
+    public function testAddToCatalogRefusesAnUploadFromNoUser(): void
+    {
+        $catalog = $this->createMock(Catalog_local::class);
+        $catalog->expects(self::never())->method('add_file');
+
+        self::assertFalse(Upload::add_to_catalog($catalog, '/tmp', '/tmp/song.mp3', [], 0));
+    }
+
     public function testCheckTargetDirAllowsARealSubdirectory(): void
     {
         $catalogDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ampache-upload-test-' . bin2hex(random_bytes(8));
