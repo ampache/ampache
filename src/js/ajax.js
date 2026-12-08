@@ -351,7 +351,8 @@ function syncRowState() {
 export function processContents(data) {
     $(data).find("content").each(function () {
         // use id attribute selector as workaround for multiple identical IDs (e.g. rating)
-        $("[id=" + $(this).attr("div")).html($(this).text()).find("[data-row-enabled]").each(syncRowState);
+        $("[id=" + $(this).attr("div")).html($(this).text());
+        $("[id=" + $(this).attr("div")).find("[data-row-enabled]").each(syncRowState);
     });
     // One response, several target elements, but only the first fragment to use an icon carries its
     // definition -- park them all somewhere no later update can delete.
