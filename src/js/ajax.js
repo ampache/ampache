@@ -331,12 +331,28 @@ export function ajaxState(url, input) {
      });
 } // ajaxState
 
+// syncRowState
+// A swapped fragment may carry data-row-enabled (0 or 1) and data-row-label, which the row around it follows.
+function syncRowState() {
+    var $row     = $(this).closest("tr");
+    var disabled = $(this).attr("data-row-enabled") === "0";
+    var label    = $(this).attr("data-row-label") || "";
+
+    $row.toggleClass("withdrawn", disabled);
+    if (disabled) {
+        $row.attr({ "title": label, "data-withdrawn": label });
+    } else {
+        $row.removeAttr("title").removeAttr("data-withdrawn");
+    }
+} // syncRowState
+
 // processContents
 // Iterate over a response and do any updates we received.
 export function processContents(data) {
     $(data).find("content").each(function () {
         // use id attribute selector as workaround for multiple identical IDs (e.g. rating)
         $("[id=" + $(this).attr("div")).html($(this).text());
+        $("[id=" + $(this).attr("div")).find("[data-row-enabled]").each(syncRowState);
     });
     // One response, several target elements, but only the first fragment to use an icon carries its
     // definition -- park them all somewhere no later update can delete.
