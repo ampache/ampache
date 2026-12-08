@@ -78,7 +78,9 @@ if ($this->isUsingRatings()) { ?>
     </td>
 <?php } ?>
     <td class="cel_action">
-<?php if ($album->isDisabled()) {
+<?php if ($album->canToggleState()) { ?>
+        <span id="button_flip_state_album_<?php echo $albumId; ?>"><?php echo $this->raw($album->getToggleStateButton()); ?></span>
+<?php } elseif ($album->isDisabled()) {
     echo $this->raw($album->getDisabledIcon());
 }
 if ($album->canPostShout()) { ?>

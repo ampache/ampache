@@ -26,6 +26,10 @@ declare(strict_types=1);
 namespace Ampache\Gui\Artist;
 
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\Api\Ajax;
+use Ampache\Module\Authorization\Access;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Repository\Model\Artist;
 use Override;
 
@@ -72,6 +76,11 @@ final class ArtistRowView extends AbstractView
     public function canPostShout(): bool
     {
         return $this->canPostShout;
+    }
+
+    public function canToggleState(): bool
+    {
+        return Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER);
     }
 
     public function getArtist(): Artist
@@ -122,6 +131,18 @@ final class ArtistRowView extends AbstractView
     public function getClassTime(): string
     {
         return $this->classTime;
+    }
+
+    public function getToggleStateButton(): string
+    {
+        $artistId = $this->artist->getId();
+
+        return Ajax::button(
+            '?page=artist&action=flip_state&artist_id=' . $artistId,
+            ($this->artist->enabled) ? 'unpublished' : 'check_circle',
+            ($this->artist->enabled) ? T_('Disable') : T_('Enable'),
+            'flip_artist_' . $artistId
+        );
     }
 
     public function getWebPath(): string

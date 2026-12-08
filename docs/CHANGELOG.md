@@ -30,6 +30,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 ### Changed (8.6.0)
 
 * A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
+* Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon
 * With `write_tags`, art a scan finds is no longer written into the song files
 * Missing artist search results show the MusicBrainz note, such as "Swedish metal band", that tells apart artists sharing a name
 * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
