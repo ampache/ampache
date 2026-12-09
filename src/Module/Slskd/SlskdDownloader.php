@@ -240,7 +240,7 @@ final readonly class SlskdDownloader implements SlskdDownloaderInterface
 
             if (str_contains($state, 'Succeeded')) {
                 ++$succeeded;
-            } elseif (str_starts_with($state, 'Completed')) {
+            } elseif (str_starts_with($state, 'completed')) {
                 return $this->fail($user, $download, sprintf(T_('A file did not download (%s).'), $state));
             }
         }

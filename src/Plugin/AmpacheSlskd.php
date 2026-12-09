@@ -133,7 +133,7 @@ class AmpacheSlskd extends AmpachePlugin implements PluginCliInterface, PluginPr
         );
         $search_command
             ->argument('<artist>', T_('Artist name'))
-            ->argument('<album>', T_('Album title'))
+            ->argument('<album>', T_('Album Title'))
             ->option('-m|--mbid', T_('MusicBrainz release group id, to judge folders by its track count'), 'strval', '')
             ->option('-s|--search', T_('Search text to send to slskd instead of the artist and album'), 'strval', '')
             ->option('-u|--user', T_('Use the slskd settings of this username'), 'strval', '')

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-10 08:43+1000\n"
+"POT-Creation-Date: 2026-12-10 08:56+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3141,13 +3141,13 @@ msgstr ""
 msgid "5 Stars"
 msgstr ""
 
-msgid "Private message"
+msgid "Private Message"
 msgstr ""
 
 msgid "Email"
 msgstr ""
 
-msgid "Private message and email"
+msgid "Private Message and E-Mail"
 msgstr ""
 
 msgid "Never"
@@ -7055,9 +7055,6 @@ msgstr ""
 msgid "You received a new private message from %s."
 msgstr ""
 
-msgid "Private Message"
-msgstr ""
-
 #. HINT: Ampache site_title
 #, php-format
 msgid "New User Registration at %s"
@@ -7579,9 +7576,6 @@ msgid "Also judge the track count"
 msgstr ""
 
 msgid "Artist name"
-msgstr ""
-
-msgid "Album title"
 msgstr ""
 
 msgid "MusicBrainz release group id, to judge folders by its track count"
@@ -8271,10 +8265,10 @@ msgstr ""
 msgid "Pending"
 msgstr ""
 
-msgid "Ignored"
+msgid "ignored"
 msgstr ""
 
-msgid "Accepted"
+msgid "accepted"
 msgstr ""
 
 msgid "Accept"
