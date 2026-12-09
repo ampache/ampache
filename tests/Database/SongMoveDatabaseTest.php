@@ -438,6 +438,25 @@ class SongMoveDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame($before, $this->rowsAsStored());
     }
 
+    public function testTheDiskIsMadeOnTheNewAlbumWhateverTheOrderOfTheFieldsSaved(): void
+    {
+        $artist = self::insert('artist', ['name' => 'Band']);
+        $old    = $this->album('Old', $artist);
+        $new    = $this->album('New', $artist);
+        $disk   = self::insert('album_disk', ['album_id' => $old, 'disk' => 1, 'catalog' => 1]);
+        $moved  = $this->song($artist, $old, $disk);
+        $this->song($artist, $old, $disk);
+        self::$pdo->exec("INSERT IGNORE INTO `catalog` (`id`, `name`, `catalog_type`, `enabled`, `rename_pattern`, `sort_pattern`) VALUES (1, 'Music', 'local', 1, '', '')");
+
+        // an api client may send the disk before the album
+        new Song($moved)->update(['disk' => 3, 'album' => $new]);
+
+        [$album, $newDisk] = $this->albumAndDisk($moved);
+        self::assertSame($new, $album);
+        self::assertSame($new, $this->diskAlbum($newDisk));
+        self::assertSame(0, (int) self::$pdo->query('SELECT COUNT(*) FROM `album_disk` WHERE `album_id` = ' . $old . ' AND `disk` = 3')->fetchColumn());
+    }
+
     public function testTheLastSongLeavingAnAlbumLetsTheCleanupTakeThatAlbumAlone(): void
     {
         $artist     = self::insert('artist', ['name' => 'Band']);

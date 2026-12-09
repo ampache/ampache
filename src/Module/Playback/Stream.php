@@ -758,15 +758,16 @@ class Stream
      */
     public static function get_user_session_param(User $user): string
     {
-        $session_id = self::get_session();
-        Session::update_username($session_id, (string) $user->username);
-
         // use_auth with require_session already puts the session or the stream token in the base url itself
-        if (AmpConfig::get('use_auth') && AmpConfig::get('require_session')) {
+        $inBaseUrl = AmpConfig::get('use_auth') && AmpConfig::get('require_session');
+        if ($inBaseUrl && !in_array($user->streamtoken, [null, '', '0'], true)) {
             return '';
         }
 
-        return '&ssid=' . $session_id;
+        $session_id = self::get_session();
+        Session::update_username($session_id, (string) $user->username);
+
+        return $inBaseUrl ? '' : '&ssid=' . $session_id;
     }
 
     /**

@@ -2466,6 +2466,9 @@ class Song extends database_object implements
     {
         $changed = false;
 
+        // a move comes before the disk, so the disk is made on the album the song ends up on whatever order the caller sent
+        $data = array_intersect_key($data, array_flip(['artist', 'artist_name', 'album', 'album_name'])) + $data;
+
         foreach ($data as $key => $value) {
             //debug_event(self::class, $key . '=' . $value, 5);
             switch ($key) {

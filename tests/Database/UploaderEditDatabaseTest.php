@@ -215,7 +215,7 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
 
         // the whole save is refused and says why, rather than quietly keeping the old name and saving the rest
         self::assertSame(409, $response?->getStatusCode());
-        self::assertSame('An artist by this name already exists', (string) $response->getBody());
+        self::assertSame('That name already exists', (string) $response->getBody());
         self::assertSame('text/plain; charset=UTF-8', $response->getHeaderLine('Content-Type'));
         self::assertSame(['Mine', null], array_values(self::$pdo->query('SELECT `name`, `summary` FROM `artist` WHERE `id` = ' . $this->ids['myArtist'])->fetch(PDO::FETCH_ASSOC)));
         self::assertSame([$this->ids['myArtist']], $this->songArtists($this->ids['myOwnSong']));

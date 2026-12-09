@@ -127,7 +127,7 @@ final class EditObjectAction extends AbstractEditAction
                 if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
                     $response = $this->responseFactory->createResponse(409)
                         ->withHeader('Content-Type', 'text/plain; charset=UTF-8');
-                    $response->getBody()->write(T_('An artist by this name already exists'));
+                    $response->getBody()->write(T_('That name already exists'));
 
                     return $response;
                 }
