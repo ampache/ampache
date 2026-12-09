@@ -49,6 +49,15 @@ class Catalog_beetsremote extends Catalog
     #[Override]
     protected string $version = '000001';
 
+    public function __construct(?int $catalog_id = null)
+    {
+        parent::__construct($catalog_id);
+
+        if ($catalog_id) {
+            $this->uri = (string) ($this->get_info($catalog_id, static::DB_TABLENAME)['uri'] ?? '');
+        }
+    }
+
     /**
      * create_type
      *

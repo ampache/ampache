@@ -26,9 +26,6 @@ declare(strict_types=1);
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\NowPlaying\NowPlayingView;
 use Ampache\Module\Api\Api;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
-use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Core;
@@ -1230,30 +1227,4 @@ function get_theme(string $name): ?array
     $_mapcache[$name] = $results;
 
     return $results;
-}
-
-/**
- * @deprecated Will be removed
- */
-function canEditArtist(
-    Artist $artist,
-    int $userId,
-): bool {
-    if (
-        AmpConfig::get('upload_allow_edit')
-        && $artist->user !== null
-        && $userId == $artist->user
-    ) {
-        return true;
-    }
-
-    global $dic;
-    if (!$dic) {
-        return false;
-    }
-
-    return $dic->get(PrivilegeCheckerInterface::class)->check(
-        AccessTypeEnum::INTERFACE,
-        AccessLevelEnum::CONTENT_MANAGER
-    );
 }

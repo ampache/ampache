@@ -237,11 +237,6 @@ final readonly class BrowseAjaxHandler implements AjaxHandlerInterface
                 $browse->show_objects(null, $argument, true);
                 $results[$browse->get_content_div()] = ob_get_clean();
                 break;
-            case 'show_art':
-                ob_start();
-                $browse->show_objects(null, $argument, true);
-                $results[$browse->get_content_div()] = ob_get_clean();
-                break;
             case 'get_filters':
                 // the box shows a catalog picker, and picking one narrows the browse from here on
                 $selectedCatalogId = (int) ($_SESSION['catalog'] ?? 0);

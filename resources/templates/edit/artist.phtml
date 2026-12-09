@@ -39,7 +39,7 @@ $ownerId  = $this->getOwnerId(); ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('MusicBrainz ID'); ?></td>
                 <td>
-                    <?php if ($this->mayEditMbid()) { ?>
+                    <?php if ($this->mayManage()) { ?>
                     <input type="text" name="mbid" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbid()); ?>" />
                     <?php } else { ?>
                     <input type="hidden" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" /><?php echo $this->e($this->getMbid()); ?>

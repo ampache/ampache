@@ -36,6 +36,8 @@ use Psr\Log\LoggerInterface;
 
 class WantedRepositoryTest extends TestCase
 {
+    private const string IDLE = " AND `wanted`.`accepted` != 2 AND NOT EXISTS (SELECT 1 FROM `wanted_download` WHERE `wanted_download`.`mbid` = `wanted`.`mbid` AND `wanted_download`.`user` = `wanted`.`user` AND `wanted_download`.`state` IN ('pending', 'downloading'))";
+
     private DatabaseConnectionInterface&MockObject $connection;
     private LoggerInterface&MockObject $logger;
     private WantedRepository $subject;
@@ -71,11 +73,11 @@ class WantedRepositoryTest extends TestCase
             $queries[0]
         );
         self::assertSame(
-            'DELETE FROM `wanted` WHERE `wanted`.`mbid` IS NOT NULL AND EXISTS (SELECT 1 FROM `album` WHERE `album`.`mbid_group` = `wanted`.`mbid`)',
+            'DELETE FROM `wanted` WHERE `wanted`.`mbid` IS NOT NULL AND EXISTS (SELECT 1 FROM `album` WHERE `album`.`mbid_group` = `wanted`.`mbid`)' . self::IDLE,
             $queries[1]
         );
         self::assertSame(
-            "DELETE FROM `wanted` WHERE `wanted`.`artist` IS NOT NULL AND `wanted`.`name` IS NOT NULL AND EXISTS (SELECT 1 FROM `album` WHERE `album`.`album_artist` = `wanted`.`artist` AND (`album`.`name` = `wanted`.`name` OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) = `wanted`.`name`))",
+            "DELETE FROM `wanted` WHERE `wanted`.`artist` IS NOT NULL AND `wanted`.`name` IS NOT NULL AND EXISTS (SELECT 1 FROM `album` WHERE `album`.`album_artist` = `wanted`.`artist` AND (`album`.`name` = `wanted`.`name` OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) = `wanted`.`name`))" . self::IDLE,
             $queries[2]
         );
     }
@@ -293,6 +295,65 @@ class WantedRepositoryTest extends TestCase
         self::assertSame([], $this->subject->getRowsByIds([]));
     }
 
+    public function testIgnoreSkipsTheRelease(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with('UPDATE `wanted` SET `accepted` = ? WHERE `mbid` = ?', [2, 'some-mbid']);
+
+        $this->subject->ignore('some-mbid');
+    }
+
+    public function testIsInLibraryFallsBackToArtistAndName(): void
+    {
+        $this->connection->expects(static::exactly(2))
+            ->method('fetchOne')
+            ->willReturnOnConsecutiveCalls(false, '1');
+
+        static::assertTrue($this->subject->isInLibrary('some-mbid', 42, 'Some Album'));
+    }
+
+    public function testIsInLibraryFindsTheReleaseGroup(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('fetchOne')
+            ->with('SELECT 1 FROM `album` WHERE `mbid_group` = ? LIMIT 1', ['some-mbid'])
+            ->willReturn('1');
+
+        static::assertTrue($this->subject->isInLibrary('some-mbid', null, null));
+    }
+
+    public function testIsInLibraryIsFalseWhenNoTitleOfTheArtistMatches(): void
+    {
+        $statement = $this->createMock(\PDOStatement::class);
+        $statement->method('fetchColumn')->willReturnOnConsecutiveCalls('Some Other Album', false);
+
+        $this->connection->method('fetchOne')->willReturn(false);
+        $this->connection->method('query')->willReturn($statement);
+
+        static::assertFalse($this->subject->isInLibrary('some-mbid', 42, 'Some Album'));
+    }
+
+    public function testIsInLibraryIsFalseWithoutAnArtistToMatchTheNameOn(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('fetchOne')
+            ->willReturn(false);
+
+        static::assertFalse($this->subject->isInLibrary('some-mbid', null, 'Some Album'));
+    }
+
+    public function testIsInLibraryMatchesATitleSpelledWithOtherPunctuation(): void
+    {
+        $statement = $this->createMock(\PDOStatement::class);
+        $statement->method('fetchColumn')->willReturnOnConsecutiveCalls('Some Other Album', "Don't Stop (Live)", false);
+
+        $this->connection->method('fetchOne')->willReturn(false);
+        $this->connection->expects(static::once())->method('query')->willReturn($statement);
+
+        static::assertTrue($this->subject->isInLibrary('some-mbid', 42, 'Dont Stop Live'));
+    }
+
     public function testMigrateArtistMigrates(): void
     {
         $oldObjectId = 666;
@@ -317,6 +378,19 @@ class WantedRepositoryTest extends TestCase
             Wanted::class,
             $this->subject->prototype()
         );
+    }
+
+    public function testResolveArtistsFillsTheArtistFromItsMusicBrainzId(): void
+    {
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->method('rowCount')->willReturn(3);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(static::stringContains('`artist`.`mbid` = `wanted`.`artist_mbid`'))
+            ->willReturn($statement);
+
+        static::assertSame(3, $this->subject->resolveArtists());
     }
 
     protected function setUp(): void

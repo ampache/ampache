@@ -39,6 +39,8 @@ use Ampache\Module\User\Following\UserFollowStateRenderer;
 use Ampache\Module\User\Following\UserFollowStateRendererInterface;
 use Ampache\Module\User\Following\UserFollowToggler;
 use Ampache\Module\User\Following\UserFollowTogglerInterface;
+use Ampache\Module\User\Notification\UserNotifier;
+use Ampache\Module\User\Notification\UserNotifierInterface;
 use Ampache\Module\User\PrivateMessage\PrivateMessageCreator;
 use Ampache\Module\User\PrivateMessage\PrivateMessageCreatorInterface;
 use Ampache\Module\User\Registration\RegistrationAgreementRenderer;
@@ -49,6 +51,7 @@ use Ampache\Module\User\Tracking\UserTrackerInterface;
 use function DI\autowire;
 
 return [
+    UserNotifierInterface::class => autowire(UserNotifier::class),
     PasswordGeneratorInterface::class => autowire(PasswordGenerator::class),
     NewPasswordSenderInterface::class => autowire(NewPasswordSender::class),
     UserStateTogglerInterface::class => autowire(UserStateToggler::class),

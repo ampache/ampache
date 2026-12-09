@@ -28,6 +28,8 @@ namespace Ampache\Module\Statistics;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Repository\CatalogRepositoryInterface;
+use Ampache\Repository\Model\User;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -43,6 +45,44 @@ use ReflectionMethod;
  */
 class StatsTest extends TestCase
 {
+    // the Played tab and its refresh: the reader 7 may not open every catalog the user 9 listens to
+    public function testAnotherUsersPlayedTabFollowsTheCatalogsOfTheReader(): void
+    {
+        $catalogRepository = $this->bootDic(false);
+        $catalogRepository->expects(self::once())
+            ->method('getIds')
+            ->with('', false, 7)
+            ->willReturn([]);
+        AmpConfig::set('catalog_filter', true, true);
+        $GLOBALS['user'] = $this->userWithId(7);
+
+        try {
+            Stats::get_recently_played(9, 'stream', 'song', true);
+        } finally {
+            AmpConfig::set('catalog_filter', false, true);
+            unset($GLOBALS['user']);
+        }
+    }
+
+    // More under a user's played songs: the reader 7 may not open every catalog the user 9 listens to
+    public function testAnotherUsersRecentPlaysFollowTheCatalogsOfTheReader(): void
+    {
+        $this->bootDic(false);
+        AmpConfig::set('catalog_filter', true, true);
+        $GLOBALS['user'] = $this->userWithId(7);
+
+        try {
+            $sql = Stats::get_recent_sql('song', $this->userWithId(9));
+
+            self::assertStringContainsString("`object_count`.`user` = '9'", $sql);
+            self::assertStringContainsString('`user`.`id` = 7 ', $sql);
+            self::assertStringNotContainsString('`user`.`id` = 9 ', $sql);
+        } finally {
+            AmpConfig::set('catalog_filter', false, true);
+            unset($GLOBALS['user']);
+        }
+    }
+
     public function testClockDriftIsKept(): void
     {
         // rewriting the date of a device that is merely off ntp would make the exact-match duplicate guard miss
@@ -202,7 +242,7 @@ class StatsTest extends TestCase
         self::assertLessThanOrEqual($after, $result);
     }
 
-    private function bootDic(bool $isManager): void
+    private function bootDic(bool $isManager): CatalogRepositoryInterface&MockObject
     {
         $privilegeChecker = $this->createMock(PrivilegeCheckerInterface::class);
         $privilegeChecker->method('check')->willReturn($isManager);
@@ -218,6 +258,8 @@ class StatsTest extends TestCase
         });
 
         $GLOBALS['dic'] = $dic;
+
+        return $catalogRepository;
     }
 
     private function clamp(?int $date): int
@@ -226,5 +268,13 @@ class StatsTest extends TestCase
         $result = new ReflectionMethod(Stats::class, '_clampDate')->invoke(null, $date);
 
         return $result;
+    }
+
+    private function userWithId(int $userId): User&MockObject
+    {
+        $user = $this->createMock(User::class);
+        $user->method('getId')->willReturn($userId);
+
+        return $user;
     }
 }

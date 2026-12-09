@@ -27,8 +27,7 @@ namespace Ampache\Module\Application\Album;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Application\Exception\ObjectNotFoundException;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\SingleItemUpdaterInterface;
 use Ampache\Module\Util\UiInterface;
@@ -52,11 +51,26 @@ class UpdateDiskFromTagsActionTest extends TestCase
         $gatekeeper = $this->createMock(GuiGatekeeperInterface::class);
 
         $gatekeeper->expects(static::once())
-            ->method('mayAccess')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
+            ->method('mayEditUpload')
             ->willReturn(false);
 
         static::expectException(AccessDeniedException::class);
+
+        $this->subject->run($request, $gatekeeper);
+    }
+
+    public function testRunIsNotFoundBeforeAnyRightIsRead(): void
+    {
+        $request    = $this->createMock(ServerRequestInterface::class);
+        $gatekeeper = $this->createMock(GuiGatekeeperInterface::class);
+        $albumDisk  = $this->createMock(AlbumDisk::class);
+
+        $request->method('getQueryParams')->willReturn(['album_disk' => '666']);
+        $this->modelFactory->expects(static::once())->method('createAlbumDisk')->with(666)->willReturn($albumDisk);
+        $albumDisk->method('isNew')->willReturn(true);
+        $gatekeeper->expects(static::never())->method('mayEditUpload');
+
+        static::expectException(ObjectNotFoundException::class);
 
         $this->subject->run($request, $gatekeeper);
     }
@@ -71,11 +85,6 @@ class UpdateDiskFromTagsActionTest extends TestCase
         $webPath     = 'some-web-path';
         $catalogId   = 123;
 
-        $gatekeeper->expects(static::once())
-            ->method('mayAccess')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            ->willReturn(true);
-
         $request->expects(static::once())
             ->method('getQueryParams')
             ->willReturn(['album_disk' => (string) $albumDiskId]);
@@ -89,9 +98,13 @@ class UpdateDiskFromTagsActionTest extends TestCase
             ->method('isNew')
             ->willReturn(false);
 
+        $albumDisk->expects(static::once())
+            ->method('get_user_owner')
+            ->willReturn(24);
+
         $gatekeeper->expects(static::once())
-            ->method('mayAccess')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
+            ->method('mayEditUpload')
+            ->with(24)
             ->willReturn(true);
 
         $albumDisk->expects(static::once())

@@ -85,7 +85,6 @@ use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\Metadata;
 use Ampache\Repository\Model\Mood;
 use Ampache\Repository\Model\ObjectNameTypeEnum;
-use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
@@ -966,7 +965,8 @@ abstract class Catalog extends database_object
             // Pull the string representation from the source
             $image = Art::get_from_source($result, $type);
             if (strlen($image) > '5') {
-                $inserted = $art->insert($image, $result['mime']);
+                // art a search finds stays out of the song files, only an image a user uploads or picks goes in
+                $inserted = $art->insert($image, $result['mime'], false);
                 if ($inserted === true) {
                     break;
                 }
@@ -3450,19 +3450,10 @@ abstract class Catalog extends database_object
         if ($old_object_id !== $new_object_id) {
             debug_event(self::class, sprintf('migrate %d %s: {%d} to {%d}', $song_id, $object_type, $old_object_id, $new_object_id), 4);
 
+            // only what belongs to this song follows it, the ratings, shares and tags stay with the object it left
             $migrations = [
-                'rating' => static fn() => Rating::migrate($object_type, $old_object_id, $new_object_id),
-                'userflag' => static fn() => Userflag::migrate($object_type, $old_object_id, $new_object_id),
                 'stats' => static fn() => Stats::migrate($object_type, $old_object_id, $new_object_id, $song_id),
-                'useractivity' => static fn() => Useractivity::migrate($object_type, $old_object_id, $new_object_id),
-                'recommendation' => static fn() => Recommendation::migrate($object_type, $old_object_id),
-                'share' => static fn() => self::getShareRepository()->migrate($object_type, $old_object_id, $new_object_id),
-                'shout' => static fn() => self::getShoutRepository()->migrate($object_type, $old_object_id, $new_object_id),
-                'tag' => static fn() => Tag::migrate($object_type, $old_object_id, $new_object_id),
-                'mood' => static fn() => Mood::migrate($object_type, $old_object_id, $new_object_id),
                 'art' => static fn() => Art::duplicate($object_type, $old_object_id, $new_object_id),
-                'playlist' => static fn() => Playlist::migrate($object_type, $old_object_id, $new_object_id),
-                'label' => static fn() => Label::migrate($object_type, $old_object_id, $new_object_id),
             ];
             foreach ($migrations as $name => $migration) {
                 try {

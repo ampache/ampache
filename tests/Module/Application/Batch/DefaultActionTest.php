@@ -165,12 +165,13 @@ class DefaultActionTest extends MockeryTestCase
      */
     public function testRunAsksTheCatalogFilterForEveryLoadedObject(): void
     {
-        $source = (string) file_get_contents(__DIR__ . '/../../../../src/Module/Application/Batch/DefaultAction.php');
+        $source     = (string) file_get_contents(__DIR__ . '/../../../../src/Module/Application/Batch/DefaultAction.php');
+        $zipHandler = (string) file_get_contents(__DIR__ . '/../../../../src/Module/Util/ZipHandler.php');
 
         self::assertSame(
-            2,
-            substr_count($source, 'Catalog::has_access('),
-            'DefaultAction must check catalog access both where objects are loaded by id and in getMediaFiles()'
+            [1, 1],
+            [substr_count($source, 'Catalog::has_access('), substr_count($zipHandler, 'Catalog::has_access(')],
+            'catalog access must be checked both where objects are loaded by id and in getMediaFiles()'
         );
     }
 

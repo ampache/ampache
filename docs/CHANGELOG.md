@@ -8,6 +8,24 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
+* Plugins
+  * `slskd` plugin downloads accepted wanted albums through a slskd server, the only client supported
+  * `slsk_url`, `slsk_api_key` and `slsk_prefer_flac` set the server and whether FLAC or MP3 is tried first
+  * Plugins can offer `get_cli_commands()` for `bin/cli` commands and `notify()` to deliver a message to a user
+* Wanted
+  * Releases can be ignored to keep them on the list without fetching them, and owned albums are ignored
+  * A missing artist lists every release type, and the wanted lists show each release's type
+  * The user menu has a Wanted Albums link to your own list
+  * `wanted_notify` sends wanted results as a private message, an email or both
+  * MusicBrainz lookups are kept for a week, so missing albums stay listed when a lookup fails
+* CLI
+  * `wanted:scan` adds and accepts the albums MusicBrainz lists for favorite artists and needs `wanted` enabled
+  * `wanted:clean` ignores wanted albums the library already holds, and `wanted:report` lists download attempts
+  * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
+* Database 860005
+  * New `musicbrainz_cache` and `wanted_download` tables
+  * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
+  * New `wanted_notify` preference
 * Database 851009
   * Add `tmp_playlist_data`.`random_type` and allow `random` items so the play queue can list a random pick
   * Add the `webplayer_save_queue` preference to stop saving and resuming the web player queue
@@ -29,7 +47,13 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Changed (8.6.0)
 
+* A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
+* Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon
+* Users at manager level and above can download disabled songs, one by one or in a zip
+* With `write_tags`, art a scan finds is no longer written into the song files
+* Missing artist search results show the MusicBrainz note, such as "Swedish metal band", that tells apart artists sharing a name
 * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
+* getID3 1.9.29, which fixes security advisories in its ASF, FLV, PNG, SWF and QuickTime readers
 * Advanced search
   * The form sits beside its results, with its rules and groups as cards
   * Genre and mood rules suggest the existing names
@@ -56,13 +80,44 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
 * The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
 * The `kunalvarma05/dropbox-php-sdk` dependency and the 7 packages it pulled; the Dropbox catalog makes its own api calls
+* The `idleberg/vite-manifest` dependency and the 2 packages it pulled; the page reads the vite manifest itself
+* Config options `throttle_download` and `mail_check`, which did nothing
 
 ### Fixed (8.6.0)
 
+* The podcast RSS feed of an artist links the artist's MusicBrainz page, not the album release
+* Editing your own upload lets you move it to an artist and album of your own (#4622)
+* With `upload_allow_edit` off, uploaders can no longer edit their songs, albums and artists or update them from tags
+* Renaming your artist after an artist that is not yours is refused with a message instead of merging the two
+* Saving an artist or album with an empty name keeps its current name
+* Uploaders can no longer change the MusicBrainz id of their songs, albums and artists
+* Updating an artist from MusicBrainz now requires content manager access
+* Changing a song's artist or album moves that song and its plays only, not the other songs, ratings, genres and shares
+* Moving a song to another album or disk no longer wipes the disk already there, with its subtitle, plays and ratings
+* Verifying a Beets catalog no longer moves songs to the wrong artist or album when their name starts with a number
+* Beets catalogs load their database file or server uri again
+* Updating a song from its file tags moves that song and its plays only, not the album's ratings, shares and genres
+* Uploading to an artist or album id checks that you own it, and refuses ids that do not exist
+* Merging an album into another keeps its songs on a disk that exists, and keeps the year when none is sent
+* With `use_auth` and `require_session` on, a stream session with no user and a `uid` in the url no longer streams as that user
+* Downloading a disabled song, or a zip left empty, shows a message instead of a blank page or an empty zip
+* Web player
+  * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
+  * AAC and Vorbis radios play
+* Writing art into a FLAC or Ogg file keeps the type of the picture it already held
+* The installer gives the admin its user name as full name instead of `Administrator`
+* LDAP login works against Active Directory or Samba with the domain root as search base
+* More under a user's played songs lists that user's plays, not everyone's
+* Another user's played songs leave out the catalogs you are not allowed to see
+* A smartlist with a metadata rule followed by another rule matches the right songs
+* A missing artist's page shows Loading... while its albums come from MusicBrainz
+* Playing a song from a Seafile catalog left a copy of the whole file in the temporary folder
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Dropbox catalogs stopped working 4 hours after setup; an existing one shows Connect to Dropbox on its row to be connected again
 * Dropbox catalog verify and playback left every file in the temporary folder, and verify removed a song when its download failed
 * `run:updateCatalog` stopped on a Dropbox catalog in a subfolder
+* Spotify art search stopped with an error on a rate limit, and found nothing when its hourly token had just expired
+* The artist page's Songs, Top Tracks and Similar Songs tabs can be sorted by their column headers
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * The account page refuses an invalid e-mail address
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
@@ -78,6 +133,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Garbage collection removes the history of deleted album disks
 * API
   * `include` on API8 index lists only playable songs in track order, playlist songs, and albums of enabled catalogs
+  * `download` with `zip=1` no longer puts in songs from catalogs you are not allowed to see
+  * `download` with `zip=1` answers an error instead of an empty zip
 * Count maintenance
   * Video and podcast episode skip totals are rebuilt from their history, and a video keeps its skips when recounted
   * A podcast whose episodes are gone drops its play and skip totals

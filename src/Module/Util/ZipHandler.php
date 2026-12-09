@@ -27,8 +27,16 @@ namespace Ampache\Module\Util;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\LegacyLogger;
+use Ampache\Repository\Model\CatalogItemInterface;
+use Ampache\Repository\Model\container_item;
+use Ampache\Repository\Model\library_item;
+use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\WithdrawableInterface;
 use Exception;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -46,6 +54,7 @@ final class ZipHandler implements ZipHandlerInterface
         private readonly ConfigContainerInterface $configContainer,
         private readonly StreamFactoryInterface $streamFactory,
         private readonly LoggerInterface $logger,
+        private readonly LibraryItemLoaderInterface $libraryItemLoader,
     ) {}
 
     /**
@@ -63,6 +72,63 @@ final class ZipHandler implements ZipHandlerInterface
         self::destroyZip($this->zipFile);
     }
 
+    public function getMediaFiles(iterable $medias, int $userId): array
+    {
+        // a manager still gets the disabled songs in the zip, to check them before turning them back on
+        $withWithdrawn = WithdrawnFilter::seesWithdrawn($userId);
+        $media_files   = [];
+        $total_size    = 0;
+        foreach ($medias as $element) {
+            $media       = null;
+            $object_type = $element['object_type'];
+            if (is_string($object_type)) {
+                $object_type = LibraryItemEnum::tryFrom($object_type);
+            }
+
+            if ($object_type instanceof LibraryItemEnum) {
+                $media = $this->libraryItemLoader->load(
+                    $object_type,
+                    $element['object_id']
+                );
+            }
+
+            if (!$media instanceof library_item || $media->isNew()) {
+                continue;
+            }
+
+            if (
+                !$media instanceof container_item
+                || !property_exists($media, 'enabled')
+                || (!$media->enabled && (!$withWithdrawn || !$media instanceof WithdrawableInterface))
+                || empty($media->file)
+                || ($media instanceof CatalogItemInterface && !Catalog::has_access($media->getCatalogId(), $userId))
+            ) {
+                continue;
+            }
+
+            $total_size += $media->size ?? 0;
+            $dirname = '';
+            $parent  = $media->get_parent();
+            if ($parent != null) {
+                $className = ObjectTypeToClassNameMapper::map($parent['object_type']->value);
+                /** @var class-string<library_item> $className */
+                $pobj    = new $className($parent['object_id']);
+                $dirname = (string) $pobj->get_fullname();
+            }
+
+            if ($dirname !== '' && $dirname !== '0' && !array_key_exists($dirname, $media_files)) {
+                $media_files[$dirname] = [];
+            }
+
+            $media_files[$dirname][] = Core::conv_lc_file($media->file);
+        }
+
+        return [
+            'files' => $media_files,
+            'total_size' => $total_size,
+        ];
+    }
+
     /**
      * Check that an object type is allowed to be zipped.
      */
@@ -74,14 +140,6 @@ final class ZipHandler implements ZipHandlerInterface
         );
     }
 
-    /**
-     * takes array of full paths to medias
-     * zips them, adds art and m3u, and sends them
-     *
-     * @param string $name name of the zip file to be created
-     * @param array{total_size: int, files: iterable<iterable<string>>} $files array of full paths to medias to zip create w/ call to get_media_files
-     * @param bool $flat_path put the files into a single folder
-     */
     public function zip(
         ResponseInterface $response,
         string $name,

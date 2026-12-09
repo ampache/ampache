@@ -85,12 +85,15 @@ use Ampache\Gui\Preferences\PreferencesViewFactory;
 use Ampache\Gui\Preferences\PreferencesViewFactoryInterface;
 use Ampache\Gui\Sidebar\SidebarViewFactory;
 use Ampache\Gui\Sidebar\SidebarViewFactoryInterface;
+use Ampache\Gui\Wanted\WantedPageUrlBuilder;
+use Ampache\Gui\Wanted\WantedPageUrlBuilderInterface;
 
 use function DI\autowire;
 use function DI\get;
 
 return [
     GuiFactoryInterface::class => autowire(GuiFactory::class),
+    WantedPageUrlBuilderInterface::class => autowire(WantedPageUrlBuilder::class),
     // one renderer per migrated browse type; a type absent here still falls back to its .inc.php template
     EditFormRendererLocatorInterface::class => autowire(EditFormRendererLocator::class)
         ->constructorParameter('renderers', [

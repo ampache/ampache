@@ -273,6 +273,18 @@ class Folder extends database_object implements
         return $dic->get(FolderRepositoryInterface::class);
     }
 
+    private static function rootLabel(int $folder_id, string $name): string
+    {
+        if (database_object::is_cached('folder_root_label', $folder_id)) {
+            return database_object::get_from_cache('folder_root_label', $folder_id)[0];
+        }
+
+        $label = self::getFolderRepository()->getRootDisplayName($folder_id) ?? $name;
+        database_object::add_to_cache('folder_root_label', $folder_id, [$label]);
+
+        return $label;
+    }
+
     /**
      * display_art
      * @param array{width: int, height: int} $size
@@ -383,7 +395,11 @@ class Folder extends database_object implements
      */
     public function get_fullname(): ?string
     {
-        return $this->name;
+        if ($this->name === null || $this->parent !== null || $this->id === 0) {
+            return $this->name;
+        }
+
+        return self::rootLabel($this->id, $this->name);
     }
 
     /**
@@ -401,6 +417,7 @@ class Folder extends database_object implements
 
         $name = self::getFolderRepository()->getNameById($folder_id);
         if ($name !== null) {
+            $name = self::getFolderRepository()->getRootDisplayName($folder_id) ?? $name;
             database_object::add_to_cache('folder_fullname_by_id', $folder_id, [$name]);
 
             return $name;

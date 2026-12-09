@@ -754,6 +754,23 @@ class Stream
     }
 
     /**
+     * Binds the stream session to the user and returns the url parameter that lets the play action know them.
+     */
+    public static function get_user_session_param(User $user): string
+    {
+        // use_auth with require_session already puts the session or the stream token in the base url itself
+        $inBaseUrl = AmpConfig::get('use_auth') && AmpConfig::get('require_session');
+        if ($inBaseUrl && !in_array($user->streamtoken, [null, '', '0'], true)) {
+            return '';
+        }
+
+        $session_id = self::get_session();
+        Session::update_username($session_id, (string) $user->username);
+
+        return $inBaseUrl ? '' : '&ssid=' . $session_id;
+    }
+
+    /**
      * insert_now_playing
      *
      * This will insert the Now Playing data.

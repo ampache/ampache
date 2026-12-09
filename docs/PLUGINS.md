@@ -50,33 +50,119 @@ implemented as a public method. Each hook is matched against a `PluginTypeEnum` 
 `method_exists()`, so the method name has to match exactly. Most hooks also have a matching
 interface in `src/Plugin`; implement it so the call sites can type check the plugin.
 
-| Method | Interface |
-|---|---|
-| `display_home(): void` | `PluginDisplayHomeInterface` |
-| `display_map(array $points): bool` | `PluginLocationInterface` |
-| `display_on_footer(): void` | `PluginDisplayOnFooterInterface` |
-| `display_user_field(?library_item $libitem = null): void` | `PluginDisplayUserFieldInterface` |
-| `external_share(string $url, string $text): string` | `PluginExternalShareInterface` |
-| `gather_arts(string $type, ?array $options = [], ?int $limit = 5): array` | `PluginGatherArtsInterface` |
-| `get_avatar_url(User $user, ?int $size = 80): string` | `PluginGetAvatarUrlInterface` |
-| `get_external_metadata(library_item $object, string $object_type): bool` | none |
-| `get_location_name(float $latitude, float $longitude): string` | `PluginLocationInterface` |
-| `get_lyrics(Song $song): ?array` | `PluginGetLyricsInterface` |
-| `get_metadata(array $gather_types, array $media_info): array` | `PluginGetMetadataInterface` |
-| `get_photos(string $search, string $category = 'concert'): array` | none |
-| `get_sonic_similar_songs(Song $song, int $limit): array` | `PluginSonicAnalysisInterface` (also requires `get_sonic_path(Song $start, Song $end, int $limit): array`) |
-| `get_song_preview(string $track_mbid, string $artist_name, string $title): list<SongPreviewResult>` | `PluginSongPreviewInterface` |
-| `process_wanted(Wanted $wanted): bool` | `PluginProcessWantedInterface` |
-| `save_mediaplay(Song $song, ?int $date = null): bool` | `PluginSaveMediaplayInterface` |
-| `save_rating(Rating $rating, int $new_rating): void` | none |
-| `set_flag(Song $song, bool $flagged): void` | `PluginSaveMediaplayInterface` |
-| `shortener(string $url): ?string` | `PluginShortenerInterface` |
-| `stream_control(array $media_ids, ?string $ip = null, bool $isGuest = false): bool` | `PluginStreamControlInterface` |
+| Method                                                                                              | Interface                                                                                                  |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `display_home(): void`                                                                              | `PluginDisplayHomeInterface`                                                                               |
+| `display_map(array $points): bool`                                                                  | `PluginLocationInterface`                                                                                  |
+| `display_on_footer(): void`                                                                         | `PluginDisplayOnFooterInterface`                                                                           |
+| `display_user_field(?library_item $libitem = null): void`                                           | `PluginDisplayUserFieldInterface`                                                                          |
+| `external_share(string $url, string $text): string`                                                 | `PluginExternalShareInterface`                                                                             |
+| `gather_arts(string $type, ?array $options = [], ?int $limit = 5): array`                           | `PluginGatherArtsInterface`                                                                                |
+| `get_avatar_url(User $user, ?int $size = 80): string`                                               | `PluginGetAvatarUrlInterface`                                                                              |
+| `get_cli_commands(): list<Command\|class-string<Command>>`                                          | `PluginCliInterface`                                                                                       |
+| `get_external_metadata(library_item $object, string $object_type): bool`                            | none                                                                                                       |
+| `get_location_name(float $latitude, float $longitude): string`                                      | `PluginLocationInterface`                                                                                  |
+| `get_lyrics(Song $song): ?array`                                                                    | `PluginGetLyricsInterface`                                                                                 |
+| `get_metadata(array $gather_types, array $media_info): array`                                       | `PluginGetMetadataInterface`                                                                               |
+| `get_photos(string $search, string $category = 'concert'): array`                                   | none                                                                                                       |
+| `get_sonic_similar_songs(Song $song, int $limit): array`                                            | `PluginSonicAnalysisInterface` (also requires `get_sonic_path(Song $start, Song $end, int $limit): array`) |
+| `get_song_preview(string $track_mbid, string $artist_name, string $title): list<SongPreviewResult>` | `PluginSongPreviewInterface`                                                                               |
+| `notify(User $user, string $subject, string $message): bool`                                        | `PluginNotifyInterface`                                                                                    |
+| `process_wanted(Wanted $wanted): bool`                                                              | `PluginProcessWantedInterface`                                                                             |
+| `save_mediaplay(Song $song, ?int $date = null): bool`                                               | `PluginSaveMediaplayInterface`                                                                             |
+| `save_rating(Rating $rating, int $new_rating): void`                                                | none                                                                                                       |
+| `set_flag(Song $song, bool $flagged): void`                                                         | `PluginSaveMediaplayInterface`                                                                             |
+| `shortener(string $url): ?string`                                                                   | `PluginShortenerInterface`                                                                                 |
+| `stream_control(array $media_ids, ?string $ip = null, bool $isGuest = false): bool`                 | `PluginStreamControlInterface`                                                                             |
 
 `PluginStreamControlInterface` also requires `tracksIp(): bool`, answering whether the plugin's current
 configuration would ever read the per-IP guest activity history; `User::stream_control()` skips writing to
 it when every loaded stream control plugin says no, so leaving an `_ip_max` preference at its unlimited
 default costs nothing.
+
+## Adding `bin/cli` commands
+
+`PluginCliInterface` adds commands to `bin/cli` while the plugin is installed. `get_cli_commands()` returns the
+commands, and a command can be built right there in the plugin file, so a plugin stays one self-contained class.
+
+A command has to be named `plugin:<plugin name>:<action>`, where the plugin name is its `name` in lower case with
+anything other than letters and digits removed. A command named any other way is skipped and logged, so a plugin
+can never take over a core command.
+
+```php
+use Ahc\Cli\Input\Command;
+use Ahc\Cli\IO\Interactor;
+
+class AmpacheExample extends AmpachePlugin implements PluginCliInterface
+{
+    public string $name = 'Example';
+
+    public function get_cli_commands(): array
+    {
+        $client = $this->client();
+
+        return [
+            new Command('plugin:example:sync', 'Sync everything with the example service')
+                ->option('-l|--limit', 'Most items in one run', 'intval', 20)
+                ->action(function (int $limit) use ($client): void {
+                    (new Interactor())->green(sprintf('Synced %d', $client->sync($limit)), true);
+                }),
+        ];
+    }
+}
+```
+
+```shell
+php bin/cli plugin:example:sync -l 50
+```
+
+* The action takes its options and arguments as parameters named after them. `-l|--limit` arrives as `$limit`.
+* Write to the terminal with a new `Interactor`. The action is bound to its command, so it cannot be `static`,
+  and anything else it needs comes in through `use`, as `$client` is above.
+* A plugin has no constructor injection, so ask the container for a service with `global $dic` inside the
+  action, as the plugin's `process_wanted()` does. The bundled slskd plugin builds both its commands this way.
+* A command that needs several services is easier to write as its own class. Return its class name instead,
+  such as `ExampleSyncCommand::class`, and the container builds it with its constructor arguments.
+* A command runs without a signed in user. Read settings with `load()` per user, as `wanted:scan` does, or from a
+  system preference.
+* Commands only exist while the plugin is installed. Run `php bin/cli` with no arguments to see them.
+
+## Notifications
+
+`PluginNotifyInterface` delivers a message to a user by the plugin's own channel, such as a chat service or a
+push notification. `notify()` returns true when the message was sent.
+
+```php
+class AmpacheExample extends AmpachePlugin implements PluginNotifyInterface
+{
+    public function notify(User $user, string $subject, string $message): bool
+    {
+        return $this->client->post($this->webhook, $subject . "\n" . $message);
+    }
+}
+```
+
+* Ampache sends its own message first, as a private message, an email or both, by the user's
+  `wanted_notify` preference. Then it calls `notify()` on every notify plugin that loads for that user.
+* `load(User $user)` has to return false for a user who has not set the plugin up, which is how a user opts in.
+  Keep the plugin's own preferences per user so each person can point it at their own channel.
+* `notify()` is called from anything that reports to a user. Today that is the wanted scan and the wanted
+  downloads, so a plugin hears about both with no extra work.
+* A failure should return false and log, never throw. A message that cannot be sent must not stop the others.
+
+## Wanted list plugins
+
+`process_wanted(Wanted $wanted): bool` is called for each wanted album when it is accepted, whether a manager
+accepted it, `wanted_auto_accept` did, or `wanted:scan` did. A plugin that fetches albums, like Headphones or
+slskd, starts the work here and reports back through a notification when it is finished.
+
+* The album belongs to `$wanted->user`, the person who asked, so notify and record results against them rather
+  than the manager who pressed accept.
+* Return false for an album the plugin cannot handle. The others still get their turn.
+* For work that takes time, record the request here and finish it from a `plugin:<name>:<action>` command run by cron.
+  `plugin:slskd:process` does this: it searches, follows the downloads and messages the requester.
+
+See [Wanted Albums](https://ampache.org/docs/configuration/wanted) for how users reach this.
 
 ## Scrobbling plugins
 

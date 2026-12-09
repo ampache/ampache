@@ -26,6 +26,8 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Ajax;
 
 use Ampache\Module\Api\Ajax\Handler\AjaxHandlerInterface;
+use Ampache\Module\Api\Ajax\Handler\AlbumAjaxHandler;
+use Ampache\Module\Api\Ajax\Handler\ArtistAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\BrowseAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\CatalogAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\CollectionAjaxHandler;
@@ -53,6 +55,8 @@ final readonly class AjaxApplication implements ApiApplicationInterface
 {
     /** @var array<string, class-string> */
     private const array HANDLER_LIST = [
+        'album' => AlbumAjaxHandler::class,
+        'artist' => ArtistAjaxHandler::class,
         'browse' => BrowseAjaxHandler::class,
         'catalog' => CatalogAjaxHandler::class,
         'collection' => CollectionAjaxHandler::class,

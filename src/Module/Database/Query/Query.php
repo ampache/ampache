@@ -594,6 +594,7 @@ class Query
             case 'user':
             case 'user_flag':
             case 'user_rating':
+            case 'wanted_status':
             case 'year_eq':
             case 'year_gt':
             case 'year_lg':

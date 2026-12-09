@@ -33,6 +33,10 @@
 
 ### Fixed (860000)
 
+* `download` (API4, API5, API6 and API8)
+  * The url identifies its user, so a manager can download a disabled song
+* `download` with `zip=1` (API8)
+  * Songs from catalogs you cannot access are left out, and a zip with nothing in it answers an error
 * `collection_delete`, `playlist_delete`, `smartlist_delete` (API8)
   * A deleted item no longer stays counted in its playlist folder, which stopped the folder being deleted
 * `songs`, `song` and the other song lists (API8)

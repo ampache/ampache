@@ -30,7 +30,9 @@ use Ampache\Module\Api\Ajax;
 /** @var Ampache\Gui\Edit\Renderer\SongEditFormRenderer $this */
 
 $songId  = $this->getSongId();
-$ownerId = $this->getOwnerId(); ?>
+$ownerId = $this->getOwnerId();
+// a blank first choice stands for "unchanged" when the song's own artist or album is not one the uploader owns
+$parentOwnerId = $this->getParentOwnerId(); ?>
 <div>
     <form method="post" id="edit_song_<?php echo $songId; ?>" class="edit_dialog_content">
         <table class="tabledata">
@@ -38,11 +40,10 @@ $ownerId = $this->getOwnerId(); ?>
                 <td class="edit_dialog_content_header"><?php echo T_('Title'); ?></td>
                 <td><input type="text" name="title" value="<?php echo $this->e($this->getTitle()); ?>" autofocus /></td>
             </tr>
-            <?php if ($this->mayReassign()) { ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Artist'); ?></td>
                 <td>
-                    <?php show_artist_select('artist', $this->getArtistId(), true, $songId); ?>
+                    <?php show_artist_select('artist', $this->getArtistId(), true, $songId, $parentOwnerId !== null, $parentOwnerId); ?>
                     <div id="artist_select_song_<?php echo $songId; ?>">
                         <?php echo $this->raw(Ajax::observe('artist_select_' . $songId, 'change', 'check_inline_song_edit("artist", ' . $songId . ')')); ?>
                     </div>
@@ -58,13 +59,12 @@ $ownerId = $this->getOwnerId(); ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Album'); ?></td>
                 <td>
-                    <?php show_album_select('album', $this->getAlbumId(), true, $songId); ?>
+                    <?php show_album_select('album', $this->getAlbumId(), true, $songId, $parentOwnerId !== null, $parentOwnerId); ?>
                     <div id="album_select_song_<?php echo $songId; ?>">
                         <?php echo $this->raw(Ajax::observe('album_select_' . $songId, 'change', 'check_inline_song_edit("album", ' . $songId . ')')); ?>
                     </div>
                 </td>
             </tr>
-            <?php } ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Disk'); ?></td>
                 <td><input type="text" name="disk" inputmode="numeric" value="<?php echo $this->e($this->getDisk()); ?>" /></td>
@@ -76,7 +76,7 @@ $ownerId = $this->getOwnerId(); ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('MusicBrainz ID'); ?></td>
                 <td>
-                    <?php if ($this->mayEditMbid()) { ?>
+                    <?php if ($this->mayManage()) { ?>
                     <input type="text" name="mbid" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbid()); ?>" />
                     <?php } else { ?>
                     <input type="hidden" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" /><?php echo $this->e($this->getMbid()); ?>
@@ -106,7 +106,7 @@ $ownerId = $this->getOwnerId(); ?>
             <tr>
                 <td><?php echo T_('Owner'); ?><br /></td>
                 <td>
-                    <?php if ($this->mayEdit()) { ?>
+                    <?php if ($this->mayManage()) { ?>
                     <select name="user_upload">
                         <option value="0"<?php echo ($ownerId === 0) ? ' selected="selected"' : ''; ?>></option>
                         <?php foreach ($this->getUsers() as $userId => $username) {

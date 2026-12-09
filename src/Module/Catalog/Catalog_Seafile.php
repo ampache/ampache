@@ -349,18 +349,30 @@ class Catalog_Seafile extends Catalog
     }
 
     /**
-     * clean_tmp_file
-     *
-     * Clean up temp files after use.
+     * Removes a downloaded copy and the folder it was given
      */
     public function clean_tmp_file(?string $tempfilename = null): void
     {
-        if ($tempfilename !== null && file_exists($tempfilename)) {
+        if ($tempfilename === null) {
+            return;
+        }
+
+        if (file_exists($tempfilename)) {
             unlink($tempfilename);
+        }
+
+        if (is_dir(dirname($tempfilename))) {
+            rmdir(dirname($tempfilename));
         }
     }
 
-    public function count_scan_folders(?Interactor $interactor = null): void {}
+    public function count_scan_folders(?Interactor $interactor = null): void
+    {
+        $folderRepository = self::getFolderRepository();
+        $folderRepository->update_folder_map();
+        $folderRepository->update_folder_counts();
+        $folderRepository->collectGarbage();
+    }
 
     /**
      * get_create_help
@@ -368,7 +380,7 @@ class Catalog_Seafile extends Catalog
      */
     public function get_create_help(): string
     {
-        $help = "<ul><li>" . T_("Install a Seafile server as described in the documentation") . "</li><li>" . T_("Enter URL to server (e.g. 'https://seafile.example.com') and library name (e.g. 'Music').") . "</li><li>" . T_("API Call Delay is the delay inserted between repeated requests to Seafile (such as during an Add or Clean action) to accommodate Seafile's Rate Limiting.") . "<br/>" . T_("The default is tuned towards Seafile's default rate limit settings.") . "</li><li>" . T_("After creating the Catalog, you must 'Make it ready' on the Catalog table.") . "</li></ul>";
+        $help = "<ul><li>" . T_("Install a Seafile server as described in the documentation") . "</li><li>" . T_("Enter URL to server (e.g. 'https://seafile.example.com') and library name (e.g. 'Music').") . "</li><li>" . T_("API Call Delay is the delay inserted between repeated requests to Seafile (such as during an Add or Clean action) to accommodate Seafile's Rate Limiting.") . "<br/>" . T_("The default is tuned towards Seafile's default rate limit settings.") . "</li></ul>";
 
         return sprintf(
             $help,
@@ -524,6 +536,9 @@ class Catalog_Seafile extends Catalog
             if ($file instanceof stdClass) {
                 $stream_path = $this->seafile->download($file);
                 $stream_name = $fileinfo['filename'];
+
+                // the copy is only needed while this request streams or reads it
+                register_shutdown_function($this->clean_tmp_file(...), $stream_path);
             }
 
             // in case this didn't get set for some reason
@@ -545,7 +560,22 @@ class Catalog_Seafile extends Catalog
      */
     public function scan_catalog_folders(?Interactor $interactor = null, bool $skipCounts = false): int
     {
-        return 0;
+        set_time_limit(0);
+
+        $folderRepository = self::getFolderRepository();
+        $songs            = array_map(SeafileAdapter::to_folder_path(...), self::getSongRepository()->getFilesByCatalog($this->getId()));
+        $videos           = array_map(SeafileAdapter::to_folder_path(...), self::getVideoRepository()->getFilesByCatalog($this->getId()));
+
+        $this->count = $folderRepository->mapObjectsUnderCatalogRoot('song', $songs, (string) $this->name, $this->getId())
+            + $folderRepository->mapObjectsUnderCatalogRoot('video', $videos, (string) $this->name, $this->getId());
+
+        if (!$skipCounts) {
+            $this->count_scan_folders($interactor);
+        }
+
+        $interactor?->info(sprintf('Scan finished, %d updated in ', $this->count) . $this->name, true);
+
+        return $this->count;
     }
 
     public function verify_catalog_proc(?int $limit = 0, ?Interactor $interactor = null): int

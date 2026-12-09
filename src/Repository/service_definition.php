@@ -61,6 +61,8 @@ return [
     UserPlaylistRepositoryInterface::class => autowire(UserPlaylistRepository::class),
     DemocraticRepositoryInterface::class => autowire(DemocraticRepository::class),
     TmpBrowseRepositoryInterface::class => autowire(TmpBrowseRepository::class),
+    MusicBrainzCacheRepositoryInterface::class => autowire(MusicBrainzCacheRepository::class),
+    WantedDownloadRepositoryInterface::class => autowire(WantedDownloadRepository::class),
     WantedRepositoryInterface::class => autowire(WantedRepository::class),
     IpHistoryRepositoryInterface::class => autowire(IpHistoryRepository::class),
     UserFollowerRepositoryInterface::class => autowire(UserFollowerRepository::class),

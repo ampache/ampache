@@ -33,15 +33,12 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Pow\PowServiceInterface;
-use Ampache\Module\System\Core;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\System\Session;
-use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\Model\CatalogItemInterface;
 use Ampache\Repository\Model\container_item;
-use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\playlist_object;
@@ -197,7 +194,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
 
                     break;
                 case 'browse':
-                    // getMediaFiles() below skips what is gone, disabled or in a catalog the user cannot reach
+                    // getMediaFiles() drops what is gone, out of reach, or disabled for a non-manager
                     $media_ids = $browse?->get_medias() ?? [];
                     $name      = 'Batch-' . get_datetime(time(), 'short', 'none', 'y-MM-dd');
                     break;
@@ -212,76 +209,21 @@ final readonly class DefaultAction implements ApplicationActionInterface
             throw new AccessDeniedException();
         }
 
+        $files = $this->zipHandler->getMediaFiles($media_ids, $userId);
+        // with everything left out the zip would be empty, so a 404 that skips the delivery cookie says why
+        if ($files['files'] === []) {
+            $response = $this->responseFactory->createResponse(404, 'Nothing to download')
+                ->withHeader('Content-Type', 'text/plain; charset=UTF-8');
+            $response->getBody()->write(T_('Nothing to download'));
+
+            return $response;
+        }
+
         // The archive is written in full before these headers go out, so the cookie riding along with
         // them is the first moment the interstitial can know the transfer has begun.
         return $this->powService->confirmDelivery(
             $request,
-            $this->zipHandler->zip(
-                $this->responseFactory->createResponse(),
-                $name,
-                $this->getMediaFiles($media_ids, $userId),
-                $flat_path
-            )
+            $this->zipHandler->zip($this->responseFactory->createResponse(), $name, $files, $flat_path)
         );
-    }
-
-    /**
-     * The files to zip by parent name, without what is gone, disabled or in a catalog the user cannot reach
-     *
-     * @param iterable<array{object_type: LibraryItemEnum|string, object_id: int}> $medias
-     * @return array{
-     *     files: array<string, list<string>>,
-     *     total_size: int
-     * }
-     */
-    private function getMediaFiles(iterable $medias, int $userId): array
-    {
-        $media_files = [];
-        $total_size  = 0;
-        foreach ($medias as $element) {
-            $media       = null;
-            $object_type = (is_string($element['object_type']))
-                ? LibraryItemEnum::tryFrom($element['object_type'])
-                : $element['object_type'];
-            if ($object_type instanceof LibraryItemEnum) {
-                $media = $this->libraryItemLoader->load(
-                    $object_type,
-                    $element['object_id']
-                );
-            }
-
-            if (!$media instanceof library_item || $media->isNew()) {
-                continue;
-            }
-
-            if (
-                $media instanceof container_item
-                && property_exists($media, 'enabled')
-                && $media->enabled
-                && !empty($media->file)
-                && (!$media instanceof CatalogItemInterface || Catalog::has_access($media->getCatalogId(), $userId))
-            ) {
-                $total_size += $media->size ?? 0;
-                $dirname = '';
-                $parent  = $media->get_parent();
-                if ($parent != null) {
-                    $className = ObjectTypeToClassNameMapper::map($parent['object_type']->value);
-                    /** @var class-string<library_item> $className */
-                    $pobj    = new $className($parent['object_id']);
-                    $dirname = (string) $pobj->get_fullname();
-                }
-
-                if ($dirname !== '' && $dirname !== '0' && !array_key_exists($dirname, $media_files)) {
-                    $media_files[$dirname] = [];
-                }
-
-                $media_files[$dirname][] = Core::conv_lc_file($media->file);
-            }
-        }
-
-        return [
-            'files' => $media_files,
-            'total_size' => $total_size,
-        ];
     }
 }

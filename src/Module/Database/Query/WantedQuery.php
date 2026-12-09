@@ -25,9 +25,14 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Database\Query;
 
+use Ampache\Module\System\Dba;
+
 final class WantedQuery implements QueryInterface
 {
     public const array FILTERS = [
+        'like',
+        'user',
+        'wanted_status',
     ];
 
     protected string $base   = "SELECT %%SELECT%% FROM `wanted` ";
@@ -37,6 +42,7 @@ final class WantedQuery implements QueryInterface
     protected array $sorts = [
         'accepted',
         'artist',
+        'date',
         'id',
         'name',
         'rand',
@@ -83,7 +89,12 @@ final class WantedQuery implements QueryInterface
      */
     public function get_sql_filter(Query $query, string $filter, mixed $value): string
     {
-        return '';
+        return match ($filter) {
+            'like' => " `wanted`.`name` LIKE '%" . Dba::escape((string) $value) . "%' AND ",
+            'user' => sprintf(' `wanted`.`user` = %d AND ', (int) $value),
+            'wanted_status' => sprintf(' `wanted`.`accepted` = %d AND ', (int) $value),
+            default => '',
+        };
     }
 
     /**
@@ -95,7 +106,8 @@ final class WantedQuery implements QueryInterface
     {
         $sql = match ($field) {
             'name', 'title' => "`wanted`.`name`",
-            'accepted', 'artist', 'id', 'user', 'year' => sprintf('`wanted`.`%s`', $field),
+            'artist' => "(SELECT `artist`.`name` FROM `artist` WHERE `artist`.`id` = `wanted`.`artist`)",
+            'accepted', 'date', 'id', 'user', 'year' => sprintf('`wanted`.`%s`', $field),
             default => '',
         };
 

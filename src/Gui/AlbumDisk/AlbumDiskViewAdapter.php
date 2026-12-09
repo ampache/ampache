@@ -326,6 +326,6 @@ final readonly class AlbumDiskViewAdapter implements AlbumDiskViewAdapterInterfa
 
     public function isEditable(): bool
     {
-        return ($this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER) || $this->gatekeeper->getUserId() == $this->albumDisk->get_user_owner());
+        return $this->gatekeeper->mayEditUpload($this->albumDisk->get_user_owner());
     }
 }

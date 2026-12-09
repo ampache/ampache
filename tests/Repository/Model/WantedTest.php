@@ -73,6 +73,23 @@ class WantedTest extends TestCase
         );
     }
 
+    public function testGetFStatusNamesWhereTheReleaseStands(): void
+    {
+        $subject = new Wanted();
+
+        self::assertSame('-', $subject->get_f_status());
+
+        $subject->id       = 5;
+        $subject->accepted = 0;
+        self::assertSame('pending', $subject->get_f_status());
+
+        $subject->accepted = Wanted::ACCEPTED;
+        self::assertSame('accepted', $subject->get_f_status());
+
+        $subject->accepted = Wanted::IGNORED;
+        self::assertSame('ignored', $subject->get_f_status());
+    }
+
     public function testGetFUserEscapesTheFullname(): void
     {
         AmpConfig::set('memory_cache', true, true);

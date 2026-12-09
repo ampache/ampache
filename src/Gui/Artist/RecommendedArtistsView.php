@@ -177,7 +177,7 @@ final class RecommendedArtistsView extends AbstractView
             $this->directPlay && $mayQueue,
             $mayQueue,
             $this->mayInteract && $this->sociable,
-            $this->mayInteract && $this->mayEdit && canEditArtist($artist, $this->gatekeeper->getUserId()),
+            $this->mayInteract && $this->mayEdit && $this->gatekeeper->mayEditUpload($artist->get_user_owner()),
             $this->mayInteract && Catalog::can_remove($artist)
         )->render();
     }

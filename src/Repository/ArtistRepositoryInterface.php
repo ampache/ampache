@@ -62,6 +62,11 @@ interface ArtistRepositoryInterface
     ): void;
 
     /**
+     * The artist with this id, or null when there is none
+     */
+    public function findById(int $id): ?Artist;
+
+    /**
      * This finds an artist based on its name
      */
     public function findByName(string $name): ?Artist;

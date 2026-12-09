@@ -22,7 +22,7 @@
 
 @font-face {
     font-family: 'DejaVuSansCondensed';
-    src: url('fonts/dejavusanscondensed.eot?') format('embedded-opentype'), url('fonts/dejavusanscondensed.woff') format('woff'), url('fonts/dejavusanscondensed.ttf') format('truetype'), url('fonts/dejavusanscondensed.svg#DejaVuSansCondensed') format('svg');
+    src: url('fonts/dejavusanscondensed.woff') format('woff');
 }
 
 /* --------------------------
@@ -3088,6 +3088,48 @@ table.tabledata tbody tr.withdrawn > td {
 
 table.tabledata tbody tr.withdrawn > td:first-child {
     box-shadow: inset 3px 0 0 #c33;
+}
+
+/* a disabled item never plays, so play, queue and add buttons that would silently do nothing are not offered */
+table.tabledata tbody tr.withdrawn > td.cel_play > *,
+table.tabledata tbody tr.withdrawn > td.cel_add > *,
+table.tabledata tbody tr.withdrawn .item_art_play,
+table.tabledata tbody tr.withdrawn .item_art_play_150,
+table.tabledata tbody tr.withdrawn a[id^='directplay_'] {
+    visibility: hidden;
+}
+
+/* in the cover grid each cell is its own block, so a tint per cell reads as a patchwork: the card says it once */
+table.gridview tbody tr.withdrawn > td,
+table.gridview tbody tr.withdrawn > td:first-child {
+    background-color: transparent;
+    box-shadow: none;
+}
+
+table.gridview tbody tr.withdrawn {
+    position: relative;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 2px #c33;
+}
+
+table.gridview tbody tr.withdrawn .grid_cover img {
+    opacity: 0.45;
+}
+
+/* the same badge as on the item's own page, so a disabled cover is named and not just faded */
+table.gridview tbody tr.withdrawn::before {
+    content: attr(data-withdrawn);
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 1;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background-color: #c33;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
 }
 
 /* the same state, named again where the kind is read, for anyone who lands mid-page */

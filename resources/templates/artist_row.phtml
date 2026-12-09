@@ -92,7 +92,9 @@ if ($this->isShowRatings()) { ?>
         </td>
     <?php } ?>
 <td class="cel_action">
-<?php if ($this->isDisabled()) {
+<?php if ($this->canToggleState()) { ?>
+    <span id="button_flip_state_artist_<?php echo $itemId; ?>"><?php echo $this->raw($this->getToggleStateButton()); ?></span>
+<?php } elseif ($this->isDisabled()) {
     echo $this->raw(Ui::get_material_symbol('unpublished', T_('Disabled')));
 }
 if ($this->canPostShout()) { ?>

@@ -31,6 +31,7 @@ enum PluginTypeEnum: string
 {
     case ART_RETRIEVER                = 'gather_arts';
     case AVATAR_PROVIDER              = 'get_avatar_url';
+    case CLI_COMMANDS                 = 'get_cli_commands';
     case EXTERNAL_METADATA_RETRIEVER  = 'get_external_metadata';
     case EXTERNAL_SHARE               = 'external_share';
     case FOOTER_WIDGET                = 'display_on_footer';
@@ -39,6 +40,7 @@ enum PluginTypeEnum: string
     case HOMEPAGE_WIDGET              = 'display_home';
     case LYRIC_RETRIEVER              = 'get_lyrics';
     case METADATA_RETRIEVER           = 'get_metadata';
+    case NOTIFIER                     = 'notify';
     case RATING_SAVER                 = 'save_rating';
     case SAVE_MEDIAPLAY               = 'save_mediaplay';
     case SLIDESHOW                    = 'get_photos';

@@ -38,6 +38,7 @@ use Ampache\Module\Catalog\Catalog_local;
 use Ampache\Module\Catalog\Catalog_remote;
 use Ampache\Module\Catalog\Catalog_subsonic;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\PlaylistUrlResolverInterface;
 use Ampache\Module\Playback\Stream;
@@ -359,6 +360,9 @@ final readonly class PlayAction implements ApplicationActionInterface
             }
         }
 
+        // a uid in the url names a user without proving anything, unlike the credentials and sessions above
+        $identified = $user instanceof User;
+
         // did you pass a specific user id? (uid)
         $user_id = ($user instanceof User)
             ? $user->id
@@ -367,8 +371,8 @@ final readonly class PlayAction implements ApplicationActionInterface
         if ($share_id === 0) {
             // No explicit authentication, use session
             if (!$user instanceof User) {
-                // upnp and daap carry no user, so uid 0 means the public user rather than a missing row
-                $user = new User($user_id > 0 ? $user_id : -1);
+                // upnp and daap carry no user, so uid 0 means the public user, and with sessions required a bare uid proves nobody
+                $user = new User(($user_id > 0 && (!$use_auth || !$require_session)) ? $user_id : -1);
             }
 
             // If the user has been disabled (true value)
@@ -663,8 +667,21 @@ final readonly class PlayAction implements ApplicationActionInterface
             return null;
         }
 
-        if ($media instanceof WithdrawableInterface && !$media->isEnabled()) {
+        // an identified manager may download a disabled song to check it; nobody plays it, no share serves it
+        if (
+            $media instanceof WithdrawableInterface
+            && !$media->isEnabled()
+            && !(
+                $is_download
+                && $share_id === 0
+                && $identified
+                && WithdrawnFilter::seesWithdrawn($user->getId())
+            )
+        ) {
             header('HTTP/1.1 404 File disabled');
+            header('Content-Type: text/plain; charset=UTF-8');
+            // a download link opened in the browser would otherwise land on a blank page with no hint why
+            echo T_('This file is disabled');
 
             return null;
         }

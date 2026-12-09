@@ -816,16 +816,7 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
 
     public function isEditable(): bool
     {
-        return (
-            $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            || (
-                (
-                    Core::get_global('user') instanceof User
-                    && $this->song->get_user_owner() == Core::get_global('user')->id
-                )
-                && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT)
-            )
-        );
+        return $this->gatekeeper->mayEditUpload($this->song->get_user_owner());
     }
 
     #[Override]

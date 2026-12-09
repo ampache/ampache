@@ -129,6 +129,6 @@ class PreferencesViewTest extends TestCase
 
     private function view(PreferenceSubject $subject, array $items = [], string $tab = 'interface'): PreferencesView
     {
-        return new PreferencesView('/amp', $subject, $items, $tab, true, false, new PreferenceInputRenderer());
+        return new PreferencesView('/amp', '/amp/admin', $subject, $items, $tab, true, false, new PreferenceInputRenderer());
     }
 }

@@ -28,6 +28,7 @@ namespace Ampache\Module\Catalog;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\System\AmpError;
 use Exception;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use WpOrg\Requests\Exception\Http\Status401;
@@ -45,6 +46,21 @@ class SeafileAdapterTest extends TestCase
 
     private static string $throttle;
     private static string $tmp;
+
+    /**
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function folderPathDataProvider(): array
+    {
+        return [
+            ['music|/|song.mp3', 'music/song.mp3'],
+            ['music|/Artist/Album|01 Track.mp3', 'music/Artist/Album/01 Track.mp3'],
+            ['Music|/Été Bloom/CD 1/|09 - Wishing Well.mp3', 'Music/Été Bloom/CD 1/09 - Wishing Well.mp3'],
+            ['music|/Artist/|a|b.mp3', 'music/Artist/a|b.mp3'],
+            ['|/Artist|song.mp3', 'Artist/song.mp3'],
+            ['no-separators.mp3', 'no-separators.mp3'],
+        ];
+    }
 
     public static function setUpBeforeClass(): void
     {
@@ -76,7 +92,8 @@ class SeafileAdapterTest extends TestCase
             proc_close(self::$server);
         }
 
-        array_map(unlink(...), (array) glob(self::$tmp . '/*'));
+        array_map(unlink(...), (array) glob(self::$tmp . '/*/*'));
+        array_map(rmdir(...), (array) glob(self::$tmp . '/*'));
         rmdir(self::$tmp);
         unlink(self::$log);
         unlink(self::$throttle);
@@ -159,6 +176,26 @@ class SeafileAdapterTest extends TestCase
         self::assertSame(2, $added);
         self::assertSame(['Music|/|song.mp3', 'Music|/Été Bloom/CD 1/|09 - Wishing Well.mp3'], $paths);
         self::assertSame([['/api/v2.1/repos/music-id/dir/', ['p' => '/', 'recursive' => '1', 't' => 'f'], null]], $this->requests());
+    }
+
+    #[DataProvider('folderPathDataProvider')]
+    public function testToFolderPathReplacesVirtualSeparators(string $virtual, string $expected): void
+    {
+        self::assertSame($expected, SeafileAdapter::to_folder_path($virtual));
+    }
+
+    public function testTwoDownloadsOfOneFileKeepItsNameInTheirOwnFolder(): void
+    {
+        $adapter = $this->prepared();
+        $file    = $adapter->get_file('/', 'song.mp3');
+        self::assertInstanceOf(stdClass::class, $file);
+
+        $first  = $adapter->download($file, true);
+        $second = $adapter->download($file, true);
+
+        self::assertNotSame($first, $second);
+        self::assertSame('song.mp3', basename($first));
+        self::assertSame('song.mp3', basename($second));
     }
 
     protected function setUp(): void

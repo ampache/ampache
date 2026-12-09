@@ -727,7 +727,8 @@ final class Stats
         $ordersql       = ($newest) ? 'DESC' : 'ASC';
         $user_sql       = ($user instanceof User) ? " AND `object_count`.`user` = '" . $user->getId() . "'" : '';
         $catalog_filter = (AmpConfig::get('catalog_filter'));
-        $filter_user    = ($user ?? Core::get_global('user'));
+        // the reader's catalogs, so another user's history never lists what the reader is not allowed to open
+        $filter_user = (Core::get_global('user') ?? $user);
 
         $id_column = "`object_count`.`object_id`";
         $body      = " FROM `object_count` WHERE `object_type` = '" . $type . "' AND `count_type` = 'stream'" . $user_sql;
@@ -780,8 +781,8 @@ final class Stats
             $sql = "SELECT `id`, `last_update` AS `date` FROM `playlist`";
             if ($user instanceof User) {
                 $sql .= " WHERE `user` = '" . $user->getId() . "'";
-                if ($catalog_filter) {
-                    $sql .= " AND" . Catalog::get_user_filter($type, $user->getId());
+                if ($catalog_filter && $filter_user instanceof User) {
+                    $sql .= " AND" . Catalog::get_user_filter($type, $filter_user->getId());
                 }
             }
 
@@ -825,9 +826,10 @@ final class Stats
         // catalog_id is resolved via a scalar subquery (not a JOIN) so a single play can't multiply into several
         // result rows just because its object is mapped to more than one catalog; this keeps the query limit-friendly
         $sql = sprintf("SELECT `object_count`.`object_id`, (SELECT MIN(`catalog_map`.`catalog_id`) FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id`) AS `catalog_id`, `object_count`.`user`, `object_count`.`object_type`, `date`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `pref_recent`.`value` AS `user_recent`, `pref_time`.`value` AS `user_time`, `object_count`.`id` AS `activity_id` FROM `object_count` LEFT JOIN `user_preference` AS `pref_recent` ON `pref_recent`.`name`='allow_personal_info_recent' AND `pref_recent`.`user` = `object_count`.`user` AND `pref_recent`.`value`='1' LEFT JOIN `user_preference` AS `pref_time` ON `pref_time`.`name`='allow_personal_info_time' AND `pref_time`.`user` = `object_count`.`user` AND `pref_time`.`value`='1' WHERE `object_count`.`object_type` IN (%s) AND `object_count`.`count_type` = '%s' ", $object_string, $count_type);
-        // check for valid catalogs
+        // the reader's catalogs, so another user's history never lists what the reader is not allowed to open
+        $viewer = Core::get_global('user');
         $sql .= (AmpConfig::get('catalog_filter'))
-            ? "AND EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id` AND `catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $user_id, true)) . ")) "
+            ? "AND EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id` AND `catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $viewer?->getId() ?? $user_id, true)) . ")) "
             : "";
 
         if ((int) $user_id > 0 || !$access100) {
@@ -842,7 +844,6 @@ final class Stats
         }
 
         // the type varies row by row here, so each flag is asked for only of the rows that carry that type
-        $viewer = Core::get_global('user');
         foreach (['album', 'album_disk', 'artist', 'song'] as $withdrawnType) {
             if (!str_contains($object_string, sprintf("'%s'", $withdrawnType))) {
                 continue;
@@ -1172,7 +1173,8 @@ final class Stats
         $sql    = "UPDATE IGNORE `object_count` SET `object_id` = ? WHERE `object_type` = ? AND `object_id` = ?";
         $params = [$new_object_id, $object_type, $old_object_id];
         if ($child_id > 0) {
-            $sql .= " AND `date` IN (SELECT `date` FROM (SELECT `date` FROM `object_count` WHERE `object_type` = 'song' AND `object_id` = ?) AS `song_date`)";
+            // a play is told apart by time, user, agent and type, as two songs may be played in one second
+            $sql .= " AND EXISTS (SELECT 1 FROM (SELECT `date`, `user`, `agent`, `count_type` FROM `object_count` WHERE `object_type` = 'song' AND `object_id` = ?) AS `song_play` WHERE `song_play`.`date` = `object_count`.`date` AND `song_play`.`user` = `object_count`.`user` AND `song_play`.`agent` <=> `object_count`.`agent` AND `song_play`.`count_type` <=> `object_count`.`count_type`)";
             $params[] = $child_id;
         }
 

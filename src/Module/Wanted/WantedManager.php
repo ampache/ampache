@@ -75,10 +75,12 @@ final readonly class WantedManager implements WantedManagerInterface
         ?string $artist_mbid,
         string $name,
         int $year,
+        ?string $artistName = null,
+        ?string $releaseType = null,
     ): void {
         Dba::write(
-            "INSERT INTO `wanted` (`user`, `artist`, `artist_mbid`, `mbid`, `name`, `year`, `date`, `accepted`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            [$user->getId(), $artist, $artist_mbid, $mbid, $name, $year, time(), '0']
+            "INSERT INTO `wanted` (`user`, `artist`, `artist_mbid`, `artist_name`, `mbid`, `name`, `year`, `release_type`, `date`, `accepted`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [$user->getId(), $artist, $artist_mbid, (($artistName ?? '') !== '' ? $artistName : null), $mbid, $name, $year, (($releaseType ?? '') !== '' ? $releaseType : null), time(), '0']
         );
 
         if (AmpConfig::get('wanted_auto_accept', false)) {
@@ -100,6 +102,34 @@ final readonly class WantedManager implements WantedManagerInterface
     ): void {
         if ($this->wantedRepository->getAcceptedCount() > 0) {
             $this->wantedRepository->deleteByMusicbrainzId($releaseGroupMbid, $user);
+        }
+    }
+
+    /**
+     * Mark a wanted release as skipped: it stays on the list but is no longer fetched.
+     */
+    public function ignore(
+        Wanted $wanted,
+        User $user,
+    ): void {
+        if ($user->has_access(AccessLevelEnum::MANAGER)) {
+            $this->wantedRepository->ignore((string) $wanted->getMusicBrainzId());
+            $wanted->accepted = Wanted::IGNORED;
+        }
+    }
+
+    /**
+     * Put a skipped wanted release back to pending.
+     */
+    public function restore(
+        Wanted $wanted,
+        User $user,
+    ): void {
+        if ($user->has_access(AccessLevelEnum::MANAGER)) {
+            $this->wantedRepository->restore((string) $wanted->getMusicBrainzId());
+            if ($wanted->accepted === Wanted::IGNORED) {
+                $wanted->accepted = 0;
+            }
         }
     }
 }

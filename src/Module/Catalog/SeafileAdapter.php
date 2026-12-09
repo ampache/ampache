@@ -72,6 +72,22 @@ class SeafileAdapter
     }
 
     /**
+     * The slash-separated path a stored virtual path stands for: library, then directory, then file name
+     */
+    public static function to_folder_path(string $file_path): string
+    {
+        $split = explode('|', $file_path, 3);
+        if (count($split) < 3) {
+            return trim($file_path, '/');
+        }
+
+        return implode('/', array_filter(
+            [trim($split[0], '/'), trim($split[1], '/'), trim($split[2], '/')],
+            static fn(string $part): bool => $part !== ''
+        ));
+    }
+
+    /**
      * Downloads a file to the tmp dir; partial keeps its first 2 MB, enough for tags with embedded art
      */
     public function download(stdClass $file, bool $partial = false): string
@@ -89,7 +105,10 @@ class SeafileAdapter
             curl_setopt_array($handle, [CURLOPT_TIMEOUT => 0, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 60]);
         });
 
-        $tempfilename = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . $file->name;
+        // a folder of its own keeps the file name, which tags fall back on, and two plays of one name apart
+        $folder = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . uniqid('seafile-', true);
+        mkdir($folder);
+        $tempfilename = $folder . DIRECTORY_SEPARATOR . $file->name;
         file_put_contents($tempfilename, $this->get((string) $url, $headers, ['hooks' => $hooks])->body);
 
         return $tempfilename;

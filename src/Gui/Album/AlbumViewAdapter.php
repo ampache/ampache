@@ -95,6 +95,11 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
             && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::SHARE);
     }
 
+    public function canToggleState(): bool
+    {
+        return $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER);
+    }
+
     public function getAddToPlaylistIcon(): string
     {
         return Ui::get_material_symbol('playlist_add', Ui::get_add_to_list_label());
@@ -307,6 +312,18 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
         return $this->album->song_count;
     }
 
+    public function getToggleStateButton(): string
+    {
+        $albumId = $this->album->getId();
+
+        return Ajax::button(
+            '?page=album&action=flip_state&album_id=' . $albumId,
+            ($this->album->enabled) ? 'unpublished' : 'check_circle',
+            ($this->album->enabled) ? T_('Disable') : T_('Enable'),
+            'flip_album_' . $albumId
+        );
+    }
+
     public function getUserFlags(): string
     {
         return Userflag::show($this->album->getId(), 'album');
@@ -319,9 +336,6 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
 
     public function isEditable(): bool
     {
-        return (
-            $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            || $this->gatekeeper->getUserId() == $this->album->get_user_owner()
-        );
+        return $this->gatekeeper->mayEditUpload($this->album->get_user_owner());
     }
 }

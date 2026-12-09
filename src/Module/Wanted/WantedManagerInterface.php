@@ -48,10 +48,28 @@ interface WantedManagerInterface
         ?string $artist_mbid,
         string $name,
         int $year,
+        ?string $artistName = null,
+        ?string $releaseType = null,
     ): void;
 
     /**
      * Delete a wanted release by its release group mbid.
      */
     public function delete(string $releaseGroupMbid, ?User $user = null): void;
+
+    /**
+     * Mark a wanted release as ignored: it stays on the list but is no longer fetched.
+     */
+    public function ignore(
+        Wanted $wanted,
+        User $user,
+    ): void;
+
+    /**
+     * Put an ignored wanted release back to pending.
+     */
+    public function restore(
+        Wanted $wanted,
+        User $user,
+    ): void;
 }

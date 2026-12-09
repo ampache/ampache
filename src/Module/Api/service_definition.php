@@ -252,6 +252,8 @@ return [
     Ajax\AjaxApplication::class => autowire(),
     Ajax\Handler\BrowseAjaxHandler::class => autowire(),
     Ajax\Handler\DefaultAjaxHandler::class => autowire(),
+    Ajax\Handler\AlbumAjaxHandler::class => autowire(),
+    Ajax\Handler\ArtistAjaxHandler::class => autowire(),
     Ajax\Handler\CatalogAjaxHandler::class => autowire(),
     Ajax\Handler\CollectionAjaxHandler::class => autowire(),
     Ajax\Handler\DemocraticPlaybackAjaxHandler::class => autowire(),
