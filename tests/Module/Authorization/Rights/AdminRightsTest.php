@@ -37,6 +37,7 @@ use Ampache\Module\Application\Admin\Access\ShowAction as AccessShowAction;
 use Ampache\Module\Application\Admin\Access\UpdateRecordAction;
 use Ampache\Module\Application\Admin\Catalog\GarbageCollectAction;
 use Ampache\Module\Application\Admin\Catalog\ShowCatalogsAction;
+use Ampache\Module\Application\Admin\Filter\ShowAction as CatalogFilterShowAction;
 use Ampache\Module\Application\Admin\Mail\ShowAction as MailShowAction;
 use Ampache\Module\Application\Admin\Modules\InstallPluginAction;
 use Ampache\Module\Application\Admin\Modules\ShowAction as ModulesShowAction;
@@ -53,6 +54,7 @@ use Ampache\Module\Util\EnvironmentInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\AccessRepositoryInterface;
+use Ampache\Repository\CatalogFilterRepositoryInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UpdateInfoRepositoryInterface;
@@ -165,6 +167,14 @@ class AdminRightsTest extends AbstractRightsProbeTestCase
             ),
             'admin.localplay@web' => fn(): bool => $this->reachesTheHeader(
                 fn(UiInterface $ui): mixed => new ShowInstancesAction($this->config, $ui)->run($request, $this->gatekeeper())
+            ),
+            'admin.catalog_filters@web' => fn(): bool => $this->reachesTheHeader(
+                fn(UiInterface $ui): mixed => new CatalogFilterShowAction(
+                    $ui,
+                    $this->config,
+                    $this->createStub(CatalogFilterRepositoryInterface::class),
+                    $this->createStub(UserRepositoryInterface::class)
+                )->run($request, $this->gatekeeper())
             ),
             'admin.democratic@web' => fn(): bool => $this->reachesTheHeader(
                 fn(UiInterface $ui): mixed => new ShowCreateAction($ui, $this->config)->run($request, $this->gatekeeper())

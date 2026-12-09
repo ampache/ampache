@@ -95,6 +95,7 @@ class PlaylistRightsTest extends AbstractRightsProbeTestCase
                         ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
                 )
             ),
+            'playlist.rename@web' => $this->renameOnTheWeb(...),
             'playlist.rename@api' => fn(): bool => $this->callApi(new PlaylistEditMethod($this->createModelFactory(), $this->privilegeChecker), ['filter' => '1', 'name' => 'renamed']),
             'playlist.add@web' => fn(): bool => $this->isLetThrough(
                 fn(): ?ResponseInterface => new AddSongAction($this->createStub(RequestParserInterface::class), $this->createStub(UiInterface::class), $this->createModelFactory())
@@ -151,5 +152,19 @@ class PlaylistRightsTest extends AbstractRightsProbeTestCase
         });
 
         return $this->callApi(new PlaylistMethod($this->createModelFactory()), ['filter' => '1', 'auth' => ''], $output) && !$refused;
+    }
+
+    /**
+     * Saves a new name the way the edit dialog does; the name only changes past the check
+     */
+    private function renameOnTheWeb(): bool
+    {
+        $playlist       = new Playlist();
+        $playlist->id   = 1;
+        $playlist->user = $this->ownerId();
+        $playlist->type = 'private';
+        $playlist->update(['name' => 'renamed']);
+
+        return $playlist->name === 'renamed';
     }
 }

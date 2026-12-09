@@ -116,6 +116,7 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
                 )
             ),
             'podcast.subscribe@api' => fn(): bool => $this->callApi(new PodcastCreateMethod($this->config, $this->createStub(PodcastCreatorInterface::class), $this->privilegeChecker), []),
+            'podcast.edit@web' => fn(): bool => $this->saveTheEditDialog('podcast_row', $this->createStub(Podcast::class)),
             'podcast.edit@api' => fn(): bool => $this->callApi(new PodcastEditMethod($this->config, $this->createStub(PodcastRepositoryInterface::class), $this->privilegeChecker), []),
             'podcast.sync@web' => $this->syncOnTheWeb(...),
             'podcast.sync_button@web' => $this->syncThroughAjax(...),
@@ -157,6 +158,7 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
                     ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
             'podcast.radio_create@api' => fn(): bool => $this->callApi(new LiveStreamCreateMethod($this->privilegeChecker), []),
+            'podcast.radio_edit@web' => fn(): bool => $this->saveTheEditDialog('live_stream_row', $this->createStub(Live_Stream::class)),
             'podcast.radio_edit@api' => fn(): bool => $this->callApi(new LiveStreamEditMethod($this->createStub(ModelFactoryInterface::class), $this->privilegeChecker), []),
             'podcast.radio_delete@api' => fn(): bool => $this->callApi(new LiveStreamDeleteMethod($this->createStub(LiveStreamRepositoryInterface::class), $this->privilegeChecker), []),
             // no such station: an allowed account is told so, anybody else that they may not

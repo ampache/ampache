@@ -62,13 +62,13 @@ class RightsViewTest extends TestCase
 
     public function testALevelOpenToEverybodyAtZeroSaysSo(): void
     {
-        $view = $this->createView(['localplay_level' => '0', 'upload_access_level' => '0'] + self::API_OFF, true);
+        $view = $this->createView(['config:webplayer_level' => '0', 'localplay_level' => '0'] + self::API_OFF, true);
 
-        self::assertSame('≤ Guest (everybody at 0)', $view->describeCell($this->findRight('playback.localplay', Right::WEB), RightRoleEnum::GUEST)['conditions'][0]['test']);
+        self::assertSame('≤ Guest (everybody at 0)', $view->describeCell($this->findRight('playback.stream', Right::WEB), RightRoleEnum::GUEST)['conditions'][1]['test']);
 
         $values = array_column($view->getSettings(), 'value', 'name');
-        self::assertSame('Everybody', $values['localplay_level']);
-        self::assertSame('0', $values['upload_access_level']);
+        self::assertSame('Everybody', $values['config:webplayer_level']);
+        self::assertSame('Nobody', $values['localplay_level']);
     }
 
     public function testALevelReadsAsItsName(): void
@@ -130,6 +130,8 @@ class RightsViewTest extends TestCase
 
     public function testTheAccountPageSaysWhoItIsAbout(): void
     {
+        $intended = ' This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet.';
+
         $user           = $this->createStub(User::class);
         $user->username = 'alice';
         $user->access   = 75;
@@ -138,9 +140,10 @@ class RightsViewTest extends TestCase
         $own    = $this->createView([], true, $user);
         $viewAs = $this->createView([], true, $user, 'alice');
 
-        self::assertSame('You are alice, with the rights of: Catalog Manager (access level 75)', $own->getSummary());
-        self::assertSame('alice has the rights of: Catalog Manager (access level 75)', $viewAs->getSummary());
-        self::assertNull($this->createView([], true)->getSummary());
+        self::assertSame('You are alice, with the rights of: Catalog Manager (access level 75).' . $intended, $own->getSummary());
+        self::assertSame('alice has the rights of: Catalog Manager (access level 75).' . $intended, $viewAs->getSummary());
+        self::assertSame(ltrim($intended), $this->createView([], true)->getSummary());
+        self::assertNull($this->createView([], false)->getSummary());
 
         $visitor           = $this->createStub(User::class);
         $visitor->id       = -1;
@@ -149,7 +152,7 @@ class RightsViewTest extends TestCase
         $visitor->method('getId')->willReturn(-1);
 
         self::assertSame(
-            'You are not signed in, with the rights of: Guest (access level 5)',
+            'You are not signed in, with the rights of: Guest (access level 5).' . $intended,
             $this->createView([], true, $visitor)->getSummary()
         );
     }

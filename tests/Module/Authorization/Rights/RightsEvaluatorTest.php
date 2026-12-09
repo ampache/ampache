@@ -55,7 +55,7 @@ class RightsEvaluatorTest extends TestCase
         yield 'a level setting the role meets' => ['upload.send@web', RightRoleEnum::GUEST, ['allow_upload' => '1', 'upload_access_level' => '5'], null];
         yield 'a level setting written as a name' => ['playback.stream@web', RightRoleEnum::USER, ['allow_stream_playback' => '1', 'config:webplayer_level' => 'user'], null];
         yield 'level 0 lets nobody in' => ['upload.send@web', RightRoleEnum::ADMIN, ['allow_upload' => '1', 'upload_access_level' => '0'], 'Asks for a higher access level: Upload Access Level'];
-        yield 'level 0 lets everybody in where the guard reads it so' => ['playback.localplay@web', RightRoleEnum::GUEST, ['localplay_level' => '0'], null];
+        yield 'level 0 lets everybody in where the guard reads it so' => ['playback.stream@web', RightRoleEnum::GUEST, ['allow_stream_playback' => '1', 'config:webplayer_level' => '0'], null];
         yield 'a setting that was not read' => ['library.edit@web', RightRoleEnum::OWNER, [], 'Disabled: Allow users to edit uploaded songs'];
         yield 'a row nobody holds' => ['library.disabled@subsonic', RightRoleEnum::ADMIN, [], 'Nobody may do this'];
     }

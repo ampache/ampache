@@ -52,6 +52,7 @@ use Ampache\Module\User\PrivateMessage\PrivateMessageCreatorInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Shoutbox;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\PrivateMessageRepositoryInterface;
 use Ampache\Repository\ShoutRepositoryInterface;
@@ -107,17 +108,15 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
                     $this->createStub(ShoutObjectLoaderInterface::class)
                 )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
-            'social.shout_moderate@web' => fn(): bool => $this->agreeing(
-                fn(): bool => $this->reachesTheFormToken(
-                    fn(RequestParserInterface $requestParser): ?ResponseInterface => new DeleteAction(
-                        $this->createStub(UiInterface::class),
-                        $requestParser,
-                        $this->config,
-                        $this->createStub(ShoutRepositoryInterface::class)
-                    )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
-                ),
-                $this->editShout(...)
+            'social.shout_delete@web' => fn(): bool => $this->reachesTheFormToken(
+                fn(RequestParserInterface $requestParser): ?ResponseInterface => new DeleteAction(
+                    $this->createStub(UiInterface::class),
+                    $requestParser,
+                    $this->config,
+                    $this->createShoutRepository()
+                )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
+            'social.shout_edit@web' => $this->editShout(...),
             'social.message@web' => fn(): bool => $this->reachesTheFormToken(
                 fn(RequestParserInterface $requestParser): ?ResponseInterface => new AddMessageAction(
                     $this->config,
@@ -162,6 +161,20 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
         )->addchatmessage([], $viewer));
 
         return $sent;
+    }
+
+    /**
+     * A repository holding one comment, posted by the item owner of the current role
+     */
+    private function createShoutRepository(): ShoutRepositoryInterface
+    {
+        $shout = $this->createStub(Shoutbox::class);
+        $shout->method('getUserId')->willReturn($this->ownerId());
+
+        $shoutRepository = $this->createStub(ShoutRepositoryInterface::class);
+        $shoutRepository->method('findById')->willReturn($shout);
+
+        return $shoutRepository;
     }
 
     /**

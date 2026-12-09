@@ -62,13 +62,11 @@ class LabelRightsTest extends AbstractRightsProbeTestCase
                 fn(RequestParserInterface $requestParser): ?ResponseInterface => new AddLabelAction($this->createStub(UiInterface::class), $this->config, $requestParser)
                     ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
+            'label.edit@web' => $this->editOnTheWeb(...),
             'label.delete@web' => $this->deleteOnTheWeb(...),
         ];
     }
 
-    /**
-     * The label stands for one the item owner of the role created; an allowed account gets it deleted
-     */
     private function deleteOnTheWeb(): bool
     {
         $label = $this->createStub(Label::class);
@@ -96,5 +94,16 @@ class LabelRightsTest extends AbstractRightsProbeTestCase
                 $this->createStub(DeletionUrlResolverInterface::class)
             )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
         ) && $deleted;
+    }
+
+    /**
+     * The label stands for one the item owner of the role created; an allowed account gets it deleted
+     */
+    private function editOnTheWeb(): bool
+    {
+        $label = $this->createStub(Label::class);
+        $label->method('get_user_owner')->willReturn($this->ownerId());
+
+        return $this->saveTheEditDialog('label_row', $label);
     }
 }
