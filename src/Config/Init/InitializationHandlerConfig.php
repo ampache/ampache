@@ -36,11 +36,11 @@ final readonly class InitializationHandlerConfig implements InitializationHandle
 {
     public const string CONFIG_FILE_PATH = __DIR__ . '/../../../config/ampache.cfg.php';
 
+    public const string VERSION = '8.6.0'; // AMPACHE_VERSION
+
     private const string CONFIG_VERSION = '105'; // AMPACHE_CONFIG_VERSION
 
     private const string STRUCTURE = 'public';
-
-    private const string VERSION = '8.6.0'; // AMPACHE_VERSION
 
     public function __construct(private EnvironmentInterface $environment) {}
 

@@ -107,7 +107,7 @@
         "spelling:check": "@php resources/scripts/tests/us_english.php",
         "cs:fix": "vendor/bin/php-cs-fixer fix",
         "cs:check": "vendor/bin/php-cs-fixer fix --dry-run -vv",
-        "fix": "composer run-script rector:fix && composer run-script cs:fix && composer run-script api:docs && composer tests",
+        "fix": "composer run-script rector:fix && composer run-script cs:fix && composer run-script api:docs && composer run-script rights:docs && composer tests",
         "api:docs": [
             "@php resources/scripts/composer/python.php resources/scripts/api-docs/generate_openapi_schemas.py",
             "@php resources/scripts/composer/python.php resources/scripts/api-docs/generate_api_methods_md.py",
@@ -120,6 +120,7 @@
             "@php resources/scripts/composer/python.php resources/scripts/api-docs/check_openapi_examples.py --strict",
             "@php resources/scripts/composer/python.php resources/scripts/api-docs/lint_openapi.py"
         ],
+        "rights:docs": "@php resources/scripts/composer/rights_docs.php",
         "post-autoload-dump": [
             "@php resources/scripts/composer/check_tag_tools.php",
             "@php resources/scripts/composer/install_git_hooks.php"
@@ -142,6 +143,7 @@
         "fix": "Applies cs:fix and rector:fix together; run before composer qa to clear style/rector failures",
         "api:docs": "Regenerates docs/openapi.json and the API method reference documents (needs Python 3)",
         "api:docs:check": "Fails if the generated API documents are out of date with the code (needs Python 3)",
+        "rights:docs": "Regenerates docs/RIGHTS.md and docs/rights.html from the rights matrix",
         "rector:dry": "Performs rector code-migrations dry-run",
         "rector:fix": "Applies pending rector code-migrations"
     },

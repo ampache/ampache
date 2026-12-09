@@ -29,6 +29,7 @@ use Ampache\Module\Application\Admin\System\ResetDbCharsetAction;
 use Ampache\Module\Application\Admin\System\ShowClearCacheAction;
 use Ampache\Module\Application\Admin\System\ShowDebugAction;
 use Ampache\Module\Application\Admin\System\ShowResetDbCharsetAction;
+use Ampache\Module\Application\Admin\System\ShowRightsAction;
 use Ampache\Module\Application\Admin\System\WriteConfigAction;
 use Ampache\Module\Application\ApplicationRunner;
 use Nyholm\Psr7Server\ServerRequestCreatorInterface;
@@ -47,6 +48,7 @@ $dic->get(ApplicationRunner::class)->run(
         ShowDebugAction::REQUEST_KEY => ShowDebugAction::class,
         ClearCacheAction::REQUEST_KEY => ClearCacheAction::class,
         ShowClearCacheAction::REQUEST_KEY => ShowClearCacheAction::class,
+        ShowRightsAction::REQUEST_KEY => ShowRightsAction::class,
     ],
     ShowDebugAction::REQUEST_KEY
 );
