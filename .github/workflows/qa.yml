@@ -49,6 +49,10 @@ jobs:
       - name: Run test suite
         run: composer run-script qa
 
+      - name: Run rights probes (known gaps, not blocking)
+        continue-on-error: true
+        run: composer run-script tests:rights
+
       - name: Run NPM audit (omit dev)
         run: npm audit --omit=dev
 

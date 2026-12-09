@@ -44,6 +44,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
 * Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
+* A rights matrix says who may edit, upload, play and download, manage playlists, collections, shares, podcasts and radio stations, labels, videos and broadcasts, control Localplay and vote, rate, comment and follow, and administer the server, through the web, the API, Subsonic, Jellyfin, DAAP and UPnP, under Preferences > Rights for your account and Server Config > Rights for admins, who can view it as any user; `composer rights:docs` writes it to `docs/RIGHTS.md` and `docs/rights.html`
 
 ### Changed (8.6.0)
 

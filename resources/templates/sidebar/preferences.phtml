@@ -57,6 +57,7 @@ $expander  = T_('Expand/Collapse'); ?>
         </h4>
         <ul class="sb3<?php echo ($this->isCollapsed('preference_account')) ? ' collapsed' : ''; ?>" id="sb_preference_account">
             <li id="sb_preference_account_account"><a href="<?php echo $this->e($webPath); ?>/preferences.php?tab=account"><?php echo T_('Account'); ?></a></li>
+            <li id="sb_preference_account_rights"><a href="<?php echo $this->e($webPath); ?>/rights.php"><?php echo T_('Rights'); ?></a></li>
             <?php if ($this->showQuickConnect()) { ?>
             <li id="sb_preference_account_quickconnect"><a href="<?php echo $this->e($webPath); ?>/preferences.php?tab=quickconnect"><?php echo T_('QuickConnect'); ?></a></li>
             <?php } ?>
