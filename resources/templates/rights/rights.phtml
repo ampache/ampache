@@ -1,0 +1,268 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+// rights/rights.phtml -- rendered by Ampache\Gui\Rights\RightsView, in the app and in docs/rights.html
+
+use Ampache\Module\Authorization\Rights\RightRoleEnum;
+
+/** @var Ampache\Gui\Rights\RightsView $this */
+
+$isMatrix   = $this->isMatrix();
+$categories = $this->getCategories();
+$viewAs     = $this->getViewAs();
+$summary    = $this->getSummary();
+$technical  = $this->isDocumentation(); ?>
+<style>
+    .rights_yes { color: #2e7d32; }
+    .rights_no { color: #c62828; }
+    .rights_guards { font-size: smaller; opacity: 0.7; }
+    .rights_guards summary { cursor: pointer; }
+    .rights_guards ul { margin: 0.2em 0 0; padding-left: 1.4em; }
+    #rights tr.rights_inactive td { background-image: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.15) 0 6px, transparent 6px 12px); }
+    #rights tr.rights_untested td { opacity: 0.7; font-style: italic; }
+    #rights td:first-child { min-width: 16em; }
+    #rights .tab_content { overflow-x: auto; }
+    #rights .rights_condition { margin-left: 1.2em; text-indent: -1.2em; }
+    #rights .rights_key { white-space: nowrap; }
+    #rights .rights_condition code { cursor: help; text-decoration: underline dotted; }
+    #rights .rights_needs { font-size: smaller; opacity: 0.8; }
+    #tabs li.rights_tab_empty a { opacity: 0.4; }
+    #rights .rights_column_hover { box-shadow: inset 0 0 0 9999px rgba(128, 128, 128, 0.2); }
+    .rights_summary { margin: 0 0 1em; padding: 0.6em 0.9em; border-left: 3px solid rgba(128, 128, 128, 0.6); background-color: rgba(128, 128, 128, 0.12); border-radius: 4px; }
+    .rights_toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 1.2em; margin: 0 0 1.2em; }
+    .rights_toolbar label { display: inline-flex; align-items: center; gap: 0.4em; }
+    .rights_search { position: relative; display: inline-flex; align-items: center; }
+    .rights_search input { min-width: 16em; padding-right: 1.8em; }
+    .rights_search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+    .rights_search button { position: absolute; right: 0.3em; padding: 0 0.2em; border: 0; background: none; color: inherit; font-size: 1.1em; line-height: 1; opacity: 0.5; cursor: pointer; }
+    .rights_search button:hover { opacity: 0.9; }
+</style>
+<?php if ($viewAs !== null) { ?>
+<form method="get" action="system.php" class="rights_toolbar">
+    <input type="hidden" name="action" value="show_rights" />
+    <label><?php echo T_('View as'); ?> <input type="text" name="username" value="<?php echo $this->e($viewAs); ?>" placeholder="<?php echo $this->e(T_('Username')); ?>" autocapitalize="none" spellcheck="false" /></label>
+    <input type="submit" value="<?php echo $this->e(T_('Show')); ?>" />
+    <?php if ($viewAs !== '') { ?>
+    <a href="system.php?action=show_rights"><?php echo T_('Every level'); ?></a>
+    <?php } ?>
+</form>
+<?php } ?>
+<?php if ($summary !== null) { ?>
+<p class="rights_summary"><?php echo $this->e($summary); ?></p>
+<?php } ?>
+<div class="rights_toolbar">
+    <span class="rights_search">
+        <input type="search" id="rights_search" placeholder="<?php echo $this->e(T_('Search every tab')); ?>" enterkeyhint="search" />
+        <button type="button" id="rights_search_clear" title="<?php echo $this->e(T_('Clear')); ?>" aria-label="<?php echo $this->e(T_('Clear')); ?>" hidden>&times;</button>
+    </span>
+    <?php if (!$isMatrix) { ?>
+    <label><input type="checkbox" id="rights_mine" /> <?php echo T_('Only my rights'); ?></label>
+    <?php } ?>
+</div>
+<div class="tabs_wrapper" id="rights">
+    <div id="tabs_container">
+        <ul id="tabs">
+            <?php foreach ($categories as $index => $category) { ?>
+            <li<?php echo ($index === 0) ? ' class="tab_active"' : ''; ?>><a href="#rights_<?php echo $category->value; ?>"><?php echo $this->e($category->label()); ?><span class="rights_count"></span></a></li>
+            <?php } ?>
+        </ul>
+    </div>
+    <div id="tabs_content">
+        <?php foreach ($categories as $index => $category) { ?>
+        <div id="rights_<?php echo $category->value; ?>" class="tab_content"<?php echo ($index === 0) ? ' style="display: block;"' : ''; ?>>
+            <table class="tabledata striped-rows">
+                <thead>
+                    <tr class="th-top">
+                        <th><?php echo T_('Action'); ?></th>
+                        <th><?php echo T_('Entry'); ?></th>
+                        <?php if ($isMatrix) {
+                            foreach (RightRoleEnum::columns() as $role) { ?>
+                        <th><?php echo $this->e($role->label()); ?></th>
+                        <?php }
+                            } else { ?>
+                        <th><?php echo T_('Allowed'); ?></th>
+                        <th><?php echo T_('Why'); ?></th>
+                        <?php } ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($this->getRows($category) as $row) {
+                        $right   = $row['right'];
+                        $verdict = ($isMatrix) ? null : $this->verdict($right);
+                        $classes = [];
+                        if ($verdict !== null && !$verdict['allowed']) {
+                            $classes[] = 'rights_refused';
+                        }
+                        if ($row['inactive']) {
+                            $classes[] = 'rights_inactive';
+                        }
+                        if ($technical && $right->untested !== '') {
+                            $classes[] = 'rights_untested';
+                        } ?>
+                    <tr<?php echo ($classes !== []) ? ' class="' . implode(' ', $classes) . '"' : ''; ?>>
+                        <td>
+                            <?php echo $this->e($right->label); ?>
+                            <?php if ($right->help !== '') { ?>
+                            <br /><small><?php echo $this->e($right->help); ?></small>
+                            <?php } ?>
+                            <?php if ($technical) { ?>
+                            <?php if ($right->untested !== '') { ?>
+                            <br /><small><?php echo T_('Not checked by a test'); ?>: <?php echo $this->e($right->untested); ?></small>
+                            <?php } ?>
+                            <details class="rights_guards">
+                                <summary><?php echo T_('Checked in'); ?></summary>
+                                <ul>
+                                    <?php foreach ($row['guards'] as $guard) { ?>
+                                    <li><code><?php echo $this->e($guard); ?></code></li>
+                                    <?php } ?>
+                                </ul>
+                            </details>
+                            <?php } ?>
+                        </td>
+                        <td>
+                            <?php echo $this->e($row['entries']); ?>
+                            <?php if ($row['inactive']) { ?>
+                            <br /><small><?php echo T_('Disabled'); ?></small>
+                            <?php } ?>
+                        </td>
+                        <?php if ($verdict === null) {
+                            foreach (RightRoleEnum::columns() as $role) {
+                                $cell = $this->describeCell($right, $role); ?>
+                        <td class="<?php echo ($cell['holds']) ? 'rights_yes' : 'rights_no'; ?>">
+                            <?php if ($cell['conditions'] === []) {
+                                echo $this->e($cell['text']);
+                            } else { ?>
+                            <div class="rights_needs"><?php echo $this->e($cell['needs']); ?></div>
+                            <?php foreach ($cell['conditions'] as $condition) { ?>
+                            <div class="rights_condition <?php echo ($condition['holds']) ? 'rights_yes' : 'rights_no'; ?>"><span class="rights_key"><?php echo ($condition['holds']) ? '✓' : '✗'; ?> <code title="<?php echo $this->e($condition['title']); ?>"><?php echo $this->e($condition['key']); ?></code></span> <?php echo $this->e($condition['test']); ?></div>
+                            <?php }
+                            } ?>
+                        </td>
+                        <?php }
+                            } else { ?>
+                        <td class="<?php echo ($verdict['allowed']) ? 'rights_yes' : 'rights_no'; ?>"><?php echo ($verdict['allowed']) ? '✓' : '✗'; ?></td>
+                        <td><?php echo $this->e($verdict['text']); ?></td>
+                        <?php } ?>
+                    </tr>
+                    <?php } ?>
+                </tbody>
+            </table>
+        </div>
+        <?php } ?>
+    </div>
+</div>
+<?php if ($isMatrix) { ?>
+<h3><?php echo $this->e($this->getSettingsTitle()); ?></h3>
+<table class="tabledata striped-rows">
+    <thead>
+        <tr class="th-top">
+            <th><?php echo T_('Setting'); ?></th>
+            <th><?php echo T_('Description'); ?></th>
+            <th><?php echo T_('Value'); ?></th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php foreach ($this->getSettings() as $setting) { ?>
+        <tr>
+            <td><?php echo $this->e($setting['name']); ?></td>
+            <td>
+                <?php echo $this->e($setting['description']); ?>
+                <?php if ($setting['help'] !== '') { ?>
+                <br /><small><?php echo $this->e($setting['help']); ?></small>
+                <?php } ?>
+            </td>
+            <td><?php echo $this->e($setting['value']); ?></td>
+        </tr>
+        <?php } ?>
+    </tbody>
+</table>
+<?php } ?>
+<script>
+    // filters every tab at once: each tab counts its matches and greys out when it has none
+    (function () {
+        var search = document.getElementById("rights_search");
+        var mine = document.getElementById("rights_mine");
+
+        function filter() {
+            var words = search.value.toLowerCase().trim();
+            var mineOnly = mine !== null && mine.checked;
+            document.querySelectorAll("#rights .tab_content").forEach(function (panel) {
+                var shown = 0;
+                panel.querySelectorAll("tbody tr").forEach(function (row) {
+                    var visible = row.textContent.toLowerCase().indexOf(words) !== -1
+                        && !(mineOnly && row.classList.contains("rights_refused"));
+                    row.hidden = !visible;
+                    if (visible) {
+                        shown++;
+                    }
+                });
+
+                var tab = document.querySelector("#tabs a[href=\"#" + panel.id + "\"]");
+                tab.querySelector(".rights_count").textContent = (words !== "" || mineOnly) ? " (" + shown + ")" : "";
+                tab.parentNode.classList.toggle("rights_tab_empty", shown === 0);
+            });
+        }
+
+<?php if ($isMatrix) { ?>
+        // narrow columns are hard to follow: the column under the pointer is shaded from top to bottom
+        document.querySelectorAll("#rights table").forEach(function (table) {
+            function unshade() {
+                table.querySelectorAll(".rights_column_hover").forEach(function (shaded) {
+                    shaded.classList.remove("rights_column_hover");
+                });
+            }
+
+            table.addEventListener("mouseover", function (event) {
+                var cell = event.target.closest("td, th");
+                unshade();
+                if (cell === null || cell.cellIndex < 2) {
+                    return;
+                }
+                table.querySelectorAll("tr").forEach(function (row) {
+                    if (row.cells[cell.cellIndex] !== undefined) {
+                        row.cells[cell.cellIndex].classList.add("rights_column_hover");
+                    }
+                });
+            });
+            table.addEventListener("mouseleave", unshade);
+        });
+<?php } ?>
+
+        var clear = document.getElementById("rights_search_clear");
+        search.addEventListener("input", function () {
+            clear.hidden = search.value === "";
+            filter();
+        });
+        clear.addEventListener("click", function () {
+            search.value = "";
+            clear.hidden = true;
+            filter();
+            search.focus();
+        });
+        if (mine !== null) {
+            mine.addEventListener("change", filter);
+        }
+    })();
+</script>

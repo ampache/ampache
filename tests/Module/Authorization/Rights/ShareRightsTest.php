@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+namespace Ampache\Module\Authorization\Rights;
+
+use Ampache\Module\Api\Method\Api8\ShareCreate8Method;
+use Ampache\Module\Api\Method\ShareDeleteMethod;
+use Ampache\Module\Api\Method\ShareEditMethod;
+use Ampache\Module\Api\Subsonic\Handler\ShareHandler;
+use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
+use Ampache\Module\Api\Subsonic_Json_Data;
+use Ampache\Module\Api\Subsonic_Xml_Data;
+use Ampache\Module\Application\Exception\AccessDeniedException;
+use Ampache\Module\Application\Share\CleanAction;
+use Ampache\Module\Application\Share\CreateAction;
+use Ampache\Module\Application\Share\DeleteAction;
+use Ampache\Module\Application\Share\ExternalShareAction;
+use Ampache\Module\Share\ShareCreatorInterface;
+use Ampache\Module\User\PasswordGeneratorInterface;
+use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Module\Util\UiInterface;
+use Ampache\Module\Util\ZipHandlerInterface;
+use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\Share;
+use Ampache\Repository\Model\User;
+use Ampache\Repository\ShareRepositoryInterface;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Override;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\NullLogger;
+
+/**
+ * The share rows of the rights matrix against the guards that decide them
+ */
+class ShareRightsTest extends AbstractRightsProbeTestCase
+{
+    /** Whether the probe got as far as changing or deleting the share */
+    private bool $changed = false;
+
+    #[Override]
+    protected static function category(): RightCategoryEnum
+    {
+        return RightCategoryEnum::SHARE;
+    }
+
+    #[Override]
+    protected static function unprobed(): array
+    {
+        return [
+            'share.create@subsonic',
+        ];
+    }
+
+    #[Override]
+    protected function probes(): array
+    {
+        // a share the account may not touch is answered as one that does not exist, so only the change tells
+        return [
+            'share.create@web' => fn(): bool => $this->reachesTheFormToken(
+                fn(RequestParserInterface $requestParser): ?ResponseInterface => new CreateAction(
+                    $this->config,
+                    $this->createStub(UiInterface::class),
+                    new NullLogger(),
+                    $this->createStub(PasswordGeneratorInterface::class),
+                    $this->createStub(ZipHandlerInterface::class),
+                    $requestParser,
+                    $this->createStub(ShareCreatorInterface::class),
+                    $this->createStub(LibraryItemLoaderInterface::class)
+                )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+            ),
+            // a type that cannot be shared is only told to an account past the check
+            'share.create@api' => fn(): bool => $this->callApi(
+                new ShareCreate8Method($this->config, $this->functionChecker, $this->createStub(PasswordGeneratorInterface::class), $this->createStub(ShareCreatorInterface::class)),
+                ['filter' => '1', 'type' => 'bogus']
+            ),
+            'share.external@web' => $this->shareExternally(...),
+            'share.edit@api' => fn(): bool => $this->callApi(new ShareEditMethod($this->config, $this->createShareRepository()), ['filter' => '1']) && $this->changed,
+            'share.delete@web' => $this->deleteOnTheWeb(...),
+            'share.delete@api' => fn(): bool => $this->callApi(new ShareDeleteMethod($this->config, $this->createShareRepository()), ['filter' => '1']) && $this->changed,
+            'share.delete@subsonic' => $this->deleteThroughSubsonic(...),
+            'share.clean@web' => $this->clean(...),
+        ];
+    }
+
+    private function clean(): bool
+    {
+        // share.php needs a session for this action, so nobody signed in never reaches it
+        if (!$this->viewer instanceof User) {
+            return false;
+        }
+
+        return $this->isLetThrough(
+            fn(): ?ResponseInterface => new CleanAction($this->config, $this->createStub(UiInterface::class), $this->createStub(ShareRepositoryInterface::class))
+                ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+        );
+    }
+
+    /**
+     * A repository holding one share of the item owner of the current role, noting when it is changed or deleted
+     */
+    private function createShareRepository(): ShareRepositoryInterface
+    {
+        $this->changed = false;
+
+        $share = $this->createPartialMock(Share::class, ['update']);
+        $share->method('update')->willReturnCallback(function (): bool {
+            $this->changed = true;
+
+            return true;
+        });
+        $share->id             = 1;
+        $share->user           = $this->ownerId();
+        $share->allow_stream   = true;
+        $share->allow_download = true;
+        $share->expire_days    = 7;
+        $share->max_counter    = 0;
+
+        $shareRepository = $this->createStub(ShareRepositoryInterface::class);
+        $shareRepository->method('findById')->willReturn($share);
+        $shareRepository->method('delete')->willReturnCallback(function (): void {
+            $this->changed = true;
+        });
+
+        return $shareRepository;
+    }
+
+    private function deleteOnTheWeb(): bool
+    {
+        $requestParser = $this->createStub(RequestParserInterface::class);
+        $requestParser->method('verifyForm')->willReturn(true);
+        $requestParser->method('getFromRequest')->willReturn('1');
+
+        return $this->isLetThrough(
+            fn(): ?ResponseInterface => new DeleteAction($requestParser, $this->config, $this->createStub(UiInterface::class), $this->createShareRepository())
+                ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+        ) && $this->changed;
+    }
+
+    private function deleteThroughSubsonic(): bool
+    {
+        $shareRepository = $this->createShareRepository();
+
+        return $this->callSubsonic(fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new ShareHandler(
+            $this->createStub(PasswordGeneratorInterface::class),
+            $responseHandler,
+            $this->createStub(ShareCreatorInterface::class),
+            $shareRepository,
+            $this->createStub(Subsonic_Json_Data::class),
+            $this->createStub(Subsonic_Xml_Data::class)
+        )->deleteshare([], $viewer)) && $this->changed;
+    }
+
+    /**
+     * Past the rule, the action asks which plugin to share through, and none is given
+     */
+    private function shareExternally(): bool
+    {
+        try {
+            new ExternalShareAction(
+                $this->createStub(RequestParserInterface::class),
+                $this->config,
+                $this->createStub(PasswordGeneratorInterface::class),
+                new Psr17Factory(),
+                $this->functionChecker,
+                $this->createStub(ShareCreatorInterface::class),
+                $this->createStub(LibraryItemLoaderInterface::class)
+            )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper());
+        } catch (AccessDeniedException $exception) {
+            return $exception->getMessage() === 'Access Denied - Unknown external share plugin';
+        }
+
+        return true;
+    }
+}

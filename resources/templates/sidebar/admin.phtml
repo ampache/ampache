@@ -68,6 +68,7 @@ if ($this->isAdmin()) {
         </h4>
         <ul class="sb3<?php echo ($this->isCollapsed('admin_server')) ? ' collapsed' : ''; ?>" id="sb_admin_server">
             <li id="sb_admin_ot_Debug"><a href="<?php echo $this->e($adminPath); ?>/system.php?action=show_debug"><?php echo T_('Ampache Debug'); ?></a></li>
+            <li id="sb_admin_ot_Rights"><a href="<?php echo $this->e($adminPath); ?>/system.php?action=show_rights"><?php echo T_('Rights'); ?></a></li>
             <?php foreach ($this->getServerCategories() as $category) { ?>
             <li id="sb_admin_server_<?php echo $this->e(ucfirst($category['tab'])); ?>"><a href="<?php echo $this->e($this->getWebPath()); ?>/preferences.php?action=admin&tab=<?php echo $this->e($category['tab']); ?>"><?php echo $this->e($category['label']); ?></a></li>
             <?php } ?>

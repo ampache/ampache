@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+namespace Ampache\Module\Authorization\Rights;
+
+use Ampache\Module\Api\Ajax\Handler\CollectionAjaxHandler;
+use Ampache\Module\Api\Method\Api8\CollectionAdd8Method;
+use Ampache\Module\Api\Method\Api8\CollectionCreate8Method;
+use Ampache\Module\Api\Method\Api8\CollectionDelete8Method;
+use Ampache\Module\Api\Method\Api8\CollectionEdit8Method;
+use Ampache\Module\Application\Collection\CreateAction;
+use Ampache\Module\Application\Collection\DeleteCollectionAction;
+use Ampache\Module\Application\Collection\SetTrackNumbersAction;
+use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\CollectionRepositoryInterface;
+use Ampache\Repository\Model\Collection;
+use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\User;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Override;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+
+/**
+ * The collection rows of the rights matrix against the guards that decide them
+ */
+class CollectionRightsTest extends AbstractRightsProbeTestCase
+{
+    #[Override]
+    protected static function category(): RightCategoryEnum
+    {
+        return RightCategoryEnum::COLLECTION;
+    }
+
+    #[Override]
+    protected static function unprobed(): array
+    {
+        return [];
+    }
+
+    #[Override]
+    protected function probes(): array
+    {
+        // the methods go on to ask for a parameter they were not given, or refuse a type a collection cannot hold
+        return [
+            'collection.create@web' => fn(): bool => $this->reachesTheFormToken(
+                fn(RequestParserInterface $requestParser): ?ResponseInterface => new CreateAction(
+                    $this->config,
+                    $this->createStub(CollectionRepositoryInterface::class),
+                    $requestParser,
+                    $this->createStub(UiInterface::class)
+                )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+            ),
+            'collection.create@api' => fn(): bool => $this->callApi(new CollectionCreate8Method($this->createStub(CollectionRepositoryInterface::class)), []),
+            'collection.create_from_list@web' => $this->createFromAList(...),
+            'collection.add@web' => fn(): bool => $this->reachesTheHeader(
+                fn(UiInterface $ui): ?ResponseInterface => new SetTrackNumbersAction($this->createStub(RequestParserInterface::class), $this->createRepository(), $ui)
+                    ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+            ),
+            'collection.add@api' => fn(): bool => $this->callApi(new CollectionAdd8Method($this->createRepository()), ['filter' => '1']),
+            'collection.rename@api' => fn(): bool => $this->callApi(new CollectionEdit8Method($this->createRepository()), ['filter' => '1', 'object_type' => 'bogus']),
+            'collection.delete@web' => $this->deleteOnTheWeb(...),
+            'collection.delete@api' => fn(): bool => $this->callApi(new CollectionDelete8Method($this->createRepository()), ['filter' => '1']),
+        ];
+    }
+
+    /**
+     * A refused account is turned away before the collection is created, an allowed one gets it created
+     */
+    private function createFromAList(): bool
+    {
+        if (!$this->viewer instanceof User) {
+            return false;
+        }
+
+        $requestParser = $this->createStub(RequestParserInterface::class);
+        $requestParser->method('getFromRequest')->willReturnCallback(
+            static fn(string $name): string => ($name === 'action') ? 'append_item' : ''
+        );
+
+        $created    = false;
+        $repository = $this->createStub(CollectionRepositoryInterface::class);
+        $repository->method('create')->willReturnCallback(static function () use (&$created): ?int {
+            $created = true;
+
+            return null;
+        });
+
+        ob_start();
+        new CollectionAjaxHandler($requestParser, $repository, $this->createStub(BrowseFactoryInterface::class), $this->createStub(ModelFactoryInterface::class))
+            ->handle($this->viewer);
+        ob_end_clean();
+
+        return $created;
+    }
+
+    /**
+     * A public collection of the item owner of the role, so that only the right to change it is in question
+     */
+    private function createRepository(): CollectionRepositoryInterface
+    {
+        $collection       = $this->createPartialMock(Collection::class, ['get_link']);
+        $collection->id   = 1;
+        $collection->user = $this->ownerId();
+        $collection->type = 'public';
+
+        $repository = $this->createStub(CollectionRepositoryInterface::class);
+        $repository->method('findById')->willReturn($collection);
+
+        return $repository;
+    }
+
+    private function deleteOnTheWeb(): bool
+    {
+        $request = $this->createStub(ServerRequestInterface::class);
+        $request->method('getQueryParams')->willReturn(['collection' => '1']);
+
+        return $this->fromThisServer(fn(): bool => $this->isLetThrough(
+            fn(): ResponseInterface => new DeleteCollectionAction($this->createRepository(), new Psr17Factory(), $this->config)->run($request, $this->gatekeeper())
+        ));
+    }
+}
