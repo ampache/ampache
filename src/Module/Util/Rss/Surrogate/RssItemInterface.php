@@ -35,6 +35,11 @@ interface RssItemInterface
     public function getAuthor(): string;
 
     /**
+     * The MusicBrainz artist url for the displayed author, when the library knows it
+     */
+    public function getAuthorMusicBrainzUrl(): ?string;
+
+    /**
      * Returns the itunes category of the item
      */
     public function getCategory(): string;
@@ -89,11 +94,6 @@ interface RssItemInterface
      * The MusicBrainz url naming what this feed is about, when the library knows its identifier
      */
     public function getMusicBrainzUrl(): ?string;
-
-    /**
-     * The MusicBrainz artist url for the displayed author, when the library knows it
-     */
-    public function getAuthorMusicBrainzUrl(): ?string;
 
     /**
      * Returns the name of the owner

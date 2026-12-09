@@ -99,9 +99,10 @@ final readonly class SlskdClient implements SlskdClientInterface
             }
         }
 
+        $path   = '/api/v0/searches/' . rawurlencode($searchId);
         $waited = 0;
         do {
-            $search = $this->call('GET', '/api/v0/searches/' . rawurlencode($searchId) . '?includeResponses=true');
+            $search = $this->call('GET', $path . '?includeResponses=true');
             if (!empty($search['isComplete'])) {
                 break;
             }
@@ -109,6 +110,17 @@ final readonly class SlskdClient implements SlskdClientInterface
             sleep(self::SEARCH_POLL);
             $waited += self::SEARCH_POLL;
         } while ($waited <= self::SEARCH_WAIT + self::SEARCH_POLL);
+
+        if (empty($search['isComplete'])) {
+            // slskd only hands over the responses of a finished search, so a slow one is stopped to collect what it found
+            try {
+                $this->call('PUT', $path);
+            } catch (SlskdException) {
+                // the search may have finished on its own just now
+            }
+
+            $search = $this->call('GET', $path . '?includeResponses=true');
+        }
 
         $responses = [];
         foreach ((array) ($search['responses'] ?? []) as $response) {
@@ -148,6 +160,7 @@ final readonly class SlskdClient implements SlskdClientInterface
         try {
             $response = match ($method) {
                 'POST' => Requests::post($url, $headers, $data, $options),
+                'PUT' => Requests::put($url, $headers, $data, $options),
                 'DELETE' => Requests::delete($url, $headers, $options),
                 default => Requests::get($url, $headers, $options),
             };
@@ -173,7 +186,7 @@ final readonly class SlskdClient implements SlskdClientInterface
     }
 
     /**
-     * The id of a finished search for this text that slskd still holds from a recent attempt, so it is read rather than repeated
+     * The id of a search for this text that slskd still holds from a recent attempt, so it is read or awaited rather than repeated
      */
     private function completedSearch(string $text): ?string
     {
@@ -181,7 +194,6 @@ final readonly class SlskdClient implements SlskdClientInterface
             if (
                 is_array($search)
                 && strcasecmp((string) ($search['searchText'] ?? ''), $text) === 0
-                && !empty($search['isComplete'])
                 && (time() - (int) strtotime((string) ($search['startedAt'] ?? ''))) < self::REUSE_WITHIN
             ) {
                 return (string) ($search['id'] ?? '') ?: null;

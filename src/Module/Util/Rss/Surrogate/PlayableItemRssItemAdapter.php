@@ -86,6 +86,32 @@ final readonly class PlayableItemRssItemAdapter implements RssItemInterface
     }
 
     /**
+     * The MusicBrainz artist url for the displayed author, when the library knows it.
+     */
+    public function getAuthorMusicBrainzUrl(): ?string
+    {
+        if ($this->playable instanceof Song && !empty($this->playable->artist_mbid)) {
+            return 'https://musicbrainz.org/artist/' . $this->playable->artist_mbid;
+        }
+
+        if ($this->playable instanceof Artist && !empty($this->playable->mbid)) {
+            return 'https://musicbrainz.org/artist/' . $this->playable->mbid;
+        }
+
+        if ($this->playable instanceof container_item) {
+            $parent = $this->playable->get_parent();
+            if (($parent['object_type'] ?? null) === LibraryItemEnum::ARTIST && ($parent['object_id'] ?? 0) > 0) {
+                $artist = $this->libraryItemLoader->load(LibraryItemEnum::ARTIST, (int) $parent['object_id'], [Artist::class]);
+                if ($artist instanceof Artist) {
+                    return $this->musicBrainzUrl($artist);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Returns the itunes category of the item
      * https://www.rssboard.org/rss-validator/docs/error/InvalidItunesCategory.html
      */
@@ -237,32 +263,6 @@ final readonly class PlayableItemRssItemAdapter implements RssItemInterface
     public function getMusicBrainzUrl(): ?string
     {
         return $this->musicBrainzUrl($this->playable);
-    }
-
-    /**
-     * The MusicBrainz artist url for the displayed author, when the library knows it.
-     */
-    public function getAuthorMusicBrainzUrl(): ?string
-    {
-        if ($this->playable instanceof Song && !empty($this->playable->artist_mbid)) {
-            return 'https://musicbrainz.org/artist/' . $this->playable->artist_mbid;
-        }
-
-        if ($this->playable instanceof Artist && !empty($this->playable->mbid)) {
-            return 'https://musicbrainz.org/artist/' . $this->playable->mbid;
-        }
-
-        if ($this->playable instanceof container_item) {
-            $parent = $this->playable->get_parent();
-            if (($parent['object_type'] ?? null) === LibraryItemEnum::ARTIST && ($parent['object_id'] ?? 0) > 0) {
-                $artist = $this->libraryItemLoader->load(LibraryItemEnum::ARTIST, (int) $parent['object_id'], [Artist::class]);
-                if ($artist instanceof Artist) {
-                    return $this->musicBrainzUrl($artist);
-                }
-            }
-        }
-
-        return null;
     }
 
     /**
