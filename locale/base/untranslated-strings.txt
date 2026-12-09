@@ -152,10 +152,6 @@ msgid "before (x) days ago"
 msgstr ""
 
 #: Search::BASE_TYPES
-msgid "contains"
-msgstr ""
-
-#: Search::BASE_TYPES
 msgid "does not contain"
 msgstr ""
 
@@ -267,6 +263,3 @@ msgstr ""
 msgid "sounds like"
 msgstr ""
 
-#: Search::BASE_TYPES
-msgid "starts with"
-msgstr ""

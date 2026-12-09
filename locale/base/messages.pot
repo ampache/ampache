@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-05 07:44+1000\n"
+"POT-Creation-Date: 2026-12-10 08:43+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -429,9 +429,6 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-msgid "Toggle Artwork"
-msgstr ""
-
 msgid "Add"
 msgstr ""
 
@@ -564,7 +561,8 @@ msgstr ""
 msgid "Format"
 msgstr ""
 
-msgid "Make it ready .."
+#, php-format
+msgid "Connect to %s"
 msgstr ""
 
 msgid "Go"
@@ -2008,6 +2006,9 @@ msgstr ""
 msgid "Primary"
 msgstr ""
 
+msgid "Date Added"
+msgstr ""
+
 msgid "Missing Artists"
 msgstr ""
 
@@ -2484,6 +2485,9 @@ msgstr ""
 msgid "QuickConnect"
 msgstr ""
 
+msgid "Wanted Albums"
+msgstr ""
+
 msgid "Uploads"
 msgstr ""
 
@@ -2879,9 +2883,6 @@ msgstr ""
 msgid "Sticky"
 msgstr ""
 
-msgid "Date Added"
-msgstr ""
-
 msgid "Registration Date"
 msgstr ""
 
@@ -3138,6 +3139,15 @@ msgid "4 Stars"
 msgstr ""
 
 msgid "5 Stars"
+msgstr ""
+
+msgid "Private message"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Private message and email"
 msgstr ""
 
 msgid "Never"
@@ -3812,8 +3822,8 @@ msgstr ""
 
 msgid ""
 "Lets whoever uploaded a file edit its tags without being a content manager. "
-"They still cannot re-file it: the artist, album and owner fields are "
-"stripped from what they submit."
+"They can only re-file it under an artist and album of their own, and never "
+"hand it to another account."
 msgstr ""
 
 msgid ""
@@ -4374,6 +4384,9 @@ msgstr ""
 msgid "Added to playlist"
 msgstr ""
 
+msgid "That name already exists"
+msgstr ""
+
 #, php-format
 msgid "Ampache version: %s"
 msgstr ""
@@ -4495,9 +4508,6 @@ msgid "iTunes"
 msgstr ""
 
 msgid "A filter name is required"
-msgstr ""
-
-msgid "That name already exists"
 msgstr ""
 
 msgid "The new filter was not created"
@@ -4786,6 +4796,9 @@ msgid_plural "%s and %d more items"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Nothing to download"
+msgstr ""
+
 msgid "Broadcast has been deleted"
 msgstr ""
 
@@ -4857,6 +4870,9 @@ msgstr ""
 
 #, php-format
 msgid "%s - Now Playing"
+msgstr ""
+
+msgid "This file is disabled"
 msgstr ""
 
 msgid "Playlist created"
@@ -5194,52 +5210,82 @@ msgstr ""
 msgid "Beets Server URI"
 msgstr ""
 
-msgid "Invalid \"dropbox-path\": "
+msgid ""
+"Error: App key, App secret and Dropbox code Required for Dropbox Catalogs"
 msgstr ""
 
 #, php-format
 msgid "Error: Catalog with %s already exists"
 msgstr ""
 
-msgid "Error: API Key, Secret and Access Token Required for Dropbox Catalogs"
+#, php-format
+msgid "Dropbox did not answer: %s"
 msgstr ""
 
-msgid "Invalid \"API key\", \"secret\", or \"access token\": "
+#, php-format
+msgid "Your Dropbox app folder has no folder %s"
+msgstr ""
+
+#, php-format
+msgid "Dropbox did not take the code: %s"
 msgstr ""
 
 msgid "Running Dropbox Remote Update"
 msgstr ""
 
-msgid "Access Token"
+#, php-format
+msgid "On %s, create an app with %s and %s"
 msgstr ""
 
-msgid "Get chunked files on analyze"
-msgstr ""
-
-msgid "API Error: cannot connect to Dropbox."
-msgstr ""
-
-msgid "Go to https://www.dropbox.com/developers/apps/create"
-msgstr ""
-
-msgid "Select 'Dropbox API app'"
-msgstr ""
-
-msgid "Select 'Full Dropbox'"
-msgstr ""
-
-msgid "Give a name to your application and create it"
-msgstr ""
-
-msgid "Click the 'Generate' button to create an Access Token"
-msgstr ""
-
+#, php-format
 msgid ""
-"Copy your App key and App secret and Access Token into the following fields."
+"Your music then goes in %s of your Dropbox, and Path below is a folder "
+"inside it"
+msgstr ""
+
+msgid "app name"
+msgstr ""
+
+#, php-format
+msgid "In its %s tab, tick %s and %s, then %s"
+msgstr ""
+
+#, php-format
+msgid "In its %s tab, copy the App key and the App secret here"
+msgstr ""
+
+msgid "App key"
+msgstr ""
+
+msgid "App secret"
+msgstr ""
+
+msgid "Paste the code Dropbox shows"
+msgstr ""
+
+msgid "Dropbox code"
+msgstr ""
+
+msgid "The form expired, start again"
+msgstr ""
+
+msgid "Paste the code Dropbox shows after you allow Ampache"
+msgstr ""
+
+#, php-format
+msgid "Connect the Dropbox catalog \"%s\""
+msgstr ""
+
+msgid "Connect"
 msgstr ""
 
 #, php-format
 msgid "Catalog Update Finished.  Total Media: [%s]"
+msgstr ""
+
+#. HINT: filename (File path)
+#, php-format
+msgid "Removing song: \"%s\""
 msgstr ""
 
 #, php-format
@@ -5250,9 +5296,28 @@ msgstr ""
 msgid "Song up to date: \"%s\""
 msgstr ""
 
-#. HINT: filename (File path)
 #, php-format
-msgid "Removing song: \"%s\""
+msgid "Click %s, sign in if asked, and click %s"
+msgstr ""
+
+msgid "Allow Ampache on Dropbox"
+msgstr ""
+
+msgid "Allow"
+msgstr ""
+
+msgid ""
+"This Dropbox catalog is not connected yet, click \"Connect to Dropbox\" on "
+"its row"
+msgstr ""
+
+#, php-format
+msgid ""
+"Dropbox no longer accepts this catalog (%s), click \"Connect to Dropbox\" on "
+"its row to allow Ampache again"
+msgstr ""
+
+msgid "API Error: cannot connect to Dropbox."
 msgstr ""
 
 msgid "Path was not specified"
@@ -5493,10 +5558,6 @@ msgstr ""
 msgid "The default is tuned towards Seafile's default rate limit settings."
 msgstr ""
 
-msgid ""
-"After creating the Catalog, you must 'Make it ready' on the Catalog table."
-msgstr ""
-
 #. HINT: filename (File path)
 #, php-format
 msgid "Could not add song: %s"
@@ -5617,6 +5678,37 @@ msgstr ""
 
 #, php-format
 msgid "Reading File: \"%s\""
+msgstr ""
+
+#. HINT: count of wanted albums
+#, php-format
+msgid "%d wanted album the library already holds was skipped"
+msgid_plural "%d wanted albums the library already holds were skipped"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "There are no download attempts yet"
+msgstr ""
+
+msgid "ID"
+msgstr ""
+
+msgid "Detail"
+msgstr ""
+
+msgid "Enable `wanted` in the config to scan"
+msgstr ""
+
+#, php-format
+msgid "User %s was not found"
+msgstr ""
+
+#, php-format
+msgid "Artists scanned: %d"
+msgstr ""
+
+#, php-format
+msgid "Albums added: %d"
 msgstr ""
 
 msgid "Create a local media catalog"
@@ -6317,6 +6409,32 @@ msgstr ""
 msgid "Failed to fix %s"
 msgstr ""
 
+msgid "Skip the wanted albums the library already holds"
+msgstr ""
+
+msgid "Skip wanted albums already in the library"
+msgstr ""
+
+msgid "List the latest download attempts"
+msgstr ""
+
+msgid "Show the last 20 download attempts"
+msgstr ""
+
+msgid ""
+"Add and accept the missing albums of favorite artists; nothing is searched "
+"or downloaded"
+msgstr ""
+
+msgid "Limit the scan to this username"
+msgstr ""
+
+msgid "Scan the favorite artists of every user"
+msgstr ""
+
+msgid "Scan the favorite artists of one user"
+msgstr ""
+
 msgid "Collection Items"
 msgstr ""
 
@@ -6330,9 +6448,6 @@ msgid "Playlist Items"
 msgstr ""
 
 msgid "Shoutbox Records"
-msgstr ""
-
-msgid "Wanted Albums"
 msgstr ""
 
 #, php-format
@@ -6680,6 +6795,75 @@ msgstr ""
 msgid "by"
 msgstr ""
 
+#, php-format
+msgid "Queuing %d accepted album that was never searched for"
+msgid_plural "Queuing %d accepted albums that were never searched for"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "It did not finish within a week, so it was given up on."
+msgstr ""
+
+#, php-format
+msgid "A file did not download (%s)."
+msgstr ""
+
+msgid "Waiting for MusicBrainz to give the number of tracks"
+msgstr ""
+
+#, php-format
+msgid "Searching for \"%s\""
+msgstr ""
+
+#, php-format
+msgid "Found by \"%1$s\": %2$s from %3$s, %4$s"
+msgstr ""
+
+#, php-format
+msgid "Searched %s"
+msgstr ""
+
+msgid "Soulseek refused some of the files, so the album would be incomplete."
+msgstr ""
+
+#, php-format
+msgid ""
+"%1$d responses, %2$d audio folders, %3$d without flac or mp3, %4$d not "
+"naming \"%5$s\", %6$d with the wrong track count%7$s%8$s"
+msgstr ""
+
+#, php-format
+msgid " (expected %s)"
+msgstr ""
+
+#, php-format
+msgid ", e.g. %s"
+msgstr ""
+
+msgid "No flac or mp3"
+msgstr ""
+
+msgid "Wrong track count"
+msgstr ""
+
+msgid "Too few files for an album"
+msgstr ""
+
+msgid "Name does not match"
+msgstr ""
+
+#, php-format
+msgid "%d files, as many as the release has"
+msgstr ""
+
+#, php-format
+msgid "%1$d files, close to the %2$d the release has"
+msgstr ""
+
+#, php-format
+msgid "%d files, the release track count is not known"
+msgstr ""
+
 msgid "Various Artists"
 msgstr ""
 
@@ -6888,7 +7072,7 @@ msgid ""
 msgstr ""
 
 msgid ""
-"To begin using your account, you must verify your e-mail address by vising "
+"To begin using your account, you must verify your e-mail address by visiting "
 "the following link:"
 msgstr ""
 
@@ -6981,6 +7165,63 @@ msgid "Add to playlist / collection"
 msgstr ""
 
 msgid "Unknown Artist"
+msgstr ""
+
+#, php-format
+msgid "%1$s by %2$s finished downloading from %3$s."
+msgstr ""
+
+#. HINT: list of audio formats, e.g. "FLAC, MP3"
+#, php-format
+msgid ""
+"Warning: the files are not all FLAC or all MP3 (%s). They may play badly, so "
+"you may want to download it again."
+msgstr ""
+
+msgid ""
+"The album will be in your library after the next catalog update, and leaves "
+"your wanted list then."
+msgstr ""
+
+#, php-format
+msgid "Wanted album downloaded: %s"
+msgstr ""
+
+#, php-format
+msgid "The %3$s download of %1$s by %2$s did not finish."
+msgstr ""
+
+#, php-format
+msgid "Wanted album download failed: %s"
+msgstr ""
+
+#, php-format
+msgid "No complete copy of %1$s by %2$s was found on %3$s."
+msgstr ""
+
+#, php-format
+msgid "Wanted album not found: %s"
+msgstr ""
+
+#, php-format
+msgid "To add it to the wanted list again, open: %s"
+msgstr ""
+
+#. HINT: count of albums
+#, php-format
+msgid ""
+"The scan of your favorite artists added %d missing album to the wanted list."
+msgid_plural ""
+"The scan of your favorite artists added %d missing albums to the wanted list."
+msgstr[0] ""
+msgstr[1] ""
+
+#. HINT: count of albums
+#, php-format
+msgid "And %d more."
+msgstr ""
+
+msgid "Missing albums found for your favorite artists"
 msgstr ""
 
 msgid "Sonic similarity from an AudioMuse-AI server"
@@ -7285,6 +7526,92 @@ msgid "Shoutbox on homepage"
 msgstr ""
 
 msgid "Shoutbox on homepage max items"
+msgstr ""
+
+msgid ""
+"Download accepted Wanted List albums through a slskd server, the Soulseek "
+"network daemon"
+msgstr ""
+
+msgid "Search for and download the accepted wanted albums with slskd"
+msgstr ""
+
+msgid "Skip owned albums, then search and follow downloads (run it from cron)"
+msgstr ""
+
+msgid "Search for every pending album"
+msgstr ""
+
+msgid "Most slskd searches in one run, 0 for no limit"
+msgstr ""
+
+#, php-format
+msgid "Checked: %d"
+msgstr ""
+
+#, php-format
+msgid "Completed: %d"
+msgstr ""
+
+#, php-format
+msgid "Failed: %d"
+msgstr ""
+
+#, php-format
+msgid "Not Found: %d"
+msgstr ""
+
+#. HINT: count of albums
+#, php-format
+msgid "%d album is left for the next run"
+msgid_plural "%d albums are left for the next run"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid ""
+"Show how slskd results for an album are judged, without downloading anything"
+msgstr ""
+
+msgid "List every folder slskd found and why it is or is not used"
+msgstr ""
+
+msgid "Also judge the track count"
+msgstr ""
+
+msgid "Artist name"
+msgstr ""
+
+msgid "Album title"
+msgstr ""
+
+msgid "MusicBrainz release group id, to judge folders by its track count"
+msgstr ""
+
+msgid "Search text to send to slskd instead of the artist and album"
+msgstr ""
+
+msgid "Use the slskd settings of this username"
+msgstr ""
+
+msgid "Most folders to list, 0 for all"
+msgstr ""
+
+msgid "Set the slskd URL and API key first"
+msgstr ""
+
+msgid "Used"
+msgstr ""
+
+msgid "Verdict"
+msgstr ""
+
+msgid "slskd URL"
+msgstr ""
+
+msgid "slskd API Key"
+msgstr ""
+
+msgid "slskd Prefer FLAC"
 msgstr ""
 
 msgid "Control bandwidth per user"
@@ -7932,6 +8259,24 @@ msgstr ""
 msgid "Zulu"
 msgstr ""
 
+msgid "Completed"
+msgstr ""
+
+msgid "Downloading"
+msgstr ""
+
+msgid "Not Found"
+msgstr ""
+
+msgid "Pending"
+msgstr ""
+
+msgid "Ignored"
+msgstr ""
+
+msgid "Accepted"
+msgstr ""
+
 msgid "Accept"
 msgstr ""
 
@@ -8091,10 +8436,6 @@ msgid "before (x) days ago"
 msgstr ""
 
 #: Search::BASE_TYPES
-msgid "contains"
-msgstr ""
-
-#: Search::BASE_TYPES
 msgid "does not contain"
 msgstr ""
 
@@ -8206,9 +8547,6 @@ msgstr ""
 msgid "sounds like"
 msgstr ""
 
-#: Search::BASE_TYPES
-msgid "starts with"
-msgstr ""
 
 
  #######################################################################
@@ -8943,6 +9281,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Browse by Original Year for albums (falls back to Year)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Wanted Notification Method"
 msgstr ""
 
 #: Ampache preference description
