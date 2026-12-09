@@ -31,6 +31,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Gui\Preferences\PreferencePrerequisite;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Edit\EditObjectAction;
+use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Jellyfin\JellyfinUserPolicy;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException as ApiAccessDeniedException;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -63,8 +64,11 @@ use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\ShareRepositoryInterface;
 use Closure;
+use DI\Container;
 use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use PDO;
+use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -290,10 +294,12 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
-     * True unless the method refuses the account; a missing parameter or an empty result means the check passed
+     * True once the method ran to its end, false when it refuses the account; any other error leaves the case
+     * incomplete, since the method may have stopped before its check
      *
      * @param array<string, mixed> $input
-     * @param ?ApiOutputInterface $output for a method that answers a refusal with an error instead of throwing
+     * @param ?ApiOutputInterface $output for a method that answers a refusal with an error of its own; it then judges
+     * every error itself
      */
     protected function callApi(MethodInterface $method, array $input, ?ApiOutputInterface $output = null): bool
     {
@@ -302,27 +308,46 @@ abstract class AbstractRightsProbeTestCase extends TestCase
             return false;
         }
 
+        $errors = [];
+        if ($output === null) {
+            $output = $this->createStub(ApiOutputInterface::class);
+            $output->method('error')->willReturnCallback(static function (int $version, int $code, string $message) use (&$errors): string {
+                $errors[$code] = $message;
+
+                return '';
+            });
+        }
+
         $factory = new Psr17Factory();
         try {
             $method->handle(
                 $this->createStub(GatekeeperInterface::class),
                 $factory->createResponse(),
-                $output ?? $this->createStub(ApiOutputInterface::class),
+                $output,
                 $input,
                 $this->viewer,
                 8
             );
         } catch (AccessFailedException|ApiAccessDeniedException) {
             return false;
-        } catch (RequestParamMissingException|ResultEmptyException) {
-            return true;
+        } catch (RequestParamMissingException|ResultEmptyException $error) {
+            self::markTestIncomplete('the API method stopped before its check could be told apart: ' . $error->getMessage());
+        }
+
+        if (isset($errors[ErrorCodeEnum::ACCESS_DENIED]) || isset($errors[ErrorCodeEnum::FAILED_ACCESS_CHECK])) {
+            return false;
+        }
+
+        if ($errors !== []) {
+            self::markTestIncomplete('the API method answered an error that is no refusal: ' . implode(', ', array_keys($errors)) . ' ' . implode(' / ', $errors));
         }
 
         return true;
     }
 
     /**
-     * False for nobody signed in, whom the Subsonic application turns away first, and for an unauthorized account
+     * False for nobody signed in, whom the Subsonic application turns away first, and for an unauthorized account;
+     * any other error leaves the case incomplete, since the handler may have stopped before its check
      *
      * Every parameter the handler checks for is given as `1`, an id or a text alike.
      *
@@ -334,17 +359,23 @@ abstract class AbstractRightsProbeTestCase extends TestCase
             return false;
         }
 
-        $refused         = false;
+        $errors          = [];
         $responseHandler = $this->createStub(SubsonicResponseHandlerInterface::class);
         $responseHandler->method('checkParameter')->willReturn('1');
-        $responseHandler->method('errorOutput')->willReturnCallback(static function (array $input, int $errorCode) use (&$refused): void {
-            if ($errorCode === Subsonic_Api::SSERROR_UNAUTHORIZED) {
-                $refused = true;
-            }
+        $responseHandler->method('errorOutput')->willReturnCallback(static function (array $input, int $errorCode) use (&$errors): void {
+            $errors[] = $errorCode;
         });
         $run($responseHandler, $this->viewer);
 
-        return !$refused;
+        if (in_array(Subsonic_Api::SSERROR_UNAUTHORIZED, $errors, true)) {
+            return false;
+        }
+
+        if ($errors !== []) {
+            self::markTestIncomplete('the Subsonic handler answered an error that is no refusal: ' . implode(', ', $errors));
+        }
+
+        return true;
     }
 
     abstract protected static function category(): RightCategoryEnum;
@@ -478,6 +509,23 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     abstract protected function probes(): array;
 
     /**
+     * Hands the models that look services up statically the ones given, every other lookup left as it was
+     *
+     * No plugin is built: a plugin comes from make(), which hands out none. arrange() puts the container back.
+     *
+     * @param array<string, object> $services
+     */
+    protected function provide(array $services): void
+    {
+        /** @var ContainerInterface $dic */
+        $dic      = $GLOBALS['dic'];
+        $provider = $this->createStub(Container::class);
+        $provider->method('get')->willReturnCallback(static fn(string $id): mixed => $services[$id] ?? $dic->get($id));
+        $provider->method('make')->willReturn(null);
+        $GLOBALS['dic'] = $provider;
+    }
+
+    /**
      * Whether the action asked for its form token: the last thing asked, and only of an account the rule lets through
      *
      * @param Closure(RequestParserInterface): mixed $run runs the action with the request parser given
@@ -604,6 +652,38 @@ abstract class AbstractRightsProbeTestCase extends TestCase
         }
 
         return $answer;
+    }
+
+    /**
+     * Runs with that row of a table in the object cache, where a model reads it before the database, id 1 unless given
+     *
+     * The database handle is a stub refusing every query, so that the table name is escaped as with a server and any
+     * other row is missing.
+     *
+     * @template T
+     * @param array<string, mixed> $row
+     * @param Closure(): T $run
+     * @return T
+     */
+    protected function withRow(string $table, array $row, Closure $run): mixed
+    {
+        $row    = ['id' => 1, ...$row];
+        $handle = $this->createStub(PDO::class);
+        $handle->method('quote')->willReturnCallback(static fn(string $value): string => "'" . addslashes($value) . "'");
+        $handle->method('prepare')->willThrowException(new PDOException('no database in a unit test'));
+        $handle->method('query')->willThrowException(new PDOException('no database in a unit test'));
+
+        $database = AmpConfig::get('database_name');
+        AmpConfig::set('database_name', 'probe', true);
+        AmpConfig::set('dbh_probe', $handle, true);
+        database_object::add_to_cache($table, $row['id'], $row);
+        try {
+            return $run();
+        } finally {
+            database_object::remove_from_cache($table, $row['id']);
+            AmpConfig::set('dbh_probe', null, true);
+            AmpConfig::set('database_name', $database, true);
+        }
     }
 
     /**

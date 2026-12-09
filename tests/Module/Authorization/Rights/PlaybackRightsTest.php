@@ -42,8 +42,10 @@ use Ampache\Module\Api\Jellyfin\Method\Playback\AudioStreamMethod;
 use Ampache\Module\Api\Method\Api8\Download8Method;
 use Ampache\Module\Api\Method\DemocraticMethod;
 use Ampache\Module\Api\Method\LocalplayMethod;
+use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Api\Subsonic\Handler\PlaybackStateHandler;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
+use Ampache\Module\Api\Subsonic_Api;
 use Ampache\Module\Api\Subsonic_Json_Data;
 use Ampache\Module\Api\Subsonic_Xml_Data;
 use Ampache\Module\Application\Batch\DefaultAction;
@@ -55,14 +57,18 @@ use Ampache\Module\Pow\PowServiceInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\ZipHandler;
 use Ampache\Module\Util\ZipHandlerInterface;
+use Ampache\Repository\DemocraticRepositoryInterface;
+use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
+use DI\Container;
 use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Override;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\NullLogger;
 
@@ -141,18 +147,10 @@ class PlaybackRightsTest extends AbstractRightsProbeTestCase
             'playback.disabled_zip@web' => $this->zipsADisabledSong(...),
             'playback.disabled_zip@api' => $this->zipsADisabledSong(...),
             'playback.localplay@web' => $this->controlLocalplayOnTheWeb(...),
-            'playback.localplay@api' => fn(): bool => $this->callApi(new LocalplayMethod($this->config, $this->privilegeChecker), []),
-            // no controller is set: an allowed account is told so, anybody else that they may not
-            'playback.localplay@subsonic' => fn(): bool => $this->callSubsonic(
-                fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new PlaybackStateHandler(
-                    $responseHandler,
-                    $this->createStub(Subsonic_Json_Data::class),
-                    $this->createStub(Subsonic_Xml_Data::class)
-                )->jukeboxcontrol([], $viewer)
-            ),
+            'playback.localplay@api' => $this->controlLocalplayThroughApi(...),
+            'playback.localplay@subsonic' => $this->controlLocalplayThroughSubsonic(...),
             'playback.democratic_vote@web' => $this->voteOnTheWeb(...),
-            // an unknown method goes past every step a check could sit in, and is answered with an error
-            'playback.democratic_vote@api' => fn(): bool => $this->callApi(new DemocraticMethod($this->createStub(ModelFactoryInterface::class)), ['method' => 'none']),
+            'playback.democratic_vote@api' => $this->voteThroughApi(...),
             'playback.random_search@web' => $this->playSearchAtRandom(...),
             // a scope the proof of work guards by default, in the mode that can spare a level
             'playback.pow_exempt@web' => function (): bool {
@@ -230,6 +228,45 @@ class PlaybackRightsTest extends AbstractRightsProbeTestCase
     }
 
     /**
+     * The controller is built with `new` from a constant map and reads its instance straight from the database,
+     * so the probe stops at the first answer only an account past the check gets: that no controller is set
+     */
+    private function controlLocalplayThroughApi(): bool
+    {
+        $unset  = false;
+        $output = $this->createStub(ApiOutputInterface::class);
+        $output->method('error')->willReturnCallback(static function (int $version, int $code, string $message) use (&$unset): string {
+            $unset = $message === 'No localplay controller is configured';
+
+            return '';
+        });
+
+        return $this->callApi(new LocalplayMethod($this->config, $this->privilegeChecker), ['command' => 'next'], $output) && $unset;
+    }
+
+    /**
+     * Past the check, the handler finds no controller set, built from the database like the API one, and says so
+     */
+    private function controlLocalplayThroughSubsonic(): bool
+    {
+        if (!$this->viewer instanceof User) {
+            return false;
+        }
+
+        $errors          = [];
+        $responseHandler = $this->createStub(SubsonicResponseHandlerInterface::class);
+        $responseHandler->method('checkParameter')->willReturn('status');
+        $responseHandler->method('errorOutput')->willReturnCallback(static function (array $input, int $errorCode) use (&$errors): void {
+            $errors[] = $errorCode;
+        });
+
+        new PlaybackStateHandler($responseHandler, $this->createStub(Subsonic_Json_Data::class), $this->createStub(Subsonic_Xml_Data::class))
+            ->jukeboxcontrol(['action' => 'status'], $this->viewer);
+
+        return $errors === [Subsonic_Api::SSERROR_DATA_NOTFOUND];
+    }
+
+    /**
      * Whether the smart playlist was handed to the player, which the handler does through the session
      */
     private function playSearchAtRandom(): bool
@@ -302,6 +339,32 @@ class PlaybackRightsTest extends AbstractRightsProbeTestCase
     }
 
     /**
+     * Whether the vote for an existing song reached the repository
+     */
+    private function voteThroughApi(): bool
+    {
+        $voted                = false;
+        $democraticRepository = $this->createStub(DemocraticRepositoryInterface::class);
+        $democraticRepository->method('getTmpPlaylistRow')->willReturn(['id' => 1]);
+        $democraticRepository->method('findRowId')->willReturn(1);
+        $democraticRepository->method('addVote')->willReturnCallback(static function () use (&$voted): void {
+            $voted = true;
+        });
+
+        // Democratic reads its repository from the container
+        $this->provide([DemocraticRepositoryInterface::class => $democraticRepository]);
+
+        $song = $this->createStub(Song::class);
+        $song->method('isNew')->willReturn(false);
+        $song->method('getId')->willReturn(1);
+
+        $modelFactory = $this->createStub(ModelFactoryInterface::class);
+        $modelFactory->method('createSong')->willReturn($song);
+
+        return $this->callApi(new DemocraticMethod($modelFactory), ['method' => 'vote', 'oid' => 1]) && $voted;
+    }
+
+    /**
      * A disabled song stays in the files of a zip only for whoever sees withdrawn items
      */
     private function zipsADisabledSong(): bool
@@ -323,21 +386,29 @@ class PlaybackRightsTest extends AbstractRightsProbeTestCase
     }
 
     /**
-     * An allowed account goes on to load the album, which the stubbed loader does not find
+     * Whether an allowed account got the files of the album zipped
      */
     private function zipThroughApi(): bool
     {
+        // the stream control looks for plugins, of which none is built
+        $this->provide([]);
+
+        $loader = $this->createStub(LibraryItemLoaderInterface::class);
+        $loader->method('load')->willReturn($this->createStub(Album::class));
+
+        $zipped     = false;
         $zipHandler = $this->createStub(ZipHandlerInterface::class);
         $zipHandler->method('isZipable')->willReturn(true);
+        $zipHandler->method('getMediaFiles')->willReturn(['files' => ['album' => ['/music/song.mp3']], 'total_size' => 1]);
+        $zipHandler->method('zip')->willReturnCallback(static function (ResponseInterface $response) use (&$zipped): ResponseInterface {
+            $zipped = true;
+
+            return $response;
+        });
 
         return $this->callApi(
-            new Download8Method(
-                $this->createStub(ModelFactoryInterface::class),
-                $this->createStub(LibraryItemLoaderInterface::class),
-                $zipHandler,
-                $this->functionChecker
-            ),
+            new Download8Method($this->createStub(ModelFactoryInterface::class), $loader, $zipHandler, $this->functionChecker),
             ['id' => '1', 'type' => 'album', 'zip' => '1']
-        );
+        ) && $zipped;
     }
 }

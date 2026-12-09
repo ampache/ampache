@@ -71,18 +71,24 @@ class VideoRightsTest extends AbstractRightsProbeTestCase
     }
 
     /**
-     * A refused account gets an error answer; an allowed one goes on to ask which video, which it was not given
+     * The video is only listed past the check; a refused account gets an error answer instead
      */
     private function seeThroughApi(): bool
     {
-        $refused = false;
-        $output  = $this->createStub(ApiOutputInterface::class);
-        $output->method('error')->willReturnCallback(static function () use (&$refused): string {
-            $refused = true;
+        $shown  = false;
+        $output = $this->createStub(ApiOutputInterface::class);
+        $output->method('videos')->willReturnCallback(static function () use (&$shown): string {
+            $shown = true;
 
             return '';
         });
 
-        return $this->callApi(new VideoMethod($this->config, $this->createStub(ModelFactoryInterface::class)), [], $output) && !$refused;
+        $video = $this->createStub(Video::class);
+        $video->method('isNew')->willReturn(false);
+
+        $modelFactory = $this->createStub(ModelFactoryInterface::class);
+        $modelFactory->method('createVideo')->willReturn($video);
+
+        return $this->callApi(new VideoMethod($this->config, $modelFactory), ['filter' => '1', 'auth' => ''], $output) && $shown;
     }
 }

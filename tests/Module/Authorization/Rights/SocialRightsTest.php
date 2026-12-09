@@ -36,6 +36,7 @@ use Ampache\Module\Api\Method\Api8\Flag8Method;
 use Ampache\Module\Api\Method\Api8\Rate8Method;
 use Ampache\Module\Api\Method\Api8\RecordPlay8Method;
 use Ampache\Module\Api\Method\Api8\ToggleFollow8Method;
+use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Subsonic\Handler\ChatHandler;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Subsonic_Json_Data;
@@ -49,6 +50,7 @@ use Ampache\Module\Application\PrivateMessage\ShowAction as MessageShowAction;
 use Ampache\Module\Application\Shout\AddShoutAction;
 use Ampache\Module\Application\Stats\ShowAction as StatsShowAction;
 use Ampache\Module\Application\Stats\ShowUserAction;
+use Ampache\Module\Database\database_object;
 use Ampache\Module\Shout\ShoutCreatorInterface;
 use Ampache\Module\Shout\ShoutObjectLoaderInterface;
 use Ampache\Module\User\Following\UserFollowTogglerInterface;
@@ -60,8 +62,12 @@ use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Shoutbox;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\PrivateMessageRepositoryInterface;
+use Ampache\Repository\RatingRepositoryInterface;
 use Ampache\Repository\ShoutRepositoryInterface;
+use Ampache\Repository\SongRepositoryInterface;
+use Ampache\Repository\UserflagRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
+use Closure;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Override;
 use Psr\Http\Message\ResponseInterface;
@@ -105,14 +111,13 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
     {
         $factory = new Psr17Factory();
 
-        // a type that cannot be rated, or an empty name to follow, is only told to an account past the check
         return [
             'social.rate@api' => fn(): bool => $this->agreeing(
-                fn(): bool => $this->callApi(new Rate8Method($this->config), ['filter' => '1', 'type' => 'bogus', 'rating' => '1']),
-                fn(): bool => $this->callApi(new Rate5Method($this->config, $factory), [])
+                fn(): bool => $this->rateThroughApi(new Rate8Method($this->config), ['filter' => '1', 'type' => 'song', 'rating' => '3']),
+                fn(): bool => $this->rateThroughApi(new Rate5Method($this->config, $factory), ['id' => '1', 'type' => 'song', 'rating' => '3'])
             ),
             'social.rate@jellyfin' => fn(): bool => $this->callJellyfin(new RatingMethod(new JellyfinItemMapper())),
-            'social.flag@api' => fn(): bool => $this->callApi(new Flag8Method($this->config), ['filter' => '1', 'type' => 'bogus', 'flag' => '1']),
+            'social.flag@api' => $this->flagThroughApi(...),
             'social.flag@jellyfin' => fn(): bool => $this->callJellyfin(new FavoriteMethod(new JellyfinItemMapper())),
             'social.shout@web' => fn(): bool => $this->reachesTheFormToken(
                 fn(RequestParserInterface $requestParser): ResponseInterface => new AddShoutAction(
@@ -143,8 +148,8 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
             ),
             'social.message@subsonic' => $this->chatThroughSubsonic(...),
             'social.follow@api' => fn(): bool => $this->agreeing(
-                fn(): bool => $this->callApi(new ToggleFollow8Method($this->config, $this->createStub(UserFollowTogglerInterface::class)), ['username' => '']),
-                fn(): bool => $this->callApi(new ToggleFollow5Method($this->config, $factory, $this->createStub(UserFollowTogglerInterface::class)), [])
+                fn(): bool => $this->followThroughApi(fn(UserFollowTogglerInterface $toggler): MethodInterface => new ToggleFollow8Method($this->config, $toggler)),
+                fn(): bool => $this->followThroughApi(fn(UserFollowTogglerInterface $toggler): MethodInterface => new ToggleFollow5Method($this->config, $factory, $toggler))
             ),
             'social.record_play@api' => $this->recordPlayOfSomeoneElse(...),
             'social.message_read@web' => fn(): bool => $this->opensThePage(MessageShowAction::class),
@@ -160,8 +165,17 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
         return $method->handle($this->createStub(ServerRequestInterface::class), $this->viewer)->status === 404;
     }
 
+    /**
+     * The message only reaches the repository past the check; a switched off `sociable` is answered with a generic
+     * error of the handler's own, so the handler is called without callSubsonic(), which would take it for no refusal
+     */
     private function chatThroughSubsonic(): bool
     {
+        // the Subsonic application turns away nobody signed in first
+        if (!$this->viewer instanceof User) {
+            return false;
+        }
+
         $sent       = false;
         $repository = $this->createStub(PrivateMessageRepositoryInterface::class);
         $repository->method('create')->willReturnCallback(static function () use (&$sent): int {
@@ -170,12 +184,15 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
             return 1;
         });
 
-        $this->callSubsonic(fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new ChatHandler(
+        $responseHandler = $this->createStub(SubsonicResponseHandlerInterface::class);
+        $responseHandler->method('checkParameter')->willReturn('hello');
+
+        new ChatHandler(
             $repository,
             $responseHandler,
             $this->createStub(Subsonic_Json_Data::class),
             $this->createStub(Subsonic_Xml_Data::class)
-        )->addchatmessage([], $viewer));
+        )->addchatmessage(['message' => 'hello'], $this->viewer);
 
         return $sent;
     }
@@ -195,6 +212,17 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
     }
 
     /**
+     * A repository holding the song the probes rate and flag
+     */
+    private function createSongRepository(): SongRepositoryInterface
+    {
+        $songRepository = $this->createStub(SongRepositoryInterface::class);
+        $songRepository->method('getRow')->willReturn(['id' => 1, 'file' => 'song.mp3']);
+
+        return $songRepository;
+    }
+
+    /**
      * Past the rule, the comment to edit is looked up, and the stubbed repository has none
      */
     private function editShout(): bool
@@ -209,6 +237,73 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
         }
 
         return true;
+    }
+
+    /**
+     * An existing song is only flagged past the check
+     */
+    private function flagThroughApi(): bool
+    {
+        $flagged    = false;
+        $repository = $this->createStub(UserflagRepositoryInterface::class);
+        $repository->method('setFlag')->willReturnCallback(static function () use (&$flagged): void {
+            $flagged = true;
+        });
+        $this->provide([UserflagRepositoryInterface::class => $repository]);
+        $this->provide([SongRepositoryInterface::class => $this->createSongRepository()]);
+
+        try {
+            return $this->callApi(new Flag8Method($this->config), ['filter' => '1', 'type' => 'song', 'flag' => '1']) && $flagged;
+        } finally {
+            // the flag is cached for the request, where it would make the next case a change of nothing
+            database_object::remove_from_cache('userflag_song_user' . self::VIEWER);
+        }
+    }
+
+    /**
+     * An existing account is only followed past the check
+     *
+     * @param Closure(UserFollowTogglerInterface): MethodInterface $method
+     */
+    private function followThroughApi(Closure $method): bool
+    {
+        $leader     = new User();
+        $leader->id = self::SOMEONE_ELSE;
+
+        $userRepository = $this->createStub(UserRepositoryInterface::class);
+        $userRepository->method('findByUsername')->willReturn($leader);
+        $this->provide([UserRepositoryInterface::class => $userRepository]);
+
+        $followed = false;
+        $toggler  = $this->createStub(UserFollowTogglerInterface::class);
+        $toggler->method('toggle')->willReturnCallback(static function () use (&$followed): void {
+            $followed = true;
+        });
+
+        return $this->callApi($method($toggler), ['username' => 'leader']) && $followed;
+    }
+
+    /**
+     * An existing song is only rated past the check
+     *
+     * @param array<string, string> $input
+     */
+    private function rateThroughApi(MethodInterface $method, array $input): bool
+    {
+        $rated      = false;
+        $repository = $this->createStub(RatingRepositoryInterface::class);
+        $repository->method('setRating')->willReturnCallback(static function () use (&$rated): void {
+            $rated = true;
+        });
+        $this->provide([RatingRepositoryInterface::class => $repository]);
+        $this->provide([SongRepositoryInterface::class => $this->createSongRepository()]);
+
+        try {
+            return $this->callApi($method, $input) && $rated;
+        } finally {
+            // the rating is cached for the request, where it would make the next case a change of nothing
+            database_object::remove_from_cache('rating_song_user' . self::VIEWER);
+        }
     }
 
     /**

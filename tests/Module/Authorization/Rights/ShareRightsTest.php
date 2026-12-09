@@ -28,9 +28,14 @@ namespace Ampache\Module\Authorization\Rights;
 use Ampache\Gui\Edit\Renderer\ShareEditFormRenderer;
 use Ampache\Gui\Partial\ShareLineView;
 use Ampache\Gui\Share\AddShareView;
+use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Api8\ShareCreate8Method;
+use Ampache\Module\Api\Method\Exception\AccessDeniedException as ApiAccessDeniedException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
+use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Method\ShareDeleteMethod;
 use Ampache\Module\Api\Method\ShareEditMethod;
+use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Api\Subsonic\Handler\ShareHandler;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Subsonic_Json_Data;
@@ -40,6 +45,7 @@ use Ampache\Module\Application\Share\CleanAction;
 use Ampache\Module\Application\Share\CreateAction;
 use Ampache\Module\Application\Share\DeleteAction;
 use Ampache\Module\Application\Share\ExternalShareAction;
+use Ampache\Module\Database\database_object;
 use Ampache\Module\Share\ShareCreatorInterface;
 use Ampache\Module\User\PasswordGeneratorInterface;
 use Ampache\Module\Util\RequestParserInterface;
@@ -117,19 +123,46 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
                     $this->createStub(LibraryItemLoaderInterface::class)
                 )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
-            // a type that cannot be shared is only told to an account past the check
-            'share.create@api' => fn(): bool => $this->callApi(
-                new ShareCreate8Method($this->config, $this->functionChecker, $this->createStub(PasswordGeneratorInterface::class), $this->createStub(ShareCreatorInterface::class)),
-                ['filter' => '1', 'type' => 'bogus']
-            ),
+            'share.create@api' => $this->createThroughApi(...),
             'share.external@web' => $this->shareExternally(...),
-            'share.edit@api' => fn(): bool => $this->callApi(new ShareEditMethod($this->config, $this->createShareRepository()), ['filter' => '1']) && $this->changed,
+            'share.edit@api' => fn(): bool => $this->changesThroughApi(new ShareEditMethod($this->config, $this->createShareRepository())),
             'share.delete@web' => $this->deleteOnTheWeb(...),
-            'share.delete@api' => fn(): bool => $this->callApi(new ShareDeleteMethod($this->config, $this->createShareRepository()), ['filter' => '1']) && $this->changed,
+            'share.delete@api' => fn(): bool => $this->changesThroughApi(new ShareDeleteMethod($this->config, $this->createShareRepository())),
             'share.delete@subsonic' => $this->deleteThroughSubsonic(...),
             'share.list@subsonic' => $this->listThroughSubsonic(...),
             'share.clean@web' => $this->clean(...),
         ];
+    }
+
+    /**
+     * Whether the share reached the repository; the share exists, so a Not Found is the method hiding it
+     */
+    private function changesThroughApi(MethodInterface $method): bool
+    {
+        $hiding = new class ($method) implements MethodInterface {
+            public function __construct(private readonly MethodInterface $method) {}
+
+            /**
+             * @param array<string, mixed> $input
+             * @param 3|4|5|6|8 $apiVersion
+             */
+            public function handle(
+                GatekeeperInterface $gatekeeper,
+                ResponseInterface $response,
+                ApiOutputInterface $output,
+                array $input,
+                User $user,
+                int $apiVersion,
+            ): ResponseInterface {
+                try {
+                    return $this->method->handle($gatekeeper, $response, $output, $input, $user, $apiVersion);
+                } catch (ResultEmptyException) {
+                    throw new ApiAccessDeniedException('hidden');
+                }
+            }
+        };
+
+        return $this->callApi($hiding, ['filter' => '1']) && $this->changed;
     }
 
     private function clean(): bool
@@ -174,6 +207,32 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
         return $shareRepository;
     }
 
+    /**
+     * Whether the share of an existing song was handed to the creator
+     */
+    private function createThroughApi(): bool
+    {
+        // the method loads the song with `new`, which finds it in the cache
+        database_object::add_to_cache('song', 1, ['id' => 1]);
+
+        $created      = false;
+        $shareCreator = $this->createStub(ShareCreatorInterface::class);
+        $shareCreator->method('create')->willReturnCallback(static function () use (&$created): int {
+            $created = true;
+
+            return 1;
+        });
+
+        try {
+            return $this->callApi(
+                new ShareCreate8Method($this->config, $this->functionChecker, $this->createStub(PasswordGeneratorInterface::class), $shareCreator),
+                ['filter' => '1', 'type' => 'song']
+            ) && $created;
+        } finally {
+            database_object::remove_from_cache('song', 1);
+        }
+    }
+
     private function deleteOnTheWeb(): bool
     {
         $requestParser = $this->validForm();
@@ -185,18 +244,32 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
         ) && $this->changed;
     }
 
+    /**
+     * Whether the share was deleted; the share exists, so a not found answer is the handler hiding it
+     */
     private function deleteThroughSubsonic(): bool
     {
-        $shareRepository = $this->createShareRepository();
+        if (!$this->viewer instanceof User) {
+            return false;
+        }
 
-        return $this->callSubsonic(fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new ShareHandler(
+        $answered        = false;
+        $responseHandler = $this->createStub(SubsonicResponseHandlerInterface::class);
+        $responseHandler->method('checkParameter')->willReturn('1');
+        $responseHandler->method('errorOutput')->willReturnCallback(static function () use (&$answered): void {
+            $answered = true;
+        });
+
+        new ShareHandler(
             $this->createStub(PasswordGeneratorInterface::class),
             $responseHandler,
             $this->createStub(ShareCreatorInterface::class),
-            $shareRepository,
+            $this->createShareRepository(),
             $this->createStub(Subsonic_Json_Data::class),
             $this->createStub(Subsonic_Xml_Data::class)
-        )->deleteshare([], $viewer)) && $this->changed;
+        )->deleteshare(['id' => '1'], $this->viewer);
+
+        return !$answered && $this->changed;
     }
 
     /**

@@ -69,8 +69,10 @@ use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\AccessRepositoryInterface;
 use Ampache\Repository\CatalogFilterRepositoryInterface;
+use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\PreferenceRepositoryInterface;
 use Ampache\Repository\UpdateInfoRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -129,14 +131,10 @@ class AdminRightsTest extends AbstractRightsProbeTestCase
             fn(UiInterface $ui): mixed => new UserShowAction($ui, $this->createStub(BrowseFactoryInterface::class))->run($request, $this->gatekeeper())
         );
 
-        // the methods go on to ask for a parameter they were not given
         return [
             'admin.users@web' => $userListing,
-            'admin.users@api' => fn(): bool => $this->callApi(new UserCreateMethod($this->privilegeChecker, $this->createStub(UserRepositoryInterface::class)), []),
-            // no such account: an admin is told so, anybody else that they may not
-            'admin.users@subsonic' => fn(): bool => $this->callSubsonic(
-                fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => $this->createUserHandler($responseHandler)->deleteuser([], $viewer)
-            ),
+            'admin.users@api' => $this->createUserThroughApi(...),
+            'admin.users@subsonic' => $this->deleteUserThroughSubsonic(...),
             'admin.user_list@web' => $userListing,
             'admin.user_list@api' => fn(): bool => $this->callApi(new UsersMethod($this->createStub(BrowseFactoryInterface::class)), []),
             'admin.user_list@subsonic' => fn(): bool => $this->callSubsonic(
@@ -151,7 +149,7 @@ class AdminRightsTest extends AbstractRightsProbeTestCase
                     $this->createStub(ModelFactoryInterface::class)
                 )->run($request, $this->gatekeeper())
             ),
-            'admin.preferences@api' => fn(): bool => $this->callApi(new PreferenceEditMethod($this->privilegeChecker), ['all' => '1']),
+            'admin.preferences@api' => $this->editPreferenceOfEveryone(...),
             'admin.catalogs@web' => fn(): bool => $this->agreeing(
                 fn(): bool => $this->reachesTheHeader(
                     fn(UiInterface $ui): mixed => new ShowCatalogsAction($ui, $this->config, $this->createStub(BrowseFactoryInterface::class))->run($request, $this->gatekeeper())
@@ -161,7 +159,7 @@ class AdminRightsTest extends AbstractRightsProbeTestCase
                     fn(UiInterface $ui): mixed => new GarbageCollectAction($ui, $this->config)->run($request, $this->gatekeeper())
                 )
             ),
-            'admin.catalogs@api' => fn(): bool => $this->callApi(new CatalogAddMethod($this->privilegeChecker), []),
+            'admin.catalogs@api' => $this->addCatalogThroughApi(...),
             'admin.access@web' => fn(): bool => $this->agreeing(
                 fn(): bool => $this->reachesTheHeader(
                     fn(UiInterface $ui): mixed => new AccessShowAction($ui, $this->createStub(AccessRepositoryInterface::class), $this->createStub(ModelFactoryInterface::class), $this->config)
@@ -228,6 +226,25 @@ class AdminRightsTest extends AbstractRightsProbeTestCase
         ];
     }
 
+    /**
+     * The catalog of a readable folder is only stored past the check
+     */
+    private function addCatalogThroughApi(): bool
+    {
+        $inserted   = false;
+        $repository = $this->createStub(CatalogRepositoryInterface::class);
+        $repository->method('getSubTypePaths')->willReturn([]);
+        $repository->method('insertSubType')->willReturn(true);
+        $repository->method('insert')->willReturnCallback(static function () use (&$inserted): int {
+            $inserted = true;
+
+            return 99;
+        });
+        $this->provide([CatalogRepositoryInterface::class => $repository]);
+
+        return $this->callApi(new CatalogAddMethod($this->privilegeChecker), ['name' => 'music', 'path' => sys_get_temp_dir()]) && $inserted;
+    }
+
     private function createUserHandler(SubsonicResponseHandlerInterface $responseHandler): UserHandler
     {
         return new UserHandler(
@@ -236,5 +253,71 @@ class AdminRightsTest extends AbstractRightsProbeTestCase
             $this->createStub(Subsonic_Xml_Data::class),
             $this->createStub(UserRepositoryInterface::class)
         );
+    }
+
+    /**
+     * The account is only stored past the check
+     */
+    private function createUserThroughApi(): bool
+    {
+        $created    = false;
+        $repository = $this->createStub(UserRepositoryInterface::class);
+        $repository->method('create')->willReturnCallback(static function () use (&$created): int {
+            $created = true;
+
+            return 99;
+        });
+        $this->provide([UserRepositoryInterface::class => $repository]);
+
+        return $this->callApi(
+            new UserCreateMethod($this->privilegeChecker, $this->createStub(UserRepositoryInterface::class)),
+            ['username' => 'newcomer', 'password' => 'secret', 'email' => 'newcomer@example.com']
+        ) && $created;
+    }
+
+    /**
+     * The account named is only deleted past the check
+     */
+    private function deleteUserThroughSubsonic(): bool
+    {
+        $deleted = false;
+        $account = $this->createPartialMock(User::class, ['delete']);
+        $account->method('delete')->willReturnCallback(static function () use (&$deleted): bool {
+            $deleted = true;
+
+            return true;
+        });
+
+        $repository = $this->createStub(UserRepositoryInterface::class);
+        $repository->method('findByUsername')->willReturn($account);
+        $this->provide([UserRepositoryInterface::class => $repository]);
+
+        return $this->callSubsonic(
+            fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => $this->createUserHandler($responseHandler)->deleteuser([], $viewer)
+        ) && $deleted;
+    }
+
+    /**
+     * A preference of every account is only written past the check
+     */
+    private function editPreferenceOfEveryone(): bool
+    {
+        $written    = false;
+        $repository = $this->createStub(PreferenceRepositoryInterface::class);
+        $repository->method('getStoredPreferences')->willReturn([]);
+        $repository->method('getSystemDefaultPreferences')->willReturn([]);
+        $repository->method('getAllPreferences')->willReturn([]);
+        $repository->method('getUserPreferenceRow')->willReturn(
+            ['id' => 1, 'name' => 'theme_color', 'level' => 25, 'description' => '', 'value' => 'dark', 'type' => 'string', 'category' => 'interface', 'subcategory' => '']
+        );
+        $repository->method('findIdByName')->willReturn(1);
+        $repository->method('hasUserPreferenceName')->willReturn(true);
+        $repository->method('getLevel')->willReturn(25);
+        $repository->method('updateValue')->willReturnCallback(static function () use (&$written): void {
+            $written = true;
+        });
+        $this->provide([PreferenceRepositoryInterface::class => $repository]);
+
+        return $this->callApi(new PreferenceEditMethod($this->privilegeChecker), ['all' => '1', 'filter' => 'theme_color', 'value' => 'light']) && $written;
     }
 }

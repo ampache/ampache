@@ -45,6 +45,8 @@ use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Override;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -88,7 +90,6 @@ class CollectionRightsTest extends AbstractRightsProbeTestCase
     #[Override]
     protected function probes(): array
     {
-        // the methods go on to ask for a parameter they were not given, or refuse a type a collection cannot hold
         return [
             'collection.create@web' => fn(): bool => $this->reachesTheFormToken(
                 fn(RequestParserInterface $requestParser): ?ResponseInterface => new CreateAction(
@@ -98,17 +99,49 @@ class CollectionRightsTest extends AbstractRightsProbeTestCase
                     $this->createStub(UiInterface::class)
                 )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
-            'collection.create@api' => fn(): bool => $this->callApi(new CollectionCreate8Method($this->createStub(CollectionRepositoryInterface::class)), []),
+            'collection.create@api' => $this->createThroughApi(...),
             'collection.create_from_list@web' => $this->createFromAList(...),
             'collection.add@web' => fn(): bool => $this->reachesTheHeader(
                 fn(UiInterface $ui): ?ResponseInterface => new SetTrackNumbersAction($this->createStub(RequestParserInterface::class), $this->createRepository(), $ui)
                     ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
-            'collection.add@api' => fn(): bool => $this->callApi(new CollectionAdd8Method($this->createRepository()), ['filter' => '1']),
-            'collection.rename@api' => fn(): bool => $this->callApi(new CollectionEdit8Method($this->createRepository()), ['filter' => '1', 'object_type' => 'bogus']),
+            'collection.add@api' => $this->addThroughApi(...),
+            'collection.rename@api' => $this->renameThroughApi(...),
             'collection.delete@web' => $this->deleteOnTheWeb(...),
             'collection.delete@api' => fn(): bool => $this->callApi(new CollectionDelete8Method($this->createRepository()), ['filter' => '1']),
         ];
+    }
+
+    /**
+     * A song is only added to the collection past the check
+     */
+    private function addThroughApi(): bool
+    {
+        $added      = false;
+        $collection = $this->createCollection();
+        $collection->method('add_item')->willReturnCallback(static function () use (&$added): bool {
+            $added = true;
+
+            return true;
+        });
+
+        $repository = $this->createRepository($collection);
+        $repository->method('objectExists')->willReturn(true);
+
+        return $this->callApi(new CollectionAdd8Method($repository), ['filter' => '1', 'id' => '1', 'object_type' => 'song']) && $added;
+    }
+
+    /**
+     * A public collection of the item owner of the role, so that only the right to change it is in question
+     */
+    private function createCollection(): Collection&MockObject
+    {
+        $collection       = $this->createPartialMock(Collection::class, ['add_item', 'get_link']);
+        $collection->id   = 1;
+        $collection->user = $this->ownerId();
+        $collection->type = 'public';
+
+        return $collection;
     }
 
     /**
@@ -142,19 +175,30 @@ class CollectionRightsTest extends AbstractRightsProbeTestCase
     }
 
     /**
-     * A public collection of the item owner of the role, so that only the right to change it is in question
+     * A repository holding that collection, or a public one of the item owner of the role
      */
-    private function createRepository(): CollectionRepositoryInterface
+    private function createRepository(?Collection $collection = null): CollectionRepositoryInterface&Stub
     {
-        $collection       = $this->createPartialMock(Collection::class, ['get_link']);
-        $collection->id   = 1;
-        $collection->user = $this->ownerId();
-        $collection->type = 'public';
-
         $repository = $this->createStub(CollectionRepositoryInterface::class);
-        $repository->method('findById')->willReturn($collection);
+        $repository->method('findById')->willReturn($collection ?? $this->createCollection());
 
         return $repository;
+    }
+
+    /**
+     * The collection is only stored past the check
+     */
+    private function createThroughApi(): bool
+    {
+        $created    = false;
+        $repository = $this->createStub(CollectionRepositoryInterface::class);
+        $repository->method('create')->willReturnCallback(static function () use (&$created): int {
+            $created = true;
+
+            return 1;
+        });
+
+        return $this->callApi(new CollectionCreate8Method($repository), ['name' => 'favorites', 'auth' => '']) && $created;
     }
 
     private function deleteOnTheWeb(): bool
@@ -165,5 +209,19 @@ class CollectionRightsTest extends AbstractRightsProbeTestCase
         return $this->fromThisServer(fn(): bool => $this->isLetThrough(
             fn(): ResponseInterface => new DeleteCollectionAction($this->createRepository(), new Psr17Factory(), $this->config)->run($request, $this->gatekeeper())
         ));
+    }
+
+    /**
+     * The new name is only stored past the check
+     */
+    private function renameThroughApi(): bool
+    {
+        $renamed    = false;
+        $repository = $this->createRepository();
+        $repository->method('update')->willReturnCallback(static function () use (&$renamed): void {
+            $renamed = true;
+        });
+
+        return $this->callApi(new CollectionEdit8Method($repository), ['filter' => '1', 'name' => 'renamed', 'auth' => '']) && $renamed;
     }
 }

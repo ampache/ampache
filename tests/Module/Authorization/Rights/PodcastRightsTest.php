@@ -40,6 +40,7 @@ use Ampache\Module\Api\Method\UpdatePodcastMethod;
 use Ampache\Module\Api\Subsonic\Handler\InternetRadioHandler;
 use Ampache\Module\Api\Subsonic\Handler\PodcastHandler;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
+use Ampache\Module\Api\Subsonic_Api;
 use Ampache\Module\Api\Subsonic_Json_Data;
 use Ampache\Module\Api\Subsonic_Xml_Data;
 use Ampache\Module\Application\Exception\AccessDeniedException;
@@ -67,6 +68,7 @@ use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\PodcastRepositoryInterface;
+use Closure;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -111,7 +113,6 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
     {
         $ui = $this->createStub(UiInterface::class);
 
-        // the methods go on to ask for a parameter they were not given, or for an item the stubs do not hold
         return [
             'podcast.subscribe@web' => fn(): bool => $this->agreeing(
                 fn(): bool => $this->reachesTheFormToken(
@@ -128,20 +129,14 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
                     )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
                 )
             ),
-            'podcast.subscribe@api' => fn(): bool => $this->callApi(new PodcastCreateMethod($this->config, $this->createStub(PodcastCreatorInterface::class), $this->privilegeChecker), []),
+            'podcast.subscribe@api' => $this->subscribeThroughApi(...),
             'podcast.edit@web' => fn(): bool => $this->saveTheEditDialog('podcast_row', $this->createStub(Podcast::class)),
-            'podcast.edit@api' => fn(): bool => $this->callApi(new PodcastEditMethod($this->config, $this->createStub(PodcastRepositoryInterface::class), $this->privilegeChecker), []),
+            'podcast.edit@api' => $this->editPodcastThroughApi(...),
             'podcast.sync@web' => $this->syncOnTheWeb(...),
             'podcast.sync_button@web' => $this->syncThroughAjax(...),
             'podcast.sync_episode@web' => $this->syncThroughAjax(...),
-            'podcast.sync_episode@api' => fn(): bool => $this->callApi(
-                new PodcastEpisodeUpdate8Method($this->config, $this->createStub(ModelFactoryInterface::class), $this->createStub(PodcastSyncerInterface::class), $this->privilegeChecker),
-                []
-            ),
-            'podcast.sync@api' => fn(): bool => $this->callApi(
-                new UpdatePodcastMethod($this->createStub(PodcastRepositoryInterface::class), $this->createStub(PodcastSyncerInterface::class), $this->privilegeChecker),
-                []
-            ),
+            'podcast.sync_episode@api' => $this->syncEpisodeThroughApi(...),
+            'podcast.sync@api' => $this->syncPodcastThroughApi(...),
             'podcast.delete@web' => fn(): bool => $this->reachesTheFormToken(
                 fn(RequestParserInterface $requestParser): ?ResponseInterface => new ConfirmDeleteAction(
                     $requestParser,
@@ -152,41 +147,60 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
                     $this->createStub(DeletionUrlResolverInterface::class)
                 )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
-            'podcast.delete@api' => fn(): bool => $this->callApi(
-                new PodcastDeleteMethod($this->createStub(PodcastDeleterInterface::class), $this->config, $this->privilegeChecker, $this->createStub(PodcastRepositoryInterface::class)),
-                []
-            ),
+            'podcast.delete@api' => $this->deletePodcastThroughApi(...),
             'podcast.sync@subsonic' => fn(): bool => $this->callSubsonic(
                 fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => $this->createPodcastHandler($responseHandler)->refreshpodcasts([], $viewer)
             ),
             'podcast.delete@subsonic' => $this->deletePodcastThroughSubsonic(...),
             'podcast.delete_episode@web' => $this->deleteEpisodeOnTheWeb(...),
-            'podcast.delete_episode@api' => fn(): bool => $this->callApi(new PodcastEpisodeDeleteMethod($this->config, $this->createStub(ModelFactoryInterface::class), $this->privilegeChecker), []),
-            // no such episode: an allowed account is told so, anybody else that they may not
-            'podcast.delete_episode@subsonic' => fn(): bool => $this->callSubsonic(
-                fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => $this->createPodcastHandler($responseHandler)->deletepodcastepisode([], $viewer)
-            ),
+            'podcast.delete_episode@api' => $this->deleteEpisodeThroughApi(...),
+            'podcast.delete_episode@subsonic' => $this->deleteEpisodeThroughSubsonic(...),
             'podcast.radio_create@web' => fn(): bool => $this->reachesTheFormToken(
                 fn(RequestParserInterface $requestParser): ?ResponseInterface => new RadioCreateAction($this->config, $ui, $requestParser)
                     ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
-            'podcast.radio_create@api' => fn(): bool => $this->callApi(new LiveStreamCreateMethod($this->privilegeChecker), []),
+            'podcast.radio_create@api' => $this->createRadioThroughApi(...),
             'podcast.radio_edit@web' => fn(): bool => $this->saveTheEditDialog('live_stream_row', $this->createStub(Live_Stream::class)),
-            'podcast.radio_edit@api' => fn(): bool => $this->callApi(new LiveStreamEditMethod($this->createStub(ModelFactoryInterface::class), $this->privilegeChecker), []),
-            'podcast.radio_delete@api' => fn(): bool => $this->callApi(new LiveStreamDeleteMethod($this->createStub(LiveStreamRepositoryInterface::class), $this->privilegeChecker), []),
-            // no such station: an allowed account is told so, anybody else that they may not
-            'podcast.radio_edit@subsonic' => fn(): bool => $this->callSubsonic(
-                fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new InternetRadioHandler(
-                    $this->createStub(LiveStreamRepositoryInterface::class),
-                    $responseHandler,
-                    $this->createStub(Subsonic_Json_Data::class),
-                    $this->createStub(Subsonic_Xml_Data::class)
-                )->updateinternetradiostation(['homepageUrl' => ''], $viewer)
-            ),
+            'podcast.radio_edit@api' => $this->editRadioThroughApi(...),
+            'podcast.radio_delete@api' => $this->deleteRadioThroughApi(...),
+            'podcast.radio_edit@subsonic' => $this->editRadioThroughSubsonic(...),
             'podcast.radio_delete@subsonic' => $this->deleteRadioThroughSubsonic(...),
             // the export goes on to read the catalogs of the account from the database
             'podcast.export@web' => fn(): bool => $this->isLetThrough(fn(): ?ResponseInterface => $this->build(ExportPodcastsAction::class)->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper()) ?? throw new AccessDeniedException()),
         ];
+    }
+
+    /**
+     * Like callSubsonic(), the parameters read from `$input`, and `$refusal` the error of a refused account
+     *
+     * @param array<string, string> $input
+     * @param Closure(SubsonicResponseHandlerInterface, User): mixed $run runs the handler for the viewer
+     */
+    private function callSubsonicWith(array $input, Closure $run, int $refusal = Subsonic_Api::SSERROR_UNAUTHORIZED): bool
+    {
+        if (!$this->viewer instanceof User) {
+            return false;
+        }
+
+        $errors          = [];
+        $responseHandler = $this->createStub(SubsonicResponseHandlerInterface::class);
+        $responseHandler->method('checkParameter')->willReturnCallback(
+            static fn(array $given, string $parameter): string|false => $input[$parameter] ?? false
+        );
+        $responseHandler->method('errorOutput')->willReturnCallback(static function (array $given, int $errorCode) use (&$errors): void {
+            $errors[] = $errorCode;
+        });
+        $run($responseHandler, $this->viewer);
+
+        if (in_array($refusal, $errors, true)) {
+            return false;
+        }
+
+        if ($errors !== []) {
+            self::markTestIncomplete('the Subsonic handler answered an error that is no refusal: ' . implode(', ', $errors));
+        }
+
+        return true;
     }
 
     private function createPodcastHandler(
@@ -203,6 +217,37 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
             $this->createStub(Subsonic_Json_Data::class),
             $this->createStub(Subsonic_Xml_Data::class)
         );
+    }
+
+    private function createRadioHandler(SubsonicResponseHandlerInterface $responseHandler, LiveStreamRepositoryInterface $repository): InternetRadioHandler
+    {
+        return new InternetRadioHandler(
+            $repository,
+            $responseHandler,
+            $this->createStub(Subsonic_Json_Data::class),
+            $this->createStub(Subsonic_Xml_Data::class)
+        );
+    }
+
+    /**
+     * The station gets as far as the repository storing it
+     */
+    private function createRadioThroughApi(): bool
+    {
+        $this->done = false;
+        $repository = $this->createStub(LiveStreamRepositoryInterface::class);
+        $repository->method('persist')->willReturnCallback(function (): int {
+            $this->done = true;
+
+            return 1;
+        });
+
+        $this->provide([LiveStreamRepositoryInterface::class => $repository]);
+
+        return $this->withCatalog(fn(): bool => $this->callApi(
+            new LiveStreamCreateMethod($this->privilegeChecker),
+            ['name' => 'Radio', 'codec' => 'mp3', 'url' => 'https://radio.example/stream', 'catalog' => '1']
+        )) && $this->done;
     }
 
     /**
@@ -237,6 +282,51 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
         ) && $this->done;
     }
 
+    private function deleteEpisodeThroughApi(): bool
+    {
+        $this->done = false;
+        $episode    = $this->createStub(Podcast_Episode::class);
+        $episode->method('isNew')->willReturn(false);
+        $episode->method('remove')->willReturnCallback(function (): bool {
+            $this->done = true;
+
+            return true;
+        });
+
+        $modelFactory = $this->createStub(ModelFactoryInterface::class);
+        $modelFactory->method('createPodcastEpisode')->willReturn($episode);
+
+        return $this->callApi(new PodcastEpisodeDeleteMethod($this->config, $modelFactory, $this->privilegeChecker), ['filter' => '1']) && $this->done;
+    }
+
+    /**
+     * The handler builds the episode itself, read from the object cache, and removes it through the deleter
+     */
+    private function deleteEpisodeThroughSubsonic(): bool
+    {
+        $this->done = false;
+        $deleter    = $this->createStub(PodcastDeleterInterface::class);
+        $deleter->method('deleteEpisode')->willReturnCallback($this->markDone(...));
+
+        $this->provide([PodcastDeleterInterface::class => $deleter]);
+
+        return $this->withRow('podcast_episode', ['podcast' => 1], fn(): bool => $this->callSubsonic(
+            fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => $this->createPodcastHandler($responseHandler)->deletepodcastepisode([], $viewer)
+        )) && $this->done;
+    }
+
+    private function deletePodcastThroughApi(): bool
+    {
+        $this->done = false;
+        $deleter    = $this->createStub(PodcastDeleterInterface::class);
+        $deleter->method('delete')->willReturnCallback($this->markDone(...));
+
+        return $this->callApi(
+            new PodcastDeleteMethod($deleter, $this->config, $this->privilegeChecker, $this->existingPodcast()),
+            ['filter' => '1']
+        ) && $this->done;
+    }
+
     private function deletePodcastThroughSubsonic(): bool
     {
         $podcastRepository = $this->createStub(PodcastRepositoryInterface::class);
@@ -254,21 +344,157 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
         ) && $this->done;
     }
 
+    private function deleteRadioThroughApi(): bool
+    {
+        $this->done = false;
+        $repository = $this->createStub(LiveStreamRepositoryInterface::class);
+        $repository->method('findById')->willReturn($this->createStub(Live_Stream::class));
+        $repository->method('delete')->willReturnCallback($this->markDone(...));
+
+        return $this->callApi(new LiveStreamDeleteMethod($repository, $this->privilegeChecker), ['filter' => '1']) && $this->done;
+    }
+
+    /**
+     * The station exists, so the handler answering that it does not is how it turns a refused account away
+     */
     private function deleteRadioThroughSubsonic(): bool
     {
         $this->done = false;
         $repository = $this->createStub(LiveStreamRepositoryInterface::class);
         $repository->method('findById')->willReturn($this->createStub(Live_Stream::class));
-        $repository->method('delete')->willReturnCallback(function (): void {
+        $repository->method('delete')->willReturnCallback($this->markDone(...));
+
+        return $this->callSubsonicWith(
+            ['id' => '1'],
+            fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => $this->createRadioHandler($responseHandler, $repository)
+                ->deleteinternetradiostation(['id' => '1'], $viewer),
+            Subsonic_Api::SSERROR_DATA_NOTFOUND
+        ) && $this->done;
+    }
+
+    private function editPodcastThroughApi(): bool
+    {
+        $this->done = false;
+        $podcast    = $this->createStub(Podcast::class);
+        foreach (['setFeedUrl', 'setTitle', 'setWebsite', 'setDescription', 'setGenerator', 'setCopyright'] as $setter) {
+            $podcast->method($setter)->willReturnSelf();
+        }
+        $podcast->method('save')->willReturnCallback($this->markDone(...));
+
+        $repository = $this->createStub(PodcastRepositoryInterface::class);
+        $repository->method('findById')->willReturn($podcast);
+
+        return $this->callApi(new PodcastEditMethod($this->config, $repository, $this->privilegeChecker), ['filter' => '1', 'title' => 'Podcast']) && $this->done;
+    }
+
+    private function editRadioThroughApi(): bool
+    {
+        $this->done       = false;
+        $station          = $this->createStub(Live_Stream::class);
+        $station->catalog = 1;
+        $station->method('isNew')->willReturn(false);
+        $station->method('update')->willReturnCallback(function (): int {
             $this->done = true;
+
+            return 1;
         });
 
-        return $this->callSubsonic(fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new InternetRadioHandler(
-            $repository,
-            $responseHandler,
-            $this->createStub(Subsonic_Json_Data::class),
-            $this->createStub(Subsonic_Xml_Data::class)
-        )->deleteinternetradiostation([], $viewer)) && $this->done;
+        $modelFactory = $this->createStub(ModelFactoryInterface::class);
+        $modelFactory->method('createLiveStream')->willReturn($station);
+
+        return $this->withCatalog(
+            fn(): bool => $this->callApi(new LiveStreamEditMethod($modelFactory, $this->privilegeChecker), ['filter' => '1', 'name' => 'Radio'])
+        ) && $this->done;
+    }
+
+    /**
+     * The handler builds the station itself, read from the object cache, and saves it through the repository
+     */
+    private function editRadioThroughSubsonic(): bool
+    {
+        $this->done = false;
+        $repository = $this->createStub(LiveStreamRepositoryInterface::class);
+        $repository->method('persist')->willReturnCallback(function (): int {
+            $this->done = true;
+
+            return 1;
+        });
+
+        $input = ['id' => '1', 'streamUrl' => 'https://radio.example/stream', 'name' => 'Radio', 'homepageUrl' => ''];
+
+        $this->provide([LiveStreamRepositoryInterface::class => $repository]);
+
+        return $this->withRow('live_stream', ['catalog' => 1], fn(): bool => $this->callSubsonicWith(
+            $input,
+            fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => $this->createRadioHandler($responseHandler, $repository)
+                ->updateinternetradiostation($input, $viewer)
+        )) && $this->done;
+    }
+
+    /**
+     * A podcast repository holding podcast 1
+     */
+    private function existingPodcast(): PodcastRepositoryInterface
+    {
+        $repository = $this->createStub(PodcastRepositoryInterface::class);
+        $repository->method('findById')->willReturn($this->createStub(Podcast::class));
+
+        return $repository;
+    }
+
+    private function markDone(): void
+    {
+        $this->done = true;
+    }
+
+    /**
+     * The podcast gets as far as the creator subscribing to its feed
+     */
+    private function subscribeThroughApi(): bool
+    {
+        $this->done = false;
+        $creator    = $this->createStub(PodcastCreatorInterface::class);
+        $creator->method('create')->willReturnCallback(function (): Podcast {
+            $this->done = true;
+
+            return $this->createStub(Podcast::class);
+        });
+
+        return $this->withCatalog(fn(): bool => $this->callApi(
+            new PodcastCreateMethod($this->config, $creator, $this->privilegeChecker),
+            ['url' => 'https://podcast.example/feed.xml', 'catalog' => '1', 'auth' => 'session']
+        )) && $this->done;
+    }
+
+    private function syncEpisodeThroughApi(): bool
+    {
+        $episode = $this->createStub(Podcast_Episode::class);
+        $episode->method('isNew')->willReturn(false);
+        $episode->method('getFile')->willReturn('');
+
+        $modelFactory = $this->createStub(ModelFactoryInterface::class);
+        $modelFactory->method('createPodcastEpisode')->willReturn($episode);
+
+        return $this->callApi(
+            new PodcastEpisodeUpdate8Method($this->config, $modelFactory, $this->syncer('syncEpisode'), $this->privilegeChecker),
+            ['filter' => '1', 'auth' => 'session']
+        ) && $this->done;
+    }
+
+    /**
+     * A syncer that succeeds and notes it was reached through `$method`
+     */
+    private function syncer(string $method): PodcastSyncerInterface
+    {
+        $this->done = false;
+        $syncer     = $this->createStub(PodcastSyncerInterface::class);
+        $syncer->method($method)->willReturnCallback(function (): bool {
+            $this->done = true;
+
+            return true;
+        });
+
+        return $syncer;
     }
 
     /**
@@ -291,6 +517,14 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
         } finally {
             ob_end_clean();
         }
+    }
+
+    private function syncPodcastThroughApi(): bool
+    {
+        return $this->callApi(
+            new UpdatePodcastMethod($this->existingPodcast(), $this->syncer('sync'), $this->privilegeChecker),
+            ['filter' => '1', 'auth' => 'session']
+        ) && $this->done;
     }
 
     /**
@@ -320,5 +554,17 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
         )->handle($this->viewer);
 
         return $reached;
+    }
+
+    /**
+     * A catalog of id 1 the static lookups find in the object cache, while the run lasts
+     *
+     * @template T
+     * @param Closure(): T $run
+     * @return T
+     */
+    private function withCatalog(Closure $run): mixed
+    {
+        return $this->withRow('catalog', ['catalog_type' => 'local'], $run);
     }
 }

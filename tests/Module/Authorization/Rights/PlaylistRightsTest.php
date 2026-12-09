@@ -52,8 +52,10 @@ use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Playlist;
+use Ampache\Repository\Model\Song;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Override;
+use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -140,8 +142,7 @@ class PlaylistRightsTest extends AbstractRightsProbeTestCase
                 fn(): ?ResponseInterface => new AddSongAction($this->createStub(RequestParserInterface::class), $this->createStub(UiInterface::class), $this->createModelFactory())
                     ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
-            // a type the playlist cannot hold is only told to an account past the check
-            'playlist.add@api' => fn(): bool => $this->callApi(new PlaylistAdd8Method($this->createModelFactory()), ['filter' => '1', 'id' => '1', 'type' => 'video']),
+            'playlist.add@api' => $this->addThroughApi(...),
             'playlist.delete@web' => $this->deleteOnTheWeb(...),
             'playlist.delete@api' => fn(): bool => $this->callApi(new PlaylistDeleteMethod($this->createModelFactory()), ['filter' => '1']),
             'playlist.open@api' => $this->openThroughApi(...),
@@ -149,6 +150,30 @@ class PlaylistRightsTest extends AbstractRightsProbeTestCase
             'playlist.folder@api' => fn(): bool => $this->createFolderThroughApi('private'),
             'playlist.folder_public@api' => fn(): bool => $this->createFolderThroughApi('public'),
         ];
+    }
+
+    /**
+     * A song is only added to the playlist past the check
+     */
+    private function addThroughApi(): bool
+    {
+        $added    = false;
+        $playlist = $this->createPlaylist();
+        $playlist->method('add_songs')->willReturnCallback(static function () use (&$added): bool {
+            $added = true;
+
+            return true;
+        });
+
+        $song = $this->createStub(Song::class);
+        $song->method('isNew')->willReturn(false);
+        $song->method('getId')->willReturn(1);
+
+        $modelFactory = $this->createStub(ModelFactoryInterface::class);
+        $modelFactory->method('createPlaylist')->willReturn($playlist);
+        $modelFactory->method('createSong')->willReturn($song);
+
+        return $this->callApi(new PlaylistAdd8Method($modelFactory), ['filter' => '1', 'id' => '1', 'type' => 'song']) && $added;
     }
 
     /**
@@ -172,18 +197,28 @@ class PlaylistRightsTest extends AbstractRightsProbeTestCase
      */
     private function createModelFactory(): ModelFactoryInterface
     {
-        $playlist = $this->createPartialMock(Playlist::class, ['add_medias', 'delete', 'update']);
+        $playlist = $this->createPlaylist();
         $playlist->method('add_medias')->willReturn(true);
         $playlist->method('delete')->willReturn(true);
         $playlist->method('update')->willReturn(1);
-        $playlist->id   = 1;
-        $playlist->user = $this->ownerId();
-        $playlist->type = 'private';
 
         $modelFactory = $this->createStub(ModelFactoryInterface::class);
         $modelFactory->method('createPlaylist')->willReturn($playlist);
 
         return $modelFactory;
+    }
+
+    /**
+     * A private playlist of the item owner of the current role, that nobody collaborates on, whose writes are stubbed
+     */
+    private function createPlaylist(): Playlist&MockObject
+    {
+        $playlist       = $this->createPartialMock(Playlist::class, ['add_medias', 'add_songs', 'delete', 'update']);
+        $playlist->id   = 1;
+        $playlist->user = $this->ownerId();
+        $playlist->type = 'private';
+
+        return $playlist;
     }
 
     private function deleteOnTheWeb(): bool
