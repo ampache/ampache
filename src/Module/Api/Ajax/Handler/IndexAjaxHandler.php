@@ -303,18 +303,18 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                 break;
             case 'wanted_missing_albums':
                 if (AmpConfig::get('wanted') && (array_key_exists('artist', $_REQUEST) || array_key_exists('artist_mbid', $_REQUEST))) {
-                    $walbums = [];
+                    $walbums  = [];
                     if (array_key_exists('artist', $_REQUEST)) {
                         $artist = new Artist((int) $this->requestParser->getFromRequest('artist'));
                         if (
                             !in_array($artist->mbid, [null, '', '0'], true)
                         ) {
-                            $walbums = Wanted::get_missing_albums($artist);
+                            $walbums = Wanted::get_missing_albums($artist, '', true);
                         } else {
                             debug_event('index.ajax', 'Cannot get missing albums: MusicBrainz ID required.', 3);
                         }
                     } elseif (array_key_exists('artist_mbid', $_REQUEST)) {
-                        $walbums = Wanted::get_missing_albums(null, $_REQUEST['artist_mbid']);
+                        $walbums = Wanted::get_missing_albums(null, $_REQUEST['artist_mbid'], true);
                     }
 
                     $results['missing_albums'] = new MissingAlbumsView($walbums)->render();
@@ -335,6 +335,7 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
 
                     $name = $this->requestParser->getFromRequest('name');
                     $year = (int) $this->requestParser->getFromRequest('year');
+                    $type = $this->requestParser->getFromRequest('release_type');
 
                     if (!$this->wantedRepository->find($mbid, $user)) {
                         $this->wantedManager->add(
@@ -343,15 +344,27 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                             $artist,
                             $artist_mbid,
                             $name,
-                            $year
+                            $year,
+                            null,
+                            $type
                         );
 
                         $walbum = $this->wantedRepository->findByMusicBrainzId($mbid);
                         if ($walbum !== null) {
                             $results['wanted_action_' . $mbid] = $walbum->show_action_buttons();
+                            $results['wanted_status_' . $mbid] = scrub_out($walbum->get_f_status());
+                            $results['wanted_user_' . $mbid]   = $walbum->get_f_user();
                         }
                     } else {
                         debug_event('index.ajax', 'Already wanted, skipped.', 5);
+
+                        // the list was drawn before the album was stored, so the row is brought up to date
+                        $walbum = $this->wantedRepository->findByMusicBrainzId($mbid);
+                        if ($walbum !== null) {
+                            $results['wanted_action_' . $mbid] = $walbum->show_action_buttons();
+                            $results['wanted_status_' . $mbid] = scrub_out($walbum->get_f_status());
+                            $results['wanted_user_' . $mbid]   = $walbum->get_f_user();
+                        }
                     }
                 }
 
@@ -371,6 +384,8 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                         $walbum->id       = 0;
 
                         $results['wanted_action_' . $mbid] = $walbum->show_action_buttons();
+
+                        $results['wanted_status_' . $mbid] = scrub_out($walbum->get_f_status());
                     }
                 }
 
@@ -385,6 +400,38 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                         $this->wantedManager->accept($walbum, $user);
 
                         $results['wanted_action_' . $mbid] = $walbum->show_action_buttons();
+
+                        $results['wanted_status_' . $mbid] = scrub_out($walbum->get_f_status());
+                    }
+                }
+
+                break;
+            case 'ignore_wanted':
+                if (AmpConfig::get('wanted') && array_key_exists('mbid', $_REQUEST)) {
+                    $mbid   = $this->requestParser->getFromRequest('mbid');
+                    $walbum = $this->wantedRepository->findByMusicBrainzId($mbid);
+
+                    if ($walbum !== null) {
+                        $this->wantedManager->ignore($walbum, $user);
+
+                        $results['wanted_action_' . $mbid] = $walbum->show_action_buttons();
+
+                        $results['wanted_status_' . $mbid] = scrub_out($walbum->get_f_status());
+                    }
+                }
+
+                break;
+            case 'restore_wanted':
+                if (AmpConfig::get('wanted') && array_key_exists('mbid', $_REQUEST)) {
+                    $mbid   = $this->requestParser->getFromRequest('mbid');
+                    $walbum = $this->wantedRepository->findByMusicBrainzId($mbid);
+
+                    if ($walbum !== null) {
+                        $this->wantedManager->restore($walbum, $user);
+
+                        $results['wanted_action_' . $mbid] = $walbum->show_action_buttons();
+
+                        $results['wanted_status_' . $mbid] = scrub_out($walbum->get_f_status());
                     }
                 }
 

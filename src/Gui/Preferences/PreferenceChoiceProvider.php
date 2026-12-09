@@ -101,6 +101,11 @@ final readonly class PreferenceChoiceProvider implements PreferenceChoiceProvide
             ],
             'theme_color' => $this->getThemeColors($held),
             'theme_name' => $this->getThemeNames(),
+            'wanted_notify' => [
+                'message' => T_('Private message'),
+                'email' => T_('Email'),
+                'both' => T_('Private message and email'),
+            ],
             'transcode' => [
                 'never' => T_('Never'),
                 'default' => T_('Default'),

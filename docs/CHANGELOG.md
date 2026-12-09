@@ -8,6 +8,32 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
+* Plugins
+  * `slskd` plugin downloads accepted wanted albums through a slskd server, the only client supported
+  * `slsk_url` and `slsk_api_key` set the slskd server, and an album leaves the wanted list once a scan adds it
+  * `slsk_prefer_flac` picks FLAC or MP3 first, and a mixed or incomplete album is flagged in the message
+  * A folder is chosen by track count, path and artist, with CD1/CD2 folders joined and a plainer search as a retry
+  * Without a known track count a folder must name the artist and hold at least four files, so singles are left out
+  * A search waits for MusicBrainz's track count, so singles and EPs are found by their real size
+  * Plugins can offer `get_cli_commands()` for `bin/cli` commands and `notify()` to deliver a message to a user
+* Wanted
+  * Releases can be ignored to keep them on the list without fetching them, and owned albums are ignored
+  * The wanted page sorts by album, artist, year, user, status and date added
+  * MusicBrainz lookups are kept for a week, and kept answers cover a lookup that fails, so missing albums stay listed
+  * The user menu has a Wanted Albums link to your own list, and a missing artist lists every release type
+  * The wanted lists and a missing artist's albums show each release's type, such as Album, EP or Single
+  * `wanted_notify` sends wanted results as a private message, an email or both, and `notify()` plugins are told too
+  * The artist name is stored with the wanted album, so a missing artist is never shown as unknown
+* CLI
+  * `wanted:scan` adds and accepts the albums MusicBrainz lists for favorite artists and needs `wanted` enabled
+  * `wanted:clean` ignores wanted albums the library already holds, and `wanted:report` lists the latest download attempts
+  * Plugins can add `plugin:<name>:<action>` commands, like `plugin:slskd:process` to follow downloads
+  * `plugin:slskd:search` lists the folders slskd finds for an album and why each is used or not, without downloading
+* Database 860005
+  * New `musicbrainz_cache` table keeps MusicBrainz lookups so the same artist or release is not requested again
+  * New `wanted_download` table recording each slskd download attempt
+  * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns hold what MusicBrainz lists for a release
+  * New `wanted_notify` preference sets how a user is told about wanted albums
 * Database 851009
   * Add `tmp_playlist_data`.`random_type` and allow `random` items so the play queue can list a random pick
   * Add the `webplayer_save_queue` preference to stop saving and resuming the web player queue

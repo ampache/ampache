@@ -880,7 +880,6 @@ class Browse extends Query
             'song_preview' => T_('Songs'),
             'tag', 'tag_hidden' => T_('Genres'),
             'video' => T_('Videos'),
-            'wanted' => T_('Wanted Albums'),
             default => '',
         };
 

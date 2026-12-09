@@ -98,6 +98,11 @@ final class PreferencesSidebarView extends AbstractSidebarView
         return AmpConfig::get_bool('quickconnect_enable');
     }
 
+    public function showWanted(): bool
+    {
+        return AmpConfig::get_bool('wanted');
+    }
+
     #[Override]
     protected function templateFile(): string
     {

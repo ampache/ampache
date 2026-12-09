@@ -166,6 +166,13 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
         );
     }
 
+    public function findById(int $id): ?Artist
+    {
+        $artist = new Artist($id);
+
+        return $artist->isNew() ? null : $artist;
+    }
+
     /**
      * This finds an artist based on its name
      */
