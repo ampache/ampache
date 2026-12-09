@@ -93,6 +93,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* The podcast RSS feed of an artist links the artist's MusicBrainz page, not the album release
 * Editing your own upload lets you move it to an artist and album of your own (#4622)
 * With `upload_allow_edit` off, uploaders can no longer edit their songs, albums and artists or update them from tags
 * Renaming your artist after an artist that is not yours is refused with a message instead of merging the two

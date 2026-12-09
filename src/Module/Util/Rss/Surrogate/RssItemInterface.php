@@ -91,6 +91,11 @@ interface RssItemInterface
     public function getMusicBrainzUrl(): ?string;
 
     /**
+     * The MusicBrainz artist url for the displayed author, when the library knows it
+     */
+    public function getAuthorMusicBrainzUrl(): ?string;
+
+    /**
      * Returns the name of the owner
      */
     public function getOwnerName(): string;

@@ -45,7 +45,7 @@ echo '<?xml version="1.0" encoding="utf-8"?>', "\n"; ?>
         <generator>ampache</generator>
         <podcast:guid><?php echo $this->e($item->getPodcastGuid()); ?></podcast:guid>
         <itunes:author><?php echo $this->e($item->getAuthor()); ?></itunes:author>
-<?php $musicBrainzUrl = $item->getMusicBrainzUrl();
+<?php $musicBrainzUrl = $item->getAuthorMusicBrainzUrl();
 if ($musicBrainzUrl !== null) { ?>
         <podcast:person role="artist" href="<?php echo $this->e($musicBrainzUrl); ?>"><?php echo $this->e($item->getAuthor()); ?></podcast:person>
 <?php } ?>
