@@ -479,6 +479,8 @@ use Ampache\Repository\ShareRepository;
  *
  * Changing a right: edit the cells of its row, usually through from(), then run `composer rights:docs`. The probe
  * tests then fail wherever the code does not follow; the guards and views the row names are the places to fix.
+ * The tabs that still fail run apart, with `composer tests:rights`; phpunit.xml moves a tab into the unit tests once
+ * it passes.
  *
  * Adding a guard, a page or a button that checks a level or a setting:
  * - give it a row in the method of its tab, or name it in the guards of the row it serves; a view that only shows
