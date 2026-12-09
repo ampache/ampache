@@ -30,6 +30,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Api8\Download8Method;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Playback\PlayAction;
 use Ampache\Module\Application\Stream\DownloadAction;
 use Ampache\Module\Authentication\AuthenticationManagerInterface;
@@ -90,6 +91,38 @@ class DisabledSongDatabaseTest extends SongLibraryDatabaseTestCase
         yield 'use_auth alone' => [true, false];
         yield 'require_session alone' => [false, true];
         yield 'neither' => [false, false];
+    }
+
+    /**
+     * @return iterable<string, array{bool, bool, bool}>
+     */
+    public static function sessionsRequiredProvider(): iterable
+    {
+        yield 'use_auth and require_session' => [true, true, false];
+        yield 'use_auth alone' => [true, false, true];
+        yield 'neither' => [false, false, true];
+    }
+
+    // with sessions required, any live stream session is no reason to stream as whichever user a uid names
+    #[DataProvider('sessionsRequiredProvider')]
+    public function testABareUidOnlyActsAsThatUserWhenSessionsAreNotRequired(bool $useAuth, bool $requireSession, bool $actsAsThem): void
+    {
+        AmpConfig::set('use_auth', $useAuth, true);
+        AmpConfig::set('require_session', $requireSession, true);
+        self::insert('session', ['id' => 'anonymous-stream', 'username' => '', 'expire' => time() + 3600, 'value' => '', 'type' => 'stream']);
+
+        // the public user has no stored preferences in this setup, so the action reads a missing key before it refuses
+        set_error_handler(static fn(): bool => true, E_WARNING);
+        try {
+            $this->openPlayUrl('action/download/ssid/anonymous-stream');
+        } catch (AccessDeniedException) {
+            // the public user may not stream here, which is the point
+        } finally {
+            restore_error_handler();
+        }
+
+        $lastSeen = (int) self::$pdo->query("SELECT `last_seen` FROM `user` WHERE `access` = " . AccessLevelEnum::MANAGER->value)->fetchColumn();
+        self::assertSame($actsAsThem, $lastSeen > 0);
     }
 
     #[DataProvider('authenticationProvider')]

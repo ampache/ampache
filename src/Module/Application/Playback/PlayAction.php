@@ -371,8 +371,8 @@ final readonly class PlayAction implements ApplicationActionInterface
         if ($share_id === 0) {
             // No explicit authentication, use session
             if (!$user instanceof User) {
-                // upnp and daap carry no user, so uid 0 means the public user rather than a missing row
-                $user = new User($user_id > 0 ? $user_id : -1);
+                // upnp and daap carry no user, so uid 0 means the public user, and with sessions required a bare uid proves nobody
+                $user = new User(($user_id > 0 && (!$use_auth || !$require_session)) ? $user_id : -1);
             }
 
             // If the user has been disabled (true value)
