@@ -1025,7 +1025,8 @@ class Album extends database_object implements
         }
 
         $album_artist   = (isset($data['album_artist']) && (int) $data['album_artist'] > 0) ? (int) $data['album_artist'] : null;
-        $year           = (int) ($data['year'] ?? 0);
+        // a save that sends no year keeps the one it has, as a blank name keeps its name
+        $year           = (int) ($data['year'] ?? $this->year);
         $mbid           = $data['mbid'] ?? null;
         $mbid_group     = $data['mbid_group'] ?? null;
         $release_type   = $data['release_type'] ?? null;

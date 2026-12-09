@@ -79,6 +79,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Beets catalogs load their database file or server uri again
 * Updating a song from its file tags moves that song and its plays only, not the album's ratings, shares and genres
 * Uploading to an artist or album id checks that you own it, and refuses ids that do not exist
+* Merging an album into another keeps its songs on a disk that exists, and keeps the year when none is sent
 * Downloading a disabled song, or a zip left empty, shows a message instead of a blank page or an empty zip
 * Web player
   * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
