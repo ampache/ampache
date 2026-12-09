@@ -122,6 +122,28 @@ class RightsViewTest extends TestCase
         }
     }
 
+    public function testARowNamesTheViewsOfItsInterface(): void
+    {
+        $matrix = new RightsMatrix();
+        $shared = null;
+        foreach ($matrix->byCategory(RightCategoryEnum::SHARE) as $right) {
+            if ($right->interface !== [] && $right->entry === Right::WEB) {
+                $shared = $right;
+                break;
+            }
+        }
+
+        self::assertInstanceOf(Right::class, $shared);
+        $named = false;
+        foreach ($this->createView([], false)->getRows(RightCategoryEnum::SHARE) as $row) {
+            if ($row['right']->key() === $shared->key()) {
+                $named = in_array(substr($shared->interface[0], strlen('Ampache\\')), $row['interface'], true);
+            }
+        }
+
+        self::assertTrue($named);
+    }
+
     public function testOnlyTheDocumentationShowsGuardsAndMissingTests(): void
     {
         self::assertTrue($this->createView([], false)->isDocumentation());

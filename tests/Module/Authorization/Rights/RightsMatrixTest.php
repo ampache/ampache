@@ -53,10 +53,8 @@ class RightsMatrixTest extends TestCase
     {
         $known = [PreferencePrerequisite::IS_ON, Right::LEVEL_AT_MOST, Right::LEVEL_AT_MOST_OR_ZERO];
         foreach (new RightsMatrix()->all() as $right) {
-            foreach ($right->cells as $cell) {
-                foreach ((is_array($cell)) ? $cell : [] as $condition) {
-                    self::assertContains($condition[1], $known, $right->key());
-                }
+            foreach ($right->conditions() as $condition) {
+                self::assertContains($condition[1], $known, $right->key());
             }
         }
     }
@@ -66,7 +64,7 @@ class RightsMatrixTest extends TestCase
         foreach (new RightsMatrix()->all() as $right) {
             self::assertNotSame([], $right->guards, $right->key());
 
-            foreach ($right->guards as $guard) {
+            foreach ([...$right->guards, ...$right->interface] as $guard) {
                 [$class, $method] = explode('::', $guard);
 
                 self::assertTrue(method_exists($class, $method), $guard);

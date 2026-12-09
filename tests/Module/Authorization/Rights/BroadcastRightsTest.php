@@ -26,7 +26,6 @@ declare(strict_types=1);
 namespace Ampache\Module\Authorization\Rights;
 
 use Ampache\Module\Application\Broadcast\DeleteAction;
-use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\Broadcast;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -72,8 +71,7 @@ class BroadcastRightsTest extends AbstractRightsProbeTestCase
         $modelFactory = $this->createStub(ModelFactoryInterface::class);
         $modelFactory->method('createBroadcast')->willReturn($broadcast);
 
-        $requestParser = $this->createStub(RequestParserInterface::class);
-        $requestParser->method('verifyForm')->willReturn(true);
+        $requestParser = $this->validForm();
 
         return $this->reachesTheHeader(
             fn(UiInterface $ui): ?ResponseInterface => new DeleteAction($requestParser, $this->config, $ui, $modelFactory)

@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\Browse\ListRenderer\LiveStreamListRenderer;
+use Ampache\Gui\Browse\ListRenderer\PodcastListRenderer;
 use Ampache\Module\Api\Ajax\Handler\PodcastAjaxHandler;
 use Ampache\Module\Api\Method\Api8\PodcastEpisodeUpdate8Method;
 use Ampache\Module\Api\Method\LiveStreamCreateMethod;
@@ -40,8 +42,10 @@ use Ampache\Module\Api\Subsonic\Handler\PodcastHandler;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Subsonic_Json_Data;
 use Ampache\Module\Api\Subsonic_Xml_Data;
+use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Podcast\ConfirmDeleteAction;
 use Ampache\Module\Application\Podcast\CreateAction;
+use Ampache\Module\Application\Podcast\ExportPodcastsAction;
 use Ampache\Module\Application\Podcast\ImportPodcastsAction;
 use Ampache\Module\Application\Podcast\UpdateFromFeedAction;
 use Ampache\Module\Application\PodcastEpisode\ConfirmDeleteAction as EpisodeConfirmDeleteAction;
@@ -80,6 +84,15 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
     protected static function category(): RightCategoryEnum
     {
         return RightCategoryEnum::PODCAST;
+    }
+
+    #[Override]
+    protected static function interfaceUnprobed(): array
+    {
+        return [
+            PodcastListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            LiveStreamListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+        ];
     }
 
     #[Override]
@@ -171,6 +184,8 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
                 )->updateinternetradiostation(['homepageUrl' => ''], $viewer)
             ),
             'podcast.radio_delete@subsonic' => $this->deleteRadioThroughSubsonic(...),
+            // the export goes on to read the catalogs of the account from the database
+            'podcast.export@web' => fn(): bool => $this->isLetThrough(fn(): ?ResponseInterface => $this->build(ExportPodcastsAction::class)->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper()) ?? throw new AccessDeniedException()),
         ];
     }
 
@@ -201,8 +216,7 @@ class PodcastRightsTest extends AbstractRightsProbeTestCase
         $modelFactory = $this->createStub(ModelFactoryInterface::class);
         $modelFactory->method('createPodcastEpisode')->willReturn($episode);
 
-        $requestParser = $this->createStub(RequestParserInterface::class);
-        $requestParser->method('verifyForm')->willReturn(true);
+        $requestParser = $this->validForm();
 
         $this->done = false;
         $deleter    = $this->createStub(PodcastDeleterInterface::class);

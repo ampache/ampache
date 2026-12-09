@@ -2,13 +2,17 @@
 
 # Ampache rights
 
-_Generated 2026-12-09 06:49 UTC from Ampache 8.6.0~dev, branch rights-matrix, commit d6073f8b0e_
+_Generated 2026-12-09 13:20 UTC from Ampache 8.6.0_
 
 Who may do what on a new install, by access level. This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet. A cell reads ✓ (always), ✗ (never) or the settings it depends on.
 
 The Owner column is a user acting on something of their own: a song, album or artist they uploaded, or a playlist they created. API rows assume the API version the client asks for is enabled (api_enable_N), Jellyfin, DAAP and UPnP rows that their backend is on. Demo mode is assumed off: on the web it refuses most changes, while through the API it lets any account past most level checks.
 
+A row marked Untested has no probe test, since its guard cannot be reached from a unit test; unfold the mark for the reason.
+
 Each signed-in user finds the same table for their own account under Preferences > Rights, and admins see it with this server's settings under Server Config > Rights.
+
+To change a right or add one, read the comment at the top of the RightsMatrix class: it lists the rows, tests and lists to update.
 
 ## Library
 
@@ -17,24 +21,44 @@ Each signed-in user finds the same table for their own account under Preferences
 | Edit the details of a song, album or artist | Web | ✗ | ✗ | ✗ | Needs: `upload_allow_edit` = On | ✓ | ✓ | ✓ |
 | Edit the lyrics of a song | Web | ✗ | ✗ | ✗ | Needs: `upload_allow_edit` = On | ✓ | ✓ | ✓ |
 | Update a song, album or artist from its file tags | Web, API | ✗ | ✗ | ✗ | Needs: `upload_allow_edit` = On | ✓ | ✓ | ✓ |
-| Change the art of a song, album or artist *(not tested)* | Web | ✗ | ✗ | ✗ | Needs: `upload_allow_edit` = On | ✓ | ✓ | ✓ |
+| Change the art of a song, album or artist *(untested)* | Web | ✗ | ✗ | ✗ | Needs: `upload_allow_edit` = On | ✓ | ✓ | ✓ |
 | Change the art of a song, album or artist | API | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
-| Disable or enable a song | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
+| Disable or enable a song, or every song of an album or artist | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | Enable disabled songs in bulk | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | Delete a song, album or artist from disk | Web | ✗ | ✗ | ✗ | Needs all of: `delete_from_disk` = On, `upload_allow_remove` = On | ✗ | Needs: `delete_from_disk` = On | Needs: `delete_from_disk` = On |
 | Delete a song, album or artist from disk | API | ✗ | ✗ | ✗ | Needs all of: `delete_from_disk` = On, `upload_allow_remove` = On | ✗ | Needs: `delete_from_disk` = On | Needs: `delete_from_disk` = On |
 | Remove a file from a catalog and from disk | API | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `delete_from_disk` = On | Needs: `delete_from_disk` = On |
 | See disabled songs, albums and artists | Web, API | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
-| See disabled songs, albums and artists *(not tested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| See disabled songs, albums and artists *(untested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| Edit, merge or delete a genre *(untested)* | Web | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
+| Update an artist from Last.fm or MusicBrainz | Web, API | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
+| Delete a folder | Web | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `delete_from_disk` = On | Needs: `delete_from_disk` = On |
+| See the statistics of a song | Web | ✗ | ✗ | ✗ | Needs: `statistical_graphs` = On | ✓ | ✓ | ✓ |
+| See the path of the file of a song *(untested)* | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
+| Accept, ignore or restore a wanted album, and remove the ones of other users *(untested)* | Web | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `wanted` = On | Needs: `wanted` = On |
+| Export a catalog | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 
 - Edit the details of a song, album or artist (Web)
   - Checked in:
     - `Module\Api\Edit\AbstractEditAction::run`
     - `Module\Authorization\GuiGatekeeper::mayEditUpload`
+    - `Module\Api\Edit\RefreshUpdatedAction::handle`
+    - `Repository\Model\Song::_update_ext_item`
+    - `Repository\Model\Song::_update_item`
+    - Interface:
+      - `Gui\Edit\Renderer\AlbumEditFormRenderer::mayManage`
+      - `Gui\Edit\Renderer\ArtistEditFormRenderer::mayManage`
+      - `Gui\Edit\Renderer\SongEditFormRenderer::mayManage`
+      - `Gui\AlbumDisk\AlbumDiskViewAdapter::isEditable`
+      - `Gui\Album\AlbumViewAdapter::isEditable`
+      - `Gui\Folder\FolderViewAdapter::isEditable`
+      - `Gui\Song\SongViewAdapter::isEditable`
+      - `Gui\Artist\RecommendedArtistsView::renderRow`
 - Edit the lyrics of a song (Web)
   - Checked in:
     - `Module\Application\Song\ShowLyricsAction::run`
     - `Module\Authorization\GuiGatekeeper::mayEditUpload`
+    - `Repository\Model\Song::update_lyrics`
 - Update a song, album or artist from its file tags (Web, API)
   - Checked in:
     - `Module\Application\Song\UpdateFromTagsAction::run`
@@ -49,21 +73,33 @@ Each signed-in user finds the same table for their own account under Preferences
   - Not checked by a test: AbstractArtAction::getItem() reads the item through filter_input(INPUT_GET), which a CLI run never fills, then loads it with `new`
   - Checked in:
     - `Module\Application\Art\AbstractArtAction::getItem`
+    - `Module\Art\Art::render`
 - Change the art of a song, album or artist (API)
   - Albums and artists only, fetched again from the art sources rather than sent.
   - Checked in:
     - `Module\Api\Method\AbstractUpdateArtMethod::handle`
     - `Module\Api\Method\Api5\UpdateArt5Method::handle`
     - `Module\Api\Method\Api4\UpdateArt4Method::handle`
-- Disable or enable a song (Web)
+- Disable or enable a song, or every song of an album or artist (Web)
   - A disabled song stays in the catalog but is hidden and cannot be played.
   - Checked in:
     - `Module\Api\Ajax\Handler\SongAjaxHandler::handle`
+    - `Module\Api\Ajax\Handler\AlbumAjaxHandler::handle`
+    - `Module\Api\Ajax\Handler\ArtistAjaxHandler::handle`
+    - `Module\Catalog\Catalog::update_enabled`
+    - `Repository\Model\Album::update_enabled`
+    - `Repository\Model\Artist::update_enabled`
+    - Interface:
+      - `Gui\Album\AlbumViewAdapter::canToggleState`
+      - `Gui\Artist\ArtistRowView::canToggleState`
+      - `Gui\Song\SongViewAdapter::canToggleState`
+      - `Gui\Edit\AbstractEditFormRenderer::mayDisable`
 - Enable disabled songs in bulk (Web)
   - From the list of disabled songs, in catalog administration.
   - Checked in:
     - `Module\Application\Admin\Catalog\AbstractCatalogAction::run`
     - `Module\Application\Admin\Catalog\EnableDisabledAction::handle`
+    - `Module\Application\Admin\Catalog\ShowDisabledAction::run`
 - Delete a song, album or artist from disk (Web)
   - Checked in:
     - `Module\Application\Song\ConfirmDeleteAction::run`
@@ -86,11 +122,59 @@ Each signed-in user finds the same table for their own account under Preferences
 - See disabled songs, albums and artists (Web, API)
   - Checked in:
     - `Module\Database\Search\WithdrawnFilter::seesWithdrawn`
+    - `Module\Database\Query\Query::_get_filter_sql`
+    - `Repository\Model\WithdrawableTrait::isVisible`
+    - Interface:
+      - `Gui\Browse\ListRenderer\CollectionItemsListRenderer::isVisible`
+      - `Gui\Browse\ListRenderer\PlaylistMediaListRenderer::isVisible`
+      - `Gui\Browse\ListRenderer\SongListRenderer::getSongs`
+      - `Module\Api\Ajax\Handler\IndexAjaxHandler::createSongListPanelView`
 - See disabled songs, albums and artists (Subsonic)
   - Not checked by a test: BrowsingHandler::getsong() loads the song with `new Song()`, straight from the database
   - Checked in:
     - `Module\Api\Subsonic\Handler\BrowsingHandler::getsong`
     - `Module\Api\OpenSubsonic\Handler\BrowsingHandler::getsong`
+- Edit, merge or delete a genre (Web)
+  - Not checked by a test: TagAjaxHandler::handle() deletes the genre it loads with `new Tag()`, straight from the database
+  - Checked in:
+    - `Module\Api\Ajax\Handler\TagAjaxHandler::handle`
+    - `Module\Application\Browse\TagAction::run`
+    - Interface:
+      - `Module\Application\Browse\TagAction::createGenreFormView`
+      - `Gui\Browse\ListRenderer\GenreListRenderer::renderRow`
+- Update an artist from Last.fm or MusicBrainz (Web, API)
+  - Checked in:
+    - `Module\Application\Artist\UpdateFromMusicBrainzAction::run`
+    - `Module\Api\Method\AbstractUpdateArtistInfoMethod::handle`
+    - `Module\Api\Method\Api4\UpdateArtistInfo4Method::handle`
+    - `Module\Api\Method\Api5\UpdateArtistInfo5Method::handle`
+- Delete a folder (Web)
+  - Only the folder leaves the database, and a catalog update brings it back.
+  - Checked in:
+    - `Module\Application\Folder\DeleteAction::run`
+    - `Module\Application\Folder\ConfirmDeleteAction::run`
+- See the statistics of a song (Web)
+  - Checked in:
+    - `Gui\Song\SongViewAdapter::canDisplayStats`
+- See the path of the file of a song (Web)
+  - Not checked by a test: SongViewAdapter::getProperties() builds every property of the song page, its catalog included
+  - Checked in:
+    - `Gui\Song\SongViewAdapter::getProperties`
+- Accept, ignore or restore a wanted album, and remove the ones of other users (Web)
+  - Not checked by a test: WantedManager writes the change with Dba::write() once the level is checked
+  - Checked in:
+    - `Module\Wanted\WantedManager::accept`
+    - `Module\Wanted\WantedManager::ignore`
+    - `Module\Wanted\WantedManager::restore`
+    - `Repository\Model\Wanted::accept`
+    - `Module\Application\Stats\WantedAction::run`
+    - `Module\Api\Ajax\Handler\IndexAjaxHandler::handle`
+    - Interface:
+      - `Repository\Model\Wanted::show_action_buttons`
+- Export a catalog (Web)
+  - Checked in:
+    - `Module\Application\Admin\Export\ShowAction::run`
+    - `Module\Application\Admin\Export\ExportAction::run`
 
 ## Labels
 
@@ -103,15 +187,23 @@ Each signed-in user finds the same table for their own account under Preferences
 - Add a label (Web)
   - Checked in:
     - `Module\Application\Label\AddLabelAction::run`
+    - `Module\Application\Label\ShowAddLabelAction::run`
+    - `Module\Application\Label\ShowAction::run`
+    - Interface:
+      - `Gui\Browse\ListRenderer\LabelListRenderer::mayCreate`
 - Edit the details of a label (Web)
   - Checked in:
     - `Module\Api\Edit\EditObjectAction::handle`
     - `Module\Api\Edit\AbstractEditAction::run`
+    - `Module\Application\Label\ShowAction::isEditable`
+    - Interface:
+      - `Gui\Edit\Renderer\LabelEditFormRenderer::mayEditMbid`
 - Delete a label (Web)
   - A label is no file: deleting one does not wait for files to be deletable from disk.
   - Checked in:
     - `Module\Application\Label\ConfirmDeleteAction::run`
     - `Module\Catalog\Catalog::can_remove`
+    - `Module\Application\Label\DeleteAction::run`
 
 ## Uploads
 
@@ -119,36 +211,47 @@ Each signed-in user finds the same table for their own account under Preferences
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Upload files to the library | Web, API | ✗ | Needs all of: `allow_upload` = On, `upload_access_level` ≤ Guest | Needs all of: `allow_upload` = On, `upload_access_level` ≤ User | Needs all of: `allow_upload` = On, `upload_access_level` ≤ User | Needs all of: `allow_upload` = On, `upload_access_level` ≤ Content Manager | Needs all of: `allow_upload` = On, `upload_access_level` ≤ Catalog Manager | Needs all of: `allow_upload` = On, `upload_access_level` ≤ Admin |
 | File an uploaded song under another artist or album | Web | ✗ | ✗ | ✗ | Needs: `upload_allow_edit` = On | ✓ | ✓ | ✓ |
+| Create genres by uploading a file that names them *(untested)* | Web | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
 
 - Upload files to the library (Web, API)
   - Checked in:
     - `Module\Application\Upload\DefaultAction::run`
+    - `Module\Util\Upload::process`
     - `Module\Api\Method\Api8\Upload8Method::handle`
 - File an uploaded song under another artist or album (Web)
   - An uploader only picks among the artists and albums they uploaded; a content manager picks any.
   - Checked in:
     - `Module\Api\Edit\EditObjectAction::handle`
     - `Module\Song\UploaderRefilingResolver::resolve`
+- Create genres by uploading a file that names them (Web)
+  - Anybody else who uploads is kept to the genres that already exist.
+  - Not checked by a test: Song::insert() writes the song to the database
+  - Checked in:
+    - `Repository\Model\Song::insert`
 
 ## Playback & Download
 
 | Action | Entry | Not signed in | Guest | User | Owner | Content Manager | Catalog Manager | Admin |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Play songs *(not tested)* | Web | ✗ | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ Guest (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ Content Manager (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ Catalog Manager (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ Admin (everybody at 0) |
-| Play songs *(not tested)* | API, Subsonic | ✗ | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On |
+| Play songs *(untested)* | Web | ✗ | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ Guest (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ Content Manager (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ Catalog Manager (everybody at 0) | Needs all of: `allow_stream_playback` = On, `webplayer_level` ≤ Admin (everybody at 0) |
+| Play songs *(untested)* | API, Subsonic | ✗ | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On |
 | Play songs | Jellyfin | ✗ | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On |
-| Play songs *(not tested)* | DAAP | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Play songs *(not tested)* | UPnP | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Download a song file *(not tested)* | Web | ✗ | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ Guest (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ Content Manager (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ Catalog Manager (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ Admin (everybody at 0) |
-| Download a song file *(not tested)* | API, Subsonic | ✗ | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On |
+| Play songs *(untested)* | DAAP | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Play songs *(untested)* | UPnP | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Download a song file *(untested)* | Web | ✗ | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ Guest (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ Content Manager (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ Catalog Manager (everybody at 0) | Needs all of: `allow_stream_playback` = On, `download` = On, `webplayer_level` ≤ Admin (everybody at 0) |
+| Download a song file *(untested)* | API, Subsonic | ✗ | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On | Needs all of: `allow_stream_playback` = On, `download` = On |
 | Download a song file | Jellyfin | ✗ | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On |
 | Download a zip of several songs | Web, API | ✗ | Needs all of: `allow_zip_download` = On, `download` = On | Needs all of: `allow_zip_download` = On, `download` = On | Needs all of: `allow_zip_download` = On, `download` = On | Needs all of: `allow_zip_download` = On, `download` = On | Needs all of: `allow_zip_download` = On, `download` = On | Needs all of: `allow_zip_download` = On, `download` = On |
-| Download a disabled song *(not tested)* | Web, API | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On |
-| Download a disabled song *(not tested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| Download a disabled song *(untested)* | Web, API | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `allow_stream_playback` = On | Needs: `allow_stream_playback` = On |
+| Download a disabled song *(untested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | Get disabled songs inside a zip | Web, API | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | Control the Localplay player | Web | ✗ | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Guest | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ User | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ User | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Content Manager | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Catalog Manager | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Admin |
 | Control the Localplay player | API, Subsonic | ✗ | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Guest | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ User | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ User | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Content Manager | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Catalog Manager | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Admin |
 | Vote in a democratic playlist | Web, API | ✗ | Needs all of: `allow_democratic_playback` = On, `webplayer_level` ≤ Guest (everybody at 0) | Needs all of: `allow_democratic_playback` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_democratic_playback` = On, `webplayer_level` ≤ User (everybody at 0) | Needs all of: `allow_democratic_playback` = On, `webplayer_level` ≤ Content Manager (everybody at 0) | Needs all of: `allow_democratic_playback` = On, `webplayer_level` ≤ Catalog Manager (everybody at 0) | Needs all of: `allow_democratic_playback` = On, `webplayer_level` ≤ Admin (everybody at 0) |
+| See what every other user plays and played *(untested)* | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| Play a smart playlist in random order | Web | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Mark a podcast episode or a video as played by playing it *(untested)* | Web | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Download without solving the proof of work | Web | ✗ | Needs: `pow_exempt_level` ≤ Guest | Needs: `pow_exempt_level` ≤ User | Needs: `pow_exempt_level` ≤ User | Needs: `pow_exempt_level` ≤ Content Manager | Needs: `pow_exempt_level` ≤ Catalog Manager | Needs: `pow_exempt_level` ≤ Admin |
 
 - Play songs (Web)
   - Not checked by a test: PlayAction::run() serves the file, and it reads filter_input(), $_SESSION and the database before it decides
@@ -165,6 +268,8 @@ Each signed-in user finds the same table for their own account under Preferences
 - Play songs (Jellyfin)
   - Checked in:
     - `Module\Api\Jellyfin\Method\Playback\AudioStreamMethod::handle`
+    - Interface:
+      - `Module\Api\Jellyfin\JellyfinUserPolicy::build`
 - Play songs (DAAP)
   - DAAP knows no accounts: whoever has the DAAP password plays every song, and anybody does while it is empty.
   - Not checked by a test: Daap_Api is all static calls, reading the request headers and the database
@@ -186,6 +291,10 @@ Each signed-in user finds the same table for their own account under Preferences
     - `Module\Application\Stream\DownloadAction::run`
     - `Module\Application\Stream\AbstractStreamAction::preCheck`
     - `Module\Application\Playback\PlayAction::run`
+    - `Module\Application\PodcastEpisode\ShowAction::run`
+    - Interface:
+      - `Gui\Browse\ListRenderer\PodcastEpisodeListRenderer::renderRow`
+      - `Gui\Browse\ListRenderer\VideoListRenderer::renderRow`
 - Download a song file (API, Subsonic)
   - With Allow Downloads off, clients that keep songs offline (DSub, Symfonium and the like) cannot save them, while playback is untouched.
   - Not checked by a test: PlayAction::run() serves the file, and it reads filter_input(), $_SESSION and the database before it decides
@@ -198,11 +307,34 @@ Each signed-in user finds the same table for their own account under Preferences
   - Jellyfin downloads through the stream itself, so the Allow Downloads preference is not checked.
   - Checked in:
     - `Module\Api\Jellyfin\Method\Playback\AudioStreamMethod::handle`
+    - Interface:
+      - `Module\Api\Jellyfin\JellyfinUserPolicy::build`
 - Download a zip of several songs (Web, API)
   - Checked in:
     - `Module\Application\Batch\DefaultAction::run`
     - `Module\Authorization\Check\FunctionChecker::check`
+    - `Module\Application\Album\ShowAction::run`
+    - `Module\Application\Album\ShowDiskAction::run`
+    - `Module\Application\Artist\ShowAction::run`
+    - `Module\Application\Artist\ShowAllSongsAction::run`
+    - `Module\Application\Artist\ShowSongsAction::run`
+    - `Module\Application\Search\SearchAction::run`
+    - `Module\Application\SmartPlaylist\RefreshPlaylistAction::run`
+    - `Module\Application\SmartPlaylist\ShowAction::run`
+    - `Module\Application\SmartPlaylist\UpdatePlaylistAction::run`
+    - `Module\Share\ShareUiLinkRenderer::render`
+    - `Module\Api\Edit\RefreshUpdatedAction::handle`
     - `Module\Api\Method\Api8\Download8Method::downloadZip`
+    - Interface:
+      - `Gui\AlbumDisk\AlbumDiskViewAdapter::canBatchDownload`
+      - `Gui\Album\AlbumViewAdapter::canBatchDownload`
+      - `Gui\Browse\ListRenderer\PlaylistFolderListRenderer::renderSearchActions`
+      - `Gui\Browse\ListRenderer\SmartPlaylistListRenderer::renderRow`
+      - `Gui\Browse\ListRenderer\SongListRenderer::mayBatchDownload`
+      - `Gui\Folder\FolderViewAdapter::canBatchDownload`
+      - `Gui\Partial\RightbarView::mayBatchDownload`
+      - `Gui\Playlist\PlaylistPageView::mayBatchDownload`
+      - `Gui\Playlist\PlaylistViewAdapter::canBatchDownload`
 - Download a disabled song (Web, API)
   - Nobody plays a disabled song: a manager may only download it, to check it.
   - Not checked by a test: PlayAction::run() serves the file, and it reads filter_input(), $_SESSION and the database before it decides
@@ -224,6 +356,11 @@ Each signed-in user finds the same table for their own account under Preferences
   - The Localplay pages follow the same rule.
   - Checked in:
     - `Module\Api\Ajax\Handler\LocalPlayAjaxHandler::handle`
+    - `Module\Application\LocalPlay\ShowPlaylistAction::handle`
+    - Interface:
+      - `Gui\Sidebar\LocalplaySidebarView::isEnabled`
+      - `Gui\Sidebar\LocalplaySidebarView::mayUse`
+      - `Gui\Sidebar\SidebarViewFactory::createSidebarView`
 - Control the Localplay player (API, Subsonic)
   - Checked in:
     - `Module\Api\Method\LocalplayMethod::handle`
@@ -233,18 +370,44 @@ Each signed-in user finds the same table for their own account under Preferences
     - `Module\Api\Method\Api3\Localplay3Method::handle`
     - `Module\Api\Subsonic\Handler\PlaybackStateHandler::jukeboxcontrol`
     - `Module\Api\OpenSubsonic\Handler\PlaybackStateHandler::jukeboxcontrol`
+    - `Module\Api\OpenSubsonic_Json_Data::_getUser`
+    - `Module\Api\OpenSubsonic_Xml_Data::addUser`
+    - `Module\Api\Subsonic_Json_Data::_getUser`
+    - `Module\Api\Subsonic_Xml_Data::addUser`
 - Vote in a democratic playlist (Web, API)
   - Checked in:
     - `Module\Api\Ajax\Handler\DemocraticPlaybackAjaxHandler::handle`
+    - `Module\Application\DemocraticPlayback\ShowPlaylistAction::run`
     - `Module\Api\Method\DemocraticMethod::handle`
     - `Module\Api\Method\Api4\Democratic4Method::handle`
     - `Module\Api\Method\Api3\Democratic3Method::handle`
+- See what every other user plays and played (Web)
+  - Anybody else sees the users who allow it in allow_personal_info_now and allow_personal_info_recent.
+  - Not checked by a test: both lists are read from the database
+  - Checked in:
+    - `Module\Playback\Stream::get_now_playing`
+    - `Module\Statistics\Stats::get_recently_played`
+    - Interface:
+      - `Gui\Stats\RecentlyPlayedView::isAdmin`
+- Play a smart playlist in random order (Web)
+  - Whoever may see the smart playlist.
+  - Checked in:
+    - `Module\Api\Ajax\Handler\SearchAjaxHandler::handle`
+- Mark a podcast episode or a video as played by playing it (Web)
+  - Not checked by a test: both write the play to the database
+  - Checked in:
+    - `Repository\Model\Podcast_Episode::set_played`
+    - `Repository\Model\Video::update_played`
+- Download without solving the proof of work (Web)
+  - Only while pow_mode is all: in guest mode every signed-in user is spared it.
+  - Checked in:
+    - `Module\Pow\PowService::isRequired`
 
 ## Broadcasts
 
 | Action | Entry | Not signed in | Guest | User | Owner | Content Manager | Catalog Manager | Admin |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Broadcast what the web player plays *(not tested)* | Web | ✗ | ✗ | Needs: `broadcast` = On | Needs: `broadcast` = On | Needs: `broadcast` = On | Needs: `broadcast` = On | Needs: `broadcast` = On |
+| Broadcast what the web player plays *(untested)* | Web | ✗ | ✗ | Needs: `broadcast` = On | Needs: `broadcast` = On | Needs: `broadcast` = On | Needs: `broadcast` = On | Needs: `broadcast` = On |
 | Delete a broadcast | Web | ✗ | ✗ | ✗ | Needs: `broadcast` = On | Needs: `broadcast` = On | Needs: `broadcast` = On | Needs: `broadcast` = On |
 
 - Broadcast what the web player plays (Web)
@@ -255,24 +418,30 @@ Each signed-in user finds the same table for their own account under Preferences
 - Delete a broadcast (Web)
   - Checked in:
     - `Module\Application\Broadcast\DeleteAction::run`
+    - Interface:
+      - `Gui\Broadcast\BroadcastRowView::mayManage`
 
 ## Playlists
 
 | Action | Entry | Not signed in | Guest | User | Owner | Content Manager | Catalog Manager | Admin |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Create a playlist or a smart playlist | Web | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Create a playlist or a smart playlist *(not tested)* | API | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Create a playlist or a smart playlist *(not tested)* | Subsonic | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Create a playlist or a smart playlist *(not tested)* | Jellyfin | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Create a playlist or a smart playlist *(untested)* | API | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Create a playlist or a smart playlist *(untested)* | Subsonic | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Create a playlist or a smart playlist *(untested)* | Jellyfin | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Rename a playlist or change who may see it | Web | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
 | Rename a playlist or change who may see it | API | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
-| Rename a playlist or change who may see it *(not tested)* | Subsonic, Jellyfin | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
+| Rename a playlist or change who may see it *(untested)* | Subsonic, Jellyfin | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
 | Add songs to a playlist or remove them | Web, API | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
-| Add songs to a playlist or remove them *(not tested)* | Subsonic, Jellyfin | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
+| Add songs to a playlist or remove them *(untested)* | Subsonic, Jellyfin | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
 | Delete a playlist or a smart playlist | Web, API | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
-| Delete a playlist or a smart playlist *(not tested)* | Subsonic | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
-| Delete a playlist or a smart playlist *(not tested)* | Jellyfin | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
+| Delete a playlist or a smart playlist *(untested)* | Subsonic | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
+| Delete a playlist or a smart playlist *(untested)* | Jellyfin | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
 | Open a private playlist | API | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
+| Create, rename and sort your own playlist folders | Web, API | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Make a playlist folder public *(untested)* | Web | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
+| Make a playlist folder public | API | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
+| Open a private playlist *(untested)* | Web, Subsonic, Jellyfin | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
 
 - Create a playlist or a smart playlist (Web)
   - A playlist made by adding songs to a new one from a list is public.
@@ -282,6 +451,26 @@ Each signed-in user finds the same table for their own account under Preferences
     - `Module\Application\Search\SaveAsPlaylistAction::run`
     - `Module\Application\Playlist\ImportPlaylistAction::run`
     - `Module\Api\Ajax\Handler\PlaylistAjaxHandler::handle`
+    - `Module\Application\Playlist\ShowCreateAction::run`
+    - `Module\Application\Search\ShowAction::run`
+    - `Module\Application\Search\SearchAction::run`
+    - Interface:
+      - `Gui\Browse\ListRenderer\PlaylistListRenderer::mayAdd`
+      - `Gui\Browse\ListRenderer\SmartPlaylistListRenderer::mayCreate`
+      - `Gui\Browse\ListRenderer\AlbumListRenderer::renderRow`
+      - `Gui\Browse\ListRenderer\ArtistListRenderer::renderRow`
+      - `Gui\Browse\ListRenderer\CollectionItemsListRenderer::mayAdd`
+      - `Gui\Browse\ListRenderer\FolderListRenderer::mayUse`
+      - `Gui\Browse\ListRenderer\GenreListRenderer::renderRow`
+      - `Gui\Browse\ListRenderer\LabelListRenderer::renderRow`
+      - `Gui\Browse\ListRenderer\PlaylistMediaListRenderer::mayAdd`
+      - `Gui\Browse\ListRenderer\SongListRenderer::mayAdd`
+      - `Gui\Partial\RightbarView::mayAdd`
+      - `Module\Application\Index\ShowAction::run`
+      - `Module\Application\Mashup\ShowAction::run`
+      - `Module\Application\WebPlayer\ShowEmbeddedAction::run`
+      - `Gui\NowPlaying\NowPlayingSongRowView::showLinks`
+      - `Gui\NowPlaying\NowPlayingVideoRowView::showLinks`
 - Create a playlist or a smart playlist (API)
   - Not checked by a test: Playlist::create() writes to the database straight away, with no check before it
   - Checked in:
@@ -305,6 +494,7 @@ Each signed-in user finds the same table for their own account under Preferences
   - Giving a playlist to another user asks for the Admin level.
   - Checked in:
     - `Repository\Model\playlist_object::update`
+    - `Repository\Model\playlist_object::has_access`
 - Rename a playlist or change who may see it (API)
   - Checked in:
     - `Module\Api\Method\PlaylistEditMethod::handle`
@@ -321,7 +511,14 @@ Each signed-in user finds the same table for their own account under Preferences
   - Checked in:
     - `Module\Application\Playlist\AddSongAction::run`
     - `Module\Api\Ajax\Handler\PlaylistAjaxHandler::handle`
+    - `Module\Application\Folder\ShowAction::run`
+    - `Module\Application\Radio\ShowAction::run`
+    - `Repository\Model\playlist_object::canWrite`
     - `Module\Api\Method\AbstractPlaylistAddMethod::handle`
+    - Interface:
+      - `Gui\Playlist\PlaylistPageView::mayReorder`
+      - `Gui\Song\SongViewAdapter::canBeReordered`
+      - `Gui\Song\SongViewAdapter::canEditPlaylist`
 - Add songs to a playlist or remove them (Subsonic, Jellyfin)
   - Users the owner lets collaborate may too.
   - Not checked by a test: the playlist is loaded with `new Playlist()`, straight from the database
@@ -346,11 +543,48 @@ Each signed-in user finds the same table for their own account under Preferences
   - Not checked by a test: the playlist is loaded with `new Playlist()`, straight from the database
   - Checked in:
     - `Module\Api\Jellyfin\Method\Items\ItemDeleteMethod::handle`
+    - Interface:
+      - `Module\Api\Jellyfin\JellyfinUserPolicy::build`
 - Open a private playlist (API)
   - A public playlist is open to every account; a private one to its collaborators too.
   - Checked in:
     - `Module\Api\Method\PlaylistMethod::handle`
     - `Module\Api\Method\SmartlistMethod::handle`
+- Create, rename and sort your own playlist folders (Web, API)
+  - Checked in:
+    - `Module\Application\Browse\PlaylistFolderAction::run`
+    - `Module\Application\PlaylistFolder\ShowCreateAction::run`
+    - `Module\Application\PlaylistFolder\CreateAction::run`
+    - `Module\Application\PlaylistFolder\ShowEditAction::run`
+    - `Module\Application\PlaylistFolder\EditAction::run`
+    - `Module\Application\PlaylistFolder\SetSortOrderAction::run`
+    - `Module\Api\Method\Api8\PlaylistFolderCreate8Method::handle`
+    - `Module\Api\Method\Api8\PlaylistFolderEdit8Method::handle`
+    - Interface:
+      - `Gui\Browse\ListRenderer\PlaylistFolderListRenderer::mayCreate`
+- Make a playlist folder public (Web)
+  - Not checked by a test: the actions save the folder through the repository, which writes it to the database
+  - Checked in:
+    - `Module\Application\PlaylistFolder\ShowCreateAction::run`
+    - `Module\Application\PlaylistFolder\CreateAction::run`
+    - `Module\Application\PlaylistFolder\ShowEditAction::run`
+    - `Module\Application\PlaylistFolder\EditAction::run`
+- Make a playlist folder public (API)
+  - Checked in:
+    - `Module\Api\Method\Api8\PlaylistFolderCreate8Method::handle`
+    - `Module\Api\Method\Api8\PlaylistFolderEdit8Method::handle`
+- Open a private playlist (Web, Subsonic, Jellyfin)
+  - A public playlist is open to every account; a private one to its collaborators too.
+  - Not checked by a test: the playlists are listed from the database
+  - Checked in:
+    - `Gui\Browse\ListRenderer\PlaylistListRenderer::getPlaylists`
+    - `Repository\Model\Playlist::get_playlist_array`
+    - `Repository\Model\Playlist::get_playlists`
+    - `Module\Database\Query\Search::get_search_array`
+    - `Module\Database\Query\Search::get_searches`
+    - `Module\Api\Subsonic\Handler\PlaylistHandler::getplaylists`
+    - `Module\Api\OpenSubsonic\Handler\PlaylistHandler::getplaylists`
+    - `Module\Api\Jellyfin\Method\Items\ItemsMethod::allPlaylists`
 
 ## Collections
 
@@ -365,10 +599,15 @@ Each signed-in user finds the same table for their own account under Preferences
 - Create a collection (Web, API)
   - Checked in:
     - `Module\Application\Collection\CreateAction::run`
+    - `Module\Application\Collection\ShowCreateAction::run`
     - `Module\Api\Method\Api8\CollectionCreate8Method::handle`
+    - Interface:
+      - `Gui\Browse\ListRenderer\CollectionListRenderer::mayCreate`
 - Create a collection by adding items to a new one from a list (Web)
   - Checked in:
     - `Module\Api\Ajax\Handler\CollectionAjaxHandler::handle`
+    - Interface:
+      - `Gui\Playlist\NewPlaylistDialogAdapter::getCollectionsEnabled`
 - Add items to a collection, remove them or put them in order (Web, API)
   - Users the owner lets collaborate may too.
   - Checked in:
@@ -393,28 +632,33 @@ Each signed-in user finds the same table for their own account under Preferences
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Subscribe to a podcast | Web | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On |
 | Subscribe to a podcast | API | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On |
-| Subscribe to a podcast *(not tested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On |
+| Subscribe to a podcast *(untested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On |
 | Edit the details of a podcast | Web, API | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On |
 | Fetch the new episodes of a podcast | Web | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On |
 | Fetch the new episodes of a podcast with its Sync button | Web | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On |
 | Fetch the new episodes of a podcast | API | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On |
 | Fetch the new episodes of a podcast | Subsonic | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On |
 | Download a podcast episode to the server | Web, API | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On |
-| Download a podcast episode to the server *(not tested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On |
+| Download a podcast episode to the server *(untested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On |
 | Delete a podcast and its episodes | Web, API, Subsonic | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On |
 | Delete a podcast episode | Web | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On |
 | Delete a podcast episode | API, Subsonic | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On |
 | Add a radio station | Web, API | ✗ | ✗ | ✗ | ✗ | Needs: `live_stream` = On | Needs: `live_stream` = On | Needs: `live_stream` = On |
-| Add a radio station *(not tested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | Needs: `live_stream` = On | Needs: `live_stream` = On | Needs: `live_stream` = On |
+| Add a radio station *(untested)* | Subsonic | ✗ | ✗ | ✗ | ✗ | Needs: `live_stream` = On | Needs: `live_stream` = On | Needs: `live_stream` = On |
 | Edit a radio station | Web, API, Subsonic | ✗ | ✗ | ✗ | ✗ | Needs: `live_stream` = On | Needs: `live_stream` = On | Needs: `live_stream` = On |
-| Delete a radio station *(not tested)* | Web | ✗ | ✗ | ✗ | ✗ | Needs: `live_stream` = On | Needs: `live_stream` = On | Needs: `live_stream` = On |
+| Delete a radio station *(untested)* | Web | ✗ | ✗ | ✗ | ✗ | Needs: `live_stream` = On | Needs: `live_stream` = On | Needs: `live_stream` = On |
 | Delete a radio station | API, Subsonic | ✗ | ✗ | ✗ | ✗ | Needs: `live_stream` = On | Needs: `live_stream` = On | Needs: `live_stream` = On |
+| Export your podcast subscriptions as OPML | Web | ✗ | ✗ | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On | Needs: `podcast` = On |
 
 - Subscribe to a podcast (Web)
   - One feed at a time, or many from an OPML file.
   - Checked in:
     - `Module\Application\Podcast\CreateAction::run`
     - `Module\Application\Podcast\ImportPodcastsAction::run`
+    - `Module\Application\Podcast\ShowCreateAction::run`
+    - `Module\Application\Podcast\ShowImportPodcastsAction::run`
+    - Interface:
+      - `Gui\Browse\ListRenderer\PodcastListRenderer::mayManage`
 - Subscribe to a podcast (API)
   - Checked in:
     - `Module\Api\Method\PodcastCreateMethod::handle`
@@ -429,6 +673,10 @@ Each signed-in user finds the same table for their own account under Preferences
     - `Module\Api\Edit\EditObjectAction::handle`
     - `Module\Api\Edit\AbstractEditAction::run`
     - `Module\Api\Method\PodcastEditMethod::handle`
+    - `Module\Application\Podcast\ShowAction::run`
+    - `Module\Api\Method\Api4\PodcastEdit4Method::handle`
+    - Interface:
+      - `Gui\Browse\ListRenderer\PodcastListRenderer::renderRow`
 - Fetch the new episodes of a podcast (Web)
   - Through the Update from feed link.
   - Checked in:
@@ -448,6 +696,7 @@ Each signed-in user finds the same table for their own account under Preferences
 - Download a podcast episode to the server (Web, API)
   - Checked in:
     - `Module\Api\Ajax\Handler\PodcastAjaxHandler::handle`
+    - `Repository\Model\Podcast_Episode::update_file`
     - `Module\Api\Method\Api8\PodcastEpisodeUpdate8Method::handle`
 - Download a podcast episode to the server (Subsonic)
   - Not checked by a test: PodcastHandler::downloadpodcastepisode() loads the episode with `new Podcast_Episode()`, straight from the database, right after the check
@@ -457,9 +706,14 @@ Each signed-in user finds the same table for their own account under Preferences
 - Delete a podcast and its episodes (Web, API, Subsonic)
   - Checked in:
     - `Module\Application\Podcast\ConfirmDeleteAction::run`
+    - `Module\Application\Podcast\DeleteAction::run`
+    - `Module\Application\Podcast\ShowAction::run`
     - `Module\Api\Method\PodcastDeleteMethod::handle`
+    - `Module\Api\Method\Api4\PodcastDelete4Method::handle`
     - `Module\Api\Subsonic\Handler\PodcastHandler::deletepodcastchannel`
     - `Module\Api\OpenSubsonic\Handler\PodcastHandler::deletepodcastchannel`
+    - Interface:
+      - `Gui\Browse\ListRenderer\PodcastListRenderer::renderRow`
 - Delete a podcast episode (Web)
   - An episode is a file the server fetched: deleting one does not wait for files to be deletable from disk.
   - Checked in:
@@ -474,7 +728,10 @@ Each signed-in user finds the same table for their own account under Preferences
 - Add a radio station (Web, API)
   - Checked in:
     - `Module\Application\Radio\CreateAction::run`
+    - `Module\Application\Radio\ShowCreateAction::run`
     - `Module\Api\Method\LiveStreamCreateMethod::handle`
+    - Interface:
+      - `Gui\Browse\ListRenderer\LiveStreamListRenderer::mayManage`
 - Add a radio station (Subsonic)
   - Not checked by a test: an account let through is only told apart by the catalogs the handler then reads from the database
   - Checked in:
@@ -487,25 +744,32 @@ Each signed-in user finds the same table for their own account under Preferences
     - `Module\Api\Method\LiveStreamEditMethod::handle`
     - `Module\Api\Subsonic\Handler\InternetRadioHandler::updateinternetradiostation`
     - `Module\Api\OpenSubsonic\Handler\InternetRadioHandler::updateinternetradiostation`
+    - Interface:
+      - `Gui\Browse\ListRenderer\LiveStreamListRenderer::renderRow`
 - Delete a radio station (Web)
   - Not checked by a test: BrowseAjaxHandler::handle() reads the item from $_REQUEST and loads it with `new`
   - Checked in:
     - `Module\Api\Ajax\Handler\BrowseAjaxHandler::handle`
+    - Interface:
+      - `Gui\Browse\ListRenderer\LiveStreamListRenderer::renderRow`
 - Delete a radio station (API, Subsonic)
   - Checked in:
     - `Module\Api\Method\LiveStreamDeleteMethod::handle`
     - `Module\Api\Subsonic\Handler\InternetRadioHandler::deleteinternetradiostation`
     - `Module\Api\OpenSubsonic\Handler\InternetRadioHandler::deleteinternetradiostation`
+- Export your podcast subscriptions as OPML (Web)
+  - Checked in:
+    - `Module\Application\Podcast\ExportPodcastsAction::run`
 
 ## Videos
 
 | Action | Entry | Not signed in | Guest | User | Owner | Content Manager | Catalog Manager | Admin |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| See the videos *(not tested)* | Web | ✗ | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On |
+| See the videos *(untested)* | Web | ✗ | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On |
 | See the videos | API | ✗ | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On |
-| See the videos *(not tested)* | Subsonic | ✗ | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On |
+| See the videos *(untested)* | Subsonic | ✗ | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On |
 | Edit the details of a video | Web | ✗ | ✗ | ✗ | ✗ | Needs: `allow_video` = On | Needs: `allow_video` = On | Needs: `allow_video` = On |
-| Delete a video from disk *(not tested)* | Web | ✗ | ✗ | ✗ | Needs all of: `allow_video` = On, `delete_from_disk` = On, `upload_allow_remove` = On | ✗ | Needs all of: `allow_video` = On, `delete_from_disk` = On | Needs all of: `allow_video` = On, `delete_from_disk` = On |
+| Delete a video from disk *(untested)* | Web | ✗ | ✗ | ✗ | Needs all of: `allow_video` = On, `delete_from_disk` = On, `upload_allow_remove` = On | ✗ | Needs all of: `allow_video` = On, `delete_from_disk` = On | Needs all of: `allow_video` = On, `delete_from_disk` = On |
 
 - See the videos (Web)
   - Not checked by a test: ShowVideoAction::run() loads the video with `new Video()` from filter_input(), straight from the database
@@ -526,6 +790,8 @@ Each signed-in user finds the same table for their own account under Preferences
   - Checked in:
     - `Module\Api\Edit\EditObjectAction::handle`
     - `Module\Api\Edit\AbstractEditAction::run`
+    - Interface:
+      - `Gui\Browse\ListRenderer\VideoListRenderer::renderRow`
 - Delete a video from disk (Web)
   - Not checked by a test: Video\ConfirmDeleteAction::run() loads the video with `new Video()` from filter_input(), straight from the database
   - Checked in:
@@ -537,20 +803,28 @@ Each signed-in user finds the same table for their own account under Preferences
 | Action | Entry | Not signed in | Guest | User | Owner | Content Manager | Catalog Manager | Admin |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Share a song, album, artist or playlist through a link | Web, API | ✗ | Needs all of: `share` = On, `share_access_level` ≤ Guest | Needs all of: `share` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `share_access_level` ≤ Content Manager | Needs all of: `share` = On, `share_access_level` ≤ Catalog Manager | Needs all of: `share` = On, `share_access_level` ≤ Admin |
-| Share a song, album, artist or playlist through a link *(not tested)* | Subsonic | ✗ | Needs all of: `share` = On, `share_access_level` ≤ Guest | Needs all of: `share` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `share_access_level` ≤ Content Manager | Needs all of: `share` = On, `share_access_level` ≤ Catalog Manager | Needs all of: `share` = On, `share_access_level` ≤ Admin |
+| Share a song, album, artist or playlist through a link *(untested)* | Subsonic | ✗ | Needs all of: `share` = On, `share_access_level` ≤ Guest | Needs all of: `share` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `share_access_level` ≤ Content Manager | Needs all of: `share` = On, `share_access_level` ≤ Catalog Manager | Needs all of: `share` = On, `share_access_level` ≤ Admin |
 | Share through an external service | Web | ✗ | Needs all of: `share` = On, `share_access_level` ≤ Guest | Needs all of: `share` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `share_access_level` ≤ Content Manager | Needs all of: `share` = On, `share_access_level` ≤ Catalog Manager | Needs all of: `share` = On, `share_access_level` ≤ Admin |
-| See the list of your shares *(not tested)* | Web | ✗ | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On |
+| See the list of your shares *(untested)* | Web | ✗ | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On |
 | See the list of your shares | Subsonic | ✗ | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On | Needs: `share` = On |
 | Change what a share allows and when it expires | API | ✗ | ✗ | ✗ | Needs: `share` = On | ✗ | Needs: `share` = On | Needs: `share` = On |
 | Delete a share | Web, API, Subsonic | ✗ | ✗ | ✗ | Needs: `share` = On | ✗ | Needs: `share` = On | Needs: `share` = On |
 | Remove the expired shares of every user | Web | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `share` = On | Needs: `share` = On |
+| Let the people a share is sent to download it *(untested)* | Web | ✗ | Needs all of: `share` = On, `download` = On, `share_access_level` ≤ Guest | Needs all of: `share` = On, `download` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `download` = On, `share_access_level` ≤ User | Needs all of: `share` = On, `download` = On, `share_access_level` ≤ Content Manager | Needs all of: `share` = On, `download` = On, `share_access_level` ≤ Catalog Manager | Needs all of: `share` = On, `download` = On, `share_access_level` ≤ Admin |
 
 - Share a song, album, artist or playlist through a link (Web, API)
   - Checked in:
     - `Module\Application\Share\CreateAction::run`
+    - `Plugin\AmpacheCatalogFavorites::display_home`
     - `Module\Api\Method\AbstractShareCreateMethod::handle`
     - `Module\Api\Method\Api5\ShareCreate5Method::handle`
     - `Module\Api\Method\Api4\ShareCreate4Method::handle`
+    - Interface:
+      - `Gui\AlbumDisk\AlbumDiskViewAdapter::canShare`
+      - `Gui\Album\AlbumViewAdapter::canShare`
+      - `Gui\Folder\FolderViewAdapter::canShare`
+      - `Gui\Playlist\PlaylistViewAdapter::canShare`
+      - `Gui\Song\SongViewAdapter::canShare`
 - Share a song, album, artist or playlist through a link (Subsonic)
   - Not checked by a test: ShareHandler::createshare() loads the shared item with `new`, straight from the database, before it reads the setting
   - Checked in:
@@ -559,11 +833,13 @@ Each signed-in user finds the same table for their own account under Preferences
 - Share through an external service (Web)
   - Checked in:
     - `Module\Application\Share\ExternalShareAction::run`
-    - `Gui\Partial\ShareLineView::isOfferedTo`
+    - Interface:
+      - `Gui\Partial\ShareLineView::isOfferedTo`
 - See the list of your shares (Web)
   - Not checked by a test: Stats\ShareAction::run() prints the page header first and defines constants a second run cannot
   - Checked in:
     - `Module\Application\Stats\ShareAction::run`
+    - `Repository\ShareRepository::getIdsByUser`
 - See the list of your shares (Subsonic)
   - Checked in:
     - `Module\Api\Subsonic\Handler\ShareHandler::getshares`
@@ -573,10 +849,12 @@ Each signed-in user finds the same table for their own account under Preferences
     - `Module\Api\Method\ShareEditMethod::handle`
     - `Module\Api\Method\Api4\ShareEdit4Method::handle`
     - `Repository\Model\Share::isAccessible`
+    - `Repository\ShareRepository::update`
 - Delete a share (Web, API, Subsonic)
   - Checked in:
     - `Module\Application\Share\DeleteAction::run`
     - `Repository\Model\Share::isAccessible`
+    - `Repository\Model\Share::show_action_buttons`
     - `Module\Api\Method\ShareDeleteMethod::handle`
     - `Module\Api\Method\Api4\ShareDelete4Method::handle`
     - `Module\Api\Subsonic\Handler\ShareHandler::deleteshare`
@@ -584,31 +862,44 @@ Each signed-in user finds the same table for their own account under Preferences
 - Remove the expired shares of every user (Web)
   - Checked in:
     - `Module\Application\Share\CleanAction::run`
+- Let the people a share is sent to download it (Web)
+  - Not checked by a test: Share::is_valid() checks a share loaded from the database
+  - Checked in:
+    - `Repository\Model\Share::is_valid`
+    - Interface:
+      - `Gui\Share\AddShareView::showDownload`
+      - `Gui\Edit\Renderer\ShareEditFormRenderer::showDownload`
 
 ## Social
 
 | Action | Entry | Not signed in | Guest | User | Owner | Content Manager | Catalog Manager | Admin |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Rate a song, album, artist or playlist *(not tested)* | Web | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
+| Rate a song, album, artist or playlist *(untested)* | Web | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
 | Rate a song, album, artist or playlist | API, Jellyfin | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
-| Rate a song, album, artist or playlist *(not tested)* | Subsonic | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
-| Mark a song, album, artist or playlist as a favorite *(not tested)* | Web | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
+| Rate a song, album, artist or playlist *(untested)* | Subsonic | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
+| Mark a song, album, artist or playlist as a favorite *(untested)* | Web | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
 | Mark a song, album, artist or playlist as a favorite | API, Jellyfin | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
-| Mark a song, album, artist or playlist as a favorite *(not tested)* | Subsonic | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
+| Mark a song, album, artist or playlist as a favorite *(untested)* | Subsonic | ✗ | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On | Needs: `ratings` = On |
 | Post a comment on a song, album or artist | Web | ✗ | ✗ | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On |
 | Delete a comment | Web | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
 | Edit the comments of others | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
 | Send a private message | Web | ✗ | ✗ | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On |
 | Send a private message | Subsonic | ✗ | ✗ | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On |
-| Follow another user *(not tested)* | Web | ✗ | ✗ | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On |
+| Follow another user *(untested)* | Web | ✗ | ✗ | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On |
 | Follow another user | API | ✗ | ✗ | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On |
 | Record a play in the history of another user | API | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| Read, mark as read and delete your private messages | Web | ✗ | ✗ | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On | Needs: `sociable` = On |
+| See the statistics of the server and the graphs of other users | Web | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
 
 - Rate a song, album, artist or playlist (Web)
   - Not checked by a test: DefaultAjaxHandler::handle() reads the item from filter_input() and the session user from Core, then writes with `new Rating()`
   - Checked in:
     - `Module\Api\Ajax\Handler\DefaultAjaxHandler::handle`
     - `Repository\Model\User::is_registered`
+    - `Module\Api\Ajax\Handler\IndexAjaxHandler::createRandomAlbumsView`
+    - Interface:
+      - `Gui\NowPlaying\NowPlayingSongRowView::showRatings`
+      - `Gui\NowPlaying\NowPlayingSongRowView::showUserBlock`
 - Rate a song, album, artist or playlist (API, Jellyfin)
   - Checked in:
     - `Module\Api\Method\AbstractRateMethod::handle`
@@ -626,6 +917,8 @@ Each signed-in user finds the same table for their own account under Preferences
   - Checked in:
     - `Module\Api\Ajax\Handler\DefaultAjaxHandler::handle`
     - `Repository\Model\User::is_registered`
+    - Interface:
+      - `Module\Util\Ui::showHeader`
 - Mark a song, album, artist or playlist as a favorite (API, Jellyfin)
   - Checked in:
     - `Module\Api\Method\AbstractFlagMethod::handle`
@@ -641,15 +934,26 @@ Each signed-in user finds the same table for their own account under Preferences
   - Reading the comments asks for the sociable setting as well.
   - Checked in:
     - `Module\Application\Shout\AddShoutAction::run`
+    - `Module\Application\Shout\ShowAddShoutAction::run`
+    - `Module\Shout\ShoutRenderer::render`
+    - Interface:
+      - `Gui\AlbumDisk\AlbumDiskViewAdapter::canPostShout`
+      - `Gui\Album\AlbumViewAdapter::canPostShout`
+      - `Gui\Folder\FolderViewAdapter::canPostShout`
+      - `Gui\Song\SongViewAdapter::canPostShout`
 - Delete a comment (Web)
   - Checked in:
     - `Module\Application\Admin\Shout\DeleteAction::run`
+    - `Module\Application\Admin\Shout\ShowAction::run`
+    - `Module\Application\Admin\Shout\ShowDeleteAction::run`
 - Edit the comments of others (Web)
   - Checked in:
     - `Module\Application\Admin\Shout\EditShoutAction::run`
+    - `Module\Application\Admin\Shout\ShowEditAction::run`
 - Send a private message (Web)
   - Checked in:
     - `Module\Application\PrivateMessage\AddMessageAction::run`
+    - `Module\Application\PrivateMessage\ShowAddMessageAction::run`
 - Send a private message (Subsonic)
   - Through the chat, which every user reads.
   - Checked in:
@@ -659,6 +963,8 @@ Each signed-in user finds the same table for their own account under Preferences
   - Not checked by a test: UserAjaxHandler::handle() loads the user to follow with `new User()`, straight from the database, right after the check
   - Checked in:
     - `Module\Api\Ajax\Handler\UserAjaxHandler::handle`
+    - Interface:
+      - `Gui\Browse\ListRenderer\UserListRenderer::isSociable`
 - Follow another user (API)
   - Nobody follows themselves.
   - Checked in:
@@ -671,6 +977,59 @@ Each signed-in user finds the same table for their own account under Preferences
     - `Module\Api\Method\AbstractRecordPlayMethod::handle`
     - `Module\Api\Method\Api5\RecordPlay5Method::handle`
     - `Module\Api\Method\Api4\RecordPlay4Method::handle`
+- Read, mark as read and delete your private messages (Web)
+  - Checked in:
+    - `Module\Application\PrivateMessage\ShowAction::run`
+    - `Module\Application\PrivateMessage\SetIsReadAction::run`
+    - `Module\Application\PrivateMessage\ConfirmDeleteAction::run`
+    - `Module\Application\PrivateMessage\DeleteAction::run`
+- See the statistics of the server and the graphs of other users (Web)
+  - Every user sees their own statistics and graphs.
+  - Checked in:
+    - `Module\Application\Stats\ShowAction::run`
+    - `Module\Application\Stats\AbstractGraphRendererAction::renderGraph`
+    - Interface:
+      - `Module\Application\Stats\ShowUserAction::run`
+
+## Account
+
+| Action | Entry | Not signed in | Guest | User | Owner | Content Manager | Catalog Manager | Admin |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| See, change and export your own preferences and account | Web | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Link your account to an outside service such as Last.fm | Web | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Let a Jellyfin device sign in with a Quick Connect code *(untested)* | Web | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Let a Jellyfin device sign in with a Quick Connect code *(untested)* | Jellyfin | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Be sent a new password by email *(untested)* | Web | ✗ | Needs: `allow_lost_password` = On | Needs: `allow_lost_password` = On | Needs: `allow_lost_password` = On | Needs: `allow_lost_password` = On | Needs: `allow_lost_password` = On | ✗ |
+| Be sent a new password by email *(untested)* | API | ✗ | Needs: `allow_lost_password` = On | Needs: `allow_lost_password` = On | Needs: `allow_lost_password` = On | Needs: `allow_lost_password` = On | Needs: `allow_lost_password` = On | ✗ |
+
+- See, change and export your own preferences and account (Web)
+  - Checked in:
+    - `Module\Application\Preferences\ShowAction::run`
+    - `Module\Application\Preferences\UpdatePreferencesAction::run`
+    - `Module\Application\Preferences\UpdateUserAction::run`
+    - `Module\Application\Preferences\ExportPreferencesAction::run`
+- Link your account to an outside service such as Last.fm (Web)
+  - Checked in:
+    - `Module\Application\Preferences\GrantAction::run`
+- Let a Jellyfin device sign in with a Quick Connect code (Web)
+  - Not checked by a test: QuickConnectAuthorizeAction::run() reads the code through QuickConnectService, a final class
+  - Checked in:
+    - `Module\Application\Preferences\QuickConnectAuthorizeAction::run`
+- Let a Jellyfin device sign in with a Quick Connect code (Jellyfin)
+  - Doing it for another user asks for the Admin level.
+  - Not checked by a test: QuickConnectAuthorizeMethod::handle() asks QuickConnectService, a final class, whether Quick Connect is on
+  - Checked in:
+    - `Module\Api\Jellyfin\Method\Auth\QuickConnectAuthorizeMethod::handle`
+    - `Module\QuickConnect\QuickConnectService::authorize`
+- Be sent a new password by email (Web)
+  - Not checked by a test: NewPasswordSender::send() reads the last reset with User::get_user_data(), straight from the database
+  - Checked in:
+    - `Module\User\NewPasswordSender::send`
+- Be sent a new password by email (API)
+  - Not checked by a test: LostPasswordMethod::handle() asks Mailer::is_mail_enabled() first, a static the test cannot set
+  - Checked in:
+    - `Module\Api\Method\LostPasswordMethod::handle`
+    - `Module\User\NewPasswordSender::send`
 
 ## Administration
 
@@ -685,7 +1044,7 @@ Each signed-in user finds the same table for their own account under Preferences
 | Change the preferences of another user, or of every user at once | API | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
 | Add, update, clean or delete catalogs | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | Add, update, clean or delete catalogs | API | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
-| Add, update, clean or delete catalogs *(not tested)* | Jellyfin | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
+| Add, update, clean or delete catalogs *(untested)* | Jellyfin | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | Manage the access control lists | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
 | Install or remove plugins, Localplay controllers and catalog types | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
 | See the server configuration and debug information | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
@@ -693,16 +1052,40 @@ Each signed-in user finds the same table for their own account under Preferences
 | Manage the Localplay instances | Web | ✗ | ✗ | ✗ | ✗ | ✗ | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Catalog Manager | Needs all of: `allow_localplay_playback` = On, `localplay_level` ≤ Admin |
 | See the list of catalog filters | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `catalog_filter` = On |
 | Create or manage the democratic playlists | Web | ✗ | ✗ | ✗ | ✗ | ✗ | Needs: `allow_democratic_playback` = On | Needs: `allow_democratic_playback` = On |
+| Enter the administration | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
+| Add, edit, hide or delete licenses | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
+| Clear the cache, reset the database charset, generate or write the config file | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| See the rights of every level, or of another account | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| Update the database and the plugins | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| Update the database and the plugins *(untested)* | API | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| Read the preferences of the server | API | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| Manage the uploads of every user | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| See when each user was last active, and from which address | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
+| See the details of another user *(untested)* | API | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
+| See the details of another user *(untested)* | Subsonic | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✓ |
+| Delete a play or a skip from the history of a user *(untested)* | Web | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ |
 
 - Create, edit or delete user accounts (Web)
   - Checked in:
     - `Module\Application\Admin\User\AbstractUserAction::run`
+    - `Repository\Model\User::delete`
+    - `Module\Application\Admin\User\UpdateUserAction::handle`
+    - Interface:
+      - `Gui\Browse\ListRenderer\UserListRenderer::mayAdminister`
+      - `Gui\Preferences\AccountView::isAdmin`
+      - `Gui\Browse\ListRenderer\UserListRenderer::renderRow`
 - Create, edit or delete user accounts (API)
   - The API refuses to change the password of an admin, to delete an admin, and to delete yourself.
   - Checked in:
     - `Module\Api\Method\UserCreateMethod::handle`
     - `Module\Api\Method\AbstractUserEditMethod::handle`
     - `Module\Api\Method\AbstractUserDeleteMethod::handle`
+    - `Module\Api\Method\Api4\UserCreate4Method::handle`
+    - `Module\Api\Method\Api4\UserDelete4Method::handle`
+    - `Module\Api\Method\Api4\UserUpdate4Method::handle`
+    - `Module\Api\Method\Api5\UserCreate5Method::handle`
+    - `Module\Api\Method\Api5\UserDelete5Method::handle`
+    - `Module\Api\Method\Api5\UserUpdate5Method::handle`
 - Create, edit or delete user accounts (Subsonic)
   - Subsonic changes no admin and deletes neither an admin nor yourself; it sets the level only when roles are sent.
   - Checked in:
@@ -726,10 +1109,22 @@ Each signed-in user finds the same table for their own account under Preferences
 - Change the preferences of another user, or of every user at once (Web)
   - Checked in:
     - `Module\Application\Preferences\AdminUpdatePreferencesAction::run`
+    - `Module\System\Preference::update`
+    - `Module\System\PreferencesFromRequestUpdater::update`
+    - `Module\Application\Admin\User\ShowPreferencesAction::run`
+    - `Module\Application\Preferences\AdminAction::run`
+    - `Module\Application\Preferences\ExportPreferencesAction::resolveSubject`
+    - `Module\Application\Preferences\UpdatePreferencesAction::run`
+    - Interface:
+      - `Gui\Preferences\PreferencesViewFactory::create`
 - Change the preferences of another user, or of every user at once (API)
   - Every user at once only: the API changes nobody else alone.
   - Checked in:
     - `Module\Api\Method\PreferenceEditMethod::handle`
+    - `Module\Api\Method\Api5\PreferenceCreate5Method::handle`
+    - `Module\Api\Method\Api5\PreferenceEdit5Method::handle`
+    - `Module\Api\Method\PreferenceCreateMethod::handle`
+    - `Module\Api\Method\PreferenceDeleteMethod::handle`
 - Add, update, clean or delete catalogs (Web)
   - Clearing the play statistics and the now playing list goes with it.
   - Checked in:
@@ -738,23 +1133,40 @@ Each signed-in user finds the same table for their own account under Preferences
     - `Module\Application\Admin\Catalog\DeleteCatalogAction::run`
     - `Module\Application\Admin\Catalog\ClearStatsAction::run`
     - `Module\Application\Admin\Catalog\ClearNowPlayingAction::run`
+    - `Module\Api\Ajax\Handler\CatalogAjaxHandler::handle`
+    - `Module\Api\SseApiApplication::run`
+    - `Module\Application\Admin\Catalog\ShowAddCatalogAction::run`
+    - `Module\Application\Admin\Catalog\ShowClearNowPlayingAction::run`
+    - `Module\Application\Admin\Catalog\ShowClearStatsAction::run`
+    - `Module\Application\Admin\Catalog\ShowCustomizeCatalogAction::run`
+    - `Module\Application\Admin\Catalog\ShowDeleteCatalogAction::run`
+    - Interface:
+      - `Module\Api\Ajax\Handler\IndexAjaxHandler::handle`
 - Add, update, clean or delete catalogs (API)
   - Checked in:
     - `Module\Api\Method\CatalogAddMethod::handle`
     - `Module\Api\Method\AbstractCatalogActionMethod::handle`
     - `Module\Api\Method\CatalogDeleteMethod::handle`
+    - `Module\Api\Method\Api4\CatalogAction4Method::handle`
+    - `Module\Api\Method\Api5\CatalogAction5Method::handle`
 - Add, update, clean or delete catalogs (Jellyfin)
   - Jellyfin only scans the catalogs again.
   - Not checked by a test: an account let through has JellyfinCatalogRefresher::refreshAll() scan whatever catalog the database holds
   - Checked in:
     - `Module\Api\Jellyfin\Method\Library\LibraryRefreshMethod::handle`
     - `Module\Api\Jellyfin\Method\Items\ItemRefreshMethod::handle`
+    - Interface:
+      - `Module\Api\Jellyfin\JellyfinUserPolicy::build`
 - Manage the access control lists (Web)
   - Checked in:
     - `Module\Application\Admin\Access\ShowAction::run`
     - `Module\Application\Admin\Access\AddHostAction::run`
     - `Module\Application\Admin\Access\UpdateRecordAction::run`
     - `Module\Application\Admin\Access\DeleteRecordAction::run`
+    - `Module\Application\Admin\Access\ShowAddAction::run`
+    - `Module\Application\Admin\Access\ShowAddAdvancedAction::run`
+    - `Module\Application\Admin\Access\ShowDeleteRecordAction::run`
+    - `Module\Application\Admin\Access\ShowEditRecordAction::run`
 - Install or remove plugins, Localplay controllers and catalog types (Web)
   - Checked in:
     - `Module\Application\Admin\Modules\ShowAction::run`
@@ -765,10 +1177,20 @@ Each signed-in user finds the same table for their own account under Preferences
     - `Module\Application\Admin\Modules\UninstallLocalplayAction::run`
     - `Module\Application\Admin\Modules\InstallCatalogTypeAction::run`
     - `Module\Application\Admin\Modules\UninstallCatalogTypeAction::run`
+    - `Module\Application\Admin\Modules\ConfirmInstallCatalogType::run`
+    - `Module\Application\Admin\Modules\ConfirmInstallLocalplayAction::run`
+    - `Module\Application\Admin\Modules\ConfirmInstallPluginAction::run`
+    - `Module\Application\Admin\Modules\ConfirmUninstallCatalogType::run`
+    - `Module\Application\Admin\Modules\ConfirmUninstallLocalplayAction::run`
+    - `Module\Application\Admin\Modules\ConfirmUninstallPluginAction::run`
+    - `Module\Application\Admin\Modules\ShowCatalogTypesAction::run`
+    - `Module\Application\Admin\Modules\ShowLocalplayAction::run`
+    - `Module\Application\Admin\Modules\ShowPluginsAction::run`
 - See the server configuration and debug information (Web)
   - Nobody, admins included, while demo mode is on.
   - Checked in:
     - `Module\Application\Admin\System\ShowDebugAction::run`
+    - `Module\Application\PhpInfo\ShowAction::run`
 - Send an email to users (Web)
   - Checked in:
     - `Module\Application\Admin\Mail\ShowAction::run`
@@ -777,14 +1199,93 @@ Each signed-in user finds the same table for their own account under Preferences
   - Checked in:
     - `Module\Application\LocalPlay\AbstractLocalPlayAction::run`
     - `Module\Application\LocalPlay\ShowInstancesAction::handle`
+    - `Module\Application\LocalPlay\AddInstanceAction::handle`
+    - `Module\Application\LocalPlay\EditInstanceAction::handle`
+    - `Module\Application\LocalPlay\ShowAddInstanceAction::handle`
+    - `Module\Application\LocalPlay\UpdateInstanceAction::handle`
+    - Interface:
+      - `Gui\Sidebar\LocalplaySidebarView::mayManage`
 - See the list of catalog filters (Web)
   - Adding, editing or deleting a filter asks for the Admin level as well.
   - Checked in:
     - `Module\Application\Admin\Filter\ShowAction::run`
+    - `Module\Application\Admin\Filter\AbstractFilterAction::run`
 - Create or manage the democratic playlists (Web)
   - Checked in:
     - `Module\Application\DemocraticPlayback\ShowCreateAction::run`
     - `Module\Application\DemocraticPlayback\CreateAction::run`
+    - `Module\Application\DemocraticPlayback\DeleteAction::run`
+    - `Module\Application\DemocraticPlayback\ManageAction::run`
+    - `Module\Application\DemocraticPlayback\ManagePlaylistsAction::run`
+    - Interface:
+      - `Gui\Browse\ListRenderer\DemocraticListRenderer::isAdmin`
+      - `Gui\Playback\DemocraticPageView::mayManage`
+- Enter the administration (Web)
+  - Checked in:
+    - `Module\Application\Admin\Index\ShowAction::run`
+- Add, edit, hide or delete licenses (Web)
+  - Checked in:
+    - `Module\Application\Admin\License\ShowAction::run`
+    - `Module\Application\Admin\License\ShowCreateAction::run`
+    - `Module\Application\Admin\License\EditAction::run`
+    - `Module\Application\Admin\License\ShowEditAction::run`
+    - `Module\Application\Admin\License\ShowDeleteAction::run`
+    - `Module\Application\Admin\License\DeleteAction::run`
+    - `Module\Application\Admin\License\ShowHiddenAction::run`
+- Clear the cache, reset the database charset, generate or write the config file (Web)
+  - Checked in:
+    - `Module\Application\Admin\System\ShowClearCacheAction::run`
+    - `Module\Application\Admin\System\ClearCacheAction::run`
+    - `Module\Application\Admin\System\ShowResetDbCharsetAction::run`
+    - `Module\Application\Admin\System\ResetDbCharsetAction::run`
+    - `Module\Application\Admin\System\GenerateConfigAction::run`
+    - `Module\Application\Admin\System\WriteConfigAction::run`
+- See the rights of every level, or of another account (Web)
+  - Checked in:
+    - `Module\Application\Admin\System\ShowRightsAction::run`
+- Update the database and the plugins (Web)
+  - Checked in:
+    - `Module\Application\Update\ShowAction::run`
+    - `Module\Application\Update\UpdateAction::run`
+    - `Module\Application\Update\UpdatePluginsAction::run`
+    - `Module\Application\Update\ClearAction::run`
+    - Interface:
+      - `Module\Application\Login\DefaultAction::run`
+- Update the database and the plugins (API)
+  - Not checked by a test: SystemUpdateMethod::handle() goes on to AutoUpdate::get_current_version(), a static reading the database
+  - Checked in:
+    - `Module\Api\Method\SystemUpdateMethod::handle`
+- Read the preferences of the server (API)
+  - Checked in:
+    - `Module\Api\Method\SystemPreferenceMethod::handle`
+    - `Module\Api\Method\SystemPreferencesMethod::handle`
+    - `Module\Api\Method\Api5\SystemPreference5Method::handle`
+    - `Module\Api\Method\Api5\SystemPreferences5Method::handle`
+- Manage the uploads of every user (Web)
+  - Checked in:
+    - `Module\Application\Admin\Upload\AbstractUploadAction::run`
+- See when each user was last active, and from which address (Web)
+  - The address only while track_user_ip is on.
+  - Checked in:
+    - `Gui\Browse\ListRenderer\UserListRenderer::showActivity`
+- See the details of another user (API)
+  - Anybody else gets the public part of the account.
+  - Not checked by a test: the method answers every account, and builds the part it leaves out from the database
+  - Checked in:
+    - `Module\Api\Method\UserMethod::handle`
+    - `Module\Api\Method\Api4\User4Method::handle`
+    - `Module\Api\Method\Api5\User5Method::handle`
+- See the details of another user (Subsonic)
+  - Not checked by a test: the handler looks the account up by name in the database before it compares
+  - Checked in:
+    - `Module\Api\Subsonic\Handler\UserHandler::getuser`
+    - `Module\Api\OpenSubsonic\Handler\UserHandler::getuser`
+    - `Module\Api\Subsonic\Handler\StreamingHandler::getavatar`
+    - `Module\Api\OpenSubsonic\Handler\StreamingHandler::getavatar`
+- Delete a play or a skip from the history of a user (Web)
+  - Not checked by a test: StatsAjaxHandler::handle() deletes the entry with Stats::delete(), straight from the database
+  - Checked in:
+    - `Module\Api\Ajax\Handler\StatsAjaxHandler::handle`
 
 ## Settings
 
@@ -800,15 +1301,19 @@ Each signed-in user finds the same table for their own account under Preferences
 | `api_enable_5` | Allow Ampache API5 responses | On |
 | `api_enable_6` | Allow Ampache API6 responses | On |
 | `api_enable_8` | Allow Ampache API8 responses | On |
+| `config:allow_lost_password` | allow_lost_password in the server configuration file | Off |
 | `config:allow_zip_download` | allow_zip_download in the server configuration file | Off |
 | `config:broadcast` | broadcast in the server configuration file | Off |
 | `config:catalog_filter` | catalog_filter in the server configuration file | Off |
 | `config:delete_from_disk` | delete_from_disk in the server configuration file | Off |
 | `config:label` | label in the server configuration file | Off |
-| `config:live_stream` | live_stream in the server configuration file | Off |
-| `config:podcast` | podcast in the server configuration file | Off |
-| `config:ratings` | ratings in the server configuration file | Off |
-| `config:sociable` | sociable in the server configuration file | Off |
+| `config:live_stream` | live_stream in the server configuration file | On |
+| `config:podcast` | podcast in the server configuration file | On |
+| `config:pow_exempt_level` | pow_exempt_level in the server configuration file | Nobody |
+| `config:ratings` | ratings in the server configuration file | On |
+| `config:sociable` | sociable in the server configuration file | On |
+| `config:statistical_graphs` | statistical_graphs in the server configuration file | On |
+| `config:wanted` | wanted in the server configuration file | Off |
 | `config:webplayer_level` | webplayer_level in the server configuration file | User (25) |
 | `daap_backend` | Use DAAP backend | Off |
 | `download` | Allow Downloads | On |

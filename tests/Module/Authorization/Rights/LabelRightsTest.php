@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\Edit\Renderer\LabelEditFormRenderer;
 use Ampache\Module\Application\Label\AddLabelAction;
 use Ampache\Module\Application\Label\ConfirmDeleteAction;
 use Ampache\Module\Label\Deletion\LabelDeleterInterface;
@@ -46,6 +47,14 @@ class LabelRightsTest extends AbstractRightsProbeTestCase
     protected static function category(): RightCategoryEnum
     {
         return RightCategoryEnum::LABEL;
+    }
+
+    #[Override]
+    protected static function interfaceUnprobed(): array
+    {
+        return [
+            LabelEditFormRenderer::class . '::mayEditMbid' => 'reads the label of the form, which only renderForm() hands it',
+        ];
     }
 
     #[Override]
@@ -75,8 +84,7 @@ class LabelRightsTest extends AbstractRightsProbeTestCase
         $repository = $this->createStub(LabelRepositoryInterface::class);
         $repository->method('findById')->willReturn($label);
 
-        $requestParser = $this->createStub(RequestParserInterface::class);
-        $requestParser->method('verifyForm')->willReturn(true);
+        $requestParser = $this->validForm();
 
         $deleted = false;
         $deleter = $this->createStub(LabelDeleterInterface::class);

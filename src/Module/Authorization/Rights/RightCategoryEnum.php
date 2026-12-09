@@ -30,6 +30,7 @@ namespace Ampache\Module\Authorization\Rights;
  */
 enum RightCategoryEnum: string
 {
+    case ACCOUNT    = 'account';
     case ADMIN      = 'admin';
     case BROADCAST  = 'broadcast';
     case COLLECTION = 'collection';
@@ -60,6 +61,7 @@ enum RightCategoryEnum: string
             self::VIDEO => T_('Videos'),
             self::SHARE => T_('Shares'),
             self::SOCIAL => T_('Social'),
+            self::ACCOUNT => T_('Account'),
             self::ADMIN => T_('Administration'),
         };
     }

@@ -68,7 +68,12 @@ final class RightsView extends AbstractView
     {
         $cell = $right->cell($role);
         if (is_bool($cell)) {
-            return ['text' => ($cell) ? '✓' : '✗', 'holds' => $cell, 'needs' => '', 'conditions' => []];
+            $text = '✗';
+            if ($cell) {
+                $text = '✓';
+            }
+
+            return ['text' => $text, 'holds' => $cell, 'needs' => '', 'conditions' => []];
         }
 
         $conditions = [];
@@ -104,23 +109,29 @@ final class RightsView extends AbstractView
     /**
      * The rows of a tab: the entry points of one action share a row while they behave the same
      *
-     * @return list<array{right: Right, entries: string, inactive: bool, guards: list<string>}>
+     * @return list<array{right: Right, entries: string, inactive: bool, guards: list<string>, interface: list<string>}>
      */
     public function getRows(RightCategoryEnum $category): array
     {
-        /** @var array<string, array{right: Right, entries: list<string>, guards: list<string>, inactive: bool}> $merged */
+        /** @var array<string, array{right: Right, entries: list<string>, guards: list<string>, interface: list<string>, inactive: bool}> $merged */
         $merged = [];
         foreach ($this->rightsMatrix->byCategory($category) as $right) {
             // the help, the switch and the missing test go into the key since a row shows each of them once
             $inactive = $this->isEntryOff($right->entry);
             $key      = $right->id . '|' . serialize($right->cells) . '|' . $right->help . '|' . $right->untested . '|' . (int) $inactive;
             if (!array_key_exists($key, $merged)) {
-                $merged[$key] = ['right' => $right, 'entries' => [], 'guards' => [], 'inactive' => $inactive];
+                $merged[$key] = ['right' => $right, 'entries' => [], 'guards' => [], 'interface' => [], 'inactive' => $inactive];
             }
 
             $merged[$key]['entries'][] = $right->entryLabel();
             $merged[$key]['guards']    = [...$merged[$key]['guards'], ...$right->guards];
+            $merged[$key]['interface'] = [...$merged[$key]['interface'], ...$right->interface];
         }
+
+        $short = static fn(array $methods): array => array_map(
+            static fn(string $method): string => substr($method, strlen('Ampache\\')),
+            array_values(array_unique($methods))
+        );
 
         $rows = [];
         foreach ($merged as $row) {
@@ -128,10 +139,8 @@ final class RightsView extends AbstractView
                 'right' => $row['right'],
                 'entries' => implode(', ', $row['entries']),
                 'inactive' => $row['inactive'],
-                'guards' => array_map(
-                    static fn(string $guard): string => substr($guard, strlen('Ampache\\')),
-                    array_values(array_unique($row['guards']))
-                ),
+                'guards' => $short($row['guards']),
+                'interface' => $short($row['interface']),
             ];
         }
 

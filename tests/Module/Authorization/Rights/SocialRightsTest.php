@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\NowPlaying\NowPlayingSongRowView;
 use Ampache\Module\Api\Jellyfin\JellyfinItemMapper;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
 use Ampache\Module\Api\Jellyfin\Method\UserData\FavoriteMethod;
@@ -44,12 +45,16 @@ use Ampache\Module\Application\Admin\Shout\EditShoutAction;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Exception\ObjectNotFoundException;
 use Ampache\Module\Application\PrivateMessage\AddMessageAction;
+use Ampache\Module\Application\PrivateMessage\ShowAction as MessageShowAction;
 use Ampache\Module\Application\Shout\AddShoutAction;
+use Ampache\Module\Application\Stats\ShowAction as StatsShowAction;
+use Ampache\Module\Application\Stats\ShowUserAction;
 use Ampache\Module\Shout\ShoutCreatorInterface;
 use Ampache\Module\Shout\ShoutObjectLoaderInterface;
 use Ampache\Module\User\Following\UserFollowTogglerInterface;
 use Ampache\Module\User\PrivateMessage\PrivateMessageCreatorInterface;
 use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Module\Util\Ui;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Shoutbox;
@@ -71,6 +76,16 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
     protected static function category(): RightCategoryEnum
     {
         return RightCategoryEnum::SOCIAL;
+    }
+
+    #[Override]
+    protected static function interfaceUnprobed(): array
+    {
+        return [
+            ShowUserAction::class . '::run' => 'renders the statistics page of a user, read from the database',
+            Ui::class . '::showHeader' => 'renders the header of every page',
+            NowPlayingSongRowView::class . '::showUserBlock' => 'shows the listener beside the ratings, which showRatings() decides on its own',
+        ];
     }
 
     #[Override]
@@ -132,6 +147,8 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
                 fn(): bool => $this->callApi(new ToggleFollow5Method($this->config, $factory, $this->createStub(UserFollowTogglerInterface::class)), [])
             ),
             'social.record_play@api' => $this->recordPlayOfSomeoneElse(...),
+            'social.message_read@web' => fn(): bool => $this->opensThePage(MessageShowAction::class),
+            'social.stats@web' => fn(): bool => $this->opensThePage(StatsShowAction::class),
         ];
     }
 

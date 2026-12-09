@@ -52,7 +52,7 @@ final readonly class RightsDocumentation
         header { display: flex; align-items: center; gap: 0.8em; padding: 0.8em 1.5em; background: var(--bar); color: #fff; }
         header a { color: #fff; font-weight: 700; font-size: 1.15em; text-decoration: none; }
         header span { opacity: 0.7; }
-        main { max-width: 1400px; margin: 0 auto; padding: 1.5em; }
+        main { margin: 0 auto; padding: 1.5em; }
         h1 { margin: 0 0 0.2em; }
         h3 { margin-top: 2em; }
         a { color: var(--accent); }
@@ -62,9 +62,12 @@ final readonly class RightsDocumentation
         table { width: 100%; border-collapse: collapse; margin-bottom: 1em; }
         th, td { border-bottom: 1px solid var(--line); padding: 0.5em 0.6em; text-align: left; vertical-align: top; }
         th { border-bottom: 2px solid var(--line); font-weight: 600; }
-        #rights #tabs_content .tab_content { overflow-x: visible; }
-        #rights thead th { position: sticky; top: 0; z-index: 1; background: var(--bg); box-shadow: 0 2px 0 var(--line); }
-        tbody tr:nth-child(even) td { background-color: var(--stripe); }
+        #rights #tabs_content .tab_content { overflow: auto; max-height: 80vh; border: 1px solid var(--line); }
+        #rights table { margin-bottom: 0; }
+        #rights thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); box-shadow: 0 2px 0 var(--line); }
+        #rights td:first-child, #rights th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 2px 0 0 var(--line); }
+        #rights th:first-child { z-index: 3; }
+        tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { background-color: var(--stripe); }
         #tabs { display: flex; flex-wrap: wrap; gap: 0.3em; list-style: none; margin: 1em 0; padding: 0; border-bottom: 1px solid var(--line); }
         #tabs li a { display: block; padding: 0.5em 1em; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; }
         #tabs li.tab_active a { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
@@ -141,14 +144,6 @@ final readonly class RightsDocumentation
     }
 
     /**
-     * The output of a git command run on the docs folder, empty outside a git tree
-     */
-    private function git(string $arguments): string
-    {
-        return trim((string) shell_exec('git -C ' . escapeshellarg($this->docsPath) . ' ' . $arguments . ' 2>/dev/null'));
-    }
-
-    /**
      * @return list<string>
      */
     private function introduction(): array
@@ -156,7 +151,9 @@ final readonly class RightsDocumentation
         return [
             'Who may do what on a new install, by access level. This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet. A cell reads ✓ (always), ✗ (never) or the settings it depends on.',
             'The Owner column is a user acting on something of their own: a song, album or artist they uploaded, or a playlist they created. API rows assume the API version the client asks for is enabled (api_enable_N), Jellyfin, DAAP and UPnP rows that their backend is on. Demo mode is assumed off: on the web it refuses most changes, while through the API it lets any account past most level checks.',
+            'A row marked Untested has no probe test, since its guard cannot be reached from a unit test; unfold the mark for the reason.',
             "Each signed-in user finds the same table for their own account under Preferences > Rights, and admins see it with this server's settings under Server Config > Rights.",
+            'To change a right or add one, read the comment at the top of the RightsMatrix class: it lists the rows, tests and lists to update.',
         ];
     }
 
@@ -211,7 +208,7 @@ final readonly class RightsDocumentation
             foreach ($view->getRows($category) as $row) {
                 $label = $row['right']->label;
                 if ($row['right']->untested !== '') {
-                    $label .= ' *(not tested)*';
+                    $label .= ' *(untested)*';
                 }
 
                 $cells = [$label, $row['entries']];
@@ -234,6 +231,14 @@ final readonly class RightsDocumentation
                 foreach ($row['guards'] as $guard) {
                     $notes .= '    - `' . $guard . "`\n";
                 }
+
+                if ($row['interface'] !== []) {
+                    $notes .= "    - Interface:\n";
+                }
+
+                foreach ($row['interface'] as $shown) {
+                    $notes .= '      - `' . $shown . "`\n";
+                }
             }
 
             $output .= "\n" . $notes;
@@ -247,18 +252,8 @@ final readonly class RightsDocumentation
         return $output;
     }
 
-    /**
-     * A release, outside git or on its version tag, gives its version; any other tree is a dev build of a branch
-     */
     private function stamp(): string
     {
-        $stamp = sprintf('Generated %s UTC from Ampache %s', gmdate('Y-m-d H:i'), InitializationHandlerConfig::VERSION);
-
-        $commit = $this->git('rev-parse --short HEAD');
-        if ($commit === '' || in_array(InitializationHandlerConfig::VERSION, explode("\n", $this->git('tag --points-at HEAD')), true)) {
-            return $stamp;
-        }
-
-        return sprintf('%s~dev, branch %s, commit %s', $stamp, $this->git('rev-parse --abbrev-ref HEAD'), $commit);
+        return sprintf('Generated %s UTC from Ampache %s', gmdate('Y-m-d H:i'), InitializationHandlerConfig::VERSION);
     }
 }

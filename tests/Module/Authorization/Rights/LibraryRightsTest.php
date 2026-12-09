@@ -25,14 +25,28 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\Artist\RecommendedArtistsView;
+use Ampache\Gui\Browse\ListRenderer\CollectionItemsListRenderer;
+use Ampache\Gui\Browse\ListRenderer\GenreListRenderer;
+use Ampache\Gui\Browse\ListRenderer\PlaylistMediaListRenderer;
+use Ampache\Gui\Browse\ListRenderer\SongListRenderer;
+use Ampache\Gui\Edit\AbstractEditFormRenderer;
+use Ampache\Gui\Edit\Renderer\SongEditFormRenderer;
+use Ampache\Gui\Song\SongViewAdapter;
+use Ampache\Module\Api\Ajax\Handler\IndexAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\SongAjaxHandler;
 use Ampache\Module\Api\Method\Api8\CatalogFile8Method;
 use Ampache\Module\Api\Method\Api8\UpdateArt8Method;
+use Ampache\Module\Api\Method\Api8\UpdateArtistInfo8Method;
 use Ampache\Module\Api\Method\Api8\UpdateFromTags8Method;
 use Ampache\Module\Api\Method\SongDeleteMethod;
 use Ampache\Module\Application\Admin\Catalog\EnableDisabledAction;
+use Ampache\Module\Application\Admin\Export\ShowAction as ExportShowAction;
+use Ampache\Module\Application\Artist\UpdateFromMusicBrainzAction;
+use Ampache\Module\Application\Browse\TagAction;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Exception\ObjectNotFoundException;
+use Ampache\Module\Application\Folder\DeleteAction as FolderDeleteAction;
 use Ampache\Module\Application\Song\ConfirmDeleteAction;
 use Ampache\Module\Application\Song\ShowLyricsAction;
 use Ampache\Module\Application\Song\UpdateFromTagsAction;
@@ -45,6 +59,7 @@ use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Wanted;
 use Override;
 use PHPUnit\Framework\MockObject\Stub;
 use Psr\Http\Message\ResponseInterface;
@@ -62,11 +77,38 @@ class LibraryRightsTest extends AbstractRightsProbeTestCase
     }
 
     #[Override]
+    protected static function interfaceUnprobed(): array
+    {
+        return [
+            RecommendedArtistsView::class . '::renderRow' => self::RENDERS_A_ROW,
+            SongListRenderer::class . '::getSongs' => 'loads each song of the list from the database before leaving the disabled ones out',
+            TagAction::class . '::createGenreFormView' => 'builds the genre form of the browse page, counting the videos of the database',
+            GenreListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            Wanted::class . '::show_action_buttons' => 'prints the buttons of a wanted album it reads from the database',
+            IndexAjaxHandler::class . '::createSongListPanelView' => 'builds the panel of the songs it is handed, each loaded from the database',
+        ];
+    }
+
+    #[Override]
     protected static function unprobed(): array
     {
         return [
             'library.art@web',
             'library.disabled@subsonic',
+            'library.tags@web',
+            'library.file_path@web',
+            'library.wanted@web',
+        ];
+    }
+
+    #[Override]
+    protected function interfaceProbes(): array
+    {
+        return [
+            // the check is shared by every edit form, so one of them stands for the abstract class
+            AbstractEditFormRenderer::class . '::mayDisable' => fn(): bool => $this->viewAnswers(SongEditFormRenderer::class . '::mayDisable'),
+            CollectionItemsListRenderer::class . '::isVisible' => fn(): bool => $this->viewAnswers(CollectionItemsListRenderer::class . '::isVisible', given: [$this->disabledSong()]),
+            PlaylistMediaListRenderer::class . '::isVisible' => fn(): bool => $this->viewAnswers(PlaylistMediaListRenderer::class . '::isVisible', given: [$this->disabledSong()]),
         ];
     }
 
@@ -95,13 +137,18 @@ class LibraryRightsTest extends AbstractRightsProbeTestCase
             ),
             'library.disabled@web' => $disabled,
             'library.disabled@api' => $disabled,
+            'library.artist_info@web' => fn(): bool => $this->opensThePage(UpdateFromMusicBrainzAction::class),
+            'library.artist_info@api' => fn(): bool => $this->callApi($this->build(UpdateArtistInfo8Method::class), []),
+            // the confirmation page only: the delete goes through Catalog::can_remove(), probed by library.delete
+            'library.folder_delete@web' => fn(): bool => $this->isLetThrough(fn(): ?ResponseInterface => $this->build(FolderDeleteAction::class)->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())),
+            'library.song_stats@web' => fn(): bool => $this->viewAnswers(SongViewAdapter::class . '::canDisplayStats'),
+            'library.export@web' => fn(): bool => $this->opensThePage(ExportShowAction::class),
         ];
     }
 
     private function confirmDelete(): bool
     {
-        $requestParser = $this->createStub(RequestParserInterface::class);
-        $requestParser->method('verifyForm')->willReturn(true);
+        $requestParser = $this->validForm();
         $requestParser->method('getFromRequest')->willReturn('1');
 
         $deleted = false;
@@ -151,6 +198,14 @@ class LibraryRightsTest extends AbstractRightsProbeTestCase
         return $song;
     }
 
+    private function disabledSong(): Song
+    {
+        $song          = $this->createStub(Song::class);
+        $song->enabled = false;
+
+        return $song;
+    }
+
     /**
      * An allowed account gets the confirmation, here that no song was picked
      */
@@ -192,9 +247,8 @@ class LibraryRightsTest extends AbstractRightsProbeTestCase
 
     private function saveLyrics(): bool
     {
-        $requestParser = $this->createStub(RequestParserInterface::class);
+        $requestParser = $this->validForm();
         $requestParser->method('getFromRequest')->willReturn('1');
-        $requestParser->method('verifyForm')->willReturn(true);
 
         $request = $this->createStub(ServerRequestInterface::class);
         $request->method('getParsedBody')->willReturn(['lyrics_action' => 'save', 'lyrics' => 'la la']);

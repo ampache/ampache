@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\Browse\ListRenderer\VideoListRenderer;
 use Ampache\Module\Api\Method\VideoMethod;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -40,6 +41,14 @@ class VideoRightsTest extends AbstractRightsProbeTestCase
     protected static function category(): RightCategoryEnum
     {
         return RightCategoryEnum::VIDEO;
+    }
+
+    #[Override]
+    protected static function interfaceUnprobed(): array
+    {
+        return [
+            VideoListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+        ];
     }
 
     #[Override]
