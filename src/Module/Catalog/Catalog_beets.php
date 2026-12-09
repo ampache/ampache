@@ -51,6 +51,15 @@ class Catalog_beets extends Catalog
     #[Override]
     protected string $version = '000001';
 
+    public function __construct(?int $catalog_id = null)
+    {
+        parent::__construct($catalog_id);
+
+        if ($catalog_id) {
+            $this->beetsdb = (string) ($this->get_info($catalog_id, static::DB_TABLENAME)['beetsdb'] ?? '');
+        }
+    }
+
     /**
      * create_type
      *

@@ -60,6 +60,10 @@ class UploadAddToCatalogDatabaseTest extends SongLibraryDatabaseTestCase
         yield 'an empty license while licensing is on' => [['license' => ''], self::UPLOADER, ['licensing' => true]];
         yield 'the artist name of another account' => [['artist_name' => 'Theirs'], self::UPLOADER, []];
         yield 'the album name of another account under their artist' => [['artist_id' => 'theirs', 'album_name' => 'Their Album'], self::UPLOADER, []];
+        yield 'the artist id of another account' => [['artist_id' => 'theirs'], self::UPLOADER, []];
+        yield 'an artist id that does not exist' => [['artist_id' => '987654'], self::UPLOADER, []];
+        yield 'the album id of another account' => [['album_id' => 'theirs'], self::UPLOADER, []];
+        yield 'an album id that does not exist' => [['album_id' => '987654'], self::UPLOADER, []];
         yield 'a new album while no upload catalog is set' => [['album_name' => 'New Album'], self::UPLOADER, ['upload_catalog' => 0]];
     }
 
@@ -105,6 +109,9 @@ class UploadAddToCatalogDatabaseTest extends SongLibraryDatabaseTestCase
         }
         if (($request['artist_id'] ?? '') === 'theirs') {
             $request['artist_id'] = (string) $this->value("SELECT `id` FROM `artist` WHERE `name` = 'Theirs'");
+        }
+        if (($request['album_id'] ?? '') === 'theirs') {
+            $request['album_id'] = (string) $this->value("SELECT `id` FROM `album` WHERE `name` = 'Their Album'");
         }
         $artists = (int) $this->value('SELECT COUNT(*) FROM `artist`');
 

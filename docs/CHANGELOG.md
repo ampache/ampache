@@ -76,6 +76,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Changing a song's artist or album moves that song and its plays only, not the other songs, ratings, genres and shares
 * Moving a song to another album or disk no longer wipes the disk already there, with its subtitle, plays and ratings
 * Verifying a Beets catalog no longer moves songs to the wrong artist or album when their name starts with a number
+* Beets catalogs load their database file or server uri again
+* Updating a song from its file tags moves that song and its plays only, not the album's ratings, shares and genres
+* Uploading to an artist or album id checks that you own it, and refuses ids that do not exist
 * Downloading a disabled song, or a zip left empty, shows a message instead of a blank page or an empty zip
 * Web player
   * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
