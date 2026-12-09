@@ -2,7 +2,7 @@
 
 # Ampache rights
 
-_Generated 2026-12-09 18:39 UTC from Ampache 8.6.0_
+_Generated 2026-12-09 23:27 UTC from Ampache 8.6.0_
 
 Who may do what on a new install, by access level. This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet. A cell reads ✓ (always), ✗ (never) or the settings it depends on.
 
@@ -127,7 +127,6 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
       - `Gui\Browse\ListRenderer\CollectionItemsListRenderer::isVisible`
       - `Gui\Browse\ListRenderer\PlaylistMediaListRenderer::isVisible`
       - `Gui\Browse\ListRenderer\SongListRenderer::getSongs`
-      - `Module\Api\Ajax\Handler\IndexAjaxHandler::createSongListPanelView`
 - See disabled songs, albums and artists (Subsonic)
   - Not checked by a test: BrowsingHandler::getsong() loads the song with `new Song()`, straight from the database
   - Checked in:

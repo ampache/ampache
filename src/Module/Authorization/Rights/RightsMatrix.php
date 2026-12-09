@@ -1534,7 +1534,6 @@ final class RightsMatrix
                     CollectionItemsListRenderer::class . '::isVisible',
                     PlaylistMediaListRenderer::class . '::isVisible',
                     SongListRenderer::class . '::getSongs',
-                    IndexAjaxHandler::class . '::createSongListPanelView',
                 ],
             ),
             new Right(

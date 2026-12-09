@@ -38,7 +38,6 @@ use Ampache\Module\Album\Deletion\AlbumDeleterInterface;
 use Ampache\Module\Album\Deletion\AlbumDiskDeleterInterface;
 use Ampache\Module\Api\Ajax\Handler\AlbumAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\ArtistAjaxHandler;
-use Ampache\Module\Api\Ajax\Handler\IndexAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\SongAjaxHandler;
 use Ampache\Module\Api\Edit\RefreshUpdatedAction;
 use Ampache\Module\Api\Method\Api4\CatalogFile4Method;
@@ -133,7 +132,6 @@ class LibraryRightsTest extends AbstractRightsProbeTestCase
             TagAction::class . '::createGenreFormView' => 'builds the genre form of the browse page, counting the videos of the database',
             GenreListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
             Wanted::class . '::show_action_buttons' => 'prints the buttons of a wanted album it reads from the database',
-            IndexAjaxHandler::class . '::createSongListPanelView' => 'builds the panel of the songs it is handed, each loaded from the database',
         ];
     }
 

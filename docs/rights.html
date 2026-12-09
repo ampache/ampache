@@ -42,7 +42,7 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
 <header><a href="https://ampache.org/">Ampache</a><span>Rights</span></header>
 <main>
 <h1>Ampache rights</h1>
-<p class="rights_stamp">Generated 2026-12-09 18:39 UTC from Ampache 8.6.0</p>
+<p class="rights_stamp">Generated 2026-12-09 23:27 UTC from Ampache 8.6.0</p>
 <p>Who may do what on a new install, by access level. This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet. A cell reads ✓ (always), ✗ (never) or the settings it depends on.</p>
 <p>The Owner column is a user acting on something of their own: a song, album or artist they uploaded, or a playlist they created. API rows assume the API version the client asks for is enabled (api_enable_N), Jellyfin, DAAP and UPnP rows that their backend is on. Demo mode is assumed off: on the web it refuses most changes, while through the API it lets any account past most level checks.</p>
 <p>A row marked Untested has no probe test, since its guard cannot be reached from a unit test; unfold the mark for the reason.</p>
@@ -472,7 +472,6 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                                                         <li><code>Gui\Browse\ListRenderer\CollectionItemsListRenderer::isVisible</code></li>
                                                                         <li><code>Gui\Browse\ListRenderer\PlaylistMediaListRenderer::isVisible</code></li>
                                                                         <li><code>Gui\Browse\ListRenderer\SongListRenderer::getSongs</code></li>
-                                                                        <li><code>Module\Api\Ajax\Handler\IndexAjaxHandler::createSongListPanelView</code></li>
                                                                     </ul>
                                                             </details>
                                                     </td>
