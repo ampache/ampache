@@ -71,6 +71,7 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
     {
         return [
             'share.create@subsonic',
+            'share.list@web',
         ];
     }
 
@@ -101,6 +102,7 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
             'share.delete@web' => $this->deleteOnTheWeb(...),
             'share.delete@api' => fn(): bool => $this->callApi(new ShareDeleteMethod($this->config, $this->createShareRepository()), ['filter' => '1']) && $this->changed,
             'share.delete@subsonic' => $this->deleteThroughSubsonic(...),
+            'share.list@subsonic' => $this->listThroughSubsonic(...),
             'share.clean@web' => $this->clean(...),
         ];
     }
@@ -171,6 +173,29 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
             $this->createStub(Subsonic_Json_Data::class),
             $this->createStub(Subsonic_Xml_Data::class)
         )->deleteshare([], $viewer)) && $this->changed;
+    }
+
+    /**
+     * Whether the handler read the shares of the account to list them
+     */
+    private function listThroughSubsonic(): bool
+    {
+        $listed          = false;
+        $shareRepository = $this->createStub(ShareRepositoryInterface::class);
+        $shareRepository->method('getIdsByUser')->willReturnCallback(static function () use (&$listed): array {
+            $listed = true;
+
+            return [];
+        });
+
+        return $this->callSubsonic(fn(SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new ShareHandler(
+            $this->createStub(PasswordGeneratorInterface::class),
+            $responseHandler,
+            $this->createStub(ShareCreatorInterface::class),
+            $shareRepository,
+            $this->createStub(Subsonic_Json_Data::class),
+            $this->createStub(Subsonic_Xml_Data::class)
+        )->getshares(['f' => 'json'], $viewer)) && $listed;
     }
 
     /**

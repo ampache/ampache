@@ -154,7 +154,7 @@ final readonly class RightsDocumentation
     private function introduction(): array
     {
         return [
-            'Who may do what on a new install, by access level, as the code checks it. A cell reads ✓ (always), ✗ (never) or the settings it depends on.',
+            'Who may do what on a new install, by access level. This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet. A cell reads ✓ (always), ✗ (never) or the settings it depends on.',
             'The Owner column is a user acting on something of their own: a song, album or artist they uploaded, or a playlist they created. API rows assume the API version the client asks for is enabled (api_enable_N), Jellyfin, DAAP and UPnP rows that their backend is on. Demo mode is assumed off: on the web it refuses most changes, while through the API it lets any account past most level checks.',
             "Each signed-in user finds the same table for their own account under Preferences > Rights, and admins see it with this server's settings under Server Config > Rights.",
         ];

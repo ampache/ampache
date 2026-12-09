@@ -28,6 +28,7 @@ namespace Ampache\Module\Authorization\Rights;
 use Ampache\Module\Api\Method\VideoMethod;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Video;
 use Override;
 
 /**
@@ -56,6 +57,7 @@ class VideoRightsTest extends AbstractRightsProbeTestCase
     {
         return [
             'video.see@api' => $this->seeThroughApi(...),
+            'video.edit@web' => fn(): bool => $this->saveTheEditDialog('video_row', $this->createStub(Video::class)),
         ];
     }
 

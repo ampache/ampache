@@ -50,6 +50,7 @@ use Ampache\Module\Song\UploaderRefilingResolverInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\LabelRepositoryInterface;
+use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Song;
@@ -280,30 +281,7 @@ abstract class AbstractRightsProbeTestCase extends TestCase
             return 1;
         });
 
-        $loader = $this->createStub(LibraryItemLoaderInterface::class);
-        $loader->method('load')->willReturn($song);
-
-        $resolver = $this->createStub(UploaderRefilingResolverInterface::class);
-        $resolver->method('resolve')->willReturnCallback(
-            static fn(Song $song, int $userId, array $requested): array => (isset($requested['artist'])) ? ['artist' => (int) $requested['artist']] : []
-        );
-
-        $request = $this->createStub(ServerRequestInterface::class);
-        $request->method('getQueryParams')->willReturn(['type' => 'song_row', 'id' => '1']);
-        $request->method('getParsedBody')->willReturn(['id' => '1', ...$posted]);
-
-        $factory = new Psr17Factory();
-        new EditObjectAction(
-            $this->config,
-            $this->createStub(LabelRepositoryInterface::class),
-            $loader,
-            new NullLogger(),
-            $factory,
-            $this->createStub(ShareRepositoryInterface::class),
-            $this->createStub(BrowseFactoryInterface::class),
-            $factory,
-            $resolver
-        )->run($request, $this->gatekeeper());
+        $this->saveTheEditDialog('song_row', $song, $posted);
 
         return $saved;
     }
@@ -411,6 +389,40 @@ abstract class AbstractRightsProbeTestCase extends TestCase
         }
 
         return $reached;
+    }
+
+    /**
+     * Saves the edit dialog of an item, the way the dialog posts it; true unless it was refused
+     *
+     * @param array<string, string> $posted
+     */
+    protected function saveTheEditDialog(string $type, library_item $item, array $posted = []): bool
+    {
+        $loader = $this->createStub(LibraryItemLoaderInterface::class);
+        $loader->method('load')->willReturn($item);
+
+        $resolver = $this->createStub(UploaderRefilingResolverInterface::class);
+        $resolver->method('resolve')->willReturnCallback(
+            static fn(Song $song, int $userId, array $requested): array => (isset($requested['artist'])) ? ['artist' => (int) $requested['artist']] : []
+        );
+
+        $request = $this->createStub(ServerRequestInterface::class);
+        $request->method('getQueryParams')->willReturn(['type' => $type, 'id' => '1']);
+        $request->method('getParsedBody')->willReturn(['id' => '1', ...$posted]);
+
+        $factory = new Psr17Factory();
+
+        return new EditObjectAction(
+            $this->config,
+            $this->createStub(LabelRepositoryInterface::class),
+            $loader,
+            new NullLogger(),
+            $factory,
+            $this->createStub(ShareRepositoryInterface::class),
+            $this->createStub(BrowseFactoryInterface::class),
+            $factory,
+            $resolver
+        )->run($request, $this->gatekeeper()) !== null;
     }
 
     protected function tearDown(): void

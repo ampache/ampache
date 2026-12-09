@@ -168,18 +168,19 @@ final class RightsView extends AbstractView
     }
 
     /**
-     * Who the page is about and the column they fall in, null when every column is shown
+     * That the matrix is the intended rule, and on a page of the app who it is about and the column they fall in
+     *
+     * The generated documentation says the first in its own introduction.
      */
     public function getSummary(): ?string
     {
-        if (!$this->user instanceof User) {
+        if (!$this->localValues) {
             return null;
         }
 
-        $role = RightRoleEnum::fromUser($this->user)->label();
-        // with authentication off, a visitor is the system account and has no name worth printing
-        if ($this->user->getId() < 1) {
-            return sprintf(T_('You are not signed in, with the rights of: %1$s (access level %2$d)'), $role, $this->user->access);
+        $intended = T_('This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet.');
+        if (!$this->user instanceof User) {
+            return $intended;
         }
 
         $format = T_('You are %1$s, with the rights of: %2$s (access level %3$d)');
@@ -187,7 +188,14 @@ final class RightsView extends AbstractView
             $format = T_('%1$s has the rights of: %2$s (access level %3$d)');
         }
 
-        return sprintf($format, $this->user->username, $role, $this->user->access);
+        $role = RightRoleEnum::fromUser($this->user)->label();
+        $who  = sprintf($format, $this->user->username, $role, $this->user->access);
+        // with authentication off, a visitor is the system account and has no name worth printing
+        if ($this->user->getId() < 1) {
+            $who = sprintf(T_('You are not signed in, with the rights of: %1$s (access level %2$d)'), $role, $this->user->access);
+        }
+
+        return $who . '. ' . $intended;
     }
 
     public function getViewAs(): ?string

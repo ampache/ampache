@@ -167,6 +167,7 @@ use Ampache\Module\Application\Admin\Catalog\ClearStatsAction;
 use Ampache\Module\Application\Admin\Catalog\DeleteCatalogAction;
 use Ampache\Module\Application\Admin\Catalog\EnableDisabledAction;
 use Ampache\Module\Application\Admin\Catalog\ShowCatalogsAction;
+use Ampache\Module\Application\Admin\Filter\ShowAction as CatalogFilterShowAction;
 use Ampache\Module\Application\Admin\Mail\SendMailAction;
 use Ampache\Module\Application\Admin\Mail\ShowAction as MailShowAction;
 use Ampache\Module\Application\Admin\Modules\InstallCatalogTypeAction;
@@ -225,6 +226,7 @@ use Ampache\Module\Application\SmartPlaylist\DeletePlaylistAction as SmartPlayli
 use Ampache\Module\Application\Song\ConfirmDeleteAction as SongConfirmDeleteAction;
 use Ampache\Module\Application\Song\ShowLyricsAction;
 use Ampache\Module\Application\Song\UpdateFromTagsAction as SongUpdateFromTagsAction;
+use Ampache\Module\Application\Stats\ShareAction as StatsShareAction;
 use Ampache\Module\Application\Stream\AbstractStreamAction;
 use Ampache\Module\Application\Stream\DownloadAction;
 use Ampache\Module\Application\Upload\DefaultAction as UploadAction;
@@ -236,14 +238,15 @@ use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\Song\UploaderRefilingResolver;
 use Ampache\Module\Util\ZipHandler;
+use Ampache\Repository\Model\playlist_object;
 use Ampache\Repository\Model\Share;
 use Ampache\Repository\Model\User;
 
 /**
- * Who may do what, as the guards apply it today: a description of them, never consulted by them
+ * Who may do what, as Ampache should enforce it: a statement of the rule, never consulted by the guards
  *
  * An action reachable from several entry points has one row per entry point. The tests run every row against its
- * guard, so a guard changed without its row, or the other way round, fails them.
+ * guard, so a guard that does not enforce its row fails them, until the guard or the row is changed.
  */
 final class RightsMatrix
 {
@@ -393,7 +396,7 @@ final class RightsMatrix
                     UserHandler::class . '::changepassword',
                     OpenSubsonicUserHandler::class . '::changepassword',
                 ],
-                T_('Subsonic may create admins, and changes or deletes admins and yourself as well.')
+                T_('Subsonic changes no admin and deletes neither an admin nor yourself; it sets the level only when roles are sent.')
             ),
             new Right(
                 'admin.user_list',
@@ -408,8 +411,9 @@ final class RightsMatrix
                 $category,
                 Right::API,
                 $userList,
-                $this->from(RightRoleEnum::GUEST),
-                [UsersMethod::class . '::handle']
+                $this->from(RightRoleEnum::USER),
+                [UsersMethod::class . '::handle'],
+                T_('The API gives the id and name of each user only.')
             ),
             new Right(
                 'admin.user_list',
@@ -464,10 +468,10 @@ final class RightsMatrix
                 $category,
                 Right::JELLYFIN,
                 $catalogs,
-                $admin,
+                $manager,
                 [LibraryRefreshMethod::class . '::handle', ItemRefreshMethod::class . '::handle'],
                 T_('Jellyfin only scans the catalogs again.'),
-                untested: 'an admin let through has JellyfinCatalogRefresher::refreshAll() scan whatever catalog the database holds'
+                untested: 'an account let through has JellyfinCatalogRefresher::refreshAll() scan whatever catalog the database holds'
             ),
             new Right(
                 'admin.access',
@@ -516,8 +520,17 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 T_('Manage the Localplay instances'),
-                $this->from(RightRoleEnum::MANAGER, [['allow_localplay_playback', PreferencePrerequisite::IS_ON]]),
+                $this->fromLevelSetting('localplay_level', [['allow_localplay_playback', PreferencePrerequisite::IS_ON]], lowest: RightRoleEnum::MANAGER),
                 [AbstractLocalPlayAction::class . '::run', ShowInstancesAction::class . '::handle']
+            ),
+            new Right(
+                'admin.catalog_filters',
+                $category,
+                Right::WEB,
+                T_('See the list of catalog filters'),
+                $this->from(RightRoleEnum::ADMIN, [['config:catalog_filter', PreferencePrerequisite::IS_ON]]),
+                [CatalogFilterShowAction::class . '::run'],
+                T_('Adding, editing or deleting a filter asks for the Admin level as well.')
             ),
             new Right(
                 'admin.democratic',
@@ -553,9 +566,9 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 T_('Broadcast what the web player plays'),
-                $this->from(RightRoleEnum::GUEST),
+                $this->from(RightRoleEnum::USER, [['config:broadcast', PreferencePrerequisite::IS_ON]]),
                 [PlayerAjaxHandler::class . '::handle'],
-                T_('Anybody starts a broadcast of their own; starting the broadcast of someone else asks for the Content Manager level. The broadcast setting is not checked here.'),
+                T_('Starting or stopping the broadcast of someone else asks for the Content Manager level.'),
                 untested: 'PlayerAjaxHandler::handle() creates the broadcast with Broadcast::create(), then loads it with `new Broadcast()`, straight from the database'
             ),
             new Right(
@@ -590,9 +603,8 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $create,
-                $this->from(RightRoleEnum::USER, [['show_collection', PreferencePrerequisite::IS_ON]]),
-                [CollectionCreateAction::class . '::run'],
-                T_('Hiding the Collections link of the sidebar refuses this page too.')
+                $anyAccount,
+                [CollectionCreateAction::class . '::run']
             ),
             new Right(
                 'collection.create',
@@ -607,7 +619,7 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 T_('Create a collection by adding items to a new one from a list'),
-                $this->from(RightRoleEnum::USER),
+                $anyAccount,
                 [CollectionAjaxHandler::class . '::handle']
             ),
             new Right(
@@ -690,18 +702,22 @@ final class RightsMatrix
     }
 
     /**
-     * Every signed-in role holds the right while `$when` holds and `$levelSetting` lets its level through
+     * Signed-in roles from `$lowest` up hold the right while `$when` holds and `$levelSetting` lets their level through
      *
      * @param list<array{0: string, 1: string, 2?: string}> $when
      * @param string $operator Right::LEVEL_AT_MOST_OR_ZERO for a guard that lets everybody through at level 0
      * @return array<string, bool|list<array{0: string, 1: string, 2?: string}>>
      */
-    private function fromLevelSetting(string $levelSetting, array $when, string $operator = Right::LEVEL_AT_MOST): array
-    {
+    private function fromLevelSetting(
+        string $levelSetting,
+        array $when,
+        string $operator = Right::LEVEL_AT_MOST,
+        RightRoleEnum $lowest = RightRoleEnum::GUEST,
+    ): array {
         $cells = [];
         foreach (RightRoleEnum::columns() as $role) {
             $cells[$role->value] = false;
-            if ($role !== RightRoleEnum::ANONYMOUS) {
+            if ($role !== RightRoleEnum::ANONYMOUS && $role->level()->value >= $lowest->level()->value) {
                 $cells[$role->value] = [...$when, [$levelSetting, $operator, (string) $role->level()->value]];
             }
         }
@@ -727,13 +743,21 @@ final class RightsMatrix
                 [AddLabelAction::class . '::run']
             ),
             new Right(
+                'label.edit',
+                $category,
+                Right::WEB,
+                T_('Edit the details of a label'),
+                $this->from(RightRoleEnum::CONTENT_MANAGER, $labels, $labels),
+                [EditObjectAction::class . '::handle', AbstractEditAction::class . '::run']
+            ),
+            new Right(
                 'label.delete',
                 $category,
                 Right::WEB,
                 T_('Delete a label'),
-                $this->removal($labels),
+                $this->from(RightRoleEnum::CONTENT_MANAGER, $labels, $labels),
                 [LabelConfirmDeleteAction::class . '::run', Catalog::class . '::can_remove'],
-                T_('A label is no file, yet it goes through the rule for deleting from disk; the page asking to confirm is offered to content managers.')
+                T_('A label is no file: deleting one does not wait for files to be deletable from disk.')
             ),
         ];
     }
@@ -789,7 +813,7 @@ final class RightsMatrix
                 $category,
                 Right::API,
                 $tags,
-                $this->from(RightRoleEnum::CONTENT_MANAGER),
+                $uploadEdit,
                 [
                     AbstractUpdateFromTagsMethod::class . '::handle',
                     UpdateFromTags5Method::class . '::handle',
@@ -801,9 +825,8 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $art,
-                $this->from(RightRoleEnum::CONTENT_MANAGER, [], true),
+                $uploadEdit,
                 [AbstractArtAction::class . '::getItem'],
-                T_('The uploader may change it whether or not uploaders may edit their uploads.'),
                 untested: 'AbstractArtAction::getItem() reads the item through filter_input(INPUT_GET), which a CLI run never fills, then loads it with `new`'
             ),
             new Right(
@@ -865,7 +888,7 @@ final class RightsMatrix
                 $category,
                 Right::API,
                 T_('Remove a file from a catalog and from disk'),
-                $this->from(RightRoleEnum::CONTENT_MANAGER, [['config:delete_from_disk', PreferencePrerequisite::IS_ON]]),
+                $this->from(RightRoleEnum::MANAGER, [['config:delete_from_disk', PreferencePrerequisite::IS_ON]]),
                 [
                     AbstractCatalogFileMethod::class . '::handle',
                     AbstractCatalogFolderMethod::class . '::handle',
@@ -919,7 +942,10 @@ final class RightsMatrix
         $streaming  = [['allow_stream_playback', PreferencePrerequisite::IS_ON]];
         $anyAccount = $this->from(RightRoleEnum::GUEST, $streaming);
         $webPlayer  = $this->fromLevelSetting('config:webplayer_level', $streaming, Right::LEVEL_AT_MOST_OR_ZERO);
-        $localplay  = $this->fromLevelSetting('localplay_level', [], Right::LEVEL_AT_MOST_OR_ZERO);
+        $downloads  = [...$streaming, ['download', PreferencePrerequisite::IS_ON]];
+        $anyFetch   = $this->from(RightRoleEnum::GUEST, $downloads);
+        $localplay  = $this->fromLevelSetting('localplay_level', [['allow_localplay_playback', PreferencePrerequisite::IS_ON]]);
+        $voting     = $this->fromLevelSetting('config:webplayer_level', [['allow_democratic_playback', PreferencePrerequisite::IS_ON]], Right::LEVEL_AT_MOST_OR_ZERO);
         $zip        = $this->from(
             RightRoleEnum::GUEST,
             [['config:allow_zip_download', PreferencePrerequisite::IS_ON], ['download', PreferencePrerequisite::IS_ON]]
@@ -935,7 +961,7 @@ final class RightsMatrix
 
         $playAction = 'PlayAction::run() serves the file, and it reads filter_input(), $_SESSION and the database before it decides';
 
-        $noDownloadCheck = T_('The Allow Downloads preference only hides the download buttons: it is not checked here.');
+        $offline         = T_('With Allow Downloads off, clients that keep songs offline (DSub, Symfonium and the like) cannot save them, while playback is untouched.');
         $managerChecks   = T_('Nobody plays a disabled song: a manager may only download it, to check it.');
         $onTopOfZip      = T_('On top of the right to download a zip; everyone else gets the zip without them.');
 
@@ -1004,9 +1030,8 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $download,
-                $webPlayer,
+                $this->fromLevelSetting('config:webplayer_level', $downloads, Right::LEVEL_AT_MOST_OR_ZERO),
                 [DownloadAction::class . '::run', AbstractStreamAction::class . '::preCheck', PlayAction::class . '::run'],
-                $noDownloadCheck,
                 untested: $playAction
             ),
             new Right(
@@ -1014,9 +1039,9 @@ final class RightsMatrix
                 $category,
                 Right::API,
                 $download,
-                $anyAccount,
+                $anyFetch,
                 [Download8Method::class . '::handle', PlayAction::class . '::run'],
-                $noDownloadCheck,
+                $offline,
                 untested: $playAction
             ),
             new Right(
@@ -1024,13 +1049,13 @@ final class RightsMatrix
                 $category,
                 Right::SUBSONIC,
                 $download,
-                $anyAccount,
+                $anyFetch,
                 [
                     StreamingHandler::class . '::download',
                     OpenSubsonicStreamingHandler::class . '::download',
                     PlayAction::class . '::run',
                 ],
-                T_('Subsonic clients are told whether they may download from the Allow Downloads preference, but the file is served either way.'),
+                $offline,
                 untested: $playAction
             ),
             new Right(
@@ -1116,7 +1141,7 @@ final class RightsMatrix
                 $control,
                 $localplay,
                 [LocalPlayAjaxHandler::class . '::handle'],
-                T_('Allow Localplay Play is not checked here, though the Localplay page asks for it and for the User level.')
+                T_('The Localplay pages follow the same rule.')
             ),
             new Right(
                 'playback.localplay',
@@ -1130,15 +1155,14 @@ final class RightsMatrix
                     Localplay5Method::class . '::handle',
                     Localplay4Method::class . '::handle',
                     Localplay3Method::class . '::handle',
-                ],
-                T_('Allow Localplay Play is not checked here.')
+                ]
             ),
             new Right(
                 'playback.localplay',
                 $category,
                 Right::SUBSONIC,
                 $control,
-                $this->fromLevelSetting('localplay_level', [['allow_localplay_playback', PreferencePrerequisite::IS_ON]], Right::LEVEL_AT_MOST_OR_ZERO),
+                $localplay,
                 [PlaybackStateHandler::class . '::jukeboxcontrol', OpenSubsonicPlaybackStateHandler::class . '::jukeboxcontrol']
             ),
             new Right(
@@ -1146,18 +1170,16 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $vote,
-                $this->fromLevelSetting('config:webplayer_level', [], Right::LEVEL_AT_MOST_OR_ZERO),
-                [DemocraticPlaybackAjaxHandler::class . '::handle'],
-                T_('Allow Democratic Play is not checked here.')
+                $voting,
+                [DemocraticPlaybackAjaxHandler::class . '::handle']
             ),
             new Right(
                 'playback.democratic_vote',
                 $category,
                 Right::API,
                 $vote,
-                $this->from(RightRoleEnum::GUEST),
-                [DemocraticMethod::class . '::handle', Democratic4Method::class . '::handle', Democratic3Method::class . '::handle'],
-                T_('Neither a level nor Allow Democratic Play is checked here.')
+                $voting,
+                [DemocraticMethod::class . '::handle', Democratic4Method::class . '::handle', Democratic3Method::class . '::handle']
             ),
         ];
     }
@@ -1187,7 +1209,7 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $create,
-                $this->from(RightRoleEnum::USER),
+                $anyAccount,
                 [
                     PlaylistCreateAction::class . '::run',
                     SaveAsSmartPlaylistAction::class . '::run',
@@ -1231,6 +1253,15 @@ final class RightsMatrix
                 [CreatePlaylistMethod::class . '::handle'],
                 T_('Jellyfin creates playlists only.'),
                 untested: $created
+            ),
+            new Right(
+                'playlist.rename',
+                $category,
+                Right::WEB,
+                $rename,
+                $ownerOnly,
+                [playlist_object::class . '::update'],
+                T_('Giving a playlist to another user asks for the Admin level.')
             ),
             new Right(
                 'playlist.rename',
@@ -1283,7 +1314,7 @@ final class RightsMatrix
                 $add,
                 $ownerOnly,
                 [PlaylistHandler::class . '::updateplaylist', OpenSubsonicPlaylistHandler::class . '::updateplaylist'],
-                T_('Collaborators may not, unlike on the other entry points.'),
+                $collaborator,
                 untested: $loaded
             ),
             new Right(
@@ -1353,8 +1384,7 @@ final class RightsMatrix
         $radio          = [['config:live_stream', PreferencePrerequisite::IS_ON]];
         $manager        = $this->from(RightRoleEnum::MANAGER, $podcasts);
         $contentManager = $this->from(RightRoleEnum::CONTENT_MANAGER, $podcasts);
-        $noSetting      = $this->from(RightRoleEnum::CONTENT_MANAGER);
-        $radioManager   = $this->from(RightRoleEnum::MANAGER, $radio);
+        $stations       = $this->from(RightRoleEnum::CONTENT_MANAGER, $radio);
 
         $subscribe     = T_('Subscribe to a podcast');
         $sync          = T_('Fetch the new episodes of a podcast');
@@ -1364,10 +1394,10 @@ final class RightsMatrix
         $createRadio   = T_('Add a radio station');
         $editRadio     = T_('Edit a radio station');
         $deleteRadio   = T_('Delete a radio station');
+        $editPodcast   = T_('Edit the details of a podcast');
 
-        $catalogs  = 'an account let through is only told apart by the catalogs the handler then reads from the database';
-        $noPodcast = T_('The podcast setting is not checked here.');
-        $noRadio   = T_('The live_stream setting is not checked here.');
+        $catalogs = 'an account let through is only told apart by the catalogs the handler then reads from the database';
+        $dialog   = [EditObjectAction::class . '::handle', AbstractEditAction::class . '::run'];
 
         return [
             new Right(
@@ -1399,8 +1429,16 @@ final class RightsMatrix
             new Right(
                 'podcast.edit',
                 $category,
+                Right::WEB,
+                $editPodcast,
+                $contentManager,
+                $dialog
+            ),
+            new Right(
+                'podcast.edit',
+                $category,
                 Right::API,
-                T_('Edit the details of a podcast'),
+                $editPodcast,
                 $contentManager,
                 [PodcastEditMethod::class . '::handle']
             ),
@@ -1411,32 +1449,30 @@ final class RightsMatrix
                 $sync,
                 $contentManager,
                 [UpdateFromFeedAction::class . '::run'],
-                T_('Through the Update from feed link; the Sync button asks for more.')
+                T_('Through the Update from feed link.')
             ),
             new Right(
                 'podcast.sync_button',
                 $category,
                 Right::WEB,
                 T_('Fetch the new episodes of a podcast with its Sync button'),
-                $this->from(RightRoleEnum::MANAGER),
-                [PodcastAjaxHandler::class . '::handle'],
-                $noPodcast
+                $contentManager,
+                [PodcastAjaxHandler::class . '::handle']
             ),
             new Right(
                 'podcast.sync',
                 $category,
                 Right::API,
                 $sync,
-                $noSetting,
-                [UpdatePodcastMethod::class . '::handle', UpdatePodcast4Method::class . '::handle'],
-                $noPodcast
+                $contentManager,
+                [UpdatePodcastMethod::class . '::handle', UpdatePodcast4Method::class . '::handle']
             ),
             new Right(
                 'podcast.sync',
                 $category,
                 Right::SUBSONIC,
                 $sync,
-                $manager,
+                $contentManager,
                 [PodcastHandler::class . '::refreshpodcasts', OpenSubsonicPodcastHandler::class . '::refreshpodcasts'],
                 T_('Subsonic fetches every podcast at once.')
             ),
@@ -1445,9 +1481,8 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $syncEpisode,
-                $this->from(RightRoleEnum::MANAGER),
-                [PodcastAjaxHandler::class . '::handle'],
-                $noPodcast
+                $contentManager,
+                [PodcastAjaxHandler::class . '::handle']
             ),
             new Right(
                 'podcast.sync_episode',
@@ -1462,7 +1497,7 @@ final class RightsMatrix
                 $category,
                 Right::SUBSONIC,
                 $syncEpisode,
-                $manager,
+                $contentManager,
                 [PodcastHandler::class . '::downloadpodcastepisode', OpenSubsonicPodcastHandler::class . '::downloadpodcastepisode'],
                 untested: 'PodcastHandler::downloadpodcastepisode() loads the episode with `new Podcast_Episode()`, straight from the database, right after the check'
             ),
@@ -1495,9 +1530,9 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $deleteEpisode,
-                $this->from(RightRoleEnum::MANAGER, [['config:delete_from_disk', PreferencePrerequisite::IS_ON]]),
+                $manager,
                 [EpisodeConfirmDeleteAction::class . '::run', Catalog::class . '::can_remove'],
-                T_('The web goes through the rule for deleting from disk, unlike the API and Subsonic; the podcast setting is not checked here.')
+                T_('An episode is a file the server fetched: deleting one does not wait for files to be deletable from disk.')
             ),
             new Right(
                 'podcast.delete_episode',
@@ -1520,7 +1555,7 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $createRadio,
-                $radioManager,
+                $stations,
                 [RadioCreateAction::class . '::run']
             ),
             new Right(
@@ -1528,34 +1563,40 @@ final class RightsMatrix
                 $category,
                 Right::API,
                 $createRadio,
-                $noSetting,
-                [LiveStreamCreateMethod::class . '::handle'],
-                $noRadio
+                $stations,
+                [LiveStreamCreateMethod::class . '::handle']
             ),
             new Right(
                 'podcast.radio_create',
                 $category,
                 Right::SUBSONIC,
                 $createRadio,
-                $radioManager,
+                $stations,
                 [InternetRadioHandler::class . '::createinternetradiostation', OpenSubsonicInternetRadioHandler::class . '::createinternetradiostation'],
                 untested: $catalogs
             ),
             new Right(
                 'podcast.radio_edit',
                 $category,
+                Right::WEB,
+                $editRadio,
+                $stations,
+                $dialog
+            ),
+            new Right(
+                'podcast.radio_edit',
+                $category,
                 Right::API,
                 $editRadio,
-                $noSetting,
-                [LiveStreamEditMethod::class . '::handle'],
-                $noRadio
+                $stations,
+                [LiveStreamEditMethod::class . '::handle']
             ),
             new Right(
                 'podcast.radio_edit',
                 $category,
                 Right::SUBSONIC,
                 $editRadio,
-                $radioManager,
+                $stations,
                 [InternetRadioHandler::class . '::updateinternetradiostation', OpenSubsonicInternetRadioHandler::class . '::updateinternetradiostation']
             ),
             new Right(
@@ -1563,9 +1604,8 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $deleteRadio,
-                $this->from(RightRoleEnum::MANAGER),
+                $stations,
                 [BrowseAjaxHandler::class . '::handle'],
-                $noRadio,
                 untested: 'BrowseAjaxHandler::handle() reads the item from $_REQUEST and loads it with `new`'
             ),
             new Right(
@@ -1573,16 +1613,15 @@ final class RightsMatrix
                 $category,
                 Right::API,
                 $deleteRadio,
-                $noSetting,
-                [LiveStreamDeleteMethod::class . '::handle'],
-                $noRadio
+                $stations,
+                [LiveStreamDeleteMethod::class . '::handle']
             ),
             new Right(
                 'podcast.radio_delete',
                 $category,
                 Right::SUBSONIC,
                 $deleteRadio,
-                $radioManager,
+                $stations,
                 [InternetRadioHandler::class . '::deleteinternetradiostation', OpenSubsonicInternetRadioHandler::class . '::deleteinternetradiostation']
             ),
         ];
@@ -1610,12 +1649,12 @@ final class RightsMatrix
         $category   = RightCategoryEnum::SHARE;
         $sharing    = [['share', PreferencePrerequisite::IS_ON]];
         $anyAccount = $this->from(RightRoleEnum::GUEST, $sharing);
+        $offered    = $this->fromLevelSetting('share_access_level', $sharing);
         $ownShares  = $this->from(RightRoleEnum::MANAGER, $sharing, $sharing);
 
         $create = T_('Share a song, album, artist or playlist through a link');
         $delete = T_('Delete a share');
-
-        $noLevel = T_('The Share Access Level preference only hides the share buttons: it is not checked here.');
+        $list   = T_('See the list of your shares');
 
         return [
             new Right(
@@ -1623,27 +1662,24 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $create,
-                $anyAccount,
-                [ShareCreateAction::class . '::run'],
-                $noLevel
+                $offered,
+                [ShareCreateAction::class . '::run']
             ),
             new Right(
                 'share.create',
                 $category,
                 Right::API,
                 $create,
-                $anyAccount,
-                [AbstractShareCreateMethod::class . '::handle', ShareCreate5Method::class . '::handle', ShareCreate4Method::class . '::handle'],
-                $noLevel
+                $offered,
+                [AbstractShareCreateMethod::class . '::handle', ShareCreate5Method::class . '::handle', ShareCreate4Method::class . '::handle']
             ),
             new Right(
                 'share.create',
                 $category,
                 Right::SUBSONIC,
                 $create,
-                $anyAccount,
+                $offered,
                 [ShareHandler::class . '::createshare', OpenSubsonicShareHandler::class . '::createshare'],
-                $noLevel,
                 untested: 'ShareHandler::createshare() loads the shared item with `new`, straight from the database, before it reads the setting'
             ),
             new Right(
@@ -1651,9 +1687,25 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 T_('Share through an external service'),
-                $this->fromLevelSetting('share_access_level', $sharing),
-                [ExternalShareAction::class . '::run', ShareLineView::class . '::isOfferedTo'],
-                T_('Unlike a share link, the Share Access Level preference is checked here.')
+                $offered,
+                [ExternalShareAction::class . '::run', ShareLineView::class . '::isOfferedTo']
+            ),
+            new Right(
+                'share.list',
+                $category,
+                Right::WEB,
+                $list,
+                $anyAccount,
+                [StatsShareAction::class . '::run'],
+                untested: 'Stats\\ShareAction::run() prints the page header first and defines constants a second run cannot'
+            ),
+            new Right(
+                'share.list',
+                $category,
+                Right::SUBSONIC,
+                $list,
+                $anyAccount,
+                [ShareHandler::class . '::getshares', OpenSubsonicShareHandler::class . '::getshares']
             ),
             new Right(
                 'share.edit',
@@ -1692,7 +1744,7 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 T_('Remove the expired shares of every user'),
-                $anyAccount,
+                $this->from(RightRoleEnum::MANAGER, $sharing),
                 [ShareCleanAction::class . '::run']
             ),
         ];
@@ -1707,18 +1759,15 @@ final class RightsMatrix
         $ratings  = $this->from(RightRoleEnum::GUEST, [['config:ratings', PreferencePrerequisite::IS_ON]]);
         $sociable = [['config:sociable', PreferencePrerequisite::IS_ON]];
 
-        $anyAccount     = $this->from(RightRoleEnum::GUEST);
-        $sociableUser   = $this->from(RightRoleEnum::USER, $sociable);
-        $sociableAnyone = $this->from(RightRoleEnum::GUEST, $sociable);
+        $sociableUser = $this->from(RightRoleEnum::USER, $sociable);
 
         $rate    = T_('Rate a song, album, artist or playlist');
         $flag    = T_('Mark a song, album, artist or playlist as a favorite');
         $message = T_('Send a private message');
         $follow  = T_('Follow another user');
 
-        $notChecked = T_('The ratings setting only hides the stars: it is not checked here.');
-        $ajax       = 'DefaultAjaxHandler::handle() reads the item from filter_input() and the session user from Core, then writes with `new Rating()`';
-        $subsonic   = 'RatingHandler writes with `new Rating()` or `new Userflag()`, straight to the database, with no check before it';
+        $ajax     = 'DefaultAjaxHandler::handle() reads the item from filter_input() and the session user from Core, then writes with `new Rating()`';
+        $subsonic = 'RatingHandler writes with `new Rating()` or `new Userflag()`, straight to the database, with no check before it';
 
         return [
             new Right(
@@ -1726,9 +1775,8 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $rate,
-                $anyAccount,
+                $ratings,
                 [DefaultAjaxHandler::class . '::handle', User::class . '::is_registered'],
-                $notChecked,
                 untested: $ajax
             ),
             new Right(
@@ -1737,17 +1785,15 @@ final class RightsMatrix
                 Right::API,
                 $rate,
                 $ratings,
-                [AbstractRateMethod::class . '::handle', Rate5Method::class . '::handle', Rate4Method::class . '::handle', Rate3Method::class . '::handle'],
-                T_('API 3 rates even with ratings off.')
+                [AbstractRateMethod::class . '::handle', Rate5Method::class . '::handle', Rate4Method::class . '::handle', Rate3Method::class . '::handle']
             ),
             new Right(
                 'social.rate',
                 $category,
                 Right::SUBSONIC,
                 $rate,
-                $anyAccount,
+                $ratings,
                 [RatingHandler::class . '::setrating', OpenSubsonicRatingHandler::class . '::setrating'],
-                $notChecked,
                 untested: $subsonic
             ),
             new Right(
@@ -1755,18 +1801,16 @@ final class RightsMatrix
                 $category,
                 Right::JELLYFIN,
                 $rate,
-                $anyAccount,
-                [RatingMethod::class . '::handle'],
-                $notChecked
+                $ratings,
+                [RatingMethod::class . '::handle']
             ),
             new Right(
                 'social.flag',
                 $category,
                 Right::WEB,
                 $flag,
-                $anyAccount,
+                $ratings,
                 [DefaultAjaxHandler::class . '::handle', User::class . '::is_registered'],
-                $notChecked,
                 untested: $ajax
             ),
             new Right(
@@ -1782,9 +1826,8 @@ final class RightsMatrix
                 $category,
                 Right::SUBSONIC,
                 $flag,
-                $anyAccount,
+                $ratings,
                 [RatingHandler::class . '::star', OpenSubsonicRatingHandler::class . '::star'],
-                $notChecked,
                 untested: $subsonic
             ),
             new Right(
@@ -1792,27 +1835,33 @@ final class RightsMatrix
                 $category,
                 Right::JELLYFIN,
                 $flag,
-                $anyAccount,
-                [FavoriteMethod::class . '::handle'],
-                $notChecked
+                $ratings,
+                [FavoriteMethod::class . '::handle']
             ),
             new Right(
                 'social.shout',
                 $category,
                 Right::WEB,
                 T_('Post a comment on a song, album or artist'),
-                $this->from(RightRoleEnum::USER),
+                $sociableUser,
                 [AddShoutAction::class . '::run'],
-                T_('The sociable setting is not checked here.')
+                T_('Reading the comments asks for the sociable setting as well.')
             ),
             new Right(
-                'social.shout_moderate',
+                'social.shout_delete',
                 $category,
                 Right::WEB,
-                T_('Edit or delete the comments of others'),
+                T_('Delete a comment'),
+                $this->from(RightRoleEnum::ADMIN, [], true),
+                [ShoutDeleteAction::class . '::run']
+            ),
+            new Right(
+                'social.shout_edit',
+                $category,
+                Right::WEB,
+                T_('Edit the comments of others'),
                 $this->from(RightRoleEnum::ADMIN),
-                [ShoutDeleteAction::class . '::run', EditShoutAction::class . '::run'],
-                T_('Nobody else may delete a comment, not even the one who posted it.')
+                [EditShoutAction::class . '::run']
             ),
             new Right(
                 'social.message',
@@ -1827,7 +1876,7 @@ final class RightsMatrix
                 $category,
                 Right::SUBSONIC,
                 $message,
-                $sociableAnyone,
+                $sociableUser,
                 [ChatHandler::class . '::addchatmessage', OpenSubsonicChatHandler::class . '::addchatmessage'],
                 T_('Through the chat, which every user reads.')
             ),
@@ -1845,14 +1894,14 @@ final class RightsMatrix
                 $category,
                 Right::API,
                 $follow,
-                $sociableAnyone,
+                $sociableUser,
                 [
                     AbstractToggleFollowMethod::class . '::handle',
                     ToggleFollow5Method::class . '::handle',
                     ToggleFollow4Method::class . '::handle',
                     ToggleFollow3Method::class . '::handle',
                 ],
-                T_('The API lets users follow themselves.')
+                T_('Nobody follows themselves.')
             ),
             new Right(
                 'social.record_play',
@@ -1888,9 +1937,8 @@ final class RightsMatrix
                 $category,
                 Right::API,
                 $label,
-                $this->fromLevelSetting('upload_access_level', [['allow_upload', PreferencePrerequisite::IS_ON]], Right::LEVEL_AT_MOST_OR_ZERO),
-                [Upload8Method::class . '::handle'],
-                T_('At level 0 the API lets everybody upload, where the web page lets nobody.')
+                $send,
+                [Upload8Method::class . '::handle']
             ),
             new Right(
                 'upload.refile',
@@ -1910,8 +1958,8 @@ final class RightsMatrix
     private function video(): array
     {
         $category = RightCategoryEnum::VIDEO;
+        $videos   = [['allow_video', PreferencePrerequisite::IS_ON]];
         $see      = T_('See the videos');
-        $notOn    = T_('Allow Video Features is not checked here.');
 
         return [
             new Right(
@@ -1919,9 +1967,8 @@ final class RightsMatrix
                 $category,
                 Right::WEB,
                 $see,
-                $this->from(RightRoleEnum::GUEST),
+                $this->from(RightRoleEnum::GUEST, $videos),
                 [ShowVideoAction::class . '::run'],
-                $notOn,
                 untested: 'ShowVideoAction::run() loads the video with `new Video()` from filter_input(), straight from the database'
             ),
             new Right(
@@ -1929,7 +1976,7 @@ final class RightsMatrix
                 $category,
                 Right::API,
                 $see,
-                $this->from(RightRoleEnum::GUEST, [['allow_video', PreferencePrerequisite::IS_ON]]),
+                $this->from(RightRoleEnum::GUEST, $videos),
                 [VideoMethod::class . '::handle', VideosMethod::class . '::handle', DeletedVideosMethod::class . '::handle', Videos5Method::class . '::handle']
             ),
             new Right(
@@ -1937,19 +1984,25 @@ final class RightsMatrix
                 $category,
                 Right::SUBSONIC,
                 $see,
-                $this->from(RightRoleEnum::GUEST),
+                $this->from(RightRoleEnum::GUEST, $videos),
                 [BrowsingHandler::class . '::getvideos', OpenSubsonicBrowsingHandler::class . '::getvideos'],
-                $notOn,
                 untested: 'BrowsingHandler::getvideos() reads the videos with Catalog::get_videos(), straight from the database'
+            ),
+            new Right(
+                'video.edit',
+                $category,
+                Right::WEB,
+                T_('Edit the details of a video'),
+                $this->from(RightRoleEnum::CONTENT_MANAGER, $videos),
+                [EditObjectAction::class . '::handle', AbstractEditAction::class . '::run']
             ),
             new Right(
                 'video.delete',
                 $category,
                 Right::WEB,
                 T_('Delete a video from disk'),
-                $this->removal(),
+                $this->removal($videos),
                 [VideoConfirmDeleteAction::class . '::run', Catalog::class . '::can_remove'],
-                $notOn,
                 untested: 'Video\\ConfirmDeleteAction::run() loads the video with `new Video()` from filter_input(), straight from the database'
             ),
         ];
