@@ -38,6 +38,7 @@ use Ampache\Module\Catalog\Catalog_local;
 use Ampache\Module\Catalog\Catalog_remote;
 use Ampache\Module\Catalog\Catalog_subsonic;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\PlaylistUrlResolverInterface;
 use Ampache\Module\Playback\Stream;
@@ -359,6 +360,9 @@ final readonly class PlayAction implements ApplicationActionInterface
             }
         }
 
+        // a uid in the url names a user without proving anything, unlike the credentials and sessions above
+        $identified = $user instanceof User;
+
         // did you pass a specific user id? (uid)
         $user_id = ($user instanceof User)
             ? $user->id
@@ -663,8 +667,21 @@ final readonly class PlayAction implements ApplicationActionInterface
             return null;
         }
 
-        if ($media instanceof WithdrawableInterface && !$media->isEnabled()) {
+        // an identified manager may download a disabled song to check it; nobody plays it, no share serves it
+        if (
+            $media instanceof WithdrawableInterface
+            && !$media->isEnabled()
+            && !(
+                $is_download
+                && $share_id === 0
+                && $identified
+                && WithdrawnFilter::seesWithdrawn($user->getId())
+            )
+        ) {
             header('HTTP/1.1 404 File disabled');
+            header('Content-Type: text/plain; charset=UTF-8');
+            // a download link opened in the browser would otherwise land on a blank page with no hint why
+            echo T_('This file is disabled');
 
             return null;
         }

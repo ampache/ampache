@@ -7599,6 +7599,8 @@ Downloads a given media file. Set format=raw to download the full file
 
 **NOTE** search and playlist will only download a random object from the list
 
+**NOTE** a zip leaves out disabled songs, except for users at manager level and above. With `use_auth` disabled no user is signed in when the list is built, so a zip never holds disabled songs
+
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `id` is deprecated and will be removed in **API9**.
 
 | Input     | Type    | Description                                                                             | Optional |

@@ -28,6 +28,7 @@ namespace Ampache\Module\Playback;
 use Ampache\Config\AmpConfig;
 use Ampache\MockeryTestCase;
 use Ampache\Repository\Model\Song;
+use Ampache\Repository\Model\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
 
@@ -207,6 +208,21 @@ class StreamTest extends MockeryTestCase
 
         // with no explicit request, the per-player override beats the default target
         $this->assertSame('opus', Stream::get_transcode_format('wav', null, 'api', 'song'));
+    }
+
+    public function testNoSessionIsMadeWhenTheStreamTokenIsAlreadyInTheUrl(): void
+    {
+        AmpConfig::set_by_array(['use_auth' => true, 'require_session' => true], true);
+
+        $user              = new User();
+        $user->streamtoken = 'a-token';
+
+        try {
+            // a session made here would reach the database, which this test has none of
+            static::assertSame('', Stream::get_user_session_param($user));
+        } finally {
+            AmpConfig::set_by_array(['use_auth' => false, 'require_session' => false], true);
+        }
     }
 
     /**

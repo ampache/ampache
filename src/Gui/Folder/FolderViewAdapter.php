@@ -365,13 +365,7 @@ final readonly class FolderViewAdapter implements FolderViewAdapterInterface
 
     public function isEditable(): bool
     {
-        return (
-            $this->object_type !== 'folder'
-            && (
-                $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-                || $this->gatekeeper->getUserId() == $this->object->get_user_owner()
-            )
-        );
+        return $this->object_type !== 'folder' && $this->gatekeeper->mayEditUpload($this->object->get_user_owner());
     }
 
     /**

@@ -32,8 +32,7 @@ use Ampache\Module\Api\Ajax;
 $albumId     = $this->getAlbumId();
 $isAlbumDisk = $this->isAlbumDisk();
 $prefix      = ($isAlbumDisk) ? 'album_disk' : 'album';
-$mayManage   = $this->mayManage();
-$mayEditMbid = $this->mayEditMbid(); ?>
+$mayManage   = $this->mayManage(); ?>
 <div>
     <form method="post" id="edit_<?php echo $this->e($prefix); ?>_<?php echo $albumId; ?>" class="edit_dialog_content">
         <table class="tabledata">
@@ -68,7 +67,7 @@ $mayEditMbid = $this->mayEditMbid(); ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('MusicBrainz ID'); ?></td>
                 <td>
-                    <?php if ($mayEditMbid) { ?>
+                    <?php if ($mayManage) { ?>
                     <input type="text" name="mbid" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbid()); ?>" />
                     <?php } else { ?>
                     <input type="hidden" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" /><?php echo $this->e($this->getMbid()); ?>
@@ -78,7 +77,7 @@ $mayEditMbid = $this->mayEditMbid(); ?>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('MusicBrainz Release Group ID'); ?></td>
                 <td>
-                    <?php if ($mayEditMbid) { ?>
+                    <?php if ($mayManage) { ?>
                     <input type="text" name="mbid_group" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbidGroup()); ?>" />
                     <?php } else { ?>
                     <input type="hidden" name="mbid_group" value="<?php echo $this->e($this->getMbidGroup()); ?>" /><?php echo $this->e($this->getMbidGroup()); ?>

@@ -35,11 +35,9 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessFunctionEnum;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
 use Ampache\Module\Database\Query\Random;
-use Ampache\Module\System\Core;
-use Ampache\Module\Util\ObjectTypeToClassNameMapper;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\Model\container_item;
-use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -151,6 +149,7 @@ final class Download8Method implements MethodInterface
             $media  = $this->modelFactory->createSong($songId);
         }
 
+        $params .= Stream::get_user_session_param($user);
         $url = $media?->play_url($params, 'api', false, $user->getId(), $user->streamtoken) ?? '';
         if ($url === '') {
             throw new ResultEmptyException((string) $objectId);
@@ -195,65 +194,16 @@ final class Download8Method implements MethodInterface
             throw new AccessDeniedException();
         }
 
+        $files = $this->zipHandler->getMediaFiles($mediaIds, $user->getId());
+        if ($files['files'] === []) {
+            throw new ResultEmptyException((string) $objectId);
+        }
+
         return $this->zipHandler->zip(
             $response,
             (string) $libItem->get_fullname(),
-            $this->getMediaFiles($mediaIds),
+            $files,
             $type === LibraryItemEnum::PLAYLIST->value,
         );
-    }
-
-    /**
-     * Takes an array of media ids (as returned by container_item::get_medias()) and returns
-     * the actual filenames, grouped by their parent's name
-     *
-     * @param array<int, array{object_type: LibraryItemEnum, object_id: int}> $medias
-     * @return array{
-     *     files: array<string, list<string>>,
-     *     total_size: int
-     * }
-     */
-    private function getMediaFiles(array $medias): array
-    {
-        $mediaFiles = [];
-        $totalSize  = 0;
-        foreach ($medias as $element) {
-            $media = $this->libraryItemLoader->load(
-                $element['object_type'],
-                $element['object_id'],
-            );
-
-            if ($media === null) {
-                continue;
-            }
-
-            if (
-                $media instanceof container_item
-                && property_exists($media, 'enabled')
-                && $media->enabled
-                && !empty($media->file)
-            ) {
-                $totalSize += $media->size ?? 0;
-                $dirname = '';
-                $parent  = $media->get_parent();
-                if ($parent !== null) {
-                    $className = ObjectTypeToClassNameMapper::map($parent['object_type']->value);
-                    /** @var class-string<library_item> $className */
-                    $pobj    = new $className($parent['object_id']);
-                    $dirname = (string) $pobj->get_fullname();
-                }
-
-                if ($dirname !== '' && $dirname !== '0' && !array_key_exists($dirname, $mediaFiles)) {
-                    $mediaFiles[$dirname] = [];
-                }
-
-                $mediaFiles[$dirname][] = Core::conv_lc_file($media->file);
-            }
-        }
-
-        return [
-            'files' => $mediaFiles,
-            'total_size' => $totalSize,
-        ];
     }
 }

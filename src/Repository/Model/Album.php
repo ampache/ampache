@@ -1018,7 +1018,12 @@ class Album extends database_object implements
     public function update(array $data): int
     {
         //debug_event(self::class, "update: " . print_r($data, true), 4);
-        $name           = $data['name'] ?? $this->name;
+        // a missing or blank name keeps the current one, as an empty name is the shared orphan album
+        $name = trim((string) ($data['name'] ?? ''));
+        if ($name === '') {
+            $name = $this->get_fullname(true);
+        }
+
         $album_artist   = (isset($data['album_artist']) && (int) $data['album_artist'] > 0) ? (int) $data['album_artist'] : null;
         $year           = (int) ($data['year'] ?? 0);
         $mbid           = $data['mbid'] ?? null;
@@ -1072,7 +1077,7 @@ class Album extends database_object implements
             debug_event(self::class, sprintf('Updating %d to new id and migrating stats {', $this->id) . $album_id . '}.', 4);
 
             foreach ($songs as $song_id) {
-                Song::update_album($album_id, $song_id, $this->id, false);
+                Song::update_album($album_id, $song_id, $this->id);
                 Song::update_year($year, $song_id);
             }
 

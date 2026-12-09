@@ -76,13 +76,15 @@ class AlbumDiskRepositoryTest extends TestCase
         $this->connection->expects($matcher)
             ->method('query')
             ->willReturnCallback(function (string $sql) use ($matcher): PDOStatement {
+                $statement = $this->createMock(PDOStatement::class);
                 if ($matcher->numberOfInvocations() === 1) {
-                    self::assertStringContainsString('REPLACE INTO `album_disk`', $sql);
+                    self::assertStringContainsString('ON DUPLICATE KEY UPDATE', $sql);
+                    $statement->method('rowCount')->willReturn(1);
                 } else {
                     self::assertStringContainsString('`song_count` = `song_count` + 1', $sql);
                 }
 
-                return $this->createMock(PDOStatement::class);
+                return $statement;
             });
 
         $this->connection->expects(static::once())
@@ -94,6 +96,24 @@ class AlbumDiskRepositoryTest extends TestCase
             ->with(7, 'album_disk', $albumDiskId);
 
         self::assertSame($albumDiskId, $this->subject->check(21, 2, 7));
+    }
+
+    public function testCheckDoesNotCountTheSongTwiceOnADiskThatWasAlreadyThere(): void
+    {
+        $this->connection->method('fetchOne')
+            ->willReturn(false, 7);
+
+        // the insert met the existing row, so the +1 that seeds a new disk must not run: it drifted on every verify
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->method('rowCount')->willReturn(0);
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(self::stringContains('ON DUPLICATE KEY UPDATE'))
+            ->willReturn($statement);
+        $this->connection->method('getLastInsertedId')
+            ->willReturn(666);
+
+        self::assertSame(666, $this->subject->check(21, 2, 7));
     }
 
     public function testCheckDoesNotMapAnOrphanedDiskToACatalog(): void

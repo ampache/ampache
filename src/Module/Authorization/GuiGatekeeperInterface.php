@@ -56,4 +56,9 @@ interface GuiGatekeeperInterface
      * Whether the user may administer, which demo mode never grants however high their level reads
      */
     public function mayAdminister(): bool;
+
+    /**
+     * Whether the user may edit an upload: a content manager always, the owner while upload_allow_edit is on
+     */
+    public function mayEditUpload(?int $ownerId): bool;
 }

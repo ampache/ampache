@@ -31,6 +31,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 * A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
 * Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon
+* Users at manager level and above can download disabled songs, one by one or in a zip
 * With `write_tags`, art a scan finds is no longer written into the song files
 * Missing artist search results show the MusicBrainz note, such as "Swedish metal band", that tells apart artists sharing a name
 * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
@@ -66,7 +67,16 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
-* Editing your own upload shows its artist and album as text instead of lists whose change was never saved
+* Editing your own upload lets you move it to an artist and album of your own (#4622)
+* With `upload_allow_edit` off, uploaders can no longer edit their songs, albums and artists or update them from tags
+* Renaming your artist after an artist that is not yours is refused with a message instead of merging the two
+* Saving an artist or album with an empty name keeps its current name
+* Uploaders can no longer change the MusicBrainz id of their songs, albums and artists
+* Updating an artist from MusicBrainz now requires content manager access
+* Changing a song's artist or album moves that song and its plays only, not the other songs, ratings, genres and shares
+* Moving a song to another album or disk no longer wipes the disk already there, with its subtitle, plays and ratings
+* Verifying a Beets catalog no longer moves songs to the wrong artist or album when their name starts with a number
+* Downloading a disabled song, or a zip left empty, shows a message instead of a blank page or an empty zip
 * Web player
   * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
   * AAC and Vorbis radios play
@@ -98,6 +108,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Garbage collection removes the history of deleted album disks
 * API
   * `include` on API8 index lists only playable songs in track order, playlist songs, and albums of enabled catalogs
+  * `download` with `zip=1` no longer puts in songs from catalogs you are not allowed to see
+  * `download` with `zip=1` answers an error instead of an empty zip
 * Count maintenance
   * Video and podcast episode skip totals are rebuilt from their history, and a video keeps its skips when recounted
   * A podcast whose episodes are gone drops its play and skip totals

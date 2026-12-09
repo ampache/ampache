@@ -100,6 +100,7 @@ abstract class AbstractStreamAction implements ApplicationActionInterface
         string $streamType = '',
         ?string $fileName = null,
         bool $preventCaching = false,
+        bool $withWithdrawn = false,
     ): ?ResponseInterface {
         if ($streamType === 'stream') {
             $streamType = $this->configContainer->get(ConfigurationKeyEnum::PLAYLIST_TYPE);
@@ -119,7 +120,7 @@ abstract class AbstractStreamAction implements ApplicationActionInterface
                     sprintf('Stream Type: %s Media Count: %d', $streamType, count($mediaIds)),
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
-                $playlist->add($mediaIds);
+                $playlist->add($mediaIds, '', null, $withWithdrawn);
             }
 
             if ($urls !== []) {
