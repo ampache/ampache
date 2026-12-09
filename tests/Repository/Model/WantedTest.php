@@ -81,13 +81,13 @@ class WantedTest extends TestCase
 
         $subject->id       = 5;
         $subject->accepted = 0;
-        self::assertSame('Pending', $subject->get_f_status());
+        self::assertSame('pending', $subject->get_f_status());
 
         $subject->accepted = Wanted::ACCEPTED;
-        self::assertSame('Accepted', $subject->get_f_status());
+        self::assertSame('accepted', $subject->get_f_status());
 
         $subject->accepted = Wanted::IGNORED;
-        self::assertSame('Ignored', $subject->get_f_status());
+        self::assertSame('ignored', $subject->get_f_status());
     }
 
     public function testGetFUserEscapesTheFullname(): void
