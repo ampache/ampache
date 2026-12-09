@@ -29,15 +29,24 @@ use Ampache\Gui\Edit\Renderer\ShareEditFormRenderer;
 use Ampache\Gui\Partial\ShareLineView;
 use Ampache\Gui\Share\AddShareView;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\Api4\ShareCreate4Method;
+use Ampache\Module\Api\Method\Api4\ShareDelete4Method;
+use Ampache\Module\Api\Method\Api4\ShareEdit4Method;
+use Ampache\Module\Api\Method\Api5\ShareCreate5Method;
 use Ampache\Module\Api\Method\Api8\ShareCreate8Method;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException as ApiAccessDeniedException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Method\ShareDeleteMethod;
 use Ampache\Module\Api\Method\ShareEditMethod;
+use Ampache\Module\Api\OpenSubsonic\Handler\ShareHandler as OpenSubsonicShareHandler;
+use Ampache\Module\Api\OpenSubsonic\OpenSubsonicResponseHandlerInterface;
+use Ampache\Module\Api\OpenSubsonic_Json_Data;
+use Ampache\Module\Api\OpenSubsonic_Xml_Data;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Api\Subsonic\Handler\ShareHandler;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
+use Ampache\Module\Api\Subsonic_Api;
 use Ampache\Module\Api\Subsonic_Json_Data;
 use Ampache\Module\Api\Subsonic_Xml_Data;
 use Ampache\Module\Application\Exception\AccessDeniedException;
@@ -46,19 +55,24 @@ use Ampache\Module\Application\Share\CreateAction;
 use Ampache\Module\Application\Share\DeleteAction;
 use Ampache\Module\Application\Share\ExternalShareAction;
 use Ampache\Module\Database\database_object;
+use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Share\ShareCreatorInterface;
 use Ampache\Module\User\PasswordGeneratorInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Module\Util\ZipHandlerInterface;
+use Ampache\Plugin\AmpacheCatalogFavorites;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Share;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\ShareRepository;
 use Ampache\Repository\ShareRepositoryInterface;
+use Closure;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Override;
+use PDOStatement;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\NullLogger;
@@ -82,6 +96,7 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
     {
         return [
             ShareEditFormRenderer::class . '::showDownload' => 'reads the share of the form, which only renderForm() hands it',
+            AmpacheCatalogFavorites::class . '::display_home' => 'a plugin printing the whole home block, its favorites read from the database',
         ];
     }
 
@@ -100,6 +115,7 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
     {
         return [
             ShareLineView::class . '::isOfferedTo' => fn(): bool => ShareLineView::isOfferedTo($this->viewer),
+            Share::class . '::show_action_buttons' => $this->offersTheDeleteButton(...),
             // the option sits in the share form, offered for a song even when it cannot be zipped
             AddShareView::class . '::showDownload' => fn(): bool => $this->probes()['share.create@web']()
                 && new AddShareView($this->createStub(Song::class), LibraryItemEnum::SONG, '', false, false, '', '', 0)->showDownload(),
@@ -123,13 +139,55 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
                     $this->createStub(LibraryItemLoaderInterface::class)
                 )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
-            'share.create@api' => $this->createThroughApi(...),
+            'share.create@api' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->createThroughApi(
+                    fn(ShareCreatorInterface $shareCreator): MethodInterface => new ShareCreate8Method($this->config, $this->functionChecker, $this->createStub(PasswordGeneratorInterface::class), $shareCreator)
+                ),
+                fn(): bool => $this->createThroughApi(
+                    fn(ShareCreatorInterface $shareCreator): MethodInterface => new ShareCreate5Method($this->config, $this->functionChecker, $this->createStub(PasswordGeneratorInterface::class), $shareCreator, new Psr17Factory())
+                ),
+                fn(): bool => $this->createThroughApi(
+                    fn(ShareCreatorInterface $shareCreator): MethodInterface => new ShareCreate4Method($this->functionChecker, $this->createStub(PasswordGeneratorInterface::class), $shareCreator, new Psr17Factory())
+                ),
+            ),
             'share.external@web' => $this->shareExternally(...),
-            'share.edit@api' => fn(): bool => $this->changesThroughApi(new ShareEditMethod($this->config, $this->createShareRepository())),
+            'share.edit@api' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->changesThroughApi(new ShareEditMethod($this->config, $this->createShareRepository())),
+                fn(): bool => $this->changesThroughApi(new ShareEdit4Method($this->createShareRepository())),
+            ),
             'share.delete@web' => $this->deleteOnTheWeb(...),
-            'share.delete@api' => fn(): bool => $this->changesThroughApi(new ShareDeleteMethod($this->config, $this->createShareRepository())),
-            'share.delete@subsonic' => $this->deleteThroughSubsonic(...),
-            'share.list@subsonic' => $this->listThroughSubsonic(...),
+            'share.delete@api' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->changesThroughApi(new ShareDeleteMethod($this->config, $this->createShareRepository())),
+                fn(): bool => $this->changesThroughApi(new ShareDelete4Method($this->createShareRepository())),
+            ),
+            'share.delete@subsonic' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->deleteThroughSubsonic(
+                    SubsonicResponseHandlerInterface::class,
+                    fn(SubsonicResponseHandlerInterface $responseHandler, ShareRepositoryInterface $shareRepository, User $viewer): mixed => new ShareHandler(
+                        $this->createStub(PasswordGeneratorInterface::class),
+                        $responseHandler,
+                        $this->createStub(ShareCreatorInterface::class),
+                        $shareRepository,
+                        $this->createStub(Subsonic_Json_Data::class),
+                        $this->createStub(Subsonic_Xml_Data::class)
+                    )->deleteshare(['id' => '1'], $viewer)
+                ),
+                fn(): bool => $this->deleteThroughSubsonic(
+                    OpenSubsonicResponseHandlerInterface::class,
+                    fn(OpenSubsonicResponseHandlerInterface $responseHandler, ShareRepositoryInterface $shareRepository, User $viewer): mixed => new OpenSubsonicShareHandler(
+                        $this->createStub(PasswordGeneratorInterface::class),
+                        $responseHandler,
+                        $this->createStub(ShareCreatorInterface::class),
+                        $shareRepository,
+                        $this->createStub(OpenSubsonic_Json_Data::class),
+                        $this->createStub(OpenSubsonic_Xml_Data::class)
+                    )->deleteshare(['id' => '1'], $viewer)
+                ),
+            ),
+            'share.list@subsonic' => fn(): bool => $this->agreeing(
+                $this->listThroughSubsonic(...),
+                $this->listThroughOpenSubsonic(...),
+            ),
             'share.clean@web' => $this->clean(...),
         ];
     }
@@ -162,7 +220,7 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
             }
         };
 
-        return $this->callApi($hiding, ['filter' => '1']) && $this->changed;
+        return $this->callPrintingApi($hiding, ['filter' => '1']) && $this->changed;
     }
 
     private function clean(): bool
@@ -180,23 +238,29 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
 
     /**
      * A repository holding one share of the item owner of the current role, noting when it is changed or deleted
+     *
+     * The share is saved through the real repository, whose statement is narrowed to the shares of the account.
      */
     private function createShareRepository(): ShareRepositoryInterface
     {
         $this->changed = false;
 
-        $share = $this->createPartialMock(Share::class, ['update']);
-        $share->method('update')->willReturnCallback(function (): bool {
-            $this->changed = true;
-
-            return true;
-        });
+        $share                 = new Share();
         $share->id             = 1;
         $share->user           = $this->ownerId();
         $share->allow_stream   = true;
         $share->allow_download = true;
         $share->expire_days    = 7;
         $share->max_counter    = 0;
+
+        $connection = $this->createStub(DatabaseConnectionInterface::class);
+        $connection->method('query')->willReturnCallback(function (string $sql, array $params) use ($share): PDOStatement {
+            // the statement narrows the update to the shares of the account, unless it may change them all
+            $this->changed = !str_contains($sql, 'AND `user` = ?') || end($params) === $share->user;
+
+            return $this->createStub(PDOStatement::class);
+        });
+        $this->provide([ShareRepositoryInterface::class => new ShareRepository($connection, $this->config, new NullLogger())]);
 
         $shareRepository = $this->createStub(ShareRepositoryInterface::class);
         $shareRepository->method('findById')->willReturn($share);
@@ -209,8 +273,10 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
 
     /**
      * Whether the share of an existing song was handed to the creator
+     *
+     * @param Closure(ShareCreatorInterface): MethodInterface $method builds the method with the creator given
      */
-    private function createThroughApi(): bool
+    private function createThroughApi(Closure $method): bool
     {
         // the method loads the song with `new`, which finds it in the cache
         database_object::add_to_cache('song', 1, ['id' => 1]);
@@ -224,10 +290,7 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
         });
 
         try {
-            return $this->callApi(
-                new ShareCreate8Method($this->config, $this->functionChecker, $this->createStub(PasswordGeneratorInterface::class), $shareCreator),
-                ['filter' => '1', 'type' => 'song']
-            ) && $created;
+            return $this->callPrintingApi($method($shareCreator), ['filter' => '1', 'type' => 'song']) && $created;
         } finally {
             database_object::remove_from_cache('song', 1);
         }
@@ -246,30 +309,45 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
 
     /**
      * Whether the share was deleted; the share exists, so a not found answer is the handler hiding it
+     *
+     * @param class-string<OpenSubsonicResponseHandlerInterface|SubsonicResponseHandlerInterface> $responseHandlerInterface
+     * @param Closure(OpenSubsonicResponseHandlerInterface&SubsonicResponseHandlerInterface, ShareRepositoryInterface, User): mixed $run
      */
-    private function deleteThroughSubsonic(): bool
+    private function deleteThroughSubsonic(string $responseHandlerInterface, Closure $run): bool
     {
-        if (!$this->viewer instanceof User) {
-            return false;
-        }
+        $shareRepository = $this->createShareRepository();
 
-        $answered        = false;
-        $responseHandler = $this->createStub(SubsonicResponseHandlerInterface::class);
-        $responseHandler->method('checkParameter')->willReturn('1');
-        $responseHandler->method('errorOutput')->willReturnCallback(static function () use (&$answered): void {
-            $answered = true;
+        return $this->callSubsonic(
+            fn(OpenSubsonicResponseHandlerInterface|SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => $run($responseHandler, $shareRepository, $viewer),
+            refusals: [Subsonic_Api::SSERROR_DATA_NOTFOUND],
+            responseHandlerInterface: $responseHandlerInterface
+        ) && $this->changed;
+    }
+
+    /**
+     * Whether the OpenSubsonic handler read the shares of the account to list them
+     */
+    private function listThroughOpenSubsonic(): bool
+    {
+        $listed          = false;
+        $shareRepository = $this->createStub(ShareRepositoryInterface::class);
+        $shareRepository->method('getIdsByUser')->willReturnCallback(static function () use (&$listed): array {
+            $listed = true;
+
+            return [];
         });
 
-        new ShareHandler(
-            $this->createStub(PasswordGeneratorInterface::class),
-            $responseHandler,
-            $this->createStub(ShareCreatorInterface::class),
-            $this->createShareRepository(),
-            $this->createStub(Subsonic_Json_Data::class),
-            $this->createStub(Subsonic_Xml_Data::class)
-        )->deleteshare(['id' => '1'], $this->viewer);
-
-        return !$answered && $this->changed;
+        return $this->callSubsonic(
+            fn(OpenSubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new OpenSubsonicShareHandler(
+                $this->createStub(PasswordGeneratorInterface::class),
+                $responseHandler,
+                $this->createStub(ShareCreatorInterface::class),
+                $shareRepository,
+                $this->createStub(OpenSubsonic_Json_Data::class),
+                $this->createStub(OpenSubsonic_Xml_Data::class)
+            )->getshares(['f' => 'json'], $viewer),
+            responseHandlerInterface: OpenSubsonicResponseHandlerInterface::class
+        ) && $listed;
     }
 
     /**
@@ -293,6 +371,22 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
             $this->createStub(Subsonic_Json_Data::class),
             $this->createStub(Subsonic_Xml_Data::class)
         )->getshares(['f' => 'json'], $viewer)) && $listed;
+    }
+
+    /**
+     * Whether the list of shares shows the delete button of a share of the item owner of the role
+     */
+    private function offersTheDeleteButton(): bool
+    {
+        $share                 = new Share();
+        $share->id             = 1;
+        $share->user           = $this->ownerId();
+        $share->allow_download = false;
+
+        ob_start();
+        $share->show_action_buttons();
+
+        return str_contains((string) ob_get_clean(), 'action=show_delete');
     }
 
     /**

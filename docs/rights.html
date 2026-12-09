@@ -42,7 +42,7 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
 <header><a href="https://ampache.org/">Ampache</a><span>Rights</span></header>
 <main>
 <h1>Ampache rights</h1>
-<p class="rights_stamp">Generated 2026-12-09 14:04 UTC from Ampache 8.6.0</p>
+<p class="rights_stamp">Generated 2026-12-09 18:39 UTC from Ampache 8.6.0</p>
 <p>Who may do what on a new install, by access level. This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet. A cell reads ✓ (always), ✗ (never) or the settings it depends on.</p>
 <p>The Owner column is a user acting on something of their own: a song, album or artist they uploaded, or a playlist they created. API rows assume the API version the client asks for is enabled (api_enable_N), Jellyfin, DAAP and UPnP rows that their backend is on. Demo mode is assumed off: on the web it refuses most changes, while through the API it lets any account past most level checks.</p>
 <p>A row marked Untested has no probe test, since its guard cannot be reached from a unit test; unfold the mark for the reason.</p>
@@ -294,7 +294,6 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                                                         <li><code>Module\Api\Ajax\Handler\SongAjaxHandler::handle</code></li>
                                                                         <li><code>Module\Api\Ajax\Handler\AlbumAjaxHandler::handle</code></li>
                                                                         <li><code>Module\Api\Ajax\Handler\ArtistAjaxHandler::handle</code></li>
-                                                                        <li><code>Module\Catalog\Catalog::update_enabled</code></li>
                                                                         <li><code>Repository\Model\Album::update_enabled</code></li>
                                                                         <li><code>Repository\Model\Artist::update_enabled</code></li>
                                                                     </ul>
@@ -814,11 +813,11 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <ul>
                                                                         <li><code>Module\Api\Edit\EditObjectAction::handle</code></li>
                                                                         <li><code>Module\Api\Edit\AbstractEditAction::run</code></li>
-                                                                        <li><code>Module\Application\Label\ShowAction::isEditable</code></li>
                                                                     </ul>
                                                                 <div class="rights_guards_title">Interface</div>
                                 <ul>
                                                                         <li><code>Gui\Edit\Renderer\LabelEditFormRenderer::mayEditMbid</code></li>
+                                                                        <li><code>Module\Application\Label\ShowAction::isEditable</code></li>
                                                                     </ul>
                                                             </details>
                                                     </td>
@@ -1396,6 +1395,10 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <ul>
                                                                         <li><code>Module\Application\Batch\DefaultAction::run</code></li>
                                                                         <li><code>Module\Authorization\Check\FunctionChecker::check</code></li>
+                                                                        <li><code>Module\Api\Method\Api8\Download8Method::downloadZip</code></li>
+                                                                    </ul>
+                                                                <div class="rights_guards_title">Interface</div>
+                                <ul>
                                                                         <li><code>Module\Application\Album\ShowAction::run</code></li>
                                                                         <li><code>Module\Application\Album\ShowDiskAction::run</code></li>
                                                                         <li><code>Module\Application\Artist\ShowAction::run</code></li>
@@ -1407,10 +1410,6 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                                                         <li><code>Module\Application\SmartPlaylist\UpdatePlaylistAction::run</code></li>
                                                                         <li><code>Module\Share\ShareUiLinkRenderer::render</code></li>
                                                                         <li><code>Module\Api\Edit\RefreshUpdatedAction::handle</code></li>
-                                                                        <li><code>Module\Api\Method\Api8\Download8Method::downloadZip</code></li>
-                                                                    </ul>
-                                                                <div class="rights_guards_title">Interface</div>
-                                <ul>
                                                                         <li><code>Gui\AlbumDisk\AlbumDiskViewAdapter::canBatchDownload</code></li>
                                                                         <li><code>Gui\Album\AlbumViewAdapter::canBatchDownload</code></li>
                                                                         <li><code>Gui\Browse\ListRenderer\PlaylistFolderListRenderer::renderSearchActions</code></li>
@@ -1970,8 +1969,6 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                                                         <li><code>Module\Application\Playlist\ImportPlaylistAction::run</code></li>
                                                                         <li><code>Module\Api\Ajax\Handler\PlaylistAjaxHandler::handle</code></li>
                                                                         <li><code>Module\Application\Playlist\ShowCreateAction::run</code></li>
-                                                                        <li><code>Module\Application\Search\ShowAction::run</code></li>
-                                                                        <li><code>Module\Application\Search\SearchAction::run</code></li>
                                                                     </ul>
                                                                 <div class="rights_guards_title">Interface</div>
                                 <ul>
@@ -1991,6 +1988,10 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                                                         <li><code>Module\Application\WebPlayer\ShowEmbeddedAction::run</code></li>
                                                                         <li><code>Gui\NowPlaying\NowPlayingSongRowView::showLinks</code></li>
                                                                         <li><code>Gui\NowPlaying\NowPlayingVideoRowView::showLinks</code></li>
+                                                                        <li><code>Module\Application\Search\ShowAction::run</code></li>
+                                                                        <li><code>Module\Application\Search\SearchAction::run</code></li>
+                                                                        <li><code>Module\Application\Folder\ShowAction::run</code></li>
+                                                                        <li><code>Module\Application\Radio\ShowAction::run</code></li>
                                                                     </ul>
                                                             </details>
                                                     </td>
@@ -2115,6 +2116,7 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <summary>Checked in</summary>
                                 <ul>
                                                                         <li><code>Repository\Model\playlist_object::update</code></li>
+                                                                        <li><code>Repository\Model\playlist_object::canWrite</code></li>
                                                                         <li><code>Repository\Model\playlist_object::has_access</code></li>
                                                                     </ul>
                                                             </details>
@@ -2204,9 +2206,6 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <ul>
                                                                         <li><code>Module\Application\Playlist\AddSongAction::run</code></li>
                                                                         <li><code>Module\Api\Ajax\Handler\PlaylistAjaxHandler::handle</code></li>
-                                                                        <li><code>Module\Application\Folder\ShowAction::run</code></li>
-                                                                        <li><code>Module\Application\Radio\ShowAction::run</code></li>
-                                                                        <li><code>Repository\Model\playlist_object::canWrite</code></li>
                                                                         <li><code>Module\Api\Method\AbstractPlaylistAddMethod::handle</code></li>
                                                                     </ul>
                                                                 <div class="rights_guards_title">Interface</div>
@@ -2824,12 +2823,12 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                                                         <li><code>Module\Api\Edit\EditObjectAction::handle</code></li>
                                                                         <li><code>Module\Api\Edit\AbstractEditAction::run</code></li>
                                                                         <li><code>Module\Api\Method\PodcastEditMethod::handle</code></li>
-                                                                        <li><code>Module\Application\Podcast\ShowAction::run</code></li>
                                                                         <li><code>Module\Api\Method\Api4\PodcastEdit4Method::handle</code></li>
                                                                     </ul>
                                                                 <div class="rights_guards_title">Interface</div>
                                 <ul>
                                                                         <li><code>Gui\Browse\ListRenderer\PodcastListRenderer::renderRow</code></li>
+                                                                        <li><code>Module\Application\Podcast\ShowAction::run</code></li>
                                                                     </ul>
                                                             </details>
                                                     </td>
@@ -2994,7 +2993,6 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <summary>Checked in</summary>
                                 <ul>
                                                                         <li><code>Module\Api\Ajax\Handler\PodcastAjaxHandler::handle</code></li>
-                                                                        <li><code>Repository\Model\Podcast_Episode::update_file</code></li>
                                                                         <li><code>Module\Api\Method\Api8\PodcastEpisodeUpdate8Method::handle</code></li>
                                                                     </ul>
                                                             </details>
@@ -3066,7 +3064,6 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <ul>
                                                                         <li><code>Module\Application\Podcast\ConfirmDeleteAction::run</code></li>
                                                                         <li><code>Module\Application\Podcast\DeleteAction::run</code></li>
-                                                                        <li><code>Module\Application\Podcast\ShowAction::run</code></li>
                                                                         <li><code>Module\Api\Method\PodcastDeleteMethod::handle</code></li>
                                                                         <li><code>Module\Api\Method\Api4\PodcastDelete4Method::handle</code></li>
                                                                         <li><code>Module\Api\Subsonic\Handler\PodcastHandler::deletepodcastchannel</code></li>
@@ -3075,6 +3072,7 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                                                 <div class="rights_guards_title">Interface</div>
                                 <ul>
                                                                         <li><code>Gui\Browse\ListRenderer\PodcastListRenderer::renderRow</code></li>
+                                                                        <li><code>Module\Application\Podcast\ShowAction::run</code></li>
                                                                     </ul>
                                                             </details>
                                                     </td>
@@ -3637,13 +3635,13 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <summary>Checked in</summary>
                                 <ul>
                                                                         <li><code>Module\Application\Share\CreateAction::run</code></li>
-                                                                        <li><code>Plugin\AmpacheCatalogFavorites::display_home</code></li>
                                                                         <li><code>Module\Api\Method\AbstractShareCreateMethod::handle</code></li>
                                                                         <li><code>Module\Api\Method\Api5\ShareCreate5Method::handle</code></li>
                                                                         <li><code>Module\Api\Method\Api4\ShareCreate4Method::handle</code></li>
                                                                     </ul>
                                                                 <div class="rights_guards_title">Interface</div>
                                 <ul>
+                                                                        <li><code>Plugin\AmpacheCatalogFavorites::display_home</code></li>
                                                                         <li><code>Gui\AlbumDisk\AlbumDiskViewAdapter::canShare</code></li>
                                                                         <li><code>Gui\Album\AlbumViewAdapter::canShare</code></li>
                                                                         <li><code>Gui\Folder\FolderViewAdapter::canShare</code></li>
@@ -3908,11 +3906,14 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <ul>
                                                                         <li><code>Module\Application\Share\DeleteAction::run</code></li>
                                                                         <li><code>Repository\Model\Share::isAccessible</code></li>
-                                                                        <li><code>Repository\Model\Share::show_action_buttons</code></li>
                                                                         <li><code>Module\Api\Method\ShareDeleteMethod::handle</code></li>
                                                                         <li><code>Module\Api\Method\Api4\ShareDelete4Method::handle</code></li>
                                                                         <li><code>Module\Api\Subsonic\Handler\ShareHandler::deleteshare</code></li>
                                                                         <li><code>Module\Api\OpenSubsonic\Handler\ShareHandler::deleteshare</code></li>
+                                                                    </ul>
+                                                                <div class="rights_guards_title">Interface</div>
+                                <ul>
+                                                                        <li><code>Repository\Model\Share::show_action_buttons</code></li>
                                                                     </ul>
                                                             </details>
                                                     </td>
@@ -4319,11 +4320,11 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <summary>Checked in</summary>
                                 <ul>
                                                                         <li><code>Module\Application\Shout\AddShoutAction::run</code></li>
-                                                                        <li><code>Module\Application\Shout\ShowAddShoutAction::run</code></li>
-                                                                        <li><code>Module\Shout\ShoutRenderer::render</code></li>
                                                                     </ul>
                                                                 <div class="rights_guards_title">Interface</div>
                                 <ul>
+                                                                        <li><code>Module\Application\Shout\ShowAddShoutAction::run</code></li>
+                                                                        <li><code>Module\Shout\ShoutRenderer::render</code></li>
                                                                         <li><code>Gui\AlbumDisk\AlbumDiskViewAdapter::canPostShout</code></li>
                                                                         <li><code>Gui\Album\AlbumViewAdapter::canPostShout</code></li>
                                                                         <li><code>Gui\Folder\FolderViewAdapter::canPostShout</code></li>
@@ -4913,7 +4914,6 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                 <summary>Checked in</summary>
                                 <ul>
                                                                         <li><code>Module\Application\Admin\User\AbstractUserAction::run</code></li>
-                                                                        <li><code>Repository\Model\User::delete</code></li>
                                                                         <li><code>Module\Application\Admin\User\UpdateUserAction::handle</code></li>
                                                                     </ul>
                                                                 <div class="rights_guards_title">Interface</div>
@@ -5144,6 +5144,7 @@ tbody tr:nth-child(even) td, #rights tbody tr:nth-child(even) td:first-child { b
                                                                         <li><code>Module\Application\Admin\Catalog\ClearStatsAction::run</code></li>
                                                                         <li><code>Module\Application\Admin\Catalog\ClearNowPlayingAction::run</code></li>
                                                                         <li><code>Module\Api\Ajax\Handler\CatalogAjaxHandler::handle</code></li>
+                                                                        <li><code>Module\Catalog\Catalog::update_enabled</code></li>
                                                                         <li><code>Module\Api\SseApiApplication::run</code></li>
                                                                         <li><code>Module\Application\Admin\Catalog\ShowAddCatalogAction::run</code></li>
                                                                         <li><code>Module\Application\Admin\Catalog\ShowClearNowPlayingAction::run</code></li>

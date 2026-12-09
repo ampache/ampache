@@ -471,7 +471,11 @@ use Ampache\Repository\ShareRepository;
  * Who may do what, as Ampache should enforce it: a statement of the rule, never consulted by the guards
  *
  * An action reachable from several entry points has one row per entry point. The tests run every row against its
- * guard, so a guard that does not enforce its row fails them, until the guard or the row is changed.
+ * guards, so a guard that does not enforce its row fails them, until the guard or the row is changed. Not all of
+ * them, though:
+ * - a row marked `untested:` has no probe, its guard being out of reach of a unit test;
+ * - a guard of a probed row its probe cannot run is listed, with the reason, in unprobedGuards() of the test;
+ * - a view of the interface no unit test can call is listed, with the reason, in interfaceUnprobed() of the test.
  *
  * Changing a right: edit the cells of its row, usually through from(), then run `composer rights:docs`. The probe
  * tests then fail wherever the code does not follow; the guards and views the row names are the places to fix.
@@ -496,12 +500,19 @@ final class RightsMatrix
         Right::UPNP => ['upnp_backend'],
     ];
 
+    /** @var ?list<Right> built once, since every page and test reads the whole matrix several times */
+    private ?array $rights = null;
+
     /**
      * @return list<Right>
      */
     public function all(): array
     {
-        return [
+        if ($this->rights !== null) {
+            return $this->rights;
+        }
+
+        $this->rights = [
             ...$this->library(),
             ...$this->label(),
             ...$this->upload(),
@@ -516,6 +527,8 @@ final class RightsMatrix
             ...$this->account(),
             ...$this->administration(),
         ];
+
+        return $this->rights;
     }
 
     /**
@@ -686,7 +699,6 @@ final class RightsMatrix
                 $admin,
                 [
                     AbstractUserAction::class . '::run',
-                    User::class . '::delete',
                     UpdateUserAction::class . '::handle',
                 ],
                 interface: [
@@ -802,6 +814,7 @@ final class RightsMatrix
                     ClearStatsAction::class . '::run',
                     ClearNowPlayingAction::class . '::run',
                     CatalogAjaxHandler::class . '::handle',
+                    Catalog::class . '::update_enabled',
                     SseApiApplication::class . '::run',
                     ShowAddCatalogAction::class . '::run',
                     ShowClearNowPlayingAction::class . '::run',
@@ -1308,9 +1321,11 @@ final class RightsMatrix
                 [
                     EditObjectAction::class . '::handle',
                     AbstractEditAction::class . '::run',
+                ],
+                interface: [
+                    LabelEditFormRenderer::class . '::mayEditMbid',
                     LabelShowAction::class . '::isEditable',
                 ],
-                interface: [LabelEditFormRenderer::class . '::mayEditMbid'],
             ),
             new Right(
                 'label.delete',
@@ -1441,7 +1456,6 @@ final class RightsMatrix
                     SongAjaxHandler::class . '::handle',
                     AlbumAjaxHandler::class . '::handle',
                     ArtistAjaxHandler::class . '::handle',
-                    Catalog::class . '::update_enabled',
                     Album::class . '::update_enabled',
                     Artist::class . '::update_enabled',
                 ],
@@ -1793,9 +1807,8 @@ final class RightsMatrix
                 Right::WEB,
                 $zipLabel,
                 $zip,
-                [
-                    BatchAction::class . '::run',
-                    FunctionChecker::class . '::check',
+                [BatchAction::class . '::run', FunctionChecker::class . '::check'],
+                interface: [
                     AlbumShowAction::class . '::run',
                     ShowDiskAction::class . '::run',
                     ArtistShowAction::class . '::run',
@@ -1807,8 +1820,6 @@ final class RightsMatrix
                     UpdatePlaylistAction::class . '::run',
                     ShareUiLinkRenderer::class . '::render',
                     RefreshUpdatedAction::class . '::handle',
-                ],
-                interface: [
                     AlbumDiskViewAdapter::class . '::canBatchDownload',
                     AlbumViewAdapter::class . '::canBatchDownload',
                     PlaylistFolderListRenderer::class . '::renderSearchActions',
@@ -2024,8 +2035,6 @@ final class RightsMatrix
                     ImportPlaylistAction::class . '::run',
                     PlaylistAjaxHandler::class . '::handle',
                     PlaylistShowCreateAction::class . '::run',
-                    SearchShowAction::class . '::run',
-                    SearchAction::class . '::run',
                 ],
                 T_('A playlist made by adding songs to a new one from a list is public.'),
                 interface: [
@@ -2045,6 +2054,10 @@ final class RightsMatrix
                     ShowEmbeddedAction::class . '::run',
                     NowPlayingSongRowView::class . '::showLinks',
                     NowPlayingVideoRowView::class . '::showLinks',
+                    SearchShowAction::class . '::run',
+                    SearchAction::class . '::run',
+                    FolderShowAction::class . '::run',
+                    RadioShowAction::class . '::run',
                 ],
             ),
             new Right(
@@ -2090,6 +2103,7 @@ final class RightsMatrix
                 $ownerOnly,
                 [
                     playlist_object::class . '::update',
+                    playlist_object::class . '::canWrite',
                     playlist_object::class . '::has_access',
                 ],
                 T_('Giving a playlist to another user asks for the Admin level.')
@@ -2129,9 +2143,6 @@ final class RightsMatrix
                 [
                     AddSongAction::class . '::run',
                     PlaylistAjaxHandler::class . '::handle',
-                    FolderShowAction::class . '::run',
-                    RadioShowAction::class . '::run',
-                    playlist_object::class . '::canWrite',
                 ],
                 $collaborator,
                 interface: [
@@ -2373,7 +2384,10 @@ final class RightsMatrix
                 $editPodcast,
                 $contentManager,
                 $dialog,
-                interface: [PodcastListRenderer::class . '::renderRow'],
+                interface: [
+                    PodcastListRenderer::class . '::renderRow',
+                    PodcastShowAction::class . '::run',
+                ],
             ),
             new Right(
                 'podcast.edit',
@@ -2381,11 +2395,7 @@ final class RightsMatrix
                 Right::API,
                 $editPodcast,
                 $contentManager,
-                [
-                    PodcastEditMethod::class . '::handle',
-                    PodcastShowAction::class . '::run',
-                    PodcastEdit4Method::class . '::handle',
-                ],
+                [PodcastEditMethod::class . '::handle', PodcastEdit4Method::class . '::handle'],
             ),
             new Right(
                 'podcast.sync',
@@ -2427,10 +2437,7 @@ final class RightsMatrix
                 Right::WEB,
                 $syncEpisode,
                 $contentManager,
-                [
-                    PodcastAjaxHandler::class . '::handle',
-                    Podcast_Episode::class . '::update_file',
-                ]
+                [PodcastAjaxHandler::class . '::handle']
             ),
             new Right(
                 'podcast.sync_episode',
@@ -2458,9 +2465,11 @@ final class RightsMatrix
                 [
                     PodcastConfirmDeleteAction::class . '::run',
                     PodcastDeleteAction::class . '::run',
+                ],
+                interface: [
+                    PodcastListRenderer::class . '::renderRow',
                     PodcastShowAction::class . '::run',
                 ],
-                interface: [PodcastListRenderer::class . '::renderRow'],
             ),
             new Right(
                 'podcast.delete',
@@ -2633,11 +2642,9 @@ final class RightsMatrix
                 Right::WEB,
                 $create,
                 $offered,
-                [
-                    ShareCreateAction::class . '::run',
-                    AmpacheCatalogFavorites::class . '::display_home',
-                ],
+                [ShareCreateAction::class . '::run'],
                 interface: [
+                    AmpacheCatalogFavorites::class . '::display_home',
                     AlbumDiskViewAdapter::class . '::canShare',
                     AlbumViewAdapter::class . '::canShare',
                     FolderViewAdapter::class . '::canShare',
@@ -2710,11 +2717,8 @@ final class RightsMatrix
                 Right::WEB,
                 $delete,
                 $ownShares,
-                [
-                    ShareDeleteAction::class . '::run',
-                    Share::class . '::isAccessible',
-                    Share::class . '::show_action_buttons',
-                ]
+                [ShareDeleteAction::class . '::run', Share::class . '::isAccessible'],
+                interface: [Share::class . '::show_action_buttons'],
             ),
             new Right(
                 'share.delete',
@@ -2862,13 +2866,11 @@ final class RightsMatrix
                 Right::WEB,
                 T_('Post a comment on a song, album or artist'),
                 $sociableUser,
-                [
-                    AddShoutAction::class . '::run',
-                    ShowAddShoutAction::class . '::run',
-                    ShoutRenderer::class . '::render',
-                ],
+                [AddShoutAction::class . '::run'],
                 T_('Reading the comments asks for the sociable setting as well.'),
                 interface: [
+                    ShowAddShoutAction::class . '::run',
+                    ShoutRenderer::class . '::render',
                     AlbumDiskViewAdapter::class . '::canPostShout',
                     AlbumViewAdapter::class . '::canPostShout',
                     FolderViewAdapter::class . '::canPostShout',

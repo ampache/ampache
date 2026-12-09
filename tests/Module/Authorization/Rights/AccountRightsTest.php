@@ -25,10 +25,16 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\Preferences\PreferenceExporterInterface;
+use Ampache\Module\Application\Preferences\ExportPreferencesAction;
 use Ampache\Module\Application\Preferences\GrantAction;
 use Ampache\Module\Application\Preferences\ShowAction;
+use Ampache\Module\Application\Preferences\UpdatePreferencesAction;
+use Ampache\Module\Application\Preferences\UpdateUserAction;
+use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Util\RequestParserInterface;
 use Override;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -58,7 +64,23 @@ class AccountRightsTest extends AbstractRightsProbeTestCase
     protected function probes(): array
     {
         return [
-            'account.preferences@web' => fn(): bool => $this->opensThePage(ShowAction::class),
+            'account.preferences@web' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->opensThePage(ShowAction::class),
+                fn(): bool => $this->reachesTheFormToken(
+                    fn(RequestParserInterface $requestParser): mixed => $this->build(UpdatePreferencesAction::class, ['requestParser' => $requestParser])
+                        ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+                ),
+                fn(): bool => $this->reachesTheFormToken(
+                    fn(RequestParserInterface $requestParser): mixed => $this->build(UpdateUserAction::class, ['requestParser' => $requestParser, 'stats' => $this->build(Stats::class)])
+                        ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+                ),
+                fn(): bool => $this->reachesTheService(
+                    PreferenceExporterInterface::class,
+                    'export',
+                    fn(Stub $exporter): mixed => $this->build(ExportPreferencesAction::class, ['exporter' => $exporter])
+                        ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+                )
+            ),
             'account.grant@web' => $this->grant(...),
         ];
     }

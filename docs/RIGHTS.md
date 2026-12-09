@@ -2,7 +2,7 @@
 
 # Ampache rights
 
-_Generated 2026-12-09 13:20 UTC from Ampache 8.6.0_
+_Generated 2026-12-09 18:39 UTC from Ampache 8.6.0_
 
 Who may do what on a new install, by access level. This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet. A cell reads ✓ (always), ✗ (never) or the settings it depends on.
 
@@ -86,7 +86,6 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
     - `Module\Api\Ajax\Handler\SongAjaxHandler::handle`
     - `Module\Api\Ajax\Handler\AlbumAjaxHandler::handle`
     - `Module\Api\Ajax\Handler\ArtistAjaxHandler::handle`
-    - `Module\Catalog\Catalog::update_enabled`
     - `Repository\Model\Album::update_enabled`
     - `Repository\Model\Artist::update_enabled`
     - Interface:
@@ -195,9 +194,9 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
   - Checked in:
     - `Module\Api\Edit\EditObjectAction::handle`
     - `Module\Api\Edit\AbstractEditAction::run`
-    - `Module\Application\Label\ShowAction::isEditable`
     - Interface:
       - `Gui\Edit\Renderer\LabelEditFormRenderer::mayEditMbid`
+      - `Module\Application\Label\ShowAction::isEditable`
 - Delete a label (Web)
   - A label is no file: deleting one does not wait for files to be deletable from disk.
   - Checked in:
@@ -313,19 +312,19 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
   - Checked in:
     - `Module\Application\Batch\DefaultAction::run`
     - `Module\Authorization\Check\FunctionChecker::check`
-    - `Module\Application\Album\ShowAction::run`
-    - `Module\Application\Album\ShowDiskAction::run`
-    - `Module\Application\Artist\ShowAction::run`
-    - `Module\Application\Artist\ShowAllSongsAction::run`
-    - `Module\Application\Artist\ShowSongsAction::run`
-    - `Module\Application\Search\SearchAction::run`
-    - `Module\Application\SmartPlaylist\RefreshPlaylistAction::run`
-    - `Module\Application\SmartPlaylist\ShowAction::run`
-    - `Module\Application\SmartPlaylist\UpdatePlaylistAction::run`
-    - `Module\Share\ShareUiLinkRenderer::render`
-    - `Module\Api\Edit\RefreshUpdatedAction::handle`
     - `Module\Api\Method\Api8\Download8Method::downloadZip`
     - Interface:
+      - `Module\Application\Album\ShowAction::run`
+      - `Module\Application\Album\ShowDiskAction::run`
+      - `Module\Application\Artist\ShowAction::run`
+      - `Module\Application\Artist\ShowAllSongsAction::run`
+      - `Module\Application\Artist\ShowSongsAction::run`
+      - `Module\Application\Search\SearchAction::run`
+      - `Module\Application\SmartPlaylist\RefreshPlaylistAction::run`
+      - `Module\Application\SmartPlaylist\ShowAction::run`
+      - `Module\Application\SmartPlaylist\UpdatePlaylistAction::run`
+      - `Module\Share\ShareUiLinkRenderer::render`
+      - `Module\Api\Edit\RefreshUpdatedAction::handle`
       - `Gui\AlbumDisk\AlbumDiskViewAdapter::canBatchDownload`
       - `Gui\Album\AlbumViewAdapter::canBatchDownload`
       - `Gui\Browse\ListRenderer\PlaylistFolderListRenderer::renderSearchActions`
@@ -452,8 +451,6 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
     - `Module\Application\Playlist\ImportPlaylistAction::run`
     - `Module\Api\Ajax\Handler\PlaylistAjaxHandler::handle`
     - `Module\Application\Playlist\ShowCreateAction::run`
-    - `Module\Application\Search\ShowAction::run`
-    - `Module\Application\Search\SearchAction::run`
     - Interface:
       - `Gui\Browse\ListRenderer\PlaylistListRenderer::mayAdd`
       - `Gui\Browse\ListRenderer\SmartPlaylistListRenderer::mayCreate`
@@ -471,6 +468,10 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
       - `Module\Application\WebPlayer\ShowEmbeddedAction::run`
       - `Gui\NowPlaying\NowPlayingSongRowView::showLinks`
       - `Gui\NowPlaying\NowPlayingVideoRowView::showLinks`
+      - `Module\Application\Search\ShowAction::run`
+      - `Module\Application\Search\SearchAction::run`
+      - `Module\Application\Folder\ShowAction::run`
+      - `Module\Application\Radio\ShowAction::run`
 - Create a playlist or a smart playlist (API)
   - Not checked by a test: Playlist::create() writes to the database straight away, with no check before it
   - Checked in:
@@ -494,6 +495,7 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
   - Giving a playlist to another user asks for the Admin level.
   - Checked in:
     - `Repository\Model\playlist_object::update`
+    - `Repository\Model\playlist_object::canWrite`
     - `Repository\Model\playlist_object::has_access`
 - Rename a playlist or change who may see it (API)
   - Checked in:
@@ -511,9 +513,6 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
   - Checked in:
     - `Module\Application\Playlist\AddSongAction::run`
     - `Module\Api\Ajax\Handler\PlaylistAjaxHandler::handle`
-    - `Module\Application\Folder\ShowAction::run`
-    - `Module\Application\Radio\ShowAction::run`
-    - `Repository\Model\playlist_object::canWrite`
     - `Module\Api\Method\AbstractPlaylistAddMethod::handle`
     - Interface:
       - `Gui\Playlist\PlaylistPageView::mayReorder`
@@ -673,10 +672,10 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
     - `Module\Api\Edit\EditObjectAction::handle`
     - `Module\Api\Edit\AbstractEditAction::run`
     - `Module\Api\Method\PodcastEditMethod::handle`
-    - `Module\Application\Podcast\ShowAction::run`
     - `Module\Api\Method\Api4\PodcastEdit4Method::handle`
     - Interface:
       - `Gui\Browse\ListRenderer\PodcastListRenderer::renderRow`
+      - `Module\Application\Podcast\ShowAction::run`
 - Fetch the new episodes of a podcast (Web)
   - Through the Update from feed link.
   - Checked in:
@@ -696,7 +695,6 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
 - Download a podcast episode to the server (Web, API)
   - Checked in:
     - `Module\Api\Ajax\Handler\PodcastAjaxHandler::handle`
-    - `Repository\Model\Podcast_Episode::update_file`
     - `Module\Api\Method\Api8\PodcastEpisodeUpdate8Method::handle`
 - Download a podcast episode to the server (Subsonic)
   - Not checked by a test: PodcastHandler::downloadpodcastepisode() loads the episode with `new Podcast_Episode()`, straight from the database, right after the check
@@ -707,13 +705,13 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
   - Checked in:
     - `Module\Application\Podcast\ConfirmDeleteAction::run`
     - `Module\Application\Podcast\DeleteAction::run`
-    - `Module\Application\Podcast\ShowAction::run`
     - `Module\Api\Method\PodcastDeleteMethod::handle`
     - `Module\Api\Method\Api4\PodcastDelete4Method::handle`
     - `Module\Api\Subsonic\Handler\PodcastHandler::deletepodcastchannel`
     - `Module\Api\OpenSubsonic\Handler\PodcastHandler::deletepodcastchannel`
     - Interface:
       - `Gui\Browse\ListRenderer\PodcastListRenderer::renderRow`
+      - `Module\Application\Podcast\ShowAction::run`
 - Delete a podcast episode (Web)
   - An episode is a file the server fetched: deleting one does not wait for files to be deletable from disk.
   - Checked in:
@@ -815,11 +813,11 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
 - Share a song, album, artist or playlist through a link (Web, API)
   - Checked in:
     - `Module\Application\Share\CreateAction::run`
-    - `Plugin\AmpacheCatalogFavorites::display_home`
     - `Module\Api\Method\AbstractShareCreateMethod::handle`
     - `Module\Api\Method\Api5\ShareCreate5Method::handle`
     - `Module\Api\Method\Api4\ShareCreate4Method::handle`
     - Interface:
+      - `Plugin\AmpacheCatalogFavorites::display_home`
       - `Gui\AlbumDisk\AlbumDiskViewAdapter::canShare`
       - `Gui\Album\AlbumViewAdapter::canShare`
       - `Gui\Folder\FolderViewAdapter::canShare`
@@ -854,11 +852,12 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
   - Checked in:
     - `Module\Application\Share\DeleteAction::run`
     - `Repository\Model\Share::isAccessible`
-    - `Repository\Model\Share::show_action_buttons`
     - `Module\Api\Method\ShareDeleteMethod::handle`
     - `Module\Api\Method\Api4\ShareDelete4Method::handle`
     - `Module\Api\Subsonic\Handler\ShareHandler::deleteshare`
     - `Module\Api\OpenSubsonic\Handler\ShareHandler::deleteshare`
+    - Interface:
+      - `Repository\Model\Share::show_action_buttons`
 - Remove the expired shares of every user (Web)
   - Checked in:
     - `Module\Application\Share\CleanAction::run`
@@ -934,9 +933,9 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
   - Reading the comments asks for the sociable setting as well.
   - Checked in:
     - `Module\Application\Shout\AddShoutAction::run`
-    - `Module\Application\Shout\ShowAddShoutAction::run`
-    - `Module\Shout\ShoutRenderer::render`
     - Interface:
+      - `Module\Application\Shout\ShowAddShoutAction::run`
+      - `Module\Shout\ShoutRenderer::render`
       - `Gui\AlbumDisk\AlbumDiskViewAdapter::canPostShout`
       - `Gui\Album\AlbumViewAdapter::canPostShout`
       - `Gui\Folder\FolderViewAdapter::canPostShout`
@@ -1068,7 +1067,6 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
 - Create, edit or delete user accounts (Web)
   - Checked in:
     - `Module\Application\Admin\User\AbstractUserAction::run`
-    - `Repository\Model\User::delete`
     - `Module\Application\Admin\User\UpdateUserAction::handle`
     - Interface:
       - `Gui\Browse\ListRenderer\UserListRenderer::mayAdminister`
@@ -1134,6 +1132,7 @@ To change a right or add one, read the comment at the top of the RightsMatrix cl
     - `Module\Application\Admin\Catalog\ClearStatsAction::run`
     - `Module\Application\Admin\Catalog\ClearNowPlayingAction::run`
     - `Module\Api\Ajax\Handler\CatalogAjaxHandler::handle`
+    - `Module\Catalog\Catalog::update_enabled`
     - `Module\Api\SseApiApplication::run`
     - `Module\Application\Admin\Catalog\ShowAddCatalogAction::run`
     - `Module\Application\Admin\Catalog\ShowClearNowPlayingAction::run`

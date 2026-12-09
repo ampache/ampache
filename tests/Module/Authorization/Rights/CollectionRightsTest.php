@@ -31,9 +31,13 @@ use Ampache\Module\Api\Method\Api8\CollectionAdd8Method;
 use Ampache\Module\Api\Method\Api8\CollectionCreate8Method;
 use Ampache\Module\Api\Method\Api8\CollectionDelete8Method;
 use Ampache\Module\Api\Method\Api8\CollectionEdit8Method;
+use Ampache\Module\Api\Method\Api8\CollectionRemove8Method;
+use Ampache\Module\Application\Collection\AddObjectAction;
 use Ampache\Module\Application\Collection\CreateAction;
 use Ampache\Module\Application\Collection\DeleteCollectionAction;
+use Ampache\Module\Application\Collection\RemoveObjectAction;
 use Ampache\Module\Application\Collection\SetTrackNumbersAction;
+use Ampache\Module\Application\Collection\ShowCreateAction;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Playlist\PlaylistLoaderInterface;
 use Ampache\Module\Util\AjaxUriRetrieverInterface;
@@ -91,25 +95,75 @@ class CollectionRightsTest extends AbstractRightsProbeTestCase
     protected function probes(): array
     {
         return [
-            'collection.create@web' => fn(): bool => $this->reachesTheFormToken(
-                fn(RequestParserInterface $requestParser): ?ResponseInterface => new CreateAction(
-                    $this->config,
-                    $this->createStub(CollectionRepositoryInterface::class),
-                    $requestParser,
-                    $this->createStub(UiInterface::class)
-                )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+            'collection.create@web' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->reachesTheFormToken(
+                    fn(RequestParserInterface $requestParser): ?ResponseInterface => new CreateAction(
+                        $this->config,
+                        $this->createStub(CollectionRepositoryInterface::class),
+                        $requestParser,
+                        $this->createStub(UiInterface::class)
+                    )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+                ),
+                fn(): bool => $this->opensThePage(ShowCreateAction::class),
             ),
             'collection.create@api' => $this->createThroughApi(...),
             'collection.create_from_list@web' => $this->createFromAList(...),
-            'collection.add@web' => fn(): bool => $this->reachesTheHeader(
-                fn(UiInterface $ui): ?ResponseInterface => new SetTrackNumbersAction($this->createStub(RequestParserInterface::class), $this->createRepository(), $ui)
-                    ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+            'collection.add@web' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->reachesTheHeader(
+                    fn(UiInterface $ui): ?ResponseInterface => new SetTrackNumbersAction($this->createStub(RequestParserInterface::class), $this->createRepository(), $ui)
+                        ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+                ),
+                fn(): bool => $this->changeOnTheWeb(AddObjectAction::class),
+                fn(): bool => $this->changeOnTheWeb(RemoveObjectAction::class),
+                $this->addFromAList(...),
             ),
-            'collection.add@api' => $this->addThroughApi(...),
+            'collection.add@api' => fn(): bool => $this->agreeing(
+                $this->addThroughApi(...),
+                $this->removeThroughApi(...),
+                $this->reorderThroughApi(...),
+            ),
             'collection.rename@api' => $this->renameThroughApi(...),
             'collection.delete@web' => $this->deleteOnTheWeb(...),
             'collection.delete@api' => fn(): bool => $this->callApi(new CollectionDelete8Method($this->createRepository()), ['filter' => '1']),
         ];
+    }
+
+    /**
+     * A song is only added to the collection of the request past the check, the collection named by the list
+     */
+    private function addFromAList(): bool
+    {
+        if (!$this->viewer instanceof User) {
+            return false;
+        }
+
+        $requestParser = $this->createStub(RequestParserInterface::class);
+        $requestParser->method('getFromRequest')->willReturnCallback(
+            static fn(string $name): string => match ($name) {
+                'action' => 'append_item',
+                'collection_id', 'item_id' => '1',
+                'item_type' => 'song',
+                default => '',
+            }
+        );
+
+        $added      = false;
+        $collection = $this->createCollection();
+        $collection->method('add_item')->willReturnCallback(static function () use (&$added): bool {
+            $added = true;
+
+            return false;
+        });
+
+        $repository = $this->createRepository($collection);
+        $repository->method('objectExists')->willReturn(true);
+
+        ob_start();
+        new CollectionAjaxHandler($requestParser, $repository, $this->createStub(BrowseFactoryInterface::class), $this->createStub(ModelFactoryInterface::class))
+            ->handle($this->viewer);
+        ob_end_clean();
+
+        return $added;
     }
 
     /**
@@ -132,11 +186,26 @@ class CollectionRightsTest extends AbstractRightsProbeTestCase
     }
 
     /**
+     * Whether a web action changing the members of the collection got as far as its page
+     *
+     * @param class-string<AddObjectAction|RemoveObjectAction> $action
+     */
+    private function changeOnTheWeb(string $action): bool
+    {
+        $request = $this->createStub(ServerRequestInterface::class);
+        $request->method('getQueryParams')->willReturn(['collection' => '1', 'object_type' => 'song', 'object_id' => '1']);
+
+        return $this->fromThisServer(fn(): bool => $this->reachesTheHeader(
+            fn(UiInterface $ui): ?ResponseInterface => new $action($this->createRepository(), $ui)->run($request, $this->gatekeeper())
+        ));
+    }
+
+    /**
      * A public collection of the item owner of the role, so that only the right to change it is in question
      */
     private function createCollection(): Collection&MockObject
     {
-        $collection       = $this->createPartialMock(Collection::class, ['add_item', 'get_link']);
+        $collection       = $this->createPartialMock(Collection::class, ['add_item', 'get_link', 'regenerate_track_numbers', 'set_by_track_number']);
         $collection->id   = 1;
         $collection->user = $this->ownerId();
         $collection->type = 'public';
@@ -212,6 +281,20 @@ class CollectionRightsTest extends AbstractRightsProbeTestCase
     }
 
     /**
+     * A song is only taken out of the collection past the check
+     */
+    private function removeThroughApi(): bool
+    {
+        $removed    = false;
+        $repository = $this->createRepository();
+        $repository->method('removeItem')->willReturnCallback(static function () use (&$removed): void {
+            $removed = true;
+        });
+
+        return $this->callApi(new CollectionRemove8Method($repository), ['filter' => '1', 'id' => '1', 'object_type' => 'song']) && $removed;
+    }
+
+    /**
      * The new name is only stored past the check
      */
     private function renameThroughApi(): bool
@@ -223,5 +306,21 @@ class CollectionRightsTest extends AbstractRightsProbeTestCase
         });
 
         return $this->callApi(new CollectionEdit8Method($repository), ['filter' => '1', 'name' => 'renamed', 'auth' => '']) && $renamed;
+    }
+
+    /**
+     * A member is only moved past the check
+     */
+    private function reorderThroughApi(): bool
+    {
+        $moved      = false;
+        $collection = $this->createCollection();
+        $collection->method('set_by_track_number')->willReturnCallback(static function () use (&$moved): bool {
+            $moved = true;
+
+            return true;
+        });
+
+        return $this->callApi(new CollectionEdit8Method($this->createRepository($collection)), ['filter' => '1', 'items' => 'song:1', 'tracks' => '1', 'auth' => '']) && $moved;
     }
 }

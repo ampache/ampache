@@ -36,6 +36,7 @@ use Ampache\Module\Authorization\Check\PrivilegeChecker;
 use Ampache\Module\Authorization\GuiGatekeeper;
 use Ampache\Module\Cli\AdminUpdateUserCommand;
 use Ampache\Module\System\Preference;
+use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\User;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -133,6 +134,9 @@ class RightsGuardCoverageTest extends TestCase
             } elseif ($token === T_FUNCTION && $class !== null && $method === null && $depth === $classAt + 1) {
                 $method   = $text($at + 1) === '&' ? $text($at + 2) : $text($at + 1);
                 $methodAt = $depth;
+            } elseif ($token === ';' && $method !== null && $depth === $methodAt) {
+                // an abstract or interface method has no body: the next method would be read as part of it
+                $method = null;
             } elseif (in_array($token, ['{', T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
                 ++$depth;
             } elseif ($token === '}') {
@@ -185,6 +189,8 @@ class RightsGuardCoverageTest extends TestCase
             GuiGatekeeper::class . '::mayAdminister' => 'the gatekeeper itself',
             PrivilegeChecker::class . '::check' => 'the privilege checker itself',
             User::class . '::has_access' => 'the level check itself',
+            User::class . '::delete' => 'keeps the last admin, a check on the account deleted rather than on the one asking',
+            Podcast_Episode::class . '::update_file' => 'internal write, called after the caller checked',
             Preference::class . '::has_access' => $preferenceLevel,
             PreferenceCollector::class . '::collect' => $preferenceLevel,
             PreferenceCollector::class . '::collectTab' => $preferenceLevel,

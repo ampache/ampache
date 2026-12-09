@@ -30,36 +30,64 @@ use Ampache\Module\Api\Jellyfin\JellyfinItemMapper;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
 use Ampache\Module\Api\Jellyfin\Method\UserData\FavoriteMethod;
 use Ampache\Module\Api\Jellyfin\Method\UserData\RatingMethod;
+use Ampache\Module\Api\Method\Api3\Rate3Method;
+use Ampache\Module\Api\Method\Api3\ToggleFollow3Method;
+use Ampache\Module\Api\Method\Api4\Flag4Method;
+use Ampache\Module\Api\Method\Api4\Rate4Method;
+use Ampache\Module\Api\Method\Api4\RecordPlay4Method;
+use Ampache\Module\Api\Method\Api4\ToggleFollow4Method;
+use Ampache\Module\Api\Method\Api5\Flag5Method;
 use Ampache\Module\Api\Method\Api5\Rate5Method;
+use Ampache\Module\Api\Method\Api5\RecordPlay5Method;
 use Ampache\Module\Api\Method\Api5\ToggleFollow5Method;
 use Ampache\Module\Api\Method\Api8\Flag8Method;
 use Ampache\Module\Api\Method\Api8\Rate8Method;
 use Ampache\Module\Api\Method\Api8\RecordPlay8Method;
 use Ampache\Module\Api\Method\Api8\ToggleFollow8Method;
 use Ampache\Module\Api\Method\MethodInterface;
+use Ampache\Module\Api\OpenSubsonic\Handler\ChatHandler as OpenSubsonicChatHandler;
+use Ampache\Module\Api\OpenSubsonic\OpenSubsonicResponseHandlerInterface;
+use Ampache\Module\Api\OpenSubsonic_Json_Data;
+use Ampache\Module\Api\OpenSubsonic_Xml_Data;
 use Ampache\Module\Api\Subsonic\Handler\ChatHandler;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
+use Ampache\Module\Api\Subsonic_Api;
 use Ampache\Module\Api\Subsonic_Json_Data;
 use Ampache\Module\Api\Subsonic_Xml_Data;
 use Ampache\Module\Application\Admin\Shout\DeleteAction;
 use Ampache\Module\Application\Admin\Shout\EditShoutAction;
+use Ampache\Module\Application\Admin\Shout\ShowAction as ShoutShowAction;
+use Ampache\Module\Application\Admin\Shout\ShowDeleteAction;
+use Ampache\Module\Application\Admin\Shout\ShowEditAction;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Exception\ObjectNotFoundException;
 use Ampache\Module\Application\PrivateMessage\AddMessageAction;
+use Ampache\Module\Application\PrivateMessage\ConfirmDeleteAction as MessageConfirmDeleteAction;
+use Ampache\Module\Application\PrivateMessage\DeleteAction as MessageDeleteAction;
+use Ampache\Module\Application\PrivateMessage\SetIsReadAction;
 use Ampache\Module\Application\PrivateMessage\ShowAction as MessageShowAction;
+use Ampache\Module\Application\PrivateMessage\ShowAddMessageAction;
 use Ampache\Module\Application\Shout\AddShoutAction;
+use Ampache\Module\Application\Shout\ShowAddShoutAction;
+use Ampache\Module\Application\Stats\AbstractGraphRendererAction;
+use Ampache\Module\Application\Stats\GraphAction;
 use Ampache\Module\Application\Stats\ShowAction as StatsShowAction;
 use Ampache\Module\Application\Stats\ShowUserAction;
+use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Shout\ShoutCreatorInterface;
 use Ampache\Module\Shout\ShoutObjectLoaderInterface;
+use Ampache\Module\Shout\ShoutRenderer;
 use Ampache\Module\User\Following\UserFollowTogglerInterface;
 use Ampache\Module\User\PrivateMessage\PrivateMessageCreatorInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\Ui;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\PrivateMessageInterface;
 use Ampache\Repository\Model\Shoutbox;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\PrivateMessageRepositoryInterface;
 use Ampache\Repository\RatingRepositoryInterface;
@@ -68,10 +96,13 @@ use Ampache\Repository\SongRepositoryInterface;
 use Ampache\Repository\UserflagRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Closure;
+use DateTime;
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use ReflectionMethod;
 
 /**
  * The social rows of the rights matrix against the guards that decide them
@@ -107,6 +138,15 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
     }
 
     #[Override]
+    protected function interfaceProbes(): array
+    {
+        return [
+            ShowAddShoutAction::class . '::run' => $this->offersToShout(...),
+            ShoutRenderer::class . '::render' => $this->rendersThePostLink(...),
+        ];
+    }
+
+    #[Override]
     protected function probes(): array
     {
         $factory = new Psr17Factory();
@@ -114,10 +154,16 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
         return [
             'social.rate@api' => fn(): bool => $this->agreeing(
                 fn(): bool => $this->rateThroughApi(new Rate8Method($this->config), ['filter' => '1', 'type' => 'song', 'rating' => '3']),
-                fn(): bool => $this->rateThroughApi(new Rate5Method($this->config, $factory), ['id' => '1', 'type' => 'song', 'rating' => '3'])
+                fn(): bool => $this->rateThroughApi(new Rate5Method($this->config, $factory), ['id' => '1', 'type' => 'song', 'rating' => '3']),
+                fn(): bool => $this->rateThroughApi(new Rate4Method(), ['id' => '1', 'type' => 'song', 'rating' => '3', 'api_format' => 'json']),
+                fn(): bool => $this->rateThroughApi(new Rate3Method(), ['id' => '1', 'type' => 'song', 'rating' => '3'])
             ),
             'social.rate@jellyfin' => fn(): bool => $this->callJellyfin(new RatingMethod(new JellyfinItemMapper())),
-            'social.flag@api' => $this->flagThroughApi(...),
+            'social.flag@api' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->flagThroughApi(new Flag8Method($this->config), ['filter' => '1', 'type' => 'song', 'flag' => '1']),
+                fn(): bool => $this->flagThroughApi(new Flag5Method($this->config, $factory), ['id' => '1', 'type' => 'song', 'flag' => '1']),
+                fn(): bool => $this->flagThroughApi(new Flag4Method(), ['id' => '1', 'type' => 'song', 'flag' => '1', 'api_format' => 'json'])
+            ),
             'social.flag@jellyfin' => fn(): bool => $this->callJellyfin(new FavoriteMethod(new JellyfinItemMapper())),
             'social.shout@web' => fn(): bool => $this->reachesTheFormToken(
                 fn(RequestParserInterface $requestParser): ResponseInterface => new AddShoutAction(
@@ -128,32 +174,82 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
                     $this->createStub(ShoutObjectLoaderInterface::class)
                 )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
             ),
-            'social.shout_delete@web' => fn(): bool => $this->reachesTheFormToken(
-                fn(RequestParserInterface $requestParser): ?ResponseInterface => new DeleteAction(
-                    $this->createStub(UiInterface::class),
-                    $requestParser,
-                    $this->config,
-                    $this->createShoutRepository()
-                )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+            'social.shout_delete@web' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->reachesTheFormToken(
+                    fn(RequestParserInterface $requestParser): ?ResponseInterface => new DeleteAction(
+                        $this->createStub(UiInterface::class),
+                        $requestParser,
+                        $this->config,
+                        $this->createShoutRepository()
+                    )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+                ),
+                fn(): bool => $this->opensThePage(ShoutShowAction::class),
+                fn(): bool => $this->opensThePage(ShowDeleteAction::class, ['shoutRepository' => $this->createShoutRepository()])
             ),
-            'social.shout_edit@web' => $this->editShout(...),
-            'social.message@web' => fn(): bool => $this->reachesTheFormToken(
-                fn(RequestParserInterface $requestParser): ?ResponseInterface => new AddMessageAction(
-                    $this->config,
-                    $this->createStub(UiInterface::class),
-                    $this->createStub(PrivateMessageCreatorInterface::class),
-                    $this->createStub(ModelFactoryInterface::class),
-                    $requestParser
-                )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+            'social.shout_edit@web' => fn(): bool => $this->agreeing(
+                $this->editShout(...),
+                $this->showTheShoutEdit(...)
             ),
-            'social.message@subsonic' => $this->chatThroughSubsonic(...),
+            'social.message@web' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->reachesTheFormToken(
+                    fn(RequestParserInterface $requestParser): ?ResponseInterface => new AddMessageAction(
+                        $this->config,
+                        $this->createStub(UiInterface::class),
+                        $this->createStub(PrivateMessageCreatorInterface::class),
+                        $this->createStub(ModelFactoryInterface::class),
+                        $requestParser
+                    )->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+                ),
+                fn(): bool => $this->opensThePage(ShowAddMessageAction::class)
+            ),
+            'social.message@subsonic' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->chatThroughSubsonic(
+                    SubsonicResponseHandlerInterface::class,
+                    fn(PrivateMessageRepositoryInterface $repository, SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new ChatHandler(
+                        $repository,
+                        $responseHandler,
+                        $this->createStub(Subsonic_Json_Data::class),
+                        $this->createStub(Subsonic_Xml_Data::class)
+                    )->addchatmessage(['message' => 'hello'], $viewer)
+                ),
+                fn(): bool => $this->chatThroughSubsonic(
+                    OpenSubsonicResponseHandlerInterface::class,
+                    fn(PrivateMessageRepositoryInterface $repository, OpenSubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => new OpenSubsonicChatHandler(
+                        $repository,
+                        $responseHandler,
+                        $this->createStub(OpenSubsonic_Json_Data::class),
+                        $this->createStub(OpenSubsonic_Xml_Data::class)
+                    )->addchatmessage(['message' => 'hello'], $viewer)
+                )
+            ),
             'social.follow@api' => fn(): bool => $this->agreeing(
                 fn(): bool => $this->followThroughApi(fn(UserFollowTogglerInterface $toggler): MethodInterface => new ToggleFollow8Method($this->config, $toggler)),
-                fn(): bool => $this->followThroughApi(fn(UserFollowTogglerInterface $toggler): MethodInterface => new ToggleFollow5Method($this->config, $factory, $toggler))
+                fn(): bool => $this->followThroughApi(fn(UserFollowTogglerInterface $toggler): MethodInterface => new ToggleFollow5Method($this->config, $factory, $toggler)),
+                fn(): bool => $this->followThroughApi(fn(UserFollowTogglerInterface $toggler): MethodInterface => new ToggleFollow4Method($toggler)),
+                fn(): bool => $this->followThroughApi(fn(UserFollowTogglerInterface $toggler): MethodInterface => new ToggleFollow3Method($toggler))
             ),
-            'social.record_play@api' => $this->recordPlayOfSomeoneElse(...),
-            'social.message_read@web' => fn(): bool => $this->opensThePage(MessageShowAction::class),
-            'social.stats@web' => fn(): bool => $this->opensThePage(StatsShowAction::class),
+            'social.record_play@api' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->recordPlayOfSomeoneElse(
+                    fn(ModelFactoryInterface $modelFactory, UserRepositoryInterface $userRepository): MethodInterface => new RecordPlay8Method($modelFactory, $this->privilegeChecker, $userRepository)
+                ),
+                fn(): bool => $this->recordPlayOfSomeoneElse(
+                    fn(ModelFactoryInterface $modelFactory, UserRepositoryInterface $userRepository): MethodInterface => new RecordPlay5Method($modelFactory, $this->privilegeChecker, $factory, $userRepository)
+                ),
+                $this->recordPlayOfSomeoneElseThroughApi4(...)
+            ),
+            'social.message_read@web' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->opensThePage(MessageShowAction::class),
+                fn(): bool => $this->changeOwnMessage(SetIsReadAction::class),
+                fn(): bool => $this->changeOwnMessage(MessageConfirmDeleteAction::class),
+                fn(): bool => $this->reachesTheFormToken(
+                    fn(RequestParserInterface $requestParser): ?ResponseInterface => $this->build(MessageDeleteAction::class, ['requestParser' => $requestParser])
+                        ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+                )
+            ),
+            'social.stats@web' => fn(): bool => $this->agreeing(
+                fn(): bool => $this->opensThePage(StatsShowAction::class),
+                $this->rendersTheGraphs(...)
+            ),
         ];
     }
 
@@ -166,16 +262,35 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
     }
 
     /**
-     * The message only reaches the repository past the check; a switched off `sociable` is answered with a generic
-     * error of the handler's own, so the handler is called without callSubsonic(), which would take it for no refusal
+     * A message to the account signed in is only changed past the check, and the page follows
+     *
+     * @param class-string<MessageConfirmDeleteAction|SetIsReadAction> $action
      */
-    private function chatThroughSubsonic(): bool
+    private function changeOwnMessage(string $action): bool
     {
-        // the Subsonic application turns away nobody signed in first
-        if (!$this->viewer instanceof User) {
-            return false;
-        }
+        $message = $this->createStub(PrivateMessageInterface::class);
+        $message->method('getRecipientUserId')->willReturn($this->gatekeeper()->getUserId());
 
+        $repository = $this->createStub(PrivateMessageRepositoryInterface::class);
+        $repository->method('findById')->willReturn($message);
+
+        $request = $this->createStub(ServerRequestInterface::class);
+        $request->method('getQueryParams')->willReturn(['msgs' => '1', 'read' => '1']);
+
+        return $this->reachesTheHeader(
+            fn(UiInterface $ui): ?ResponseInterface => $this->build($action, ['pmRepository' => $repository, 'ui' => $ui])->run($request, $this->gatekeeper())
+        );
+    }
+
+    /**
+     * The message only reaches the repository past the check; a switched off `sociable` is answered with a generic
+     * error of the handler's own, which is its refusal
+     *
+     * @param class-string<OpenSubsonicResponseHandlerInterface|SubsonicResponseHandlerInterface> $responseHandlerInterface
+     * @param Closure(PrivateMessageRepositoryInterface, OpenSubsonicResponseHandlerInterface&SubsonicResponseHandlerInterface, User): mixed $run
+     */
+    private function chatThroughSubsonic(string $responseHandlerInterface, Closure $run): bool
+    {
         $sent       = false;
         $repository = $this->createStub(PrivateMessageRepositoryInterface::class);
         $repository->method('create')->willReturnCallback(static function () use (&$sent): int {
@@ -184,17 +299,12 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
             return 1;
         });
 
-        $responseHandler = $this->createStub(SubsonicResponseHandlerInterface::class);
-        $responseHandler->method('checkParameter')->willReturn('hello');
-
-        new ChatHandler(
-            $repository,
-            $responseHandler,
-            $this->createStub(Subsonic_Json_Data::class),
-            $this->createStub(Subsonic_Xml_Data::class)
-        )->addchatmessage(['message' => 'hello'], $this->viewer);
-
-        return $sent;
+        return $this->callSubsonic(
+            fn(OpenSubsonicResponseHandlerInterface|SubsonicResponseHandlerInterface $responseHandler, User $viewer): mixed => $run($repository, $responseHandler, $viewer),
+            ['message' => 'hello'],
+            [Subsonic_Api::SSERROR_GENERIC],
+            responseHandlerInterface: $responseHandlerInterface
+        ) && $sent;
     }
 
     /**
@@ -242,7 +352,10 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
     /**
      * An existing song is only flagged past the check
      */
-    private function flagThroughApi(): bool
+    /**
+     * @param array<string, string> $input
+     */
+    private function flagThroughApi(MethodInterface $method, array $input): bool
     {
         $flagged    = false;
         $repository = $this->createStub(UserflagRepositoryInterface::class);
@@ -253,7 +366,7 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
         $this->provide([SongRepositoryInterface::class => $this->createSongRepository()]);
 
         try {
-            return $this->callApi(new Flag8Method($this->config), ['filter' => '1', 'type' => 'song', 'flag' => '1']) && $flagged;
+            return $this->callPrintingApi($method, $input) && $flagged;
         } finally {
             // the flag is cached for the request, where it would make the next case a change of nothing
             database_object::remove_from_cache('userflag_song_user' . self::VIEWER);
@@ -280,7 +393,33 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
             $followed = true;
         });
 
-        return $this->callApi($method($toggler), ['username' => 'leader']) && $followed;
+        return $this->callPrintingApi($method($toggler), ['username' => 'leader']) && $followed;
+    }
+
+    /**
+     * Whether the page listing the comments of a song offers to post one
+     */
+    private function offersToShout(): bool
+    {
+        $requestParser = $this->createStub(RequestParserInterface::class);
+        $requestParser->method('getFromRequest')->willReturnCallback(
+            static fn(string $name): string => match ($name) {
+                'type' => 'song',
+                'id' => '1',
+                default => '',
+            }
+        );
+
+        $song = $this->createStub(Song::class);
+        $song->method('getId')->willReturn(1);
+
+        $loader = $this->createStub(ShoutObjectLoaderInterface::class);
+        $loader->method('loadByObjectType')->willReturn($song);
+
+        return $this->offersIt(
+            fn(GuiGatekeeperInterface $gatekeeper): ?ResponseInterface => $this->build(ShowAddShoutAction::class, ['requestParser' => $requestParser, 'shoutObjectLoader' => $loader])
+                ->run($this->createStub(ServerRequestInterface::class), $gatekeeper)
+        );
     }
 
     /**
@@ -299,7 +438,7 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
         $this->provide([SongRepositoryInterface::class => $this->createSongRepository()]);
 
         try {
-            return $this->callApi($method, $input) && $rated;
+            return $this->callPrintingApi($method, $input) && $rated;
         } finally {
             // the rating is cached for the request, where it would make the next case a change of nothing
             database_object::remove_from_cache('rating_song_user' . self::VIEWER);
@@ -308,8 +447,10 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
 
     /**
      * An allowed account goes on to load the song, which the stubbed factory hands out as new
+     *
+     * @param Closure(ModelFactoryInterface, UserRepositoryInterface): MethodInterface $method
      */
-    private function recordPlayOfSomeoneElse(): bool
+    private function recordPlayOfSomeoneElse(Closure $method): bool
     {
         $someoneElse     = new User();
         $someoneElse->id = self::SOMEONE_ELSE;
@@ -317,12 +458,122 @@ class SocialRightsTest extends AbstractRightsProbeTestCase
         $modelFactory = $this->createStub(ModelFactoryInterface::class);
         $modelFactory->method('createUser')->willReturn($someoneElse);
 
+        return $this->callApi($method($modelFactory, $this->validUsers()), ['id' => '1', 'user' => (string) self::SOMEONE_ELSE]);
+    }
+
+    /**
+     * API 4 loads the account and the song with `new`; the song is only loaded past the check, and the probe stops
+     * there, before the play is written
+     */
+    private function recordPlayOfSomeoneElseThroughApi4(): bool
+    {
+        if (!$this->viewer instanceof User) {
+            return false;
+        }
+
+        $loaded         = false;
+        $songRepository = $this->createStub(SongRepositoryInterface::class);
+        $songRepository->method('getRow')->willReturnCallback(static function () use (&$loaded): array {
+            $loaded = true;
+
+            throw new LogicException('stopped once the song is loaded');
+        });
+        $this->provide([SongRepositoryInterface::class => $songRepository]);
+
+        // a song an earlier probe loaded would be read from the cache instead
+        database_object::remove_from_cache('song', 1);
+        database_object::add_to_cache('user', self::SOMEONE_ELSE, [
+            'id' => self::SOMEONE_ELSE,
+            'username' => 'someone',
+            'fullname' => 'Someone',
+            'fullname_public' => 1,
+            'email' => null,
+            'website' => null,
+            'access' => 25,
+            'disabled' => 0,
+            'catalog_filter_group' => 0,
+            'apikey' => null,
+            'rsstoken' => null,
+            'streamtoken' => null,
+            'subsonic_secret' => null,
+            'last_seen' => null,
+            'create_date' => null,
+            'validation' => null,
+            'state' => null,
+            'city' => null,
+        ]);
+        try {
+            $this->printed(fn(): bool => $this->callApi(
+                new RecordPlay4Method($this->validUsers()),
+                ['id' => '1', 'user' => (string) self::SOMEONE_ELSE, 'api_format' => 'json']
+            ));
+        } catch (LogicException) {
+            // the song was loaded
+        } finally {
+            database_object::remove_from_cache('user', self::SOMEONE_ELSE);
+        }
+
+        return $loaded;
+    }
+
+    /**
+     * Whether the statistical graphs, switched on, are drawn for the whole server, stopped at the check
+     */
+    private function rendersTheGraphs(): bool
+    {
+        $this->configure('statistical_graphs', '1');
+
+        // renderGraph() is called alone: the actions around it define constants a second run cannot
+        return $this->offersIt(
+            fn(GuiGatekeeperInterface $gatekeeper): mixed => new ReflectionMethod(AbstractGraphRendererAction::class, 'renderGraph')
+                ->invoke($this->build(GraphAction::class), $gatekeeper)
+        );
+    }
+
+    /**
+     * Whether the comment of a song shows the link to post another
+     */
+    private function rendersThePostLink(): bool
+    {
+        $shout = $this->createStub(Shoutbox::class);
+        $shout->method('getObjectId')->willReturn(1);
+        $shout->method('getObjectType')->willReturn(LibraryItemEnum::SONG);
+        $shout->method('getDate')->willReturn(new DateTime());
+
+        $loader = $this->createStub(ShoutObjectLoaderInterface::class);
+        $loader->method('loadByShout')->willReturn($this->createStub(Song::class));
+
+        return str_contains(
+            new ShoutRenderer($this->privilegeChecker, $this->config, $loader)->render($shout),
+            'action=show_add_shout'
+        );
+    }
+
+    /**
+     * Opens the edit form of a comment on a song
+     */
+    private function showTheShoutEdit(): bool
+    {
+        $shout = $this->createStub(Shoutbox::class);
+        $shout->method('getUser')->willReturn(new User());
+
+        $repository = $this->createStub(ShoutRepositoryInterface::class);
+        $repository->method('findById')->willReturn($shout);
+
+        $loader = $this->createStub(ShoutObjectLoaderInterface::class);
+        $loader->method('loadByShout')->willReturn($this->createStub(Song::class));
+
+        return $this->opensThePage(ShowEditAction::class, ['shoutRepository' => $repository, 'shoutObjectLoader' => $loader]);
+    }
+
+    /**
+     * The repository of the accounts, the viewer and someone else among the valid ones
+     */
+    private function validUsers(): UserRepositoryInterface
+    {
         $userRepository = $this->createStub(UserRepositoryInterface::class);
         $userRepository->method('getValid')->willReturn([self::SOMEONE_ELSE, self::VIEWER]);
 
-        return $this->callApi(
-            new RecordPlay8Method($modelFactory, $this->privilegeChecker, $userRepository),
-            ['id' => '1', 'user' => (string) self::SOMEONE_ELSE]
-        );
+        return $userRepository;
     }
 }

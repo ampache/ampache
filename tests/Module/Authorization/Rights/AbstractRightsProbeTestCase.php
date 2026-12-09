@@ -38,11 +38,14 @@ use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
+use Ampache\Module\Api\OpenSubsonic\OpenSubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Subsonic_Api;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\FunctionChecker;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
 use Ampache\Module\Authorization\Check\PrivilegeChecker;
@@ -149,6 +152,16 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
+     * The guards a probed row names that its probe cannot run, by row key and `Class::method`, with the reason
+     *
+     * @return array<string, array<string, string>>
+     */
+    protected static function unprobedGuards(): array
+    {
+        return [];
+    }
+
+    /**
      * Every combination of the values the conditions of a row name, plus the other side of each switch
      *
      * @return list<array<string, string>>
@@ -226,6 +239,28 @@ abstract class AbstractRightsProbeTestCase extends TestCase
         }
     }
 
+    public function testEveryUnprobedGuardIsOneTheRowNames(): void
+    {
+        $stale = [];
+        foreach (static::unprobedGuards() as $key => $guards) {
+            $named = [];
+            foreach (new RightsMatrix()->byCategory(static::category()) as $right) {
+                if ($right->key() === $key) {
+                    $named = $right->guards;
+                }
+            }
+
+            foreach ($guards as $guard => $reason) {
+                if (!in_array($guard, $named, true) || $reason === '') {
+                    $stale[] = $key . ' ' . $guard;
+                }
+            }
+        }
+
+        // a reason left behind by a guard the row no longer names would excuse nothing
+        self::assertSame([], $stale);
+    }
+
     public function testEveryViewOfTheInterfaceIsProbed(): void
     {
         $views = [];
@@ -247,7 +282,46 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     {
         $this->arrange($role, $values);
 
-        self::assertSame($expected, $this->probes()[$key]());
+        $watched = [];
+        if (extension_loaded('pcov') && ini_get('pcov.enabled') === '1') {
+            $watched = $this->watchedGuards($key);
+        }
+
+        if ($watched === []) {
+            self::assertSame($expected, $this->probes()[$key]());
+
+            return;
+        }
+
+        \pcov\clear();
+        \pcov\start();
+        try {
+            $answer = $this->probes()[$key]();
+        } finally {
+            \pcov\stop();
+        }
+
+        self::assertSame($expected, $answer);
+        if (!$answer) {
+            // a refused account may stop at the first door, before the others
+            return;
+        }
+
+        // an account let through went past every door the row names: one the probe never entered is untested
+        $entered = \pcov\collect(\pcov\inclusive, array_values(array_unique(array_column($watched, 0))));
+        $missed  = [];
+        foreach ($watched as $guard => [$file, $first, $last]) {
+            $hits = array_filter(
+                $entered[$file] ?? [],
+                static fn(int $hit, int $line): bool => $hit > 0 && $line >= $first && $line <= $last,
+                ARRAY_FILTER_USE_BOTH
+            );
+            if ($hits === []) {
+                $missed[] = $guard;
+            }
+        }
+
+        self::assertSame([], $missed, 'guards of ' . $key . ' the probe never ran; probe them or list them in unprobedGuards()');
     }
 
     /**
@@ -260,18 +334,42 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
-     * What the probes of the guards one row names answer, all alike, or a failure naming the row's guards as split
+     * What the probes of the guards one row names answer, all alike, or a failure when two doors of the code disagree
      *
      * @param Closure(): bool ...$probes
      */
     protected function agreeing(Closure ...$probes): bool
     {
-        $answers = array_values(array_unique(array_map(static fn(Closure $probe): bool => $probe(), $probes)));
-        if (count($answers) > 1) {
-            throw new LogicException('the guards of one row disagree: the row has to be split');
+        $answers = [];
+        foreach (array_values($probes) as $at => $probe) {
+            // each door starts from the case as arrange() left it, whatever the one before swapped or configured
+            $dic    = $GLOBALS['dic'];
+            $config = AmpConfig::get_all();
+            try {
+                $answers[$at + 1] = $probe();
+            } finally {
+                $GLOBALS['dic'] = $dic;
+                foreach (array_keys(AmpConfig::get_all()) as $name) {
+                    AmpConfig::set($name, $config[$name] ?? null, true);
+                }
+            }
         }
 
-        return $answers[0];
+        if (count(array_unique($answers)) > 1) {
+            $said = [];
+            foreach ($answers as $door => $answer) {
+                $verdict = 'refuses';
+                if ($answer) {
+                    $verdict = 'lets through';
+                }
+
+                $said[] = 'door ' . $door . ' ' . $verdict;
+            }
+
+            self::fail('the guards of one row disagree: the code checks this right differently at two of its doors (' . implode(', ', $said) . ', in the order of the probe)');
+        }
+
+        return reset($answers);
     }
 
     /**
@@ -346,32 +444,71 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
-     * False for nobody signed in, whom the Subsonic application turns away first, and for an unauthorized account;
-     * any other error leaves the case incomplete, since the handler may have stopped before its check
+     * True once a method of API 3 or 4, which prints its answer, refusals included, went past its check, false when
+     * it refused the account; with `$pastTheCheck`, an answer without that text leaves the case incomplete
      *
-     * Every parameter the handler checks for is given as `1`, an id or a text alike.
-     *
-     * @param Closure(SubsonicResponseHandlerInterface, User): mixed $run runs the handler for the viewer
+     * @param array<string, mixed> $input
      */
-    protected function callSubsonic(Closure $run): bool
+    protected function callPrintingApi(MethodInterface $method, array $input, string $pastTheCheck = ''): bool
     {
+        $passed  = false;
+        $printed = $this->printed(function () use ($method, $input, &$passed): void {
+            $passed = $this->callApi($method, ['api_format' => 'json', 'auth' => '', ...$input]);
+        });
+
+        if (!$passed || str_contains($printed, 'does not have access') || str_contains($printed, 'Access Denied')) {
+            return false;
+        }
+
+        if ($pastTheCheck !== '' && !str_contains($printed, $pastTheCheck)) {
+            self::markTestIncomplete('the API method answered something else: ' . $printed);
+        }
+
+        return true;
+    }
+
+    /**
+     * False for nobody signed in, whom the Subsonic application turns away first, and for an account refused with
+     * SSERROR_UNAUTHORIZED or one of `$refusals`; any other error leaves the case incomplete, since the handler may
+     * have stopped before its check
+     *
+     * @param Closure(OpenSubsonicResponseHandlerInterface&SubsonicResponseHandlerInterface, User): mixed $run runs
+     * the handler for the viewer
+     * @param ?array<string, string> $input the parameters the handler finds, every one it checks for given as `1`
+     * when null
+     * @param list<int> $refusals the errors of a refused account, besides SSERROR_UNAUTHORIZED
+     * @param list<int> $pastTheCheck the errors a handler answers once past its check, which are no refusal
+     * @param class-string<OpenSubsonicResponseHandlerInterface|SubsonicResponseHandlerInterface> $responseHandlerInterface
+     */
+    protected function callSubsonic(
+        Closure $run,
+        ?array $input = null,
+        array $refusals = [],
+        array $pastTheCheck = [],
+        string $responseHandlerInterface = SubsonicResponseHandlerInterface::class,
+    ): bool {
         if (!$this->viewer instanceof User) {
             return false;
         }
 
+        $parameters = static fn(): string => '1';
+        if ($input !== null) {
+            $parameters = static fn(array $given, string $parameter): string|false => $input[$parameter] ?? false;
+        }
+
         $errors          = [];
-        $responseHandler = $this->createStub(SubsonicResponseHandlerInterface::class);
-        $responseHandler->method('checkParameter')->willReturn('1');
-        $responseHandler->method('errorOutput')->willReturnCallback(static function (array $input, int $errorCode) use (&$errors): void {
+        $responseHandler = $this->createStub($responseHandlerInterface);
+        $responseHandler->method('checkParameter')->willReturnCallback($parameters);
+        $responseHandler->method('errorOutput')->willReturnCallback(static function (array $given, int $errorCode) use (&$errors): void {
             $errors[] = $errorCode;
         });
         $run($responseHandler, $this->viewer);
 
-        if (in_array(Subsonic_Api::SSERROR_UNAUTHORIZED, $errors, true)) {
+        if (array_intersect([Subsonic_Api::SSERROR_UNAUTHORIZED, ...$refusals], $errors) !== []) {
             return false;
         }
 
-        if ($errors !== []) {
+        if (array_diff($errors, $pastTheCheck) !== []) {
             self::markTestIncomplete('the Subsonic handler answered an error that is no refusal: ' . implode(', ', $errors));
         }
 
@@ -440,6 +577,41 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
+     * What the interface checks of a page answer, by level, the page stopped at the check of `$stopAt`, or at its
+     * first check when none is given
+     *
+     * @param Closure(GuiGatekeeperInterface): mixed $run runs the page with the gatekeeper given
+     * @return array<int, bool>
+     */
+    protected function interfaceChecks(Closure $run, ?AccessLevelEnum $stopAt = null): array
+    {
+        $real       = $this->gatekeeper();
+        $answers    = [];
+        $gatekeeper = $this->createStub(GuiGatekeeperInterface::class);
+        $gatekeeper->method('getUser')->willReturn($real->getUser());
+        $gatekeeper->method('getUserId')->willReturn($real->getUserId());
+        $gatekeeper->method('mayAccess')->willReturnCallback(static function (AccessTypeEnum $type, AccessLevelEnum $level) use ($real, $stopAt, &$answers): bool {
+            $answers[$level->value] = $real->mayAccess($type, $level);
+            if (!$stopAt instanceof AccessLevelEnum || $level === $stopAt) {
+                throw new LogicException('stopped at the check');
+            }
+
+            return $answers[$level->value];
+        });
+
+        ob_start();
+        try {
+            $run($gatekeeper);
+        } catch (LogicException) {
+            // the page stopped at its check
+        } finally {
+            ob_end_clean();
+        }
+
+        return $answers;
+    }
+
+    /**
      * The views whose method needs more than the generic probe of viewAnswers(), by `Class::method`, or by the key of
      * the row and `Class::method` for a view that answers several rows
      *
@@ -475,6 +647,21 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
+     * Whether a page offers the action, as its first interface check answers; the page is stopped there
+     *
+     * @param Closure(GuiGatekeeperInterface): mixed $run runs the page with the gatekeeper given
+     */
+    protected function offersIt(Closure $run): bool
+    {
+        $answers = $this->interfaceChecks($run);
+        if ($answers === []) {
+            throw new LogicException('the page made no interface check');
+        }
+
+        return reset($answers);
+    }
+
+    /**
      * Whether the page of a web action got as far as its header, the action built as viewAnswers() builds a view
      *
      * @param class-string<ApplicationActionInterface> $action
@@ -499,6 +686,30 @@ abstract class AbstractRightsProbeTestCase extends TestCase
         }
 
         return $ownerId;
+    }
+
+    /**
+     * Everything the call prints, with every buffer it leaves open closed, even when it closes one itself as API 3
+     * and 4 do
+     *
+     * @param Closure(): mixed $run
+     */
+    protected function printed(Closure $run): string
+    {
+        $level = ob_get_level();
+        // the second buffer stands for the one the method closes, which ApiHandler opened
+        ob_start();
+        ob_start();
+        $printed = '';
+        try {
+            $run();
+        } finally {
+            while (ob_get_level() > $level) {
+                $printed = ob_get_clean() . $printed;
+            }
+        }
+
+        return $printed;
     }
 
     /**
@@ -568,6 +779,37 @@ abstract class AbstractRightsProbeTestCase extends TestCase
             $run($ui);
         } catch (AccessDeniedException|LogicException) {
             return $reached;
+        }
+
+        return $reached;
+    }
+
+    /**
+     * Whether the action called that method of a service, stopped there; the service is handed to `$run` and to
+     * the models that look it up statically
+     *
+     * @param class-string $service
+     * @param Closure(Stub): mixed $run
+     */
+    protected function reachesTheService(string $service, string $method, Closure $run): bool
+    {
+        $reached = false;
+        $stub    = $this->createStub($service);
+        $stub->method($method)->willReturnCallback(static function () use (&$reached): never {
+            $reached = true;
+
+            throw new LogicException('stopped past the check');
+        });
+        $this->provide([$service => $stub]);
+
+        try {
+            $run($stub);
+        } catch (AccessDeniedException) {
+            return $reached;
+        } catch (LogicException $error) {
+            if (!$reached) {
+                throw $error;
+            }
         }
 
         return $reached;
@@ -727,7 +969,7 @@ abstract class AbstractRightsProbeTestCase extends TestCase
 
         $privilegeChecker = $this->privilegeChecker;
         $functionChecker  = $this->functionChecker;
-        $dic              = $this->createStub(ContainerInterface::class);
+        $dic              = $this->createStub(Container::class);
         // anything else a model looks up statically is a repository, whose rows have no say in the rule
         $dic->method('get')->willReturnCallback(
             fn(string $id): object => match ($id) {
@@ -736,6 +978,8 @@ abstract class AbstractRightsProbeTestCase extends TestCase
                 default => $this->createStub($id),
             }
         );
+        // no plugin is built: a plugin comes from make()
+        $dic->method('make')->willReturn(null);
 
         $GLOBALS['dic']  = $dic;
         $GLOBALS['user'] = $this->viewer;
@@ -835,5 +1079,32 @@ abstract class AbstractRightsProbeTestCase extends TestCase
         }
 
         return $item;
+    }
+
+    /**
+     * The guards of a probed row its probe has to enter, by `Class::method`, with their file and lines
+     *
+     * @return array<string, array{0: string, 1: int, 2: int}>
+     */
+    private function watchedGuards(string $key): array
+    {
+        $watched = [];
+        foreach (new RightsMatrix()->byCategory(static::category()) as $right) {
+            if ($right->key() !== $key) {
+                continue;
+            }
+
+            foreach ($right->guards as $guard) {
+                if (isset(static::unprobedGuards()[$key][$guard])) {
+                    continue;
+                }
+
+                [$class, $method] = explode('::', $guard);
+                $reflection       = new ReflectionMethod($class, $method);
+                $watched[$guard]  = [(string) $reflection->getFileName(), (int) $reflection->getStartLine(), (int) $reflection->getEndLine()];
+            }
+        }
+
+        return $watched;
     }
 }
