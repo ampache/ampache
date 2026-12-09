@@ -51,7 +51,7 @@ enum WantedDownloadStateEnum: string
             self::DOWNLOADING => T_('Downloading'),
             self::FAILED => T_('Failed'),
             self::NOT_FOUND => T_('Not Found'),
-            self::PENDING => T_('Pending'),
+            self::PENDING => T_('pending'),
         };
     }
 }
