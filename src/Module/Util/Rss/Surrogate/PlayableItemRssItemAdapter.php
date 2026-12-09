@@ -100,8 +100,8 @@ final readonly class PlayableItemRssItemAdapter implements RssItemInterface
 
         if ($this->playable instanceof container_item) {
             $parent = $this->playable->get_parent();
-            if (($parent['object_type'] ?? null) === LibraryItemEnum::ARTIST && ($parent['object_id'] ?? 0) > 0) {
-                $artist = $this->libraryItemLoader->load(LibraryItemEnum::ARTIST, (int) $parent['object_id'], [Artist::class]);
+            if ($parent !== null && $parent['object_type'] === LibraryItemEnum::ARTIST && $parent['object_id'] > 0) {
+                $artist = $this->libraryItemLoader->load(LibraryItemEnum::ARTIST, $parent['object_id'], [Artist::class]);
                 if ($artist instanceof Artist) {
                     return $this->musicBrainzUrl($artist);
                 }
