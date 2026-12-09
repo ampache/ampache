@@ -47,11 +47,11 @@ enum WantedDownloadStateEnum: string
     public function label(): string
     {
         return match ($this) {
-            self::COMPLETED => T_('Completed'),
+            self::COMPLETED => T_('completed'),
             self::DOWNLOADING => T_('Downloading'),
             self::FAILED => T_('Failed'),
             self::NOT_FOUND => T_('Not Found'),
-            self::PENDING => T_('Pending'),
+            self::PENDING => T_('pending'), // @TODO all status strings should be upper/lower but lets worry about that later (Ampache 9)
         };
     }
 }

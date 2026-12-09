@@ -247,9 +247,9 @@ class Wanted extends database_object
         }
 
         return match ($this->accepted) {
-            self::IGNORED => T_('Ignored'),
-            self::ACCEPTED => T_('Accepted'),
-            default => T_('Pending'),
+            self::IGNORED => T_('ignored'),
+            self::ACCEPTED => T_('accepted'),
+            default => T_('pending'),
         };
     }
 

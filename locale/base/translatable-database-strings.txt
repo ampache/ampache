@@ -735,6 +735,10 @@ msgid "Browse by Original Year for albums (falls back to Year)"
 msgstr ""
 
 #: Ampache preference description
+msgid "Wanted Notification Method"
+msgstr ""
+
+#: Ampache preference description
 msgid "Use WebDAV backend"
 msgstr ""
 

@@ -28,12 +28,10 @@ namespace Ampache\Module\Api\Ajax\Handler;
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\Artist\ArtistInfoView;
 use Ampache\Gui\Artist\RecommendedArtistsView;
-use Ampache\Gui\GuiFactoryInterface;
 use Ampache\Gui\Index\NowPlayingSimilarView;
 use Ampache\Gui\Index\RandomAlbumsView;
 use Ampache\Gui\Index\RandomVideosView;
 use Ampache\Gui\Sidebar\SidebarViewFactoryInterface;
-use Ampache\Gui\Song\SongListPanelView;
 use Ampache\Gui\Stats\RecentlyPlayedMode;
 use Ampache\Gui\Stats\RecentlyPlayedView;
 use Ampache\Gui\Wanted\MissingAlbumsView;
@@ -75,7 +73,6 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
         private VideoRepositoryInterface $videoRepository,
         private WantedManagerInterface $wantedManager,
         private GatekeeperFactoryInterface $gatekeeperFactory,
-        private GuiFactoryInterface $guiFactory,
         private BrowseFactoryInterface $browseFactory,
         private SidebarViewFactoryInterface $sidebarViewFactory,
     ) {}
@@ -95,21 +92,12 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
             case 'top_tracks':
                 $artist                = new Artist((int) $this->requestParser->getFromRequest('artist'));
                 $object_ids            = $this->songRepository->getTopSongsByArtist($artist, AmpConfig::get_int('popular_threshold', 10));
-                $results['top_tracks'] = $this->createSongListPanelView(
-                    'top_tracks',
-                    $object_ids,
-                    ['cel_artist'],
-                    'topTracksIndexes();'
-                )->render();
+                $results['top_tracks'] = $this->renderSongBrowse($object_ids, ['cel_artist'], 'topTracksIndexes();');
                 break;
             case 'artist_songs':
                 $artistId         = (int) $this->requestParser->getFromRequest('artist');
                 $object_ids       = $this->songRepository->getByArtist($artistId);
-                $results['songs'] = $this->createSongListPanelView(
-                    'songs',
-                    $object_ids,
-                    ['cel_artist']
-                )->render();
+                $results['songs'] = $this->renderSongBrowse($object_ids, ['cel_artist']);
                 break;
             case 'artist_playlists':
                 $artistId = (int) $this->requestParser->getFromRequest('artist');
@@ -260,11 +248,7 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                 // randomize and slice
                 shuffle($object_ids);
                 $object_ids               = array_slice($object_ids, 0, AmpConfig::get_int('popular_threshold', 10));
-                $results['similar_songs'] = $this->createSongListPanelView(
-                    'similar_songs',
-                    $object_ids,
-                    []
-                )->render();
+                $results['similar_songs'] = $this->renderSongBrowse($object_ids, []);
                 break;
             case 'similar_now_playing':
                 $media_id = (int) $this->requestParser->getFromRequest('media_id');
@@ -683,28 +667,26 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
      * @param list<int> $songIds
      * @param list<string> $hiddenColumns
      */
-    private function createSongListPanelView(
-        string $tableId,
-        array $songIds,
-        array $hiddenColumns,
-        ?string $onRenderScript = null,
-    ): SongListPanelView {
-        return new SongListPanelView(
-            $this->guiFactory,
-            $this->gatekeeperFactory->createGuiGatekeeper(),
-            $tableId,
-            $songIds,
-            $hiddenColumns,
-            User::is_registered() && AmpConfig::get('ratings'),
-            (bool) AmpConfig::get('hide_genres'),
-            (bool) AmpConfig::get('hide_moods'),
-            (bool) AmpConfig::get('album_group'),
-            AmpConfig::get('licensing') && AmpConfig::get('show_license'),
-            (bool) AmpConfig::get('show_composer'),
-            (bool) AmpConfig::get('show_played_times'),
-            (bool) AmpConfig::get('show_skipped_times'),
-            Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER),
-            $onRenderScript
-        );
+    /**
+     * Renders song ids as a sortable song browse.
+     *
+     * @param list<int> $songIds
+     * @param list<string> $hiddenColumns
+     */
+    private function renderSongBrowse(array $songIds, array $hiddenColumns, ?string $onRenderScript = null): string
+    {
+        $browse = $this->browseFactory->create();
+        $browse->set_type('song');
+        $browse->set_use_filters(false);
+        $browse->set_use_alpha(false, false);
+
+        ob_start();
+        $browse->show_objects($songIds, ['hide' => $hiddenColumns]);
+        $browse->store();
+        if ($onRenderScript !== null) {
+            echo '<script>' . $onRenderScript . '</script>';
+        }
+
+        return (string) ob_get_clean();
     }
 }
