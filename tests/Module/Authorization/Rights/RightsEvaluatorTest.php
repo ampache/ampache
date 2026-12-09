@@ -96,6 +96,8 @@ class RightsEvaluatorTest extends TestCase
         self::assertSame('1', $defaults['upload_allow_edit']);
         self::assertSame('25', $defaults['upload_access_level']);
         self::assertSame('user', $defaults['config:webplayer_level']);
+        // spelled "true" in the shipped config file
+        self::assertSame('1', $defaults['config:sociable']);
         // commented out in the shipped config file
         self::assertSame('', $defaults['config:delete_from_disk']);
     }

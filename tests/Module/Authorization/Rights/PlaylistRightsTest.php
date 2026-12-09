@@ -25,16 +25,28 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\Browse\ListRenderer\AlbumListRenderer;
+use Ampache\Gui\Browse\ListRenderer\ArtistListRenderer;
+use Ampache\Gui\Browse\ListRenderer\GenreListRenderer;
+use Ampache\Gui\Browse\ListRenderer\LabelListRenderer;
+use Ampache\Gui\Browse\ListRenderer\PlaylistFolderListRenderer;
+use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Jellyfin\JellyfinUserPolicy;
 use Ampache\Module\Api\Method\Api8\PlaylistAdd8Method;
+use Ampache\Module\Api\Method\Api8\PlaylistFolderCreate8Method;
 use Ampache\Module\Api\Method\PlaylistDeleteMethod;
 use Ampache\Module\Api\Method\PlaylistEditMethod;
 use Ampache\Module\Api\Method\PlaylistMethod;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Application\Browse\PlaylistFolderAction;
+use Ampache\Module\Application\Index\ShowAction as IndexShowAction;
+use Ampache\Module\Application\Mashup\ShowAction as MashupShowAction;
 use Ampache\Module\Application\Playlist\AddSongAction;
 use Ampache\Module\Application\Playlist\CreateAction;
 use Ampache\Module\Application\Playlist\DeletePlaylistAction;
 use Ampache\Module\Application\Playlist\ImportPlaylistAction;
 use Ampache\Module\Application\Search\SaveAsPlaylistAction;
+use Ampache\Module\Application\WebPlayer\ShowEmbeddedAction;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
@@ -57,6 +69,21 @@ class PlaylistRightsTest extends AbstractRightsProbeTestCase
     }
 
     #[Override]
+    protected static function interfaceUnprobed(): array
+    {
+        return [
+            AlbumListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            ArtistListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            GenreListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            LabelListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            IndexShowAction::class . '::run' => 'renders the whole home page, whose lists take the flag',
+            MashupShowAction::class . '::run' => 'renders the whole mashup page, whose lists take the flag',
+            ShowEmbeddedAction::class . '::run' => 'renders the whole web player',
+            PlaylistFolderListRenderer::class . '::mayCreate' => 'reads the folder of the list it renders, which only renderList() hands it',
+        ];
+    }
+
+    #[Override]
     protected static function unprobed(): array
     {
         return [
@@ -69,6 +96,18 @@ class PlaylistRightsTest extends AbstractRightsProbeTestCase
             'playlist.add@jellyfin',
             'playlist.delete@subsonic',
             'playlist.delete@jellyfin',
+            'playlist.folder_public@web',
+            'playlist.open@web',
+            'playlist.open@subsonic',
+            'playlist.open@jellyfin',
+        ];
+    }
+
+    #[Override]
+    protected function interfaceProbes(): array
+    {
+        return [
+            JellyfinUserPolicy::class . '::build' => fn(): bool => $this->jellyfinPolicySays('EnableContentDeletion'),
         ];
     }
 
@@ -106,7 +145,26 @@ class PlaylistRightsTest extends AbstractRightsProbeTestCase
             'playlist.delete@web' => $this->deleteOnTheWeb(...),
             'playlist.delete@api' => fn(): bool => $this->callApi(new PlaylistDeleteMethod($this->createModelFactory()), ['filter' => '1']),
             'playlist.open@api' => $this->openThroughApi(...),
+            'playlist.folder@web' => fn(): bool => $this->opensThePage(PlaylistFolderAction::class),
+            'playlist.folder@api' => fn(): bool => $this->createFolderThroughApi('private'),
+            'playlist.folder_public@api' => fn(): bool => $this->createFolderThroughApi('public'),
         ];
+    }
+
+    /**
+     * Whether a folder of that type got past the check; a public one asked for too low is answered access denied
+     */
+    private function createFolderThroughApi(string $type): bool
+    {
+        $refused = false;
+        $output  = $this->createStub(ApiOutputInterface::class);
+        $output->method('error')->willReturnCallback(static function (int $version, int $code) use (&$refused): string {
+            $refused = $refused || $code === ErrorCodeEnum::ACCESS_DENIED;
+
+            return '';
+        });
+
+        return $this->callApi($this->build(PlaylistFolderCreate8Method::class), ['name' => 'folder', 'type' => $type], $output) && !$refused;
     }
 
     /**

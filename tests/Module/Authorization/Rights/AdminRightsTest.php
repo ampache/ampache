@@ -25,8 +25,15 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\Browse\ListRenderer\UserListRenderer;
+use Ampache\Gui\Preferences\PreferenceHelpCatalog;
+use Ampache\Gui\Preferences\PreferencesViewFactory;
+use Ampache\Module\Api\Ajax\Handler\IndexAjaxHandler;
+use Ampache\Module\Api\Jellyfin\JellyfinUserPolicy;
 use Ampache\Module\Api\Method\CatalogAddMethod;
 use Ampache\Module\Api\Method\PreferenceEditMethod;
+use Ampache\Module\Api\Method\PreferenceItemBuilder;
+use Ampache\Module\Api\Method\SystemPreferencesMethod;
 use Ampache\Module\Api\Method\UserCreateMethod;
 use Ampache\Module\Api\Method\UsersMethod;
 use Ampache\Module\Api\Subsonic\Handler\UserHandler;
@@ -38,14 +45,21 @@ use Ampache\Module\Application\Admin\Access\UpdateRecordAction;
 use Ampache\Module\Application\Admin\Catalog\GarbageCollectAction;
 use Ampache\Module\Application\Admin\Catalog\ShowCatalogsAction;
 use Ampache\Module\Application\Admin\Filter\ShowAction as CatalogFilterShowAction;
+use Ampache\Module\Application\Admin\Index\ShowAction as AdminIndexShowAction;
+use Ampache\Module\Application\Admin\License\ShowAction as LicenseShowAction;
 use Ampache\Module\Application\Admin\Mail\ShowAction as MailShowAction;
 use Ampache\Module\Application\Admin\Modules\InstallPluginAction;
 use Ampache\Module\Application\Admin\Modules\ShowAction as ModulesShowAction;
+use Ampache\Module\Application\Admin\System\ShowClearCacheAction;
 use Ampache\Module\Application\Admin\System\ShowDebugAction;
+use Ampache\Module\Application\Admin\System\ShowRightsAction;
+use Ampache\Module\Application\Admin\Upload\ShowAction as UploadShowAction;
 use Ampache\Module\Application\Admin\User\ShowAction as UserShowAction;
 use Ampache\Module\Application\DemocraticPlayback\ShowCreateAction;
 use Ampache\Module\Application\LocalPlay\ShowInstancesAction;
+use Ampache\Module\Application\Login\DefaultAction as LoginDefaultAction;
 use Ampache\Module\Application\Preferences\AdminUpdatePreferencesAction;
+use Ampache\Module\Application\Update\ShowAction as UpdateShowAction;
 use Ampache\Module\Authorization\AccessListManagerInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\System\Plugin\PluginManagerInterface;
@@ -61,6 +75,7 @@ use Ampache\Repository\UpdateInfoRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Override;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\NullLogger;
 
@@ -76,10 +91,33 @@ class AdminRightsTest extends AbstractRightsProbeTestCase
     }
 
     #[Override]
+    protected static function interfaceUnprobed(): array
+    {
+        return [
+            UserListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            PreferencesViewFactory::class . '::create' => 'collects the preferences of the account shown, through a final collector reading the database',
+            LoginDefaultAction::class . '::run' => 'signs the account in before it tells an admin about the update',
+            IndexAjaxHandler::class . '::handle' => 'builds the blocks of the home page from the database',
+        ];
+    }
+
+    #[Override]
     protected static function unprobed(): array
     {
         return [
             'admin.catalogs@jellyfin',
+            'admin.user_details@api',
+            'admin.user_details@subsonic',
+            'admin.history@web',
+            'admin.update@api',
+        ];
+    }
+
+    #[Override]
+    protected function interfaceProbes(): array
+    {
+        return [
+            JellyfinUserPolicy::class . '::build' => fn(): bool => $this->jellyfinPolicySays('IsAdministrator'),
         ];
     }
 
@@ -179,6 +217,14 @@ class AdminRightsTest extends AbstractRightsProbeTestCase
             'admin.democratic@web' => fn(): bool => $this->reachesTheHeader(
                 fn(UiInterface $ui): mixed => new ShowCreateAction($ui, $this->config)->run($request, $this->gatekeeper())
             ),
+            'admin.index@web' => fn(): bool => $this->opensThePage(AdminIndexShowAction::class),
+            'admin.licenses@web' => fn(): bool => $this->opensThePage(LicenseShowAction::class),
+            'admin.system@web' => fn(): bool => $this->opensThePage(ShowClearCacheAction::class),
+            'admin.rights@web' => fn(): bool => $this->opensThePage(ShowRightsAction::class, ['rightsMatrix' => new RightsMatrix(), 'rightsEvaluator' => new RightsEvaluator($this->config, new RightsMatrix()), 'preferenceHelpCatalog' => new PreferenceHelpCatalog()]),
+            'admin.update@web' => fn(): bool => $this->isLetThrough(fn(): ?ResponseInterface => $this->build(UpdateShowAction::class)->run($request, $this->gatekeeper())),
+            'admin.system_preferences@api' => fn(): bool => $this->callApi($this->build(SystemPreferencesMethod::class, ['preferenceItemBuilder' => new PreferenceItemBuilder()]), []),
+            'admin.uploads@web' => fn(): bool => $this->opensThePage(UploadShowAction::class),
+            'admin.user_activity@web' => fn(): bool => $this->viewAnswers(UserListRenderer::class . '::showActivity'),
         ];
     }
 

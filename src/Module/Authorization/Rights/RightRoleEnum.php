@@ -67,6 +67,14 @@ enum RightRoleEnum: string
     }
 
     /**
+     * Whether the role is signed in and stands at `$lowest` or above; nobody signed in reaches no level, not even 0
+     */
+    public function isAtLeast(self $lowest): bool
+    {
+        return $this !== self::ANONYMOUS && $this->level()->value >= $lowest->level()->value;
+    }
+
+    /**
      * The column header
      */
     public function label(): string

@@ -56,6 +56,7 @@ final readonly class Right
      * @param list<string> $guards the `Class::method` checking it, for whoever has to check or change the rule
      * @param string $help only when the label alone would not tell a newcomer what is meant
      * @param string $untested what no test checks on this row and why, empty while the tests run its guard in full
+     * @param list<string> $interface the `Class::method` showing or hiding what leads to it, which follows the same cells
      */
     public function __construct(
         public string $id,
@@ -66,6 +67,7 @@ final readonly class Right
         public array $guards,
         public string $help = '',
         public string $untested = '',
+        public array $interface = [],
     ) {}
 
     /**
@@ -84,6 +86,23 @@ final readonly class Right
     public function cell(RightRoleEnum $role): bool|array
     {
         return $this->cells[$role->value];
+    }
+
+    /**
+     * The conditions of every cell in column order, repeats included; a plain yes or no cell has none
+     *
+     * @return list<array{0: string, 1: string, 2?: string}>
+     */
+    public function conditions(): array
+    {
+        $conditions = [];
+        foreach ($this->cells as $cell) {
+            if (is_array($cell)) {
+                $conditions = [...$conditions, ...$cell];
+            }
+        }
+
+        return $conditions;
     }
 
     /**

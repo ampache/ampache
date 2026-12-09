@@ -40,15 +40,16 @@ $technical  = $this->isDocumentation(); ?>
     .rights_guards { font-size: smaller; opacity: 0.7; }
     .rights_guards summary { cursor: pointer; }
     .rights_guards ul { margin: 0.2em 0 0; padding-left: 1.4em; }
+    .rights_guards_title { margin-top: 0.4em; font-weight: 600; }
     #rights tr.rights_inactive td { background-image: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.15) 0 6px, transparent 6px 12px); }
-    #rights tr.rights_untested td { opacity: 0.7; font-style: italic; }
-    #rights td:first-child { min-width: 16em; }
+    #rights .rights_untested summary { display: inline-block; margin-top: 0.3em; padding: 0 0.5em; border: 1px solid currentColor; border-radius: 0.8em; font-size: smaller; opacity: 0.75; cursor: pointer; }
+    #rights td:first-child { min-width: 12em; }
     #rights .tab_content { overflow-x: auto; }
     #rights .rights_condition { margin-left: 1.2em; text-indent: -1.2em; }
-    #rights .rights_key { white-space: nowrap; }
     #rights .rights_condition code { cursor: help; text-decoration: underline dotted; }
     #rights .rights_needs { font-size: smaller; opacity: 0.8; }
     #tabs li.rights_tab_empty a { opacity: 0.4; }
+    #rights #tabs li { line-height: 2; }
     #rights .rights_column_hover { box-shadow: inset 0 0 0 9999px rgba(128, 128, 128, 0.2); }
     .rights_summary { margin: 0 0 1em; padding: 0.6em 0.9em; border-left: 3px solid rgba(128, 128, 128, 0.6); background-color: rgba(128, 128, 128, 0.12); border-radius: 4px; }
     .rights_toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 1.2em; margin: 0 0 1.2em; }
@@ -110,16 +111,16 @@ $technical  = $this->isDocumentation(); ?>
                 <tbody>
                     <?php foreach ($this->getRows($category) as $row) {
                         $right   = $row['right'];
-                        $verdict = ($isMatrix) ? null : $this->verdict($right);
+                        $verdict = null;
+                        if (!$isMatrix) {
+                            $verdict = $this->verdict($right);
+                        }
                         $classes = [];
                         if ($verdict !== null && !$verdict['allowed']) {
                             $classes[] = 'rights_refused';
                         }
                         if ($row['inactive']) {
                             $classes[] = 'rights_inactive';
-                        }
-                        if ($technical && $right->untested !== '') {
-                            $classes[] = 'rights_untested';
                         } ?>
                     <tr<?php echo ($classes !== []) ? ' class="' . implode(' ', $classes) . '"' : ''; ?>>
                         <td>
@@ -129,7 +130,10 @@ $technical  = $this->isDocumentation(); ?>
                             <?php } ?>
                             <?php if ($technical) { ?>
                             <?php if ($right->untested !== '') { ?>
-                            <br /><small><?php echo T_('Not checked by a test'); ?>: <?php echo $this->e($right->untested); ?></small>
+                            <details class="rights_untested">
+                                <summary><?php echo T_('Untested'); ?></summary>
+                                <small><?php echo $this->e($right->untested); ?></small>
+                            </details>
                             <?php } ?>
                             <details class="rights_guards">
                                 <summary><?php echo T_('Checked in'); ?></summary>
@@ -138,6 +142,14 @@ $technical  = $this->isDocumentation(); ?>
                                     <li><code><?php echo $this->e($guard); ?></code></li>
                                     <?php } ?>
                                 </ul>
+                                <?php if ($row['interface'] !== []) { ?>
+                                <div class="rights_guards_title"><?php echo T_('Interface'); ?></div>
+                                <ul>
+                                    <?php foreach ($row['interface'] as $view) { ?>
+                                    <li><code><?php echo $this->e($view); ?></code></li>
+                                    <?php } ?>
+                                </ul>
+                                <?php } ?>
                             </details>
                             <?php } ?>
                         </td>
@@ -156,7 +168,7 @@ $technical  = $this->isDocumentation(); ?>
                             } else { ?>
                             <div class="rights_needs"><?php echo $this->e($cell['needs']); ?></div>
                             <?php foreach ($cell['conditions'] as $condition) { ?>
-                            <div class="rights_condition <?php echo ($condition['holds']) ? 'rights_yes' : 'rights_no'; ?>"><span class="rights_key"><?php echo ($condition['holds']) ? '✓' : '✗'; ?> <code title="<?php echo $this->e($condition['title']); ?>"><?php echo $this->e($condition['key']); ?></code></span> <?php echo $this->e($condition['test']); ?></div>
+                            <div class="rights_condition <?php echo ($condition['holds']) ? 'rights_yes' : 'rights_no'; ?>"><span class="rights_key"><?php echo ($condition['holds']) ? '✓' : '✗'; ?> <code title="<?php echo $this->e($condition['title']); ?>"><?php echo str_replace('_', '_<wbr>', $this->e($condition['key'])); ?></code></span> <?php echo $this->e($condition['test']); ?></div>
                             <?php }
                             } ?>
                         </td>

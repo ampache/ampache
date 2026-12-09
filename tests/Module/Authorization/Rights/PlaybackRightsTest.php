@@ -26,9 +26,18 @@ declare(strict_types=1);
 namespace Ampache\Module\Authorization\Rights;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Gui\Browse\ListRenderer\PlaylistFolderListRenderer;
+use Ampache\Gui\Browse\ListRenderer\PodcastEpisodeListRenderer;
+use Ampache\Gui\Browse\ListRenderer\SmartPlaylistListRenderer;
+use Ampache\Gui\Browse\ListRenderer\VideoListRenderer;
+use Ampache\Gui\Folder\FolderViewAdapter;
+use Ampache\Gui\Sidebar\LocalplaySidebarView;
+use Ampache\Gui\Sidebar\SidebarViewFactory;
 use Ampache\Gui\Sidebar\SidebarViewFactoryInterface;
 use Ampache\Module\Api\Ajax\Handler\DemocraticPlaybackAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\LocalPlayAjaxHandler;
+use Ampache\Module\Api\Ajax\Handler\SearchAjaxHandler;
+use Ampache\Module\Api\Jellyfin\JellyfinUserPolicy;
 use Ampache\Module\Api\Jellyfin\Method\Playback\AudioStreamMethod;
 use Ampache\Module\Api\Method\Api8\Download8Method;
 use Ampache\Module\Api\Method\DemocraticMethod;
@@ -41,6 +50,7 @@ use Ampache\Module\Application\Batch\DefaultAction;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Pow\PowService;
 use Ampache\Module\Pow\PowServiceInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\ZipHandler;
@@ -68,6 +78,18 @@ class PlaybackRightsTest extends AbstractRightsProbeTestCase
     }
 
     #[Override]
+    protected static function interfaceUnprobed(): array
+    {
+        return [
+            PodcastEpisodeListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            VideoListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            PlaylistFolderListRenderer::class . '::renderSearchActions' => self::RENDERS_A_ROW,
+            SmartPlaylistListRenderer::class . '::renderRow' => self::RENDERS_A_ROW,
+            SidebarViewFactory::class . '::createSidebarView' => 'builds the whole sidebar, reading the session and the repositories of each tab',
+        ];
+    }
+
+    #[Override]
     protected static function unprobed(): array
     {
         return [
@@ -82,6 +104,29 @@ class PlaybackRightsTest extends AbstractRightsProbeTestCase
             'playback.disabled_download@web',
             'playback.disabled_download@api',
             'playback.disabled_download@subsonic',
+            'playback.now_playing_others@web',
+            'playback.mark_played@web',
+        ];
+    }
+
+    #[Override]
+    protected function interfaceProbes(): array
+    {
+        return [
+            // the sidebar offers localplay only once a controller is chosen, which the row takes for granted
+            FolderViewAdapter::class . '::canBatchDownload' => fn(): bool => $this->viewAnswers(FolderViewAdapter::class . '::canBatchDownload', ['object_type' => 'folder']),
+            LocalplaySidebarView::class . '::isEnabled' => function (): bool {
+                $this->configure('localplay_controller', 'mpd');
+
+                return $this->viewAnswers(LocalplaySidebarView::class . '::isEnabled');
+            },
+            'playback.stream@jellyfin ' . JellyfinUserPolicy::class . '::build' => fn(): bool => $this->jellyfinPolicySays('EnableMediaPlayback'),
+            // the policy reads `download`, left at its default since the row does not depend on it
+            'playback.download@jellyfin ' . JellyfinUserPolicy::class . '::build' => function (): bool {
+                $this->configure('download', '1');
+
+                return $this->jellyfinPolicySays('EnableContentDownloading');
+            },
         ];
     }
 
@@ -108,6 +153,13 @@ class PlaybackRightsTest extends AbstractRightsProbeTestCase
             'playback.democratic_vote@web' => $this->voteOnTheWeb(...),
             // an unknown method goes past every step a check could sit in, and is answered with an error
             'playback.democratic_vote@api' => fn(): bool => $this->callApi(new DemocraticMethod($this->createStub(ModelFactoryInterface::class)), ['method' => 'none']),
+            'playback.random_search@web' => $this->playSearchAtRandom(...),
+            // a scope the proof of work guards by default, in the mode that can spare a level
+            'playback.pow_exempt@web' => function (): bool {
+                $this->configure('pow_mode', 'all');
+
+                return !$this->build(PowService::class)->isRequired('batch', $this->viewer);
+            },
         ];
     }
 
@@ -175,6 +227,29 @@ class PlaybackRightsTest extends AbstractRightsProbeTestCase
             ->handle($this->viewer);
 
         return (string) ob_get_clean() !== '';
+    }
+
+    /**
+     * Whether the smart playlist was handed to the player, which the handler does through the session
+     */
+    private function playSearchAtRandom(): bool
+    {
+        if (!$this->viewer instanceof User) {
+            return false;
+        }
+
+        $requestParser = $this->createStub(RequestParserInterface::class);
+        $requestParser->method('getFromRequest')->willReturn('search_random');
+
+        unset($_SESSION['iframe']);
+        ob_start();
+        try {
+            $this->build(SearchAjaxHandler::class, ['requestParser' => $requestParser])->handle($this->viewer);
+        } finally {
+            ob_end_clean();
+        }
+
+        return isset($_SESSION['iframe']['target']);
     }
 
     /**

@@ -27,9 +27,11 @@ namespace Ampache\Module\Authorization\Rights;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainer;
+use Ampache\Config\ConfigContainerInterface;
 use Ampache\Gui\Preferences\PreferencePrerequisite;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Edit\EditObjectAction;
+use Ampache\Module\Api\Jellyfin\JellyfinUserPolicy;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException as ApiAccessDeniedException;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -38,17 +40,21 @@ use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Subsonic_Api;
+use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\Check\FunctionChecker;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
 use Ampache\Module\Authorization\Check\PrivilegeChecker;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
+use Ampache\Module\Authorization\GatekeeperFactoryInterface;
 use Ampache\Module\Authorization\GuiGatekeeper;
+use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Song\UploaderRefilingResolverInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
@@ -60,10 +66,19 @@ use Closure;
 use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\NullLogger;
+use ReflectionClass;
+use ReflectionMethod;
+use ReflectionNamedType;
+use ReflectionParameter;
+use ReflectionUnionType;
 
 /**
  * Runs every row of one category of the rights matrix against the real guard behind it.
@@ -75,6 +90,9 @@ use Psr\Log\NullLogger;
  */
 abstract class AbstractRightsProbeTestCase extends TestCase
 {
+    /** why a view building a whole row of a list, template included, is left to the test of its page */
+    protected const string RENDERS_A_ROW = 'renders a whole row of the list, template included, from the item it is handed';
+
     protected const int SOMEONE_ELSE = 7;
     protected const int VIEWER       = 42;
 
@@ -117,6 +135,16 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
+     * The views of the interface that cannot be called on their own in a unit test, with the reason
+     *
+     * @return array<string, string>
+     */
+    protected static function interfaceUnprobed(): array
+    {
+        return [];
+    }
+
+    /**
      * Every combination of the values the conditions of a row name, plus the other side of each switch
      *
      * @return list<array<string, string>>
@@ -124,20 +152,18 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     private static function combinations(Right $right): array
     {
         $candidates = [];
-        foreach ($right->cells as $cell) {
-            foreach ((is_array($cell)) ? $cell : [] as $condition) {
-                $tried = [$condition[2] ?? ''];
-                if ($condition[1] === PreferencePrerequisite::IS_ON) {
-                    $tried = ['1', '0'];
-                }
-
-                // level 0 lets nobody or everybody in, unless the row says the guard is not tested there
-                if (Right::isLevel($condition) && $right->untested === '') {
-                    $tried[] = '0';
-                }
-
-                $candidates[$condition[0]] = array_values(array_unique([...$candidates[$condition[0]] ?? [], ...$tried]));
+        foreach ($right->conditions() as $condition) {
+            $tried = [$condition[2] ?? ''];
+            if ($condition[1] === PreferencePrerequisite::IS_ON) {
+                $tried = ['1', '0'];
             }
+
+            // level 0 lets nobody or everybody in, unless the row says the guard is not tested there
+            if (Right::isLevel($condition) && $right->untested === '') {
+                $tried[] = '0';
+            }
+
+            $candidates[$condition[0]] = array_values(array_unique([...$candidates[$condition[0]] ?? [], ...$tried]));
         }
 
         $combinations = [[]];
@@ -153,6 +179,26 @@ abstract class AbstractRightsProbeTestCase extends TestCase
         }
 
         return $combinations;
+    }
+
+    /**
+     * A role and settings, and what the row says the view should do for them
+     *
+     * @param array<string, string> $values
+     */
+    private static function describeCase(RightRoleEnum $role, array $values, bool $expected): string
+    {
+        $case = $role->value;
+        foreach ($values as $setting => $value) {
+            $case .= ' ' . $setting . '=' . $value;
+        }
+
+        $verdict = 'hidden but allowed';
+        if (!$expected) {
+            $verdict = 'shown but refused';
+        }
+
+        return $case . ': ' . $verdict;
     }
 
     public function testEveryRightOfTheCategoryIsProbed(): void
@@ -176,6 +222,19 @@ abstract class AbstractRightsProbeTestCase extends TestCase
         }
     }
 
+    public function testEveryViewOfTheInterfaceIsProbed(): void
+    {
+        $views = [];
+        foreach (new RightsMatrix()->byCategory(static::category()) as $right) {
+            $views = [...$views, ...$right->interface];
+        }
+
+        // a view left out of the probes says why, and only while the matrix still cites it
+        self::assertSame([], array_diff(array_keys(static::interfaceUnprobed()), $views));
+        self::assertSame([], array_diff(array_map(static fn(string $key): string => preg_replace('/^\\S+ /', '', $key) ?? $key, array_keys($this->interfaceProbes())), $views));
+        self::assertNotContains('', static::interfaceUnprobed());
+    }
+
     /**
      * @param array<string, string> $values
      */
@@ -185,6 +244,15 @@ abstract class AbstractRightsProbeTestCase extends TestCase
         $this->arrange($role, $values);
 
         self::assertSame($expected, $this->probes()[$key]());
+    }
+
+    /**
+     * Every view of the interface against the cells of its row, with the role and settings it gets wrong
+     */
+    public function testTheInterfaceShowsWhatTheMatrixSays(): void
+    {
+        // a view hiding what the row allows, or offering what it refuses, sends the account to a dead end
+        self::assertSame([], $this->interfaceReport());
     }
 
     /**
@@ -203,7 +271,26 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
-     * True unless the method refuses the account; a missing parameter or an empty result means the rights check was passed
+     * The class built with the real gatekeeper, checkers and config, the arguments `$built` names, and stubs
+     *
+     * @template T of object
+     * @param class-string<T> $class
+     * @param array<string, mixed> $built constructor arguments by parameter name
+     * @return T
+     */
+    protected function build(string $class, array $built = []): object
+    {
+        $reflection = new ReflectionClass($class);
+        $arguments  = [];
+        foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $arguments[] = $built[$parameter->getName()] ?? $this->standIn($parameter);
+        }
+
+        return $reflection->newInstanceArgs($arguments);
+    }
+
+    /**
+     * True unless the method refuses the account; a missing parameter or an empty result means the check passed
      *
      * @param array<string, mixed> $input
      * @param ?ApiOutputInterface $output for a method that answers a refusal with an error instead of throwing
@@ -235,7 +322,7 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
-     * False for nobody signed in, whom the Subsonic application answers first, and for an account the handler calls unauthorized
+     * False for nobody signed in, whom the Subsonic application turns away first, and for an unauthorized account
      *
      * Every parameter the handler checks for is given as `1`, an id or a text alike.
      *
@@ -261,6 +348,15 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     abstract protected static function category(): RightCategoryEnum;
+
+    /**
+     * Sets a config key for the current case only, the way arrange() sets the ones of the row
+     */
+    protected function configure(string $name, string $value): void
+    {
+        AmpConfig::set($name, $value, true);
+        $this->configured[] = $name;
+    }
 
     /**
      * Saves the edit dialog of a song uploaded by the item owner of the role, the way the dialog posts it
@@ -313,6 +409,17 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
+     * The views whose method needs more than the generic probe of viewAnswers(), by `Class::method`, or by the key of
+     * the row and `Class::method` for a view that answers several rows
+     *
+     * @return array<string, Closure(): bool>
+     */
+    protected function interfaceProbes(): array
+    {
+        return [];
+    }
+
+    /**
      * False when the web action turns the account away, true once it ran to its end
      *
      * @param Closure(): mixed $run runs the action
@@ -329,11 +436,38 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     }
 
     /**
+     * What the policy Jellyfin hands its clients says of one flag, for the account signed in
+     */
+    protected function jellyfinPolicySays(string $flag): bool
+    {
+        return $this->viewer instanceof User && JellyfinUserPolicy::build($this->viewer)[$flag] === true;
+    }
+
+    /**
+     * Whether the page of a web action got as far as its header, the action built as viewAnswers() builds a view
+     *
+     * @param class-string<ApplicationActionInterface> $action
+     * @param array<string, mixed> $built constructor arguments by parameter name
+     */
+    protected function opensThePage(string $action, array $built = []): bool
+    {
+        return $this->reachesTheHeader(
+            fn(UiInterface $ui): ?ResponseInterface => $this->build($action, [...$built, 'ui' => $ui])
+                ->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper())
+        );
+    }
+
+    /**
      * The owner of the item a probe acts on: the viewer in the owner column, someone else otherwise
      */
     protected function ownerId(): int
     {
-        return ($this->role === RightRoleEnum::OWNER) ? self::VIEWER : self::SOMEONE_ELSE;
+        $ownerId = self::SOMEONE_ELSE;
+        if ($this->role === RightRoleEnum::OWNER) {
+            $ownerId = self::VIEWER;
+        }
+
+        return $ownerId;
     }
 
     /**
@@ -441,6 +575,38 @@ abstract class AbstractRightsProbeTestCase extends TestCase
     abstract protected static function unprobed(): array;
 
     /**
+     * A request parser whose form token is valid, so that only the rights check can turn the action away
+     */
+    protected function validForm(): RequestParserInterface&Stub
+    {
+        $requestParser = $this->createStub(RequestParserInterface::class);
+        $requestParser->method('verifyForm')->willReturn(true);
+
+        return $requestParser;
+    }
+
+    /**
+     * What a view method answers, the view built with the real gatekeeper, checkers and config
+     *
+     * Anything else the view is built with is a stub, unless `$built` names the parameter; an item it is built with
+     * exists and is owned by ownerId().
+     *
+     * @param array<string, mixed> $built constructor arguments by parameter name
+     * @param list<mixed> $given the arguments of the method
+     */
+    protected function viewAnswers(string $view, array $built = [], array $given = []): bool
+    {
+        [$class, $method] = explode('::', $view);
+
+        $answer = new ReflectionMethod($class, $method)->invoke($this->build($class, $built), ...$given);
+        if (!is_bool($answer)) {
+            throw new LogicException($view . ' does not answer yes or no: give it a probe or say why it has none');
+        }
+
+        return $answer;
+    }
+
+    /**
      * Signs the role in, puts the settings where both the static and the injected config read them, and
      * registers the real checkers in the container the static `Access` calls go through.
      *
@@ -493,5 +659,101 @@ abstract class AbstractRightsProbeTestCase extends TestCase
 
         $GLOBALS['dic']  = $dic;
         $GLOBALS['user'] = $this->viewer;
+    }
+
+    /**
+     * The cases each view of the interface gets wrong, by view and row, leaving out the views that get none
+     *
+     * @return array<string, list<string>>
+     */
+    private function interfaceReport(): array
+    {
+        $evaluator = new RightsEvaluator(new ConfigContainer([]), new RightsMatrix());
+        $report    = [];
+        foreach (new RightsMatrix()->byCategory(static::category()) as $right) {
+            foreach ($right->interface as $view) {
+                if (array_key_exists($view, static::interfaceUnprobed())) {
+                    continue;
+                }
+
+                $wrong = [];
+                foreach (self::combinations($right) as $values) {
+                    foreach (RightRoleEnum::columns() as $role) {
+                        $this->arrange($role, $values);
+                        $probe    = $this->interfaceProbes()[$right->key() . ' ' . $view] ?? $this->interfaceProbes()[$view] ?? fn(): bool => $this->viewAnswers($view);
+                        $expected = $evaluator->refusal($right, $role, $values) === null;
+                        if ($probe() !== $expected) {
+                            $wrong[] = self::describeCase($role, $values, $expected);
+                        }
+
+                        $this->tearDown();
+                    }
+                }
+
+                if ($wrong !== []) {
+                    $report[substr($view, strlen('Ampache\\')) . ' for ' . $right->key()] = $wrong;
+                }
+            }
+        }
+
+        return $report;
+    }
+
+    /**
+     * What a view is built with for one parameter of its constructor
+     */
+    private function standIn(ReflectionParameter $parameter): mixed
+    {
+        // of a union, the first type stands for the others
+        $type = $parameter->getType();
+        if ($type instanceof ReflectionUnionType) {
+            $type = $type->getTypes()[0];
+        }
+
+        if (!$type instanceof ReflectionNamedType) {
+            throw new LogicException($parameter->getName() . ' has no type a view probe can build');
+        }
+
+        $gatekeeperFactory = $this->createStub(GatekeeperFactoryInterface::class);
+        $gatekeeperFactory->method('createGuiGatekeeper')->willReturn($this->gatekeeper());
+
+        // whether a type can be zipped is a setting of its own, which the row of batch downloads reads already
+        $zipHandler = $this->createStub(ZipHandlerInterface::class);
+        $zipHandler->method('isZipable')->willReturn(true);
+
+        $given = match ($type->getName()) {
+            'string' => '',
+            'int' => 0,
+            'bool' => false,
+            'array' => [],
+            ConfigContainerInterface::class => $this->config,
+            GuiGatekeeperInterface::class => $this->gatekeeper(),
+            GatekeeperFactoryInterface::class => $gatekeeperFactory,
+            PrivilegeCheckerInterface::class => $this->privilegeChecker,
+            FunctionCheckerInterface::class => $this->functionChecker,
+            ZipHandlerInterface::class => $zipHandler,
+            ResponseFactoryInterface::class, StreamFactoryInterface::class => new Psr17Factory(),
+            default => null,
+        };
+        if ($given !== null || $type->isBuiltin()) {
+            return $given;
+        }
+
+        if (enum_exists($type->getName())) {
+            return $type->getName()::cases()[0];
+        }
+
+        $item = $this->createStub($type->getName());
+        if (method_exists($item, 'getId')) {
+            $item->method('getId')->willReturn(1);
+        }
+        if (method_exists($item, 'get_user_owner')) {
+            $item->method('get_user_owner')->willReturn($this->ownerId());
+        }
+        if (property_exists($item, 'user')) {
+            $item->user = $this->ownerId();
+        }
+
+        return $item;
     }
 }

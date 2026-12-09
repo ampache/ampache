@@ -68,7 +68,12 @@ final class RightsView extends AbstractView
     {
         $cell = $right->cell($role);
         if (is_bool($cell)) {
-            return ['text' => ($cell) ? '✓' : '✗', 'holds' => $cell, 'needs' => '', 'conditions' => []];
+            $text = '✗';
+            if ($cell) {
+                $text = '✓';
+            }
+
+            return ['text' => $text, 'holds' => $cell, 'needs' => '', 'conditions' => []];
         }
 
         $conditions = [];
@@ -104,23 +109,29 @@ final class RightsView extends AbstractView
     /**
      * The rows of a tab: the entry points of one action share a row while they behave the same
      *
-     * @return list<array{right: Right, entries: string, inactive: bool, guards: list<string>}>
+     * @return list<array{right: Right, entries: string, inactive: bool, guards: list<string>, interface: list<string>}>
      */
     public function getRows(RightCategoryEnum $category): array
     {
-        /** @var array<string, array{right: Right, entries: list<string>, guards: list<string>, inactive: bool}> $merged */
+        /** @var array<string, array{right: Right, entries: list<string>, guards: list<string>, interface: list<string>, inactive: bool}> $merged */
         $merged = [];
         foreach ($this->rightsMatrix->byCategory($category) as $right) {
             // the help, the switch and the missing test go into the key since a row shows each of them once
             $inactive = $this->isEntryOff($right->entry);
             $key      = $right->id . '|' . serialize($right->cells) . '|' . $right->help . '|' . $right->untested . '|' . (int) $inactive;
             if (!array_key_exists($key, $merged)) {
-                $merged[$key] = ['right' => $right, 'entries' => [], 'guards' => [], 'inactive' => $inactive];
+                $merged[$key] = ['right' => $right, 'entries' => [], 'guards' => [], 'interface' => [], 'inactive' => $inactive];
             }
 
             $merged[$key]['entries'][] = $right->entryLabel();
             $merged[$key]['guards']    = [...$merged[$key]['guards'], ...$right->guards];
+            $merged[$key]['interface'] = [...$merged[$key]['interface'], ...$right->interface];
         }
+
+        $short = static fn(array $methods): array => array_map(
+            static fn(string $method): string => substr($method, strlen('Ampache\\')),
+            array_values(array_unique($methods))
+        );
 
         $rows = [];
         foreach ($merged as $row) {
@@ -128,10 +139,8 @@ final class RightsView extends AbstractView
                 'right' => $row['right'],
                 'entries' => implode(', ', $row['entries']),
                 'inactive' => $row['inactive'],
-                'guards' => array_map(
-                    static fn(string $guard): string => substr($guard, strlen('Ampache\\')),
-                    array_values(array_unique($row['guards']))
-                ),
+                'guards' => $short($row['guards']),
+                'interface' => $short($row['interface']),
             ];
         }
 
@@ -178,7 +187,7 @@ final class RightsView extends AbstractView
             return null;
         }
 
-        $intended = T_('This matrix states the intended rights; a failing probe test marks where Ampache does not enforce them yet.');
+        $intended = T_('These are the intended rights: until every one is enforced, the server may still allow or refuse some of them differently.');
         if (!$this->user instanceof User) {
             return $intended;
         }
@@ -235,7 +244,7 @@ final class RightsView extends AbstractView
     }
 
     /**
-     * Whether the account holds the right and, when not, what it lacks; a user is told when it holds on uploads only
+     * Whether the account holds the right and, when not, what it lacks; a user is told when it holds on what it owns only
      *
      * @return array{allowed: bool, text: string}
      */
@@ -252,7 +261,7 @@ final class RightsView extends AbstractView
         }
 
         if ($role === RightRoleEnum::USER && $this->rightsEvaluator->refusal($right, RightRoleEnum::OWNER, $this->values) === null) {
-            return ['allowed' => true, 'text' => T_('On what you uploaded')];
+            return ['allowed' => true, 'text' => T_('On what is yours')];
         }
 
         return ['allowed' => false, 'text' => $refusal];
@@ -303,10 +312,7 @@ final class RightsView extends AbstractView
             return T_('Off');
         }
 
-        $level = AccessLevelEnum::fromTextual($value);
-        if (is_numeric($value)) {
-            $level = AccessLevelEnum::tryFrom((int) $value) ?? AccessLevelEnum::DEFAULT;
-        }
+        $level = AccessLevelEnum::tryFrom(RightsEvaluator::level($value)) ?? AccessLevelEnum::DEFAULT;
 
         if ($level === AccessLevelEnum::DEFAULT) {
             // a setting some guards read as everybody at 0 and others as nobody is left at its number

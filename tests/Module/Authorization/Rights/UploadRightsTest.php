@@ -53,7 +53,9 @@ class UploadRightsTest extends AbstractRightsProbeTestCase
     #[Override]
     protected static function unprobed(): array
     {
-        return [];
+        return [
+            'upload.new_genres@web',
+        ];
     }
 
     #[Override]

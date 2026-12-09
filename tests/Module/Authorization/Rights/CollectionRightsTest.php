@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\Playlist\NewPlaylistDialogAdapter;
 use Ampache\Module\Api\Ajax\Handler\CollectionAjaxHandler;
 use Ampache\Module\Api\Method\Api8\CollectionAdd8Method;
 use Ampache\Module\Api\Method\Api8\CollectionCreate8Method;
@@ -34,6 +35,8 @@ use Ampache\Module\Application\Collection\CreateAction;
 use Ampache\Module\Application\Collection\DeleteCollectionAction;
 use Ampache\Module\Application\Collection\SetTrackNumbersAction;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Playlist\PlaylistLoaderInterface;
+use Ampache\Module\Util\AjaxUriRetrieverInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
@@ -60,6 +63,26 @@ class CollectionRightsTest extends AbstractRightsProbeTestCase
     protected static function unprobed(): array
     {
         return [];
+    }
+
+    #[Override]
+    protected function interfaceProbes(): array
+    {
+        return [
+            // a list of songs, with the sidebar link to collections left at its default
+            NewPlaylistDialogAdapter::class . '::getCollectionsEnabled' => function (): bool {
+                $this->configure('show_collection', '1');
+
+                return new NewPlaylistDialogAdapter(
+                    $this->createStub(PlaylistLoaderInterface::class),
+                    $this->createStub(AjaxUriRetrieverInterface::class),
+                    $this->createStub(CollectionRepositoryInterface::class),
+                    $this->gatekeeper(),
+                    'song',
+                    '1'
+                )->getCollectionsEnabled();
+            },
+        ];
     }
 
     #[Override]

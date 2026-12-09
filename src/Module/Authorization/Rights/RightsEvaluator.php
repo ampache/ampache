@@ -44,6 +44,18 @@ final readonly class RightsEvaluator
     ) {}
 
     /**
+     * A level setting as a number, whether the server stores it as one or by its name
+     */
+    public static function level(string $value): int
+    {
+        if (is_numeric($value)) {
+            return (int) $value;
+        }
+
+        return AccessLevelEnum::fromTextual($value)->value;
+    }
+
+    /**
      * A setting as its preference or the config file spells it, without the `config:` mark
      */
     public static function settingKey(string $setting): string
@@ -95,12 +107,20 @@ final readonly class RightsEvaluator
     public function defaults(): array
     {
         // a setting commented out in the shipped file is off
-        $config = parse_ini_file(self::CONFIG_FILE) ?: [];
+        $config = parse_ini_file(self::CONFIG_FILE);
+        if ($config === false) {
+            $config = [];
+        }
+
         $values = [];
         foreach ($this->rightsMatrix->settings() as $setting) {
             $value = Preference::DEFAULTS[$setting][0] ?? '';
             if (PreferencePrerequisite::isConfigKey($setting)) {
                 $value = (string) ($config[self::settingKey($setting)] ?? '');
+                // the shipped file spells its switches "true", which the server reads as on
+                if ($value === 'true') {
+                    $value = '1';
+                }
             }
 
             $values[$setting] = $value;
@@ -132,7 +152,7 @@ final readonly class RightsEvaluator
     {
         $value = $values[$condition[0]] ?? '';
         if (Right::isLevel($condition)) {
-            $level = (is_numeric($value)) ? (int) $value : AccessLevelEnum::fromTextual($value)->value;
+            $level = self::level($value);
             if ($level < 1) {
                 return $condition[1] === Right::LEVEL_AT_MOST_OR_ZERO;
             }

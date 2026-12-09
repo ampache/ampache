@@ -25,6 +25,9 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Authorization\Rights;
 
+use Ampache\Gui\Edit\Renderer\ShareEditFormRenderer;
+use Ampache\Gui\Partial\ShareLineView;
+use Ampache\Gui\Share\AddShareView;
 use Ampache\Module\Api\Method\Api8\ShareCreate8Method;
 use Ampache\Module\Api\Method\ShareDeleteMethod;
 use Ampache\Module\Api\Method\ShareEditMethod;
@@ -42,8 +45,10 @@ use Ampache\Module\User\PasswordGeneratorInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Module\Util\ZipHandlerInterface;
+use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Share;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\ShareRepositoryInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -67,11 +72,31 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
     }
 
     #[Override]
+    protected static function interfaceUnprobed(): array
+    {
+        return [
+            ShareEditFormRenderer::class . '::showDownload' => 'reads the share of the form, which only renderForm() hands it',
+        ];
+    }
+
+    #[Override]
     protected static function unprobed(): array
     {
         return [
             'share.create@subsonic',
             'share.list@web',
+            'share.download@web',
+        ];
+    }
+
+    #[Override]
+    protected function interfaceProbes(): array
+    {
+        return [
+            ShareLineView::class . '::isOfferedTo' => fn(): bool => ShareLineView::isOfferedTo($this->viewer),
+            // the option sits in the share form, offered for a song even when it cannot be zipped
+            AddShareView::class . '::showDownload' => fn(): bool => $this->probes()['share.create@web']()
+                && new AddShareView($this->createStub(Song::class), LibraryItemEnum::SONG, '', false, false, '', '', 0)->showDownload(),
         ];
     }
 
@@ -151,8 +176,7 @@ class ShareRightsTest extends AbstractRightsProbeTestCase
 
     private function deleteOnTheWeb(): bool
     {
-        $requestParser = $this->createStub(RequestParserInterface::class);
-        $requestParser->method('verifyForm')->willReturn(true);
+        $requestParser = $this->validForm();
         $requestParser->method('getFromRequest')->willReturn('1');
 
         return $this->isLetThrough(

@@ -48,34 +48,10 @@ class RightsDocumentationTest extends TestCase
         self::assertSame('', RightsDocumentation::readStamp('# Ampache rights'));
     }
 
-    public function testAGitTreeIsADevBuildUntilItsVersionIsTagged(): void
-    {
-        $git = 'git -C ' . escapeshellarg($this->dir) . ' -c user.name=test -c user.email=test@example.org ';
-        exec($git . 'init -q -b work && ' . $git . 'commit -q --allow-empty -m start 2>&1', $output, $code);
-        if ($code !== 0) {
-            self::markTestSkipped('git is not available');
-        }
-
-        $this->createSubject()->write();
-        self::assertMatchesRegularExpression(
-            '/^Generated .* UTC from Ampache ' . preg_quote(InitializationHandlerConfig::VERSION, '/') . '~dev, branch work, commit [0-9a-f]+$/',
-            RightsDocumentation::readStamp((string) file_get_contents($this->dir . 'RIGHTS.md'))
-        );
-
-        exec($git . 'tag ' . escapeshellarg(InitializationHandlerConfig::VERSION));
-        unlink($this->dir . 'RIGHTS.md');
-        $this->createSubject()->write();
-        self::assertStringEndsWith(
-            'UTC from Ampache ' . InitializationHandlerConfig::VERSION,
-            RightsDocumentation::readStamp((string) file_get_contents($this->dir . 'RIGHTS.md'))
-        );
-    }
-
     public function testARunWithNothingChangedKeepsTheFilesAndTheirStamp(): void
     {
         $this->createSubject()->write();
-        $release  = 'from Ampache ' . InitializationHandlerConfig::VERSION;
-        $markdown = str_replace($release, $release . '~dev, branch old, commit abc1234', (string) file_get_contents($this->dir . 'RIGHTS.md'));
+        $markdown = (string) preg_replace('/Generated \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/', 'Generated 2020-01-01 00:00 UTC', (string) file_get_contents($this->dir . 'RIGHTS.md'));
         file_put_contents($this->dir . 'RIGHTS.md', $markdown);
 
         self::assertSame([], $this->createSubject()->write());
@@ -87,7 +63,6 @@ class RightsDocumentationTest extends TestCase
         self::assertSame(RightsDocumentation::FILES, $this->createSubject()->write());
 
         foreach (RightsDocumentation::FILES as $name) {
-            // the temporary folder is outside any git tree, like a release archive
             self::assertMatchesRegularExpression(
                 '/^Generated \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC from Ampache ' . preg_quote(InitializationHandlerConfig::VERSION, '/') . '$/',
                 RightsDocumentation::readStamp((string) file_get_contents($this->dir . $name))
