@@ -106,6 +106,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * AAC and Vorbis radios play
 * Writing art into a FLAC or Ogg file keeps the type of the picture it already held
 * The installer gives the admin its user name as full name instead of `Administrator`
+* The installer no longer alters each table's charset from a stale hard-coded list (#4618)
 * LDAP login works against Active Directory or Samba with the domain root as search base
 * More under a user's played songs lists that user's plays, not everyone's
 * Another user's played songs leave out the catalogs you are not allowed to see
