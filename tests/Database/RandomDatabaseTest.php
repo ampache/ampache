@@ -25,9 +25,12 @@ declare(strict_types=1);
 
 namespace Ampache\Database;
 
+use Ampache\Module\Database\DbaDatabaseConnection;
 use Ampache\Module\Database\Query\Random;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\SongRepository;
 use Mockery;
+use Psr\Log\NullLogger;
 
 /**
  * Random picks only songs that match the type asked for, never a disabled song, never twice, and as many as exist up to the limit.
@@ -85,6 +88,15 @@ class RandomDatabaseTest extends SearchDatabaseTestCase
 
         self::$ids['label'] = self::insert('label', ['name' => 'Label', 'category' => 'x']);
         self::insert('label_asso', ['label' => self::$ids['label'], 'artist' => self::$ids['artistB'], 'album' => null]);
+    }
+
+    public function testAdvancedWithNoRulesPicksEnabledSongsOnceUpToTheLimit(): void
+    {
+        $random = new Random(new SongRepository(new DbaDatabaseConnection(), new NullLogger()));
+
+        $this->assertPicked(['s1', 's2', 's3', 's4'], $random->advanced('song', ['limit' => 100]));
+        self::assertCount(2, $random->advanced('song', ['limit' => 2]));
+        self::assertEqualsCanonicalizing($this->ids(['s1', 's2', 's3', 's4']), $random->advanced('album', ['limit' => 100]));
     }
 
     public function testAlbumDiskPicksOnlyThatDisk(): void
