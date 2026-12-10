@@ -221,7 +221,10 @@ final class SongSearch implements SearchInterface
                     $parameters   = array_merge($parameters, array_fill(0, AnywhereFilter::PARAMETER_COUNT, $input));
                     break;
                 case 'title':
-                    $where[] = SetFilter::columnMatch('`song`.`title`', $operator_sql);
+                    // a plain match reads the title index alone, then looks up only the rows that matched
+                    $where[] = ($operator_sql === 'LIKE')
+                        ? '`song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?)'
+                        : SetFilter::columnMatch('`song`.`title`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

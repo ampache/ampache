@@ -91,7 +91,7 @@ class SongSearchTest extends MockeryTestCase
             ],
         ]);
 
-        $this->assertSame('(`song`.`title` LIKE ? OR `song`.`title` LIKE ?) AND `song`.`enabled` = 1', $result['where_sql']);
+        $this->assertSame('(`song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?) OR `song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?)) AND `song`.`enabled` = 1', $result['where_sql']);
         $this->assertSame(['%Rock%', '%Pop%'], $result['parameters']);
     }
 
@@ -327,7 +327,7 @@ class SongSearchTest extends MockeryTestCase
         ]);
 
         $this->assertSame(
-            '((`song`.`title` LIKE ? OR `song`.`title` LIKE ?) AND `song`.`time` > ?) AND `song`.`enabled` = 1',
+            '((`song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?) OR `song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?)) AND `song`.`time` > ?) AND `song`.`enabled` = 1',
             $result['where_sql']
         );
     }
@@ -357,7 +357,7 @@ class SongSearchTest extends MockeryTestCase
         ]);
 
         $this->assertSame(
-            '((`song`.`title` LIKE ? OR `song`.`title` LIKE ?) AND `song`.`time` > ? AND (`song`.`title` LIKE ? AND `song`.`title` LIKE ?)) AND `song`.`enabled` = 1',
+            '((`song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?) OR `song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?)) AND `song`.`time` > ? AND (`song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?) AND `song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?))) AND `song`.`enabled` = 1',
             $result['where_sql']
         );
         $this->assertSame(['%Rock%', '%Pop%', 180, '%Foo%', '%Bar%'], $result['parameters']);
@@ -374,7 +374,7 @@ class SongSearchTest extends MockeryTestCase
         ]);
 
         // the outer parens come from `WithdrawnFilter::apply()`, not from grouping -- no inner paren is added
-        $this->assertSame('(`song`.`title` LIKE ? AND `song`.`time` > ?) AND `song`.`enabled` = 1', $result['where_sql']);
+        $this->assertSame('(`song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?) AND `song`.`time` > ?) AND `song`.`enabled` = 1', $result['where_sql']);
         $this->assertSame(['%Rock%', 180], $result['parameters']);
     }
 
