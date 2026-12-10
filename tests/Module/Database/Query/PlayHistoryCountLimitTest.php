@@ -25,11 +25,27 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Database\Query;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use ReflectionProperty;
 
 class PlayHistoryCountLimitTest extends TestCase
 {
+    /**
+     * @return array<string, array{array<string, int|string>, bool}>
+     */
+    public static function forcedIndexCases(): array
+    {
+        return [
+            'type and kind' => [['object_type' => 'song', 'count_type' => 'stream'], true],
+            'no type' => [['count_type' => 'stream'], false],
+            'no kind' => [['object_type' => 'song'], false],
+            'one user' => [['object_type' => 'song', 'count_type' => 'stream', 'user' => 5], false],
+            'one object' => [['object_type' => 'song', 'count_type' => 'stream', 'object_id' => 9], false],
+        ];
+    }
+
     public function testAPlayHistoryTotalAtTheLimitIsMarkedAsCapped(): void
     {
         $query = new Query(0, false);
@@ -63,5 +79,23 @@ class PlayHistoryCountLimitTest extends TestCase
         $query->set_total(PlayHistoryQuery::COUNT_LIMIT * 5);
 
         self::assertFalse($query->is_total_capped());
+    }
+
+    /**
+     * @param array<string, int|string> $filters
+     */
+    #[DataProvider('forcedIndexCases')]
+    public function testTheDateIndexIsForcedForOneTypeOfOneKindOfPlay(array $filters, bool $forced): void
+    {
+        $query = new Query(0, false);
+        $query->set_type('play_history');
+        $state                      = new ReflectionProperty(Query::class, '_state');
+        $values                     = $state->getValue($query);
+        $values['filter']           = $filters;
+        $state->setValue($query, $values);
+
+        $sql = (new ReflectionMethod(Query::class, '_get_base_sql'))->invoke($query);
+
+        self::assertSame($forced, str_contains((string) $sql, 'FORCE INDEX (`object_count_idx_count_type_date_id`)'));
     }
 }

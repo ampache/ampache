@@ -1111,7 +1111,19 @@ class Query
      */
     private function _get_base_sql(): string
     {
-        return str_replace("%%SELECT%%", $this->_get_select(), ($this->_state['base'] ?? ''));
+        $base = str_replace("%%SELECT%%", $this->_get_select(), ($this->_state['base'] ?? ''));
+
+        // one type of one kind of play reads newest first from the date index, where a long user list would send the planner to sort every play
+        if (
+            $this->_state['type'] === 'play_history'
+            && $this->get_filter('object_type') !== null
+            && $this->get_filter('count_type') !== null
+            && array_filter([$this->get_filter('user'), $this->get_filter('object_id'), $this->get_filter('album'), $this->get_filter('album_disk'), $this->get_filter('artist')], static fn(mixed $value): bool => $value !== null && $value !== '') === []
+        ) {
+            $base = str_replace('FROM `object_count` ', 'FROM `object_count` FORCE INDEX (`object_count_idx_count_type_date_id`) ', $base);
+        }
+
+        return $base;
     }
 
     /**

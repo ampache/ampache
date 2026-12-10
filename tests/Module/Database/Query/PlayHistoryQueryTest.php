@@ -107,4 +107,23 @@ class PlayHistoryQueryTest extends TestCase
         self::assertSame('`object_count`.`date` DESC,', $query->get_sql_sort($query2, 'date', 'DESC'));
         self::assertSame('', $query->get_sql_sort($query2, 'date; DROP', 'DESC'));
     }
+
+    public function testWithdrawnChecksAreScalarProbesSoTheyAreNeverMaterialized(): void
+    {
+        $privilegeChecker = $this->createMock(PrivilegeCheckerInterface::class);
+        $privilegeChecker->method('check')->willReturn(false);
+
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturnCallback(fn(string $id): object => match ($id) {
+            PrivilegeCheckerInterface::class => $privilegeChecker,
+            default => $this->createMock(LoggerInterface::class),
+        });
+        $GLOBALS['dic'] = $dic;
+
+        $sql = PlayHistoryQuery::viewerCondition(7);
+
+        self::assertStringNotContainsString('EXISTS', $sql);
+        self::assertStringContainsString("`object_count`.`object_type` <> 'song' OR IFNULL((SELECT 1 FROM `song` AS `song_wd` WHERE `song_wd`.`id` = `object_count`.`object_id` AND `song_wd`.`enabled` = 1), 0) = 1)", $sql);
+        self::assertStringContainsString('IFNULL((SELECT 1 FROM `album_disk` AS `disk_wd` JOIN `album` AS `album_wd`', $sql);
+    }
 }

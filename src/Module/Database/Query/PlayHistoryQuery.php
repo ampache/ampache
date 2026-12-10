@@ -61,6 +61,9 @@ final class PlayHistoryQuery implements QueryInterface
 
     private const int MAX_LISTED_USERS = 500;
 
+    /** @var list<int>|null */
+    private static ?array $sharingUsers = null;
+
     protected string $base   = "SELECT %%SELECT%% FROM `object_count` ";
     protected string $select = "`object_count`.`id`";
 
@@ -173,6 +176,8 @@ final class PlayHistoryQuery implements QueryInterface
         foreach (['album', 'album_disk', 'artist', 'song'] as $type) {
             $withdrawn = WithdrawnFilter::conditionFor($type, '`object_count`.`object_id`', ($viewerId > 0) ? $viewerId : null);
             if ($withdrawn !== '') {
+                // a scalar probe is never turned into a materialized subquery that reads the whole table
+                $withdrawn = (string) preg_replace('/^EXISTS \((.*)\)$/s', 'IFNULL(($1), 0) = 1', $withdrawn);
                 $sql .= sprintf("(`object_count`.`object_type` <> '%s' OR %s) AND ", $type, $withdrawn);
             }
         }
@@ -201,6 +206,11 @@ final class PlayHistoryQuery implements QueryInterface
      */
     private static function getSharingUsers(): array
     {
+        // one page asks for each media type in turn and the answer cannot change inside a request
+        if (self::$sharingUsers !== null) {
+            return self::$sharingUsers;
+        }
+
         $results = [];
         // reach the rows through `preference`.`id`; no key starts with `user_preference`.`name`, so filtering on it reads the whole table
         $db_results = Dba::read("SELECT `user_preference`.`user` FROM `preference` INNER JOIN `user_preference` ON `user_preference`.`preference` = `preference`.`id` WHERE `preference`.`name` = 'allow_personal_info_recent' AND `user_preference`.`value` = '1';");
@@ -208,7 +218,7 @@ final class PlayHistoryQuery implements QueryInterface
             $results[] = (int) $row[0];
         }
 
-        return $results;
+        return self::$sharingUsers = $results;
     }
 
     /**
