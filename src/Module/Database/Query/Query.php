@@ -439,6 +439,14 @@ class Query
     }
 
     /**
+     * Whether the total stopped at the count limit, so the real number of rows is at least that many
+     */
+    public function is_total_capped(): bool
+    {
+        return $this->get_type() === 'play_history' && $this->get_total() >= PlayHistoryQuery::COUNT_LIMIT;
+    }
+
+    /**
      * reset
      * Reset everything, this should only be called when we are starting fresh
      */
@@ -1084,6 +1092,11 @@ class Query
         $sql = $this->_get_sql(false, false);
         if (trim($sql) === '') {
             return 0;
+        }
+
+        // a play history can hold millions of rows, so its count stops at a limit instead of reading them all
+        if ($this->get_type() === 'play_history') {
+            $sql .= ' LIMIT ' . PlayHistoryQuery::COUNT_LIMIT;
         }
 
         $row = Dba::fetch_row(Dba::read(sprintf('SELECT COUNT(*) FROM (%s) AS `count_query`', $sql), $this->_state['params']));

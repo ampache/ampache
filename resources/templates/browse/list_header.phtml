@@ -124,7 +124,7 @@ $('#browse_<?php echo $id; ?>_scroll').jscroll({
         <?php } ?>
     </span>
 </div>
-<span class="item-count"><?php echo T_('Item Count') . ': ' . $this->getTotal(); ?></span>
+<span class="item-count"><?php echo T_('Item Count') . ': ' . $this->getTotal() . (($browse->is_total_capped()) ? '+' : ''); ?></span>
 <?php if (!$usePages && $this->isHeader()) { ?>
 <div id="browse_<?php echo $id; ?>_scroll">
 <p>

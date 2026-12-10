@@ -40,7 +40,9 @@ use Ampache\Module\System\Dba;
  */
 final class PlayHistoryQuery implements QueryInterface
 {
-    public const array FILTERS = [
+    /** The most plays a page count goes on counting, so paging a long history never reads all of it */
+    public const int COUNT_LIMIT = 10000;
+    public const array FILTERS   = [
         'album',
         'album_disk',
         'artist',
