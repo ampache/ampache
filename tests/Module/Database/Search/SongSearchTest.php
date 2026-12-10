@@ -125,6 +125,15 @@ class SongSearchTest extends MockeryTestCase
         $this->assertSame(substr_count($result['where_sql'], '?'), count($result['parameters']));
     }
 
+    public function testAStartsWithTitleKeepsThePlainColumnMatchSoTheIndexRangeIsUsed(): void
+    {
+        $result = $this->ruleSql([['title', 'start', 'Rock'], ['title', 'contain', 'Pop']]);
+
+        $this->assertStringContainsString('`song`.`title` LIKE ?', $result['where_sql']);
+        $this->assertStringContainsString('`song`.`id` IN (SELECT `title_scan`.`id`', $result['where_sql']);
+        $this->assertSame(['Rock%', '%Pop%'], $result['parameters']);
+    }
+
     /**
      * a positive comment match reads `song_data` first and leaves the join out; a negative one still joins
      */
