@@ -132,7 +132,8 @@ final readonly class RssFeedTypeFactory implements RssFeedTypeFactoryInterface
         ?User $user,
     ): FeedTypeInterface {
         return new RecentlyPlayedFeed(
-            $user
+            $user,
+            $this->dic->get(StatsListBuilderInterface::class)
         );
     }
 }

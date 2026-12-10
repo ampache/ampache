@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+namespace Ampache\Module\Database\Query;
+
+use Ampache\Config\AmpConfig;
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
+use Ampache\Repository\CatalogRepositoryInterface;
+use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+
+class PlayHistoryQueryTest extends TestCase
+{
+    public function testFiltersAreExactMatches(): void
+    {
+        $query  = new PlayHistoryQuery();
+        $query2 = $this->createMock(Query::class);
+
+        self::assertSame(' `object_count`.`user` = 5 AND ', $query->get_sql_filter($query2, 'user', '5'));
+        self::assertSame('', $query->get_sql_filter($query2, 'nothing', 1));
+    }
+
+    // the Played tab and its refresh: the reader 7 may not open every catalog the listeners play from
+    public function testPlaysFollowTheCatalogsOfTheReader(): void
+    {
+        $privilegeChecker = $this->createMock(PrivilegeCheckerInterface::class);
+        $privilegeChecker->method('check')->willReturn(false);
+
+        $catalogRepository = $this->createMock(CatalogRepositoryInterface::class);
+        $catalogRepository->expects(self::once())
+            ->method('getIds')
+            ->with('', false, 7)
+            ->willReturn([]);
+
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturnCallback(fn(string $id): object => match ($id) {
+            CatalogRepositoryInterface::class => $catalogRepository,
+            PrivilegeCheckerInterface::class => $privilegeChecker,
+            default => $this->createMock(LoggerInterface::class),
+        });
+        $GLOBALS['dic'] = $dic;
+        AmpConfig::set('catalog_filter', true, true);
+
+        try {
+            PlayHistoryQuery::viewerCondition(7);
+        } finally {
+            AmpConfig::set('catalog_filter', false, true);
+        }
+    }
+
+    public function testSortsAreWhitelisted(): void
+    {
+        $query  = new PlayHistoryQuery();
+        $query2 = $this->createMock(Query::class);
+
+        self::assertSame('`object_count`.`date` DESC,', $query->get_sql_sort($query2, 'date', 'DESC'));
+        self::assertSame('', $query->get_sql_sort($query2, 'date; DROP', 'DESC'));
+    }
+}

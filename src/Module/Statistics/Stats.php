@@ -26,11 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Statistics;
 
 use Ampache\Config\AmpConfig;
-use Ampache\Module\Authorization\Access;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
-use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\LegacyLogger;
@@ -497,104 +493,6 @@ final class Stats
     }
 
     /**
-     * get_recently_played
-     * This function returns the last X played media objects ('live_stream','podcast_episode','song','video')
-     * It uses the popular threshold to figure out how many to pull it will only return unique object
-     * @return array<int, array{
-     *     object_id: int,
-     *     catalog_id: int,
-     *     user: int,
-     *     object_type: string,
-     *     date: int,
-     *     agent: string,
-     *     geo_latitude: ?float,
-     *     geo_longitude: ?float,
-     *     geo_name: ?string,
-     *     user_recent: int,
-     *     user_time: int,
-     *     activity_id: int
-     * }>
-     */
-    public static function get_recently_played(?int $user_id, string $count_type = 'stream', ?string $object_type = null, bool $user_only = false): array
-    {
-        $limit         = AmpConfig::get_int('popular_threshold', 10);
-        $geolocation   = AmpConfig::get('geolocation', false);
-        $access100     = Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN);
-        $object_string = (in_array($object_type, [null, '', '0'], true) || !in_array($object_type, ['album', 'album_disk', 'artist', 'catalog', 'tag', 'label', 'live_stream', 'playlist', 'podcast', 'podcast_episode', 'search', 'song', 'user', 'video'], true))
-            ? "'song', 'live_stream', 'podcast_episode', 'video'"
-            : sprintf("'%s'", $object_type);
-
-        $results = [];
-        // catalog_id is resolved via a scalar subquery (not a JOIN) so a single play can't multiply into several
-        // result rows just because its object is mapped to more than one catalog; this keeps the query limit-friendly
-        $sql = sprintf("SELECT `object_count`.`object_id`, (SELECT MIN(`catalog_map`.`catalog_id`) FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id`) AS `catalog_id`, `object_count`.`user`, `object_count`.`object_type`, `date`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `pref_recent`.`value` AS `user_recent`, `pref_time`.`value` AS `user_time`, `object_count`.`id` AS `activity_id` FROM `object_count` LEFT JOIN `user_preference` AS `pref_recent` ON `pref_recent`.`name`='allow_personal_info_recent' AND `pref_recent`.`user` = `object_count`.`user` AND `pref_recent`.`value`='1' LEFT JOIN `user_preference` AS `pref_time` ON `pref_time`.`name`='allow_personal_info_time' AND `pref_time`.`user` = `object_count`.`user` AND `pref_time`.`value`='1' WHERE `object_count`.`object_type` IN (%s) AND `object_count`.`count_type` = '%s' ", $object_string, $count_type);
-        // the reader's catalogs, so another user's history never lists what the reader is not allowed to open
-        $viewer = Core::get_global('user');
-        $sql .= (AmpConfig::get('catalog_filter'))
-            ? "AND EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id` AND `catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $viewer?->getId() ?? $user_id, true)) . ")) "
-            : "";
-
-        if ((int) $user_id > 0 || !$access100) {
-            // resolving the sharers first keeps the filter on `object_count`, so a row is discarded before the joins are paid for rather than after
-            $shared  = self::_getSharedHistoryUsers();
-            $allowed = ($user_only)
-                ? array_values(array_intersect($shared, [(int) $user_id]))
-                : array_values(array_unique(array_merge($shared, [(int) $user_id])));
-            $sql .= ($allowed === [])
-                ? "AND 1 = 0 "
-                : "AND `object_count`.`user` IN (" . implode(', ', $allowed) . ") ";
-        }
-
-        // the type varies row by row here, so each flag is asked for only of the rows that carry that type
-        foreach (['album', 'album_disk', 'artist', 'song'] as $withdrawnType) {
-            if (!str_contains($object_string, sprintf("'%s'", $withdrawnType))) {
-                continue;
-            }
-
-            $withdrawn = WithdrawnFilter::conditionFor(
-                $withdrawnType,
-                '`object_count`.`object_id`',
-                ($viewer instanceof User) ? $viewer->getId() : null
-            );
-            if ($withdrawn !== '') {
-                $sql .= sprintf("AND (`object_count`.`object_type` <> '%s' OR %s) ", $withdrawnType, $withdrawn);
-            }
-        }
-
-        $sql .= "ORDER BY `date` DESC LIMIT " . $limit;
-        //debug_event(self::class, 'get_recently_played ' . $sql, 5);
-
-        $db_results = Dba::read($sql);
-        while ($row = Dba::fetch_assoc($db_results)) {
-            if (
-                $geolocation
-                && empty($row['geo_name'])
-                && (float) $row['geo_latitude'] !== 0.0
-                && (float) $row['geo_longitude'] !== 0.0
-            ) {
-                $row['geo_name'] = Stats::get_cached_place_name((float) $row['geo_latitude'], (float) $row['geo_longitude']);
-            }
-
-            $results[] = [
-                'object_id' => $row['object_id'],
-                'catalog_id' => $row['catalog_id'],
-                'user' => $row['user'],
-                'object_type' => $row['object_type'],
-                'date' => $row['date'],
-                'agent' => $row['agent'],
-                'geo_latitude' => $row['geo_latitude'] ?? null,
-                'geo_longitude' => $row['geo_longitude'] ?? null,
-                'geo_name' => $row['geo_name'] ?? null,
-                'user_recent' => $row['user_recent'],
-                'user_time' => $row['user_time'],
-                'activity_id' => $row['activity_id'],
-            ];
-        }
-
-        return $results;
-    }
-
-    /**
      * get_time
      *
      * get the time for the object (song, video, podcast_episode)
@@ -918,23 +816,6 @@ final class Stats
         }
 
         return array_values(array_unique($results));
-    }
-
-    /**
-     * The users who let everyone else see what they have been playing.
-     *
-     * @return list<int>
-     */
-    private static function _getSharedHistoryUsers(): array
-    {
-        $results    = [];
-        // reach the rows through `preference`.`id`; no key starts with `user_preference`.`name`, so filtering on it reads the whole table
-        $db_results = Dba::read("SELECT `user_preference`.`user` FROM `preference` INNER JOIN `user_preference` ON `user_preference`.`preference` = `preference`.`id` WHERE `preference`.`name` = 'allow_personal_info_recent' AND `user_preference`.`value` = '1';");
-        while ($row = Dba::fetch_row($db_results)) {
-            $results[] = (int) $row[0];
-        }
-
-        return $results;
     }
 
     /**

@@ -41,6 +41,7 @@ use Ampache\Module\Application\Stats\NewestPlaylistAction;
 use Ampache\Module\Application\Stats\NewestPodcastEpisodeAction;
 use Ampache\Module\Application\Stats\NewestSongAction;
 use Ampache\Module\Application\Stats\NewestVideoAction;
+use Ampache\Module\Application\Stats\PlayHistoryAction;
 use Ampache\Module\Application\Stats\PopularAlbumAction;
 use Ampache\Module\Application\Stats\PopularAlbumArtistAction;
 use Ampache\Module\Application\Stats\PopularAlbumDiskAction;
@@ -118,6 +119,7 @@ $dic->get(ApplicationRunner::class)->run(
         RecentArtistAction::REQUEST_KEY => RecentArtistAction::class,
         RecentPlaylistAction::REQUEST_KEY => RecentPlaylistAction::class,
         RecentPodcastEpisodeAction::REQUEST_KEY => RecentPodcastEpisodeAction::class,
+        PlayHistoryAction::REQUEST_KEY => PlayHistoryAction::class,
         RecentSongAction::REQUEST_KEY => RecentSongAction::class,
         RecentVideoAction::REQUEST_KEY => RecentVideoAction::class,
         WantedAction::REQUEST_KEY => WantedAction::class,

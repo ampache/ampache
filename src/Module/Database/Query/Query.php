@@ -211,6 +211,7 @@ class Query
             'label' => LabelQuery::FILTERS,
             'license', 'license_hidden' => LicenseQuery::FILTERS,
             'live_stream' => LiveStreamQuery::FILTERS,
+            'play_history' => PlayHistoryQuery::FILTERS,
             'playlist_folder', 'playlist_folder_hidden' => PlaylistFolderQuery::FILTERS,
             'playlist_localplay' => PlaylistLocalplayQuery::FILTERS,
             'playlist_media' => PlaylistMediaQuery::FILTERS,
@@ -974,6 +975,9 @@ class Query
             case 'live_stream':
                 $this->queryType = new LiveStreamQuery();
                 break;
+            case 'play_history':
+                $this->queryType = new PlayHistoryQuery();
+                break;
             case 'playlist_folder':
             case 'playlist_folder_hidden':
                 $this->queryType = new PlaylistFolderQuery();
@@ -1163,6 +1167,12 @@ class Query
                         : Catalog::get_user_filter($filter_type, $this->user_id ?? -1) . ' AND ';
                     break;
             }
+        }
+
+        if ($type === 'play_history') {
+            $sql .= ($sql === "WHERE")
+                ? ' ' . PlayHistoryQuery::viewerCondition($this->user_id)
+                : PlayHistoryQuery::viewerCondition($this->user_id);
         }
 
         // a browse that searches or names its items must still reach a low rated one, or it could never be un-rated

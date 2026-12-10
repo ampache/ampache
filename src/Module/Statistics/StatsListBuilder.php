@@ -49,6 +49,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
     public function __construct(
         private BrowseFactoryInterface $browseFactory,
+        private PlayHistoryLoaderInterface $playHistoryLoader,
     ) {}
 
     #[Override]
@@ -112,6 +113,36 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         $browse->set_sort(self::NEWEST_SORTS[$type] ?? 'addition_time', 'DESC', false);
 
         return $this->ids($browse);
+    }
+
+    #[Override]
+    public function plays(int $userId, string $countType = 'stream', ?string $objectType = null, bool $userOnly = false, int $count = 0): array
+    {
+        if ($count === 0) {
+            $count = AmpConfig::get_int('popular_threshold', 10);
+        }
+
+        $browse = $this->browseFactory->create(null, false);
+        $browse->set_type('play_history');
+        if ($userId > 0) {
+            $browse->set_user_id(new User($userId));
+        }
+
+        $browse->set_limit($count);
+        $browse->set_filter('count_type', $countType);
+        if (!in_array($objectType, [null, '', '0'], true)) {
+            $browse->set_filter('object_type', $objectType);
+        } else {
+            $browse->set_filter('media', 1);
+        }
+
+        if ($userOnly && $userId > 0) {
+            $browse->set_filter('user', $userId);
+        }
+
+        $browse->set_sort('date', 'DESC', false);
+
+        return $this->playHistoryLoader->load($this->ids($browse));
     }
 
     #[Override]

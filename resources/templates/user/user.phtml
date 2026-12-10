@@ -27,9 +27,7 @@ declare(strict_types=1);
 
 use Ampache\Gui\Stats\RecentlyPlayedMode;
 use Ampache\Gui\Stats\RecentlyPlayedView;
-use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Util\Ui;
-use Ampache\Repository\Model\Song;
 
 /** @var Ampache\Gui\User\UserPageView $this */
 
@@ -155,9 +153,7 @@ echo $this->raw((new RecentlyPlayedView(
 ))->render()); ?>
         </div>
         <div id="recently_skipped" class="tab_content">
-            <?php $skipped = Stats::get_recently_played($clientId, 'skip', 'song', true);
-Song::build_cache(array_keys($skipped));
-echo $this->raw((new RecentlyPlayedView(RecentlyPlayedMode::SKIPPED, $skipped, $this->getClient(), $clientId, true, $webPath))->render()); ?>
+            <?php echo $this->raw((new RecentlyPlayedView(RecentlyPlayedMode::SKIPPED, $this->getRecentlySkipped(), $this->getClient(), $clientId, true, $webPath))->render()); ?>
         </div>
         <?php if ($mayUpload) { ?>
         <div id="artists" class="tab_content">

@@ -28,6 +28,7 @@ namespace Ampache\Module\Statistics;
 use function DI\autowire;
 
 return [
+    PlayHistoryLoaderInterface::class => autowire(PlayHistoryLoader::class),
     Stats::class => autowire(),
     StatsListBuilderInterface::class => autowire(StatsListBuilder::class),
 ];

@@ -50,10 +50,12 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `flagged`, `flagged_by`, `flagged_gt`, `flagged_lt`, `rated`, `rated_by`, `rated_gt` and `rated_lt` filters
   * `play_count`, `play_date`, `flag_date` and `rating_avg` sorts
   * Genre, podcast, live stream and collection browses gain the played filters and sorts
+  * Play history browse lists every play, of any media type, at `stats.php?action=play_history`, honoring play privacy
 
 ### Changed (8.6.0)
 
 * Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses, with Popular still cron cached
+* The recently played and skipped lists, RSS feed and slideshow read the play history browse
 * A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
 * Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon
 * Users at manager level and above can download disabled songs, one by one or in a zip

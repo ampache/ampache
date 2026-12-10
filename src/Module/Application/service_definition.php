@@ -221,6 +221,7 @@ use Ampache\Module\Application\Stats\NewestPlaylistAction;
 use Ampache\Module\Application\Stats\NewestPodcastEpisodeAction;
 use Ampache\Module\Application\Stats\NewestSongAction;
 use Ampache\Module\Application\Stats\NewestVideoAction;
+use Ampache\Module\Application\Stats\PlayHistoryAction;
 use Ampache\Module\Application\Stats\PopularAlbumAction;
 use Ampache\Module\Application\Stats\PopularAlbumArtistAction;
 use Ampache\Module\Application\Stats\PopularAlbumDiskAction;
@@ -328,6 +329,7 @@ return [
     RecentArtistAction::class => autowire(RecentArtistAction::class),
     RecentPlaylistAction::class => autowire(RecentPlaylistAction::class),
     RecentPodcastEpisodeAction::class => autowire(RecentPodcastEpisodeAction::class),
+    PlayHistoryAction::class => autowire(PlayHistoryAction::class),
     RecentSongAction::class => autowire(RecentSongAction::class),
     RecentVideoAction::class => autowire(RecentVideoAction::class),
     ShareAction::class => autowire(ShareAction::class),

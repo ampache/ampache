@@ -51,6 +51,25 @@ interface StatsListBuilderInterface
     public function newest(string $type, int $count = 0, int $offset = 0, int $catalogId = 0, ?User $user = null): array;
 
     /**
+     * The latest plays of one type, or of every media type, that the listener is allowed to see
+     *
+     * @return list<array{
+     *     object_id: int,
+     *     user: int,
+     *     object_type: string,
+     *     date: int,
+     *     agent: string,
+     *     geo_latitude: ?float,
+     *     geo_longitude: ?float,
+     *     geo_name: ?string,
+     *     user_recent: int,
+     *     user_time: int,
+     *     activity_id: int
+     * }>
+     */
+    public function plays(int $userId, string $countType = 'stream', ?string $objectType = null, bool $userOnly = false, int $count = 0): array;
+
+    /**
      * The most recently rated objects of a type, optionally only one user's ratings between two times
      *
      * @return list<int>

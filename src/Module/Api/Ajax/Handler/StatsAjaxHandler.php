@@ -32,12 +32,12 @@ use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Plugin\PluginRetrieverInterface;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Module\System\Session;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Plugin\PluginLocationInterface;
-use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 
 final readonly class StatsAjaxHandler implements AjaxHandlerInterface
@@ -45,6 +45,7 @@ final readonly class StatsAjaxHandler implements AjaxHandlerInterface
     public function __construct(
         private RequestParserInterface $requestParser,
         private PluginRetrieverInterface $pluginRetriever,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     public function handle(User $user): void
@@ -111,11 +112,9 @@ final readonly class StatsAjaxHandler implements AjaxHandlerInterface
                 $user_only = isset($_REQUEST['user_only']);
                 $all_types = (bool) AmpConfig::get('home_recently_played_all');
                 $data      = ($all_types)
-                    ? Stats::get_recently_played($user_id, 'stream', null, $user_only)
-                    : Stats::get_recently_played($user_id, 'stream', 'song', $user_only);
-                if (!$all_types) {
-                    Song::build_cache(array_keys($data));
-                }
+                    ? $this->statsListBuilder->plays($user_id, 'stream', null, $user_only)
+                    : $this->statsListBuilder->plays($user_id, 'stream', 'song', $user_only);
+                RecentlyPlayedView::warm($data);
 
                 $results['recently_played'] = new RecentlyPlayedView(
                     ($all_types) ? RecentlyPlayedMode::ALL_TYPES : RecentlyPlayedMode::SONGS,
@@ -141,8 +140,8 @@ final readonly class StatsAjaxHandler implements AjaxHandlerInterface
                     ? (int) $this->requestParser->getFromRequest('user_id')
                     : ($user->id ?: -1);
                 $user_only = isset($_REQUEST['user_only']);
-                $data      = Stats::get_recently_played($user_id, 'skip', 'song', $user_only);
-                Song::build_cache(array_keys($data));
+                $data      = $this->statsListBuilder->plays($user_id, 'skip', 'song', $user_only);
+                RecentlyPlayedView::warm($data);
                 $results['recently_skipped'] = new RecentlyPlayedView(
                     RecentlyPlayedMode::SKIPPED,
                     $data,
@@ -159,8 +158,8 @@ final readonly class StatsAjaxHandler implements AjaxHandlerInterface
                     ? (int) $this->requestParser->getFromRequest('user_id')
                     : ($user->id ?: -1);
                 $user_only = isset($_REQUEST['user_only']);
-                $data      = Stats::get_recently_played($user_id, 'skip', 'song', $user_only);
-                Song::build_cache(array_keys($data));
+                $data      = $this->statsListBuilder->plays($user_id, 'skip', 'song', $user_only);
+                RecentlyPlayedView::warm($data);
                 $results['recently_skipped'] = new RecentlyPlayedView(
                     RecentlyPlayedMode::SKIPPED,
                     $data,

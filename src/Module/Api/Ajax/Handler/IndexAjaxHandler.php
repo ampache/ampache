@@ -649,11 +649,9 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
     {
         $allTypes = (bool) AmpConfig::get('home_recently_played_all');
         $data     = ($allTypes)
-            ? Stats::get_recently_played($userId, 'stream', null, $userOnly)
-            : Stats::get_recently_played($userId, 'stream', 'song', $userOnly);
-        if (!$allTypes) {
-            Song::build_cache(array_keys($data));
-        }
+            ? $this->statsListBuilder->plays($userId, 'stream', null, $userOnly)
+            : $this->statsListBuilder->plays($userId, 'stream', 'song', $userOnly);
+        RecentlyPlayedView::warm($data);
 
         return new RecentlyPlayedView(
             ($allTypes) ? RecentlyPlayedMode::ALL_TYPES : RecentlyPlayedMode::SONGS,

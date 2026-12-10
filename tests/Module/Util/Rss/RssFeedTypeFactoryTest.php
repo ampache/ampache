@@ -127,6 +127,8 @@ class RssFeedTypeFactoryTest extends TestCase
 
     public function testCreateRecentlyPlayedFeedReturnsItem(): void
     {
+        $this->dic->method('get')->with(StatsListBuilderInterface::class)->willReturn($this->createStub(StatsListBuilderInterface::class));
+
         self::assertInstanceOf(
             RecentlyPlayedFeed::class,
             $this->subject->createRecentlyPlayedFeed(

@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+namespace Ampache\Module\Database\Query;
+
+use Ampache\Config\AmpConfig;
+use Ampache\Module\Authorization\Access;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Database\Search\WithdrawnFilter;
+use Ampache\Module\System\Dba;
+
+/**
+ * One row per play, skip or other counted event from `object_count`, of any object type
+ *
+ * The browse ids are `object_count`.`id`. What the viewer may see is added by `Query`, so no caller can leave it out.
+ */
+final class PlayHistoryQuery implements QueryInterface
+{
+    public const array FILTERS = [
+        'count_type',
+        'media',
+        'object_id',
+        'object_type',
+        'user',
+    ];
+
+    /** @var list<string> */
+    public const array MEDIA_TYPES = ['live_stream', 'podcast_episode', 'song', 'video'];
+
+    protected string $base   = "SELECT %%SELECT%% FROM `object_count` ";
+    protected string $select = "`object_count`.`id`";
+
+    /** @var string[] $sorts */
+    protected array $sorts = [
+        'agent',
+        'date',
+        'id',
+        'object_type',
+        'user',
+    ];
+
+    /**
+     * The conditions that keep a viewer to the plays they may see, each ending in AND
+     */
+    public static function viewerCondition(?int $viewerId): string
+    {
+        $viewerId ??= -1;
+        $sql        = '';
+
+        // the reader's catalogs, so another user's history never lists what the reader is not allowed to open
+        if (AmpConfig::get('catalog_filter')) {
+            $sql .= "EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id` AND `catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $viewerId, true)) . ")) AND ";
+        }
+
+        if ($viewerId > 0 || !Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, $viewerId)) {
+            $allowed = array_values(array_unique(array_merge(self::getSharingUsers(), [$viewerId])));
+            $sql .= "`object_count`.`user` IN (" . implode(', ', $allowed) . ") AND ";
+        }
+
+        // each flag is asked for only of the rows that carry that type
+        foreach (['album', 'album_disk', 'artist', 'song'] as $type) {
+            $withdrawn = WithdrawnFilter::conditionFor($type, '`object_count`.`object_id`', ($viewerId > 0) ? $viewerId : null);
+            if ($withdrawn !== '') {
+                $sql .= sprintf("(`object_count`.`object_type` <> '%s' OR %s) AND ", $type, $withdrawn);
+            }
+        }
+
+        return $sql;
+    }
+
+    /**
+     * The users who let others see their recent plays
+     *
+     * @return list<int>
+     */
+    private static function getSharingUsers(): array
+    {
+        $results = [];
+        // reach the rows through `preference`.`id`; no key starts with `user_preference`.`name`, so filtering on it reads the whole table
+        $db_results = Dba::read("SELECT `user_preference`.`user` FROM `preference` INNER JOIN `user_preference` ON `user_preference`.`preference` = `preference`.`id` WHERE `preference`.`name` = 'allow_personal_info_recent' AND `user_preference`.`value` = '1';");
+        while ($row = Dba::fetch_row($db_results)) {
+            $results[] = (int) $row[0];
+        }
+
+        return $results;
+    }
+
+    /**
+     * get_base_sql
+     *
+     * Base SELECT query string without filters or joins
+     */
+    public function get_base_sql(): string
+    {
+        return $this->base;
+    }
+
+    /**
+     * get_select
+     *
+     * This method returns the columns a query will user for SELECT
+     */
+    public function get_select(): string
+    {
+        return $this->select;
+    }
+
+    /**
+     * get_sorts
+     *
+     * List of valid sorts for this query
+     * @return string[]
+     */
+    public function get_sorts(): array
+    {
+        return $this->sorts;
+    }
+
+    /**
+     * get_sql_filter
+     *
+     * SQL filters for WHERE and required table joins for the selected $filter
+     */
+    public function get_sql_filter(Query $query, string $filter, mixed $value): string
+    {
+        return match ($filter) {
+            'count_type' => " `object_count`.`count_type` = '" . Dba::escape($value) . "' AND ",
+            'media' => " `object_count`.`object_type` IN ('" . implode("', '", self::MEDIA_TYPES) . "') AND ",
+            'object_id' => " `object_count`.`object_id` = " . (int) $value . " AND ",
+            'object_type' => " `object_count`.`object_type` = '" . Dba::escape($value) . "' AND ",
+            'user' => " `object_count`.`user` = " . (int) $value . " AND ",
+            default => '',
+        };
+    }
+
+    /**
+     * get_sql_sort
+     *
+     * Sorting SQL for ORDER BY
+     */
+    public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
+    {
+        $sql = match ($field) {
+            'agent', 'date', 'id', 'object_type', 'user' => sprintf('`object_count`.`%s`', $field),
+            default => '',
+        };
+
+        if ($sql === '') {
+            return '';
+        }
+
+        return sprintf('%s %s,', $sql, $order);
+    }
+}
