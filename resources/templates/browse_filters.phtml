@@ -42,7 +42,7 @@ $matchModes = $this->getMatchModes(); ?>
     <h4><?php echo T_('Filters'); ?></h4>
     <div class="sb3">
     <?php if ($this->hasFilter('starts_with')) { ?>
-        <form id="multi_alpha_filter_form" action="javascript:void(0);">
+        <form id="multi_alpha_filter_form" action="javascript:void(0);" onsubmit="this.multi_alpha_filter.blur();">
             <label id="multi_alpha_filterLabel" for="multi_alpha_filter"><?php echo T_('Name'); ?></label>
             <?php if (count($matchModes) > 1) { ?>
             <select id="multi_alpha_filter_match" name="multi_alpha_filter_match">
