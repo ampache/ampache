@@ -42,6 +42,11 @@ final class PodcastEpisodeQuery implements QueryInterface
         'like',
         'not_like',
         'not_starts_with',
+        'flagged',
+        'flagged_by',
+        'flagged_gt',
+        'rated_by',
+        'rated',
         'played_by',
         'played_gt',
         'played',
@@ -71,6 +76,8 @@ final class PodcastEpisodeQuery implements QueryInterface
         'pubdate',
         'play_count',
         'play_date',
+        'flag_date',
+        'rating_avg',
         'rand',
         'rating',
         'state',
@@ -124,6 +131,13 @@ final class PodcastEpisodeQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'flagged':
+            case 'flagged_by':
+            case 'flagged_gt':
+            case 'rated':
+            case 'rated_by':
+                $filter_sql = ObjectActivityFilter::filter($query, $filter, $value, 'podcast_episode', 'podcast_episode');
+                break;
             case 'played':
             case 'played_by':
             case 'played_gt':
@@ -212,6 +226,11 @@ final class PodcastEpisodeQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'flag_date':
+            case 'rating_avg':
+                $sql   = ObjectActivityFilter::sort($query, $field, 'podcast_episode', 'podcast_episode', $order);
+                $order = '';
+                break;
             case 'play_count':
             case 'play_date':
                 $sql = PlayHistoryFilter::sort($query, $field, 'podcast_episode', 'podcast_episode');

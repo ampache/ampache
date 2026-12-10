@@ -57,6 +57,14 @@ final class PlayHistoryFilter
                 return '';
             }
 
+            // a playlist keeps no counters of its own, so only its play history can say whether it was played
+            if ($table === 'playlist') {
+                return sprintf(
+                    " `playlist`.`id` %s (SELECT `object_id` FROM `object_count` WHERE `object_type` = 'playlist' AND `count_type` = 'stream') AND ",
+                    ((int) $value === 1) ? 'IN' : 'NOT IN'
+                );
+            }
+
             return sprintf(
                 ((int) $value === 1) ? ' `%s`.`last_played` > 0 AND ' : ' COALESCE(`%s`.`last_played`, 0) = 0 AND ',
                 $table
@@ -90,7 +98,7 @@ final class PlayHistoryFilter
             return '';
         }
 
-        if (self::selection($query) === '') {
+        if (self::selection($query) === '' && $table !== 'playlist') {
             return sprintf('`%s`.`%s`', $table, ($field === 'play_date') ? 'last_played' : 'total_count');
         }
 

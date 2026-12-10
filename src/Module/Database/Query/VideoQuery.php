@@ -45,6 +45,11 @@ final class VideoQuery implements QueryInterface
         'no_tag',
         'not_like',
         'not_starts_with',
+        'flagged',
+        'flagged_by',
+        'flagged_gt',
+        'rated_by',
+        'rated',
         'played_by',
         'played_gt',
         'played',
@@ -75,6 +80,8 @@ final class VideoQuery implements QueryInterface
         'name',
         'play_count',
         'play_date',
+        'flag_date',
+        'rating_avg',
         'rand',
         'rating',
         'release_date',
@@ -128,6 +135,13 @@ final class VideoQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'flagged':
+            case 'flagged_by':
+            case 'flagged_gt':
+            case 'rated':
+            case 'rated_by':
+                $filter_sql = ObjectActivityFilter::filter($query, $filter, $value, 'video', 'video');
+                break;
             case 'played':
             case 'played_by':
             case 'played_gt':
@@ -231,6 +245,11 @@ final class VideoQuery implements QueryInterface
     {
         $sql = "";
         switch ($field) {
+            case 'flag_date':
+            case 'rating_avg':
+                $sql   = ObjectActivityFilter::sort($query, $field, 'video', 'video', $order);
+                $order = '';
+                break;
             case 'play_count':
             case 'play_date':
                 $sql = PlayHistoryFilter::sort($query, $field, 'video', 'video');

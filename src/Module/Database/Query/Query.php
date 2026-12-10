@@ -572,6 +572,9 @@ class Query
             case 'disabled':
             case 'disk':
             case 'enabled':
+            case 'flagged_by':
+            case 'flagged_gt':
+            case 'flagged':
             case 'folder':
             case 'int_id':
             case 'label':
@@ -583,6 +586,7 @@ class Query
             case 'playlist_open':
             case 'playlist_user':
             case 'podcast':
+            case 'rated_by':
             case 'rated':
             case 'season_eq':
             case 'season_gt':

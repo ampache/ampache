@@ -28,6 +28,9 @@ e.g. `cond=starts_with,a;catalog,2`
 | `enabled`         | 0 or 1         | Send `1` for enabled albums, `0` for disabled ones.                                                                                             |
 | `equal`           | string         | The album name is exactly this value. Matching is case insensitive.                                                                             |
 | `exact_match`     | string         | Alias of `equal`.                                                                                                                               |
+| `flagged`         | 0 or 1         | `1` for only albums someone has added to their favorites, `0` for only those nobody has. Combines with `flagged_by` and `flagged_gt`.           |
+| `flagged_by`      | user id        | Only albums this user has added to their favorites.                                                                                             |
+| `flagged_gt`      | UNIX timestamp | Only albums added to someone's favorites at or after this time. Combines with `flagged_by`.                                                     |
 | `genre`           | genre id       | Only albums tagged with this genre.                                                                                                             |
 | `id`              | array          | Only these album ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.            |
 | `like`            | string         | The album name contains this value.                                                                                                             |
@@ -39,6 +42,8 @@ e.g. `cond=starts_with,a;catalog,2`
 | `played`          | 0 or 1         | `1` for only albums that have been played at least once, `0` for only those never played. Anything else is ignored.                             |
 | `played_by`       | user id        | Only albums this user has played. Combines with `played_gt`.                                                                                    |
 | `played_gt`       | UNIX timestamp | Only albums played at or after this time. Combines with `played_by`.                                                                            |
+| `rated`           | 0 or 1         | `1` for only albums someone has rated, `0` for only those nobody has. Combines with `rated_by`.                                                 |
+| `rated_by`        | user id        | Only albums this user has rated.                                                                                                                |
 | `regex_match`     | regex          | The album name matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                           |
 | `regex_not_match` | regex          | The album name does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                        |
 | `song_artist`     | artist id      | Only albums with a song credited to this artist. Send `0` for albums with no such song.                                                         |
@@ -57,37 +62,39 @@ Send a single sort in the `sort` parameter as `name,order`, where order is `ASC`
 
 e.g. `sort=name,DESC`
 
-| Sort                      | Description                                                                                                            |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `addition_time`           | When it was added to the catalog.                                                                                      |
-| `album_artist`            | Album artist name.                                                                                                     |
-| `album_artist_album_sort` | Album artist name, then whatever the server's `album_sort` setting says, which is album name and year by default.      |
-| `album_artist_title`      | Album artist name, then album name.                                                                                    |
-| `artist`                  | Artist name.                                                                                                           |
-| `barcode`                 | Album barcode.                                                                                                         |
-| `catalog`                 | The catalog id it belongs to.                                                                                          |
-| `catalog_number`          | Album catalog number.                                                                                                  |
-| `disk_count`              | How many disks the album has.                                                                                          |
-| `generic_artist`          | Album artist name, falling back to the artist of a song on the album when the album has no album artist.               |
-| `id`                      | The album id, which is the order they were created in.                                                                 |
-| `last_played`             | When it was last played. Anything never played has no value, so it groups first ascending and last descending.         |
-| `name`                    | Album name.                                                                                                            |
-| `name_original_year`      | Album name, then original release year, falling back to the release year.                                              |
-| `name_year`               | Album name, then release year.                                                                                         |
-| `original_year`           | Original release year, falling back to the release year, then when it was added.                                       |
-| `play_count`              | How many plays match `played_by` and `played_gt`, or the total play count when neither is set.                         |
-| `play_date`               | The latest play matching `played_by` and `played_gt`, or when it was last played when neither is set.                  |
-| `rand`                    | Random order, applied per request. Paging through it repeats and skips albums, so ask for everything in one call.      |
-| `rating`                  | Your own rating, then when you set it. Albums you have not rated group together.                                       |
-| `release_status`          | Album release status, e.g. `official` or `bootleg`.                                                                    |
-| `release_type`            | Album release type, e.g. `album`, `ep` or `single`.                                                                    |
-| `song_count`              | How many songs it has.                                                                                                 |
-| `subtitle`                | Album subtitle.                                                                                                        |
-| `time`                    | Total running time of the album in seconds.                                                                            |
-| `title`                   | Alias of `name`.                                                                                                       |
-| `total_count`             | How many times it has been played.                                                                                     |
-| `user_flag`               | When you added it to your favorites. This is a date, not a flag, so everything you have not favorited groups together. |
-| `user_flag_rating`        | When you added it to your favorites, then your rating.                                                                 |
-| `userflag`                | Alias of `user_flag`.                                                                                                  |
-| `version`                 | Album version.                                                                                                         |
-| `year`                    | Release year, then when it was added to the catalog.                                                                   |
+| Sort                      | Description                                                                                                                                   |
+|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `addition_time`           | When it was added to the catalog.                                                                                                             |
+| `album_artist`            | Album artist name.                                                                                                                            |
+| `album_artist_album_sort` | Album artist name, then whatever the server's `album_sort` setting says, which is album name and year by default.                             |
+| `album_artist_title`      | Album artist name, then album name.                                                                                                           |
+| `artist`                  | Artist name.                                                                                                                                  |
+| `barcode`                 | Album barcode.                                                                                                                                |
+| `catalog`                 | The catalog id it belongs to.                                                                                                                 |
+| `catalog_number`          | Album catalog number.                                                                                                                         |
+| `disk_count`              | How many disks the album has.                                                                                                                 |
+| `flag_date`               | When it was last added to favorites by the `flagged_by` user, or by anyone when that is not set.                                              |
+| `generic_artist`          | Album artist name, falling back to the artist of a song on the album when the album has no album artist.                                      |
+| `id`                      | The album id, which is the order they were created in.                                                                                        |
+| `last_played`             | When it was last played. Anything never played has no value, so it groups first ascending and last descending.                                |
+| `name`                    | Album name.                                                                                                                                   |
+| `name_original_year`      | Album name, then original release year, falling back to the release year.                                                                     |
+| `name_year`               | Album name, then release year.                                                                                                                |
+| `original_year`           | Original release year, falling back to the release year, then when it was added.                                                              |
+| `play_count`              | How many plays match `played_by` and `played_gt`, or the total play count when neither is set.                                                |
+| `play_date`               | The latest play matching `played_by` and `played_gt`, or when it was last played when neither is set.                                         |
+| `rand`                    | Random order, applied per request. Paging through it repeats and skips albums, so ask for everything in one call.                             |
+| `rating`                  | Your own rating, then when you set it. Albums you have not rated group together.                                                              |
+| `rating_avg`              | The average rating, from the `rated_by` user's rating alone when that is set. Ties go to the latest rating, then to how many people rated it. |
+| `release_status`          | Album release status, e.g. `official` or `bootleg`.                                                                                           |
+| `release_type`            | Album release type, e.g. `album`, `ep` or `single`.                                                                                           |
+| `song_count`              | How many songs it has.                                                                                                                        |
+| `subtitle`                | Album subtitle.                                                                                                                               |
+| `time`                    | Total running time of the album in seconds.                                                                                                   |
+| `title`                   | Alias of `name`.                                                                                                                              |
+| `total_count`             | How many times it has been played.                                                                                                            |
+| `user_flag`               | When you added it to your favorites. This is a date, not a flag, so everything you have not favorited groups together.                        |
+| `user_flag_rating`        | When you added it to your favorites, then your rating.                                                                                        |
+| `userflag`                | Alias of `user_flag`.                                                                                                                         |
+| `version`                 | Album version.                                                                                                                                |
+| `year`                    | Release year, then when it was added to the catalog.                                                                                          |

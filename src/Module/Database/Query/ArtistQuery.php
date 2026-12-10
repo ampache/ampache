@@ -48,6 +48,11 @@ final class ArtistQuery implements QueryInterface
         'no_tag',
         'not_like',
         'not_starts_with',
+        'flagged',
+        'flagged_by',
+        'flagged_gt',
+        'rated_by',
+        'rated',
         'played_by',
         'played_gt',
         'played',
@@ -78,6 +83,8 @@ final class ArtistQuery implements QueryInterface
         'placeformed',
         'play_count',
         'play_date',
+        'flag_date',
+        'rating_avg',
         'rand',
         'rating',
         'song_count',
@@ -130,6 +137,13 @@ final class ArtistQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'flagged':
+            case 'flagged_by':
+            case 'flagged_gt':
+            case 'rated':
+            case 'rated_by':
+                $filter_sql = ObjectActivityFilter::filter($query, $filter, $value, 'artist', 'artist');
+                break;
             case 'played':
             case 'played_by':
             case 'played_gt':
@@ -290,6 +304,11 @@ final class ArtistQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'flag_date':
+            case 'rating_avg':
+                $sql   = ObjectActivityFilter::sort($query, $field, 'artist', 'artist', $order);
+                $order = '';
+                break;
             case 'play_count':
             case 'play_date':
                 $sql = PlayHistoryFilter::sort($query, $field, 'artist', 'artist');
