@@ -46,6 +46,7 @@ final class PlayHistoryQuery implements QueryInterface
         'album',
         'album_disk',
         'artist',
+        'count_all',
         'count_type',
         'media',
         'object_id',

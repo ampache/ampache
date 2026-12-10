@@ -125,6 +125,9 @@ $('#browse_<?php echo $id; ?>_scroll').jscroll({
     </span>
 </div>
 <span class="item-count"><?php echo T_('Item Count') . ': ' . $this->getTotal() . (($browse->is_total_capped()) ? '+' : ''); ?></span>
+<?php if ($browse->is_total_capped()) { ?>
+<a href="javascript:<?php echo $this->raw(Ajax::action('?page=browse&action=options&browse_id=' . $id . '&option=count_all&value=true' . $param, 'browse_' . $id . '_count_all_' . $suffix)); ?>" id="browse_<?php echo $id; ?>_count_all_<?php echo $suffix; ?>"><?php echo T_('More'); ?></a>
+<?php } ?>
 <?php if (!$usePages && $this->isHeader()) { ?>
 <div id="browse_<?php echo $id; ?>_scroll">
 <p>

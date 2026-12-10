@@ -443,7 +443,7 @@ class Query
      */
     public function is_total_capped(): bool
     {
-        return $this->get_type() === 'play_history' && $this->get_total() >= PlayHistoryQuery::COUNT_LIMIT;
+        return $this->get_type() === 'play_history' && !$this->get_filter('count_all') && $this->get_total() >= PlayHistoryQuery::COUNT_LIMIT;
     }
 
     /**
@@ -1095,7 +1095,7 @@ class Query
         }
 
         // a play history can hold millions of rows, so its count stops at a limit instead of reading them all
-        if ($this->get_type() === 'play_history') {
+        if ($this->get_type() === 'play_history' && !$this->get_filter('count_all')) {
             $sql .= ' LIMIT ' . PlayHistoryQuery::COUNT_LIMIT;
         }
 

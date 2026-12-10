@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Database\Query;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 
 class PlayHistoryCountLimitTest extends TestCase
 {
@@ -39,6 +40,20 @@ class PlayHistoryCountLimitTest extends TestCase
 
         $query->set_total(PlayHistoryQuery::COUNT_LIMIT);
         self::assertTrue($query->is_total_capped());
+    }
+
+    public function testCountingAllLiftsTheCap(): void
+    {
+        $query = new Query(0, false);
+        $query->set_type('play_history');
+        // the filter is written to the state directly because setting one rebuilds the viewer's SQL, which needs a session
+        $state                         = new ReflectionProperty(Query::class, '_state');
+        $values                        = $state->getValue($query);
+        $values['filter']['count_all'] = 1;
+        $state->setValue($query, $values);
+        $query->set_total(PlayHistoryQuery::COUNT_LIMIT);
+
+        self::assertFalse($query->is_total_capped());
     }
 
     public function testOtherTypesAreNeverCapped(): void
