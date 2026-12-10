@@ -41,6 +41,8 @@ use Ampache\Module\System\Dba;
 final class PlayHistoryQuery implements QueryInterface
 {
     public const array FILTERS = [
+        'album',
+        'album_disk',
         'artist',
         'count_type',
         'media',
@@ -72,9 +74,9 @@ final class PlayHistoryQuery implements QueryInterface
         $viewerId ??= -1;
         $sql        = '';
 
-        // the reader's catalogs, so another user's history never lists what the reader is not allowed to open
+        // a scalar probe is never turned into a semijoin, so the date index keeps ordering the rows and the LIMIT stops the walk early
         if (AmpConfig::get('catalog_filter')) {
-            $sql .= "EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id` AND `catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $viewerId, true)) . ")) AND ";
+            $sql .= "IFNULL((SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id` AND `catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $viewerId, true)) . ") LIMIT 1), 0) = 1 AND ";
         }
 
         if ($viewerId > 0 || !Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, $viewerId)) {
@@ -149,6 +151,8 @@ final class PlayHistoryQuery implements QueryInterface
     public function get_sql_filter(Query $query, string $filter, mixed $value): string
     {
         return match ($filter) {
+            'album' => " `object_count`.`object_type` = 'song' AND `object_count`.`object_id` IN (SELECT `song`.`id` FROM `song` WHERE `song`.`album` = " . (int) $value . ") AND ",
+            'album_disk' => " `object_count`.`object_type` = 'song' AND `object_count`.`object_id` IN (SELECT `song`.`id` FROM `song` INNER JOIN `album_disk` ON `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk` WHERE `album_disk`.`id` = " . (int) $value . ") AND ",
             'artist' => " `object_count`.`object_type` = 'song' AND `object_count`.`object_id` IN (SELECT `artist_map`.`object_id` FROM `artist_map` WHERE `artist_map`.`artist_id` = " . (int) $value . " AND `artist_map`.`object_type` = 'song') AND ",
             'count_type' => " `object_count`.`count_type` = '" . Dba::escape($value) . "' AND ",
             'media' => " `object_count`.`object_type` IN ('" . implode("', '", self::MEDIA_TYPES) . "') AND ",

@@ -28,6 +28,7 @@ namespace Ampache\Module\Statistics;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Database\Query\PlayHistoryQuery;
 use Ampache\Module\System\Core;
 use Ampache\Repository\Model\User;
 use Override;
@@ -122,27 +123,34 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
             $count = AmpConfig::get_int('popular_threshold', 10);
         }
 
-        $browse = $this->browseFactory->create(null, false);
-        $browse->set_type('play_history');
-        if ($userId > 0) {
-            $browse->set_user_id(new User($userId));
+        // one type walks its date index and stops at the limit, so the mixed list asks each type and merges
+        $types = (!in_array($objectType, [null, '', '0'], true))
+            ? [$objectType]
+            : PlayHistoryQuery::MEDIA_TYPES;
+        $rows = [];
+        foreach ($types as $type) {
+            $browse = $this->browseFactory->create(null, false);
+            $browse->set_type('play_history');
+            if ($userId > 0) {
+                $browse->set_user_id(new User($userId));
+            }
+
+            $browse->set_limit($count);
+            $browse->set_filter('count_type', $countType);
+            $browse->set_filter('object_type', $type);
+            if ($userOnly && $userId > 0) {
+                $browse->set_filter('user', $userId);
+            }
+
+            $browse->set_sort('date', 'DESC', false);
+            array_push($rows, ...$this->playHistoryLoader->load($this->ids($browse)));
         }
 
-        $browse->set_limit($count);
-        $browse->set_filter('count_type', $countType);
-        if (!in_array($objectType, [null, '', '0'], true)) {
-            $browse->set_filter('object_type', $objectType);
-        } else {
-            $browse->set_filter('media', 1);
+        if (count($types) > 1) {
+            usort($rows, static fn(array $a, array $b): int => $b['date'] <=> $a['date']);
         }
 
-        if ($userOnly && $userId > 0) {
-            $browse->set_filter('user', $userId);
-        }
-
-        $browse->set_sort('date', 'DESC', false);
-
-        return $this->playHistoryLoader->load($this->ids($browse));
+        return array_slice($rows, 0, $count);
     }
 
     #[Override]

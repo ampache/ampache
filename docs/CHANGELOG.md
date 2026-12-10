@@ -51,7 +51,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `play_count`, `play_date`, `flag_date` and `rating_avg` sorts
   * Genre, podcast, live stream and collection browses gain the played filters and sorts
   * Play history browse lists every play, of any media type, at `stats.php?action=play_history`, honoring play privacy
-  * Song, video, podcast episode and artist "Played" counts link to the plays behind them
+  * Song, video, podcast episode, artist, album and album disk "Played" counts link to the plays behind them
 
 ### Changed (8.6.0)
 

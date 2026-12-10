@@ -85,6 +85,8 @@ interface AlbumDiskViewAdapterInterface
 
     public function getPlayedTimes(): int;
 
+    public function getPlayHistoryUrl(): string;
+
     public function getPostShoutIcon(): string;
 
     public function getPostShoutUrl(): string;

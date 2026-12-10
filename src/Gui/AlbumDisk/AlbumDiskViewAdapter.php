@@ -273,6 +273,11 @@ final readonly class AlbumDiskViewAdapter implements AlbumDiskViewAdapterInterfa
         return $this->albumDisk->total_count;
     }
 
+    public function getPlayHistoryUrl(): string
+    {
+        return $this->configContainer->getWebPath() . '/stats.php?action=play_history&album_disk_id=' . $this->albumDisk->getId();
+    }
+
     public function getPostShoutIcon(): string
     {
         return Ui::get_material_symbol('comment', T_('Post Shout'));

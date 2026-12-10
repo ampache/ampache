@@ -271,6 +271,11 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
         return $this->album->total_count;
     }
 
+    public function getPlayHistoryUrl(): string
+    {
+        return $this->configContainer->getWebPath() . '/stats.php?action=play_history&album_id=' . $this->album->getId();
+    }
+
     public function getPostShoutIcon(): string
     {
         return Ui::get_material_symbol('comment', T_('Post Shout'));
