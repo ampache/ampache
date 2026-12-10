@@ -323,6 +323,9 @@ final class AlbumQuery implements QueryInterface
                     '`artist`.`id`',
                     100
                 );
+                // an album has many songs, so the song join repeats it
+                $query->set_group('album_name', '`album`.`name`', 90);
+                $query->set_group('album_id', '`album`.`id`', 91);
                 break;
             case 'album_artist_album_sort':
                 $sql = sprintf('`artist`.`name` %s, ', $order);

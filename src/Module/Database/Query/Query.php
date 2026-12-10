@@ -1361,8 +1361,6 @@ class Query
             // allow forcing a group by
             if (!empty($this->_get_group_sql())) {
                 $final_sql .= " GROUP BY " . $this->_get_group_sql() . " ";
-            } elseif ($this->get_type() === 'artist' || $this->get_type() === 'album') {
-                $final_sql .= " GROUP BY `" . $this->get_type() . "`.`name`, `" . $this->get_type() . "`.`id` ";
             }
 
             // the sort is built either way, because building it is what registers the joins it reaches through
@@ -1386,7 +1384,8 @@ class Query
      */
     private function _rebuild_joins(): void
     {
-        $this->_state['join'] = [];
+        $this->_state['join']  = [];
+        $this->_state['group'] = [];
         $this->_get_filter_sql();
         $this->_get_sort_sql();
     }

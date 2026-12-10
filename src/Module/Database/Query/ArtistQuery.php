@@ -232,8 +232,7 @@ final class ArtistQuery implements QueryInterface
                 $filter_sql = " `artist`.`id` IN (SELECT `song`.`artist` FROM `song` WHERE `song`.`update_time` >= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'label':
-                $query->set_join('LEFT', '`label_asso`', '`label_asso`.`artist`', '`artist`.`id`', 100);
-                $filter_sql = " `label_asso`.`label` = '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `artist`.`id` IN (SELECT `label_asso`.`artist` FROM `label_asso` WHERE `label_asso`.`label` = '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog':
                 $type = "'artist'";
@@ -246,8 +245,7 @@ final class ArtistQuery implements QueryInterface
                 }
 
                 if ($value != 0) {
-                    $query->set_join_and('LEFT', '`catalog_map`', '`catalog_map`.`object_id`', '`artist`.`id`', '`catalog_map`.`object_type`', $type, 100);
-                    $filter_sql = " (`catalog_map`.`catalog_id` = '" . Dba::escape($value) . "') AND ";
+                    $filter_sql = " EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_id` = `artist`.`id` AND `catalog_map`.`object_type` = " . $type . " AND `catalog_map`.`catalog_id` = '" . Dba::escape($value) . "') AND ";
                 }
 
                 break;
@@ -262,8 +260,7 @@ final class ArtistQuery implements QueryInterface
                 }
 
                 if ($value != 0) {
-                    $query->set_join_and('LEFT', '`catalog_map`', '`catalog_map`.`object_id`', '`artist`.`id`', '`catalog_map`.`object_type`', $type, 100);
-                    $filter_sql = " (`catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $query->user_id, true)) . ")) AND ";
+                    $filter_sql = " EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_id` = `artist`.`id` AND `catalog_map`.`object_type` = " . $type . " AND `catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $query->user_id, true)) . ")) AND ";
                 }
 
                 break;
