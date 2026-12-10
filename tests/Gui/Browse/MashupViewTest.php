@@ -6,6 +6,7 @@ namespace Ampache\Gui\Browse;
 
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\VideoRepositoryInterface;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -34,6 +35,7 @@ class MashupViewTest extends TestCase
             $this->createMock(User::class),
             $this->browseFactory,
             $this->createMock(VideoRepositoryInterface::class),
+            $this->createStub(StatsListBuilderInterface::class),
             '/web',
             true
         );

@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+namespace Ampache\Module\Statistics;
+
+use Ampache\Config\AmpConfig;
+use Ampache\Module\Database\Query\Browse;
+use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\System\Core;
+use Ampache\Repository\Model\User;
+use Override;
+
+/**
+ * Builds the newest, recent and top lists as browses that are never stored, so a widget costs no tmp_browse row.
+ */
+final readonly class StatsListBuilder implements StatsListBuilderInterface
+{
+    /** @var list<string> Types whose browse is restricted to enabled catalogs */
+    private const array CATALOG_TYPES = ['album', 'album_artist', 'album_disk', 'artist', 'live_stream', 'podcast', 'podcast_episode', 'song', 'song_artist', 'video'];
+    /** @var array<string, string> Types a newest list orders by their own sort, the rest order by addition_time */
+    private const array NEWEST_SORTS = [
+        'collection' => 'date',
+        'live_stream' => 'id',
+        'playlist' => 'last_update',
+        'podcast' => 'lastsync',
+    ];
+
+    public function __construct(
+        private BrowseFactoryInterface $browseFactory,
+    ) {}
+
+    #[Override]
+    public function newest(string $type, int $count = 0, int $offset = 0, int $catalogId = 0, ?User $user = null): array
+    {
+        $type   = $this->browseType($type);
+        $browse = $this->open($type, $count, $offset, $user);
+        if (in_array($type, self::CATALOG_TYPES, true)) {
+            $browse->set_filter('catalog_enabled', 1);
+            if ($catalogId > 0) {
+                $browse->set_filter('catalog', $catalogId);
+            }
+        }
+
+        $browse->set_sort(self::NEWEST_SORTS[$type] ?? 'addition_time', 'DESC', false);
+
+        return $this->ids($browse);
+    }
+
+    #[Override]
+    public function recent(string $type, int $count = 0, int $offset = 0, ?User $user = null, bool $newest = true, int $catalogId = 0): array
+    {
+        $type   = $this->browseType($type);
+        $browse = $this->open($type, $count, $offset, $user);
+        if ($user instanceof User) {
+            $browse->set_filter('played_by', $user->getId());
+        } else {
+            $browse->set_filter('played', 1);
+        }
+
+        if ($catalogId > 0 && in_array($type, self::CATALOG_TYPES, true)) {
+            $browse->set_filter('catalog', $catalogId);
+        }
+
+        $browse->set_sort('play_date', ($newest) ? 'DESC' : 'ASC', false);
+
+        return $this->ids($browse);
+    }
+
+    #[Override]
+    public function top(
+        string $type,
+        int $count,
+        int $threshold = 0,
+        int $offset = 0,
+        ?User $user = null,
+        bool $random = false,
+        int $since = 0,
+        int $before = 0,
+        bool $byUser = false,
+        int $catalogId = 0,
+    ): array {
+        $type   = $this->browseType($type);
+        $browse = $this->open($type, $count, $offset, $user);
+        $player = $user ?? (($byUser) ? Core::get_global('user') : null);
+        if ($player instanceof User && $player->getId() > 0) {
+            $browse->set_filter('played_by', $player->getId());
+        }
+
+        if ($since > 0) {
+            $browse->set_filter('played_gt', $since);
+            if ($before > 0) {
+                $browse->set_filter('played_lt', $before);
+            }
+        } elseif ($threshold > 0) {
+            $browse->set_filter('played_days', $threshold);
+        }
+
+        $browse->set_filter('played', 1);
+        if ($catalogId > 0 && in_array($type, self::CATALOG_TYPES, true)) {
+            $browse->set_filter('catalog', $catalogId);
+        }
+
+        $browse->set_sort(($random) ? 'rand' : 'play_count', 'DESC', false);
+
+        return $this->ids($browse);
+    }
+
+    /**
+     * An unknown type is a song list, as every one of these lists has always treated it
+     */
+    private function browseType(string $type): string
+    {
+        return match ($type) {
+            'album', 'album_artist', 'album_disk', 'artist', 'collection', 'live_stream', 'playlist', 'podcast', 'podcast_episode', 'song', 'song_artist', 'video' => $type,
+            'genre', 'tag' => 'tag',
+            default => 'song',
+        };
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function ids(Browse $browse): array
+    {
+        return array_values(array_map(intval(...), $browse->get_objects()));
+    }
+
+    private function open(string $type, int $count, int $offset, ?User $user): Browse
+    {
+        if ($count === 0) {
+            $count = AmpConfig::get_int('popular_threshold', 10);
+        }
+
+        if ($count === -1) {
+            $count  = 0;
+            $offset = 0;
+        }
+
+        $browse = $this->browseFactory->create(null, false);
+        $browse->set_type($type);
+        if ($user instanceof User) {
+            $browse->set_user_id($user);
+        }
+
+        if ($count > 0) {
+            $browse->set_limit($count);
+        }
+
+        if ($offset > 0) {
+            $browse->set_start($offset);
+        }
+
+        return $browse;
+    }
+}

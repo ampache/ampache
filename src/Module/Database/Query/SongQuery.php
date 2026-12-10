@@ -57,7 +57,9 @@ final class SongQuery implements QueryInterface
         'rated_by',
         'rated',
         'played_by',
+        'played_days',
         'played_gt',
+        'played_lt',
         'played',
         'regex_match',
         'regex_not_match',
@@ -216,7 +218,9 @@ final class SongQuery implements QueryInterface
                 break;
             case 'played':
             case 'played_by':
+            case 'played_days':
             case 'played_gt':
+            case 'played_lt':
             case 'unplayed':
                 $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'song', 'song');
                 break;

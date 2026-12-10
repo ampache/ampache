@@ -29,7 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Ajax;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Playback\Stream_Playlist;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Plugin\Plugin;
 use Ampache\Module\System\Preference;
 use Ampache\Module\Util\Ui;
@@ -73,8 +73,9 @@ class AmpachePopularVariety extends AmpachePlugin implements PluginDisplayHomeIn
     private int $maxitems = 10;
     private int $order    = 0;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly StatsListBuilderInterface $statsListBuilder,
+    ) {
         $this->description = T_('Popular songs on homepage, one per album and artist');
     }
 
@@ -190,7 +191,7 @@ class AmpachePopularVariety extends AmpachePlugin implements PluginDisplayHomeIn
     private function pickVaried(): array
     {
         // the window the dashboard already reads, which the statistics cache is always built for
-        $ids = Stats::get_top('song', $this->maxitems * self::OVERSAMPLE, AmpConfig::get_int('stats_threshold', 7));
+        $ids = $this->statsListBuilder->top('song', $this->maxitems * self::OVERSAMPLE, AmpConfig::get_int('stats_threshold', 7));
         if ($ids === []) {
             return [];
         }

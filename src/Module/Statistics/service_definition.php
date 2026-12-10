@@ -29,4 +29,5 @@ use function DI\autowire;
 
 return [
     Stats::class => autowire(),
+    StatsListBuilderInterface::class => autowire(StatsListBuilder::class),
 ];

@@ -29,6 +29,7 @@ use Ampache\Gui\Sidebar\SidebarViewFactoryInterface;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Authorization\GatekeeperFactoryInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\SlideshowInterface;
 use Ampache\Module\Wanted\WantedManagerInterface;
@@ -101,6 +102,7 @@ class IndexAjaxHandlerTest extends TestCase
             $this->createStub(GatekeeperFactoryInterface::class),
             $this->createStub(BrowseFactoryInterface::class),
             $this->createStub(SidebarViewFactoryInterface::class),
+            $this->createStub(StatsListBuilderInterface::class),
         );
 
         ob_start();

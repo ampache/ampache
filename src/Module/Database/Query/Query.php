@@ -581,7 +581,9 @@ class Query
             case 'license':
             case 'min_count':
             case 'played_by':
+            case 'played_days':
             case 'played_gt':
+            case 'played_lt':
             case 'played':
             case 'playlist_open':
             case 'playlist_user':

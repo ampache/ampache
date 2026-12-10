@@ -44,6 +44,7 @@ use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\AutoUpdate;
 use Ampache\Module\Util\Recommendation;
 use Ampache\Module\Util\RequestParserInterface;
@@ -75,6 +76,7 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
         private GatekeeperFactoryInterface $gatekeeperFactory,
         private BrowseFactoryInterface $browseFactory,
         private SidebarViewFactoryInterface $sidebarViewFactory,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     public function handle(User $user): void
@@ -478,7 +480,7 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                 }
 
                 $object_ids = ($action === 'dashboard_newest')
-                    ? Stats::get_newest($object_type, $limit, 0, 0, $user)
+                    ? $this->statsListBuilder->newest($object_type, $limit, 0, 0, $user)
                     : [];
                 if ($object_ids !== []) {
                     $browse = $this->browseFactory->create(null, false);
@@ -491,7 +493,7 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                 }
 
                 $object_ids = ($action === 'dashboard_recent')
-                    ? Stats::get_recent($object_type, $limit)
+                    ? $this->statsListBuilder->recent($object_type, $limit)
                     : [];
                 if ($object_ids !== []) {
                     $browse = $this->browseFactory->create(null, false);
@@ -504,7 +506,7 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                 }
 
                 $object_ids = ($action === 'dashboard_trending')
-                    ? Stats::get_top($object_type, $limit, $threshold)
+                    ? $this->statsListBuilder->top($object_type, $limit, $threshold)
                     : [];
                 if ($object_ids !== []) {
                     $browse = $this->browseFactory->create(null, false);
@@ -517,7 +519,7 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                 }
 
                 $object_ids = ($action === 'dashboard_popular')
-                    ? Stats::get_top($object_type, 100, $threshold, 0, ($user->getId() > 0) ? $user : null)
+                    ? $this->statsListBuilder->top($object_type, 100, $threshold, 0, ($user->getId() > 0) ? $user : null)
                     : [];
                 if ($object_ids !== []) {
                     shuffle($object_ids);

@@ -51,7 +51,9 @@ final class VideoQuery implements QueryInterface
         'rated_by',
         'rated',
         'played_by',
+        'played_days',
         'played_gt',
+        'played_lt',
         'played',
         'unplayed',
         'regex_match',
@@ -144,7 +146,9 @@ final class VideoQuery implements QueryInterface
                 break;
             case 'played':
             case 'played_by':
+            case 'played_days':
             case 'played_gt':
+            case 'played_lt':
             case 'unplayed':
                 $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'video', 'video');
                 break;

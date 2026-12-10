@@ -47,6 +47,12 @@ final class CollectionQuery implements QueryInterface
         'like',
         'not_like',
         'not_starts_with',
+        'played_by',
+        'played_days',
+        'played_gt',
+        'played_lt',
+        'played',
+        'unplayed',
         'object_type',
         'regex_match',
         'regex_not_match',
@@ -60,6 +66,8 @@ final class CollectionQuery implements QueryInterface
 
     /** @var string[] $sorts */
     protected array $sorts = [
+        'play_count',
+        'play_date',
         'date',
         'id',
         'last_count',
@@ -117,6 +125,14 @@ final class CollectionQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'played':
+            case 'played_by':
+            case 'played_days':
+            case 'played_gt':
+            case 'played_lt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'collection', 'collection');
+                break;
             case 'id':
                 $filter_sql = " `collection`.`id` IN (";
                 foreach ($value as $uid) {
@@ -196,6 +212,10 @@ final class CollectionQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'collection', 'collection');
+                break;
             case 'name':
             case 'title':
                 $sql = "`collection`.`name`, `collection`.`id`";

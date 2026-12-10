@@ -61,7 +61,7 @@ final readonly class PopularArtistAction implements ApplicationActionInterface
         $browse = $this->browseFactory->create();
         $browse->set_use_filters(false);
         $browse->set_type('artist');
-        $browse->set_filter('played_gt', time() - (86400 * (int) $thresh_value));
+        $browse->set_filter('played_days', (int) $thresh_value);
         if ($by_user && $gatekeeper->getUser() instanceof User) {
             $browse->set_filter('played_by', $gatekeeper->getUser()->getId());
         }

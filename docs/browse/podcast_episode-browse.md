@@ -12,35 +12,37 @@ Send filters in the `cond` parameter as `filter,value` pairs, separated by `;`
 
 e.g. `cond=starts_with,a;catalog,2`
 
-| Filter            | Value          | Description                                                                                                                                       |
-|-------------------|----------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| `add_gt`          | UNIX timestamp | Only episodes added to the catalog at or after this time.                                                                                         |
-| `add_lt`          | UNIX timestamp | Only episodes added to the catalog at or before this time.                                                                                        |
-| `alpha_match`     | string         | Alias of `like`.                                                                                                                                  |
-| `catalog`         | catalog id     | Only episodes in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                                       |
-| `catalog_enabled` | none           | Only episodes in an enabled catalog. Needs no value.                                                                                              |
-| `equal`           | string         | The episode title is exactly this value. Matching is case insensitive.                                                                            |
-| `exact_match`     | string         | Alias of `equal`.                                                                                                                                 |
-| `flagged`         | 0 or 1         | `1` for only episodes someone has added to their favorites, `0` for only those nobody has. Combines with `flagged_by` and `flagged_gt`.           |
-| `flagged_by`      | user id        | Only episodes this user has added to their favorites.                                                                                             |
-| `flagged_gt`      | UNIX timestamp | Only episodes added to someone's favorites at or after this time. Combines with `flagged_by`.                                                     |
-| `id`              | array          | Only these episode ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.            |
-| `like`            | string         | The episode title contains this value.                                                                                                            |
-| `not_like`        | string         | The episode title does not contain this value.                                                                                                    |
-| `not_starts_with` | string         | The episode title does not start with this value.                                                                                                 |
-| `played`          | 0 or 1         | `1` for only episodes that have been played at least once, `0` for only those never played. Anything else is ignored.                             |
-| `played_by`       | user id        | Only episodes this user has played. Combines with `played_gt`.                                                                                    |
-| `played_gt`       | UNIX timestamp | Only episodes played at or after this time. Combines with `played_by`.                                                                            |
-| `podcast`         | podcast id     | Only episodes of this podcast.                                                                                                                    |
-| `rated`           | 0 or 1         | `1` for only episodes someone has rated, `0` for only those nobody has. Combines with `rated_by`.                                                 |
-| `rated_by`        | user id        | Only episodes this user has rated.                                                                                                                |
-| `regex_match`     | regex          | The episode title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                          |
-| `regex_not_match` | regex          | The episode title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                       |
-| `starts_with`     | string         | The episode title starts with this value.                                                                                                         |
-| `unplayed`        | 0 or 1         | Alias of `played` with the value reversed: `1` for only episodes never played, `0` for only those played at least once. Anything else is ignored. |
-| `user_catalog`    | none           | Only episodes in a catalog the current user is allowed to see. Needs no value.                                                                    |
-| `user_flag`       | 0 or 1         | Send `1` for episodes the current user has favorited, `0` for the ones they have not.                                                             |
-| `user_rating`     | 0 to 5         | Only episodes the current user rated this value. Send `0` for episodes they have not rated at all.                                                |
+| Filter            | Value          | Description                                                                                                                                                         |
+|-------------------|----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `add_gt`          | UNIX timestamp | Only episodes added to the catalog at or after this time.                                                                                                           |
+| `add_lt`          | UNIX timestamp | Only episodes added to the catalog at or before this time.                                                                                                          |
+| `alpha_match`     | string         | Alias of `like`.                                                                                                                                                    |
+| `catalog`         | catalog id     | Only episodes in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                                                         |
+| `catalog_enabled` | none           | Only episodes in an enabled catalog. Needs no value.                                                                                                                |
+| `equal`           | string         | The episode title is exactly this value. Matching is case insensitive.                                                                                              |
+| `exact_match`     | string         | Alias of `equal`.                                                                                                                                                   |
+| `flagged`         | 0 or 1         | `1` for only episodes someone has added to their favorites, `0` for only those nobody has. Combines with `flagged_by` and `flagged_gt`.                             |
+| `flagged_by`      | user id        | Only episodes this user has added to their favorites.                                                                                                               |
+| `flagged_gt`      | UNIX timestamp | Only episodes added to someone's favorites at or after this time. Combines with `flagged_by`.                                                                       |
+| `id`              | array          | Only these episode ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.                              |
+| `like`            | string         | The episode title contains this value.                                                                                                                              |
+| `not_like`        | string         | The episode title does not contain this value.                                                                                                                      |
+| `not_starts_with` | string         | The episode title does not start with this value.                                                                                                                   |
+| `played`          | 0 or 1         | `1` for only episodes that have been played at least once, `0` for only those never played. Anything else is ignored.                                               |
+| `played_by`       | user id        | Only episodes this user has played. Combines with `played_gt`.                                                                                                      |
+| `played_days`     | days           | Only episodes played in the last this many days, which with the cron cache on reads the cached counts. Ignored when `played_by`, `played_gt` or `played_lt` is set. |
+| `played_gt`       | UNIX timestamp | Only episodes played at or after this time. Combines with `played_by`.                                                                                              |
+| `played_lt`       | UNIX timestamp | Only episodes played at or before this time. Combines with `played_by` and `played_gt`.                                                                             |
+| `podcast`         | podcast id     | Only episodes of this podcast.                                                                                                                                      |
+| `rated`           | 0 or 1         | `1` for only episodes someone has rated, `0` for only those nobody has. Combines with `rated_by`.                                                                   |
+| `rated_by`        | user id        | Only episodes this user has rated.                                                                                                                                  |
+| `regex_match`     | regex          | The episode title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                                            |
+| `regex_not_match` | regex          | The episode title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                                         |
+| `starts_with`     | string         | The episode title starts with this value.                                                                                                                           |
+| `unplayed`        | 0 or 1         | Alias of `played` with the value reversed: `1` for only episodes never played, `0` for only those played at least once. Anything else is ignored.                   |
+| `user_catalog`    | none           | Only episodes in a catalog the current user is allowed to see. Needs no value.                                                                                      |
+| `user_flag`       | 0 or 1         | Send `1` for episodes the current user has favorited, `0` for the ones they have not.                                                                               |
+| `user_rating`     | 0 to 5         | Only episodes the current user rated this value. Send `0` for episodes they have not rated at all.                                                                  |
 
 ## Available browse sorts
 

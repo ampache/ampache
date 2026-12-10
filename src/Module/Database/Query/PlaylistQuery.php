@@ -130,7 +130,9 @@ final class PlaylistQuery implements QueryInterface
                 break;
             case 'played':
             case 'played_by':
+            case 'played_days':
             case 'played_gt':
+            case 'played_lt':
             case 'unplayed':
                 $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'playlist', 'playlist');
                 break;

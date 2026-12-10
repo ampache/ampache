@@ -25,14 +25,23 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Database\Query;
 
+use Ampache\Config\AmpConfig;
+
 /**
- * The played, played_by and played_gt filters and the play_count and play_date sorts, shared by every type that records plays.
+ * The played, played_by, played_gt, played_lt and played_days filters and the play_count and play_date sorts, shared by every type that records plays.
+ *
+ * `played_days` is the popular window: with `cron_cache` on it reads the cached counts instead of scanning the play history.
  */
 final class PlayHistoryFilter
 {
-    public const array FILTERS = ['played', 'played_by', 'played_gt', 'unplayed'];
+    public const array FILTERS = ['played', 'played_by', 'played_days', 'played_gt', 'played_lt', 'unplayed'];
 
     public const array SORTS = ['play_count', 'play_date'];
+
+    private const array CACHED_TYPES = ['album', 'album_disk', 'artist', 'live_stream', 'playlist', 'podcast', 'podcast_episode', 'song', 'tag', 'video'];
+
+    /** @var list<string> Types whose plays live only in the play history, with no counters of their own */
+    private const array NO_COUNTER_TYPES = ['collection', 'live_stream', 'playlist', 'tag'];
 
     /**
      * SQL for a played filter, empty when the filter is not one of FILTERS or has nothing to select
@@ -57,11 +66,13 @@ final class PlayHistoryFilter
                 return '';
             }
 
-            // a playlist keeps no counters of its own, so only its play history can say whether it was played
-            if ($table === 'playlist') {
+            // some types keep no counters of their own, so only their play history can say whether they were played
+            if (in_array($table, self::NO_COUNTER_TYPES, true)) {
                 return sprintf(
-                    " `playlist`.`id` %s (SELECT `object_id` FROM `object_count` WHERE `object_type` = 'playlist' AND `count_type` = 'stream') AND ",
-                    ((int) $value === 1) ? 'IN' : 'NOT IN'
+                    " %s %s (SELECT `object_id` FROM `object_count` WHERE `object_type` = '%s' AND `count_type` = 'stream') AND ",
+                    $idColumn ?? sprintf('`%s`.`id`', $table),
+                    ((int) $value === 1) ? 'IN' : 'NOT IN',
+                    $objectType
                 );
             }
 
@@ -71,7 +82,22 @@ final class PlayHistoryFilter
             );
         }
 
-        if ($filter !== 'played_by' && $filter !== 'played_gt') {
+        if (!in_array($filter, ['played_by', 'played_days', 'played_gt', 'played_lt'], true)) {
+            return '';
+        }
+
+        $cacheDays = self::cacheDays($query, $table);
+        if ($cacheDays !== null) {
+            return sprintf(
+                " %s IN (SELECT `object_id` FROM `cache_object_count` WHERE `object_type` = '%s' AND `count_type` = 'stream' AND `threshold` = %d) AND ",
+                $idColumn ?? sprintf('`%s`.`id`', $table),
+                $table,
+                $cacheDays
+            );
+        }
+
+        // an empty selection would match every play, so a filter with nothing to select is ignored
+        if (self::selection($query) === '') {
             return '';
         }
 
@@ -98,7 +124,17 @@ final class PlayHistoryFilter
             return '';
         }
 
-        if (self::selection($query) === '' && $table !== 'playlist') {
+        $cacheDays = self::cacheDays($query, $table);
+        if ($cacheDays !== null && $field === 'play_count') {
+            return sprintf(
+                "(SELECT MAX(`cache_object_count`.`count`) FROM `cache_object_count` WHERE `cache_object_count`.`object_id` = %s AND `cache_object_count`.`object_type` = '%s' AND `cache_object_count`.`count_type` = 'stream' AND `cache_object_count`.`threshold` = %d)",
+                $idColumn ?? sprintf('`%s`.`id`', $table),
+                $table,
+                $cacheDays
+            );
+        }
+
+        if (($cacheDays !== null || self::selection($query) === '') && !in_array($table, self::NO_COUNTER_TYPES, true)) {
             return sprintf('`%s`.`%s`', $table, ($field === 'play_date') ? 'last_played' : 'total_count');
         }
 
@@ -113,6 +149,23 @@ final class PlayHistoryFilter
             $objectType,
             self::selection($query, true)
         );
+    }
+
+    /**
+     * The popular window in days when the cached counts can answer it, which they only can for the whole library's plays
+     */
+    private static function cacheDays(Query $query, string $table): ?int
+    {
+        $days = (int) $query->get_filter('played_days');
+        if ($days < 1 || !AmpConfig::get_bool('cron_cache') || !in_array($table, self::CACHED_TYPES, true)) {
+            return null;
+        }
+
+        $narrowed = (int) $query->get_filter('played_by') > 0
+            || (int) $query->get_filter('played_gt') > 0
+            || (int) $query->get_filter('played_lt') > 0;
+
+        return ($narrowed) ? null : $days;
     }
 
     /**
@@ -135,7 +188,7 @@ final class PlayHistoryFilter
     }
 
     /**
-     * The played_by and played_gt filters as an AND clause on `object_count`, empty when neither is set
+     * The played_by, played_gt, played_lt and played_days filters as an AND clause on `object_count`, empty when none is set
      */
     private static function selection(Query $query, bool $qualified = false): string
     {
@@ -147,8 +200,18 @@ final class PlayHistoryFilter
         }
 
         $since = (int) $query->get_filter('played_gt');
+        $days  = (int) $query->get_filter('played_days');
+        if ($days > 0) {
+            $since = max($since, time() - ($days * 86400));
+        }
+
         if ($since > 0) {
             $sql .= sprintf(' AND %s`date` >= %d', $prefix, $since);
+        }
+
+        $before = (int) $query->get_filter('played_lt');
+        if ($before > 0) {
+            $sql .= sprintf(' AND %s`date` <= %d', $prefix, $before);
         }
 
         return $sql;

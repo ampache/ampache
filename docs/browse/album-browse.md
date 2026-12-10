@@ -16,45 +16,47 @@ Send filters in the `cond` parameter as `filter,value` pairs, separated by `;`
 
 e.g. `cond=starts_with,a;catalog,2`
 
-| Filter            | Value          | Description                                                                                                                                     |
-|-------------------|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| `add_gt`          | UNIX timestamp | Only albums with a song added to the catalog at or after this time.                                                                             |
-| `add_lt`          | UNIX timestamp | Only albums with a song added to the catalog at or before this time.                                                                            |
-| `album_artist`    | artist id      | Only albums whose album artist is this artist. Send `0` for albums that have no album artist.                                                   |
-| `alpha_match`     | string         | Alias of `like`.                                                                                                                                |
-| `artist`          | artist id      | Only albums this artist appears on, as the album artist or on one of the songs.                                                                 |
-| `catalog`         | catalog id     | Only albums in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                                       |
-| `catalog_enabled` | none           | Only albums in an enabled catalog. Needs no value.                                                                                              |
-| `enabled`         | 0 or 1         | Send `1` for enabled albums, `0` for disabled ones.                                                                                             |
-| `equal`           | string         | The album name is exactly this value. Matching is case insensitive.                                                                             |
-| `exact_match`     | string         | Alias of `equal`.                                                                                                                               |
-| `flagged`         | 0 or 1         | `1` for only albums someone has added to their favorites, `0` for only those nobody has. Combines with `flagged_by` and `flagged_gt`.           |
-| `flagged_by`      | user id        | Only albums this user has added to their favorites.                                                                                             |
-| `flagged_gt`      | UNIX timestamp | Only albums added to someone's favorites at or after this time. Combines with `flagged_by`.                                                     |
-| `genre`           | genre id       | Only albums tagged with this genre.                                                                                                             |
-| `id`              | array          | Only these album ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.            |
-| `like`            | string         | The album name contains this value.                                                                                                             |
-| `mood`            | mood id        | Only albums tagged with this mood.                                                                                                              |
-| `no_genre`        | none           | Only albums with no genre at all. Needs no value, and clears any `genre` filter.                                                                |
-| `no_tag`          | none           | Alias of `no_genre`.                                                                                                                            |
-| `not_like`        | string         | The album name does not contain this value.                                                                                                     |
-| `not_starts_with` | string         | The album name does not start with this value.                                                                                                  |
-| `played`          | 0 or 1         | `1` for only albums that have been played at least once, `0` for only those never played. Anything else is ignored.                             |
-| `played_by`       | user id        | Only albums this user has played. Combines with `played_gt`.                                                                                    |
-| `played_gt`       | UNIX timestamp | Only albums played at or after this time. Combines with `played_by`.                                                                            |
-| `rated`           | 0 or 1         | `1` for only albums someone has rated, `0` for only those nobody has. Combines with `rated_by`.                                                 |
-| `rated_by`        | user id        | Only albums this user has rated.                                                                                                                |
-| `regex_match`     | regex          | The album name matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                           |
-| `regex_not_match` | regex          | The album name does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                        |
-| `song_artist`     | artist id      | Only albums with a song credited to this artist. Send `0` for albums with no such song.                                                         |
-| `starts_with`     | string         | The album name starts with this value.                                                                                                          |
-| `tag`             | genre id       | Alias of `genre`.                                                                                                                               |
-| `unplayed`        | 0 or 1         | Alias of `played` with the value reversed: `1` for only albums never played, `0` for only those played at least once. Anything else is ignored. |
-| `update_gt`       | UNIX timestamp | Only albums with a song whose tags were updated at or after this time.                                                                          |
-| `update_lt`       | UNIX timestamp | Only albums with a song whose tags were updated at or before this time.                                                                         |
-| `user_catalog`    | none           | Only albums in a catalog the current user is allowed to see. Needs no value.                                                                    |
-| `user_flag`       | 0 or 1         | Send `1` for albums the current user has favorited, `0` for the ones they have not.                                                             |
-| `user_rating`     | 0 to 5         | Only albums the current user rated this value. Send `0` for albums they have not rated at all.                                                  |
+| Filter            | Value          | Description                                                                                                                                                       |
+|-------------------|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `add_gt`          | UNIX timestamp | Only albums with a song added to the catalog at or after this time.                                                                                               |
+| `add_lt`          | UNIX timestamp | Only albums with a song added to the catalog at or before this time.                                                                                              |
+| `album_artist`    | artist id      | Only albums whose album artist is this artist. Send `0` for albums that have no album artist.                                                                     |
+| `alpha_match`     | string         | Alias of `like`.                                                                                                                                                  |
+| `artist`          | artist id      | Only albums this artist appears on, as the album artist or on one of the songs.                                                                                   |
+| `catalog`         | catalog id     | Only albums in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                                                         |
+| `catalog_enabled` | none           | Only albums in an enabled catalog. Needs no value.                                                                                                                |
+| `enabled`         | 0 or 1         | Send `1` for enabled albums, `0` for disabled ones.                                                                                                               |
+| `equal`           | string         | The album name is exactly this value. Matching is case insensitive.                                                                                               |
+| `exact_match`     | string         | Alias of `equal`.                                                                                                                                                 |
+| `flagged`         | 0 or 1         | `1` for only albums someone has added to their favorites, `0` for only those nobody has. Combines with `flagged_by` and `flagged_gt`.                             |
+| `flagged_by`      | user id        | Only albums this user has added to their favorites.                                                                                                               |
+| `flagged_gt`      | UNIX timestamp | Only albums added to someone's favorites at or after this time. Combines with `flagged_by`.                                                                       |
+| `genre`           | genre id       | Only albums tagged with this genre.                                                                                                                               |
+| `id`              | array          | Only these album ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.                              |
+| `like`            | string         | The album name contains this value.                                                                                                                               |
+| `mood`            | mood id        | Only albums tagged with this mood.                                                                                                                                |
+| `no_genre`        | none           | Only albums with no genre at all. Needs no value, and clears any `genre` filter.                                                                                  |
+| `no_tag`          | none           | Alias of `no_genre`.                                                                                                                                              |
+| `not_like`        | string         | The album name does not contain this value.                                                                                                                       |
+| `not_starts_with` | string         | The album name does not start with this value.                                                                                                                    |
+| `played`          | 0 or 1         | `1` for only albums that have been played at least once, `0` for only those never played. Anything else is ignored.                                               |
+| `played_by`       | user id        | Only albums this user has played. Combines with `played_gt`.                                                                                                      |
+| `played_days`     | days           | Only albums played in the last this many days, which with the cron cache on reads the cached counts. Ignored when `played_by`, `played_gt` or `played_lt` is set. |
+| `played_gt`       | UNIX timestamp | Only albums played at or after this time. Combines with `played_by`.                                                                                              |
+| `played_lt`       | UNIX timestamp | Only albums played at or before this time. Combines with `played_by` and `played_gt`.                                                                             |
+| `rated`           | 0 or 1         | `1` for only albums someone has rated, `0` for only those nobody has. Combines with `rated_by`.                                                                   |
+| `rated_by`        | user id        | Only albums this user has rated.                                                                                                                                  |
+| `regex_match`     | regex          | The album name matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                                             |
+| `regex_not_match` | regex          | The album name does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                                          |
+| `song_artist`     | artist id      | Only albums with a song credited to this artist. Send `0` for albums with no such song.                                                                           |
+| `starts_with`     | string         | The album name starts with this value.                                                                                                                            |
+| `tag`             | genre id       | Alias of `genre`.                                                                                                                                                 |
+| `unplayed`        | 0 or 1         | Alias of `played` with the value reversed: `1` for only albums never played, `0` for only those played at least once. Anything else is ignored.                   |
+| `update_gt`       | UNIX timestamp | Only albums with a song whose tags were updated at or after this time.                                                                                            |
+| `update_lt`       | UNIX timestamp | Only albums with a song whose tags were updated at or before this time.                                                                                           |
+| `user_catalog`    | none           | Only albums in a catalog the current user is allowed to see. Needs no value.                                                                                      |
+| `user_flag`       | 0 or 1         | Send `1` for albums the current user has favorited, `0` for the ones they have not.                                                                               |
+| `user_rating`     | 0 to 5         | Only albums the current user rated this value. Send `0` for albums they have not rated at all.                                                                    |
 
 ## Available browse sorts
 
