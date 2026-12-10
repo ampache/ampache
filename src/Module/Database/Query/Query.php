@@ -1160,10 +1160,8 @@ class Query
         }
 
         if (!$this->is_skip_catalog_check() && AmpConfig::get('catalog_disable') && in_array($type, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
-            // Add catalog enabled filter. ($this->_sql_filter( will add ' AND ' to the end of filters)
-            $sql .= ($sql === "WHERE")
-                ? ' ' . Catalog::get_enable_filter($type, '`' . $type . '`.`id`') . ' AND '
-                : Catalog::get_enable_filter($type, '`' . $type . '`.`id`') . ' AND ';
+            // the type's own catalog_enabled filter, which reads the catalog column on the row rather than checking each row against `catalog`
+            $sql .= $this->_sql_filter('catalog_enabled', 1);
         }
 
         if (!$this->is_skip_catalog_check() && AmpConfig::get('catalog_filter')) {
