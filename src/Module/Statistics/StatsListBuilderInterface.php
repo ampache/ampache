@@ -37,6 +37,13 @@ interface StatsListBuilderInterface
     public function flagged(string $type, ?User $user = null, int $count = 0, int $offset = 0, int $since = 0, int $before = 0, bool $byUser = false, int $catalogId = 0): array;
 
     /**
+     * The highest rated objects of a type, optionally only one user's ratings
+     *
+     * @return list<int>
+     */
+    public function highest(string $type, int $count = 0, int $offset = 0, ?int $userId = null, bool $byUser = false, int $catalogId = 0): array;
+
+    /**
      * The newest objects of a type, a count of 0 meaning the popular_threshold setting and -1 meaning all of them
      *
      * @return list<int>

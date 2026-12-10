@@ -34,6 +34,7 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
@@ -226,7 +227,8 @@ class Stats5MethodTest extends MockeryTestCase
             $this->configContainer,
             $this->modelFactory,
             $this->browseFactory,
-            $this->streamFactory
+            $this->streamFactory,
+            $this->createStub(StatsListBuilderInterface::class)
         );
     }
 }

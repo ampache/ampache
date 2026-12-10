@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Util\Rss;
 
 use Ampache\Module\Shout\ShoutObjectLoaderInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Util\Rss\Type\FeedTypeInterface;
 use Ampache\Module\Util\Rss\Type\LatestAlbumFeed;
 use Ampache\Module\Util\Rss\Type\LatestArtistFeed;
@@ -58,6 +59,7 @@ final readonly class RssFeedTypeFactory implements RssFeedTypeFactoryInterface
         return new LatestAlbumFeed(
             $user,
             $request,
+            $this->dic->get(StatsListBuilderInterface::class),
         );
     }
 
@@ -71,6 +73,7 @@ final readonly class RssFeedTypeFactory implements RssFeedTypeFactoryInterface
         return new LatestArtistFeed(
             $user,
             $request,
+            $this->dic->get(StatsListBuilderInterface::class),
         );
     }
 
@@ -95,6 +98,7 @@ final readonly class RssFeedTypeFactory implements RssFeedTypeFactoryInterface
         return new LatestSongFeed(
             $user,
             $request,
+            $this->dic->get(StatsListBuilderInterface::class),
         );
     }
 

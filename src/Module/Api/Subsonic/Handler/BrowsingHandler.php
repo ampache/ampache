@@ -34,9 +34,7 @@ use Ampache\Module\Api\Subsonic_Xml_Data;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Random;
 use Ampache\Module\Database\Query\Search;
-use Ampache\Module\Statistics\Rating;
-use Ampache\Module\Statistics\Stats;
-use Ampache\Module\Statistics\Userflag;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Module\Util\Recommendation;
 use Ampache\Repository\AlbumRepositoryInterface;
@@ -76,6 +74,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         private readonly SongRepositoryInterface $songRepository,
         private readonly Subsonic_Json_Data $subsonicJsonData,
         private readonly Subsonic_Xml_Data $subsonicXmlData,
+        private readonly StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -957,19 +956,19 @@ final class BrowsingHandler implements BrowsingHandlerInterface
                 );
                 break;
             case 'newest':
-                $albums = Stats::get_newest('album', $size, $offset, $musicFolderId, $user);
+                $albums = $this->statsListBuilder->newest('album', $size, $offset, $musicFolderId, $user);
                 break;
             case 'highest':
-                $albums = Rating::get_highest('album', $size, $offset, $output_user?->id, $by_user, $musicFolderId);
+                $albums = $this->statsListBuilder->highest('album', $size, $offset, $output_user?->id, $by_user, $musicFolderId);
                 break;
             case 'frequent':
-                $albums = Stats::get_top('album', $size, 0, $offset, $output_user, false, 0, 0, $by_user, $musicFolderId);
+                $albums = $this->statsListBuilder->top('album', $size, 0, $offset, $output_user, false, 0, 0, $by_user, $musicFolderId);
                 break;
             case 'recent':
-                $albums = Stats::get_recent('album', $size, $offset, $output_user, true, $musicFolderId);
+                $albums = $this->statsListBuilder->recent('album', $size, $offset, $output_user, true, $musicFolderId);
                 break;
             case 'starred':
-                $albums = Userflag::get_latest('album', $output_user, $size, $offset, 0, 0, $by_user, $musicFolderId);
+                $albums = $this->statsListBuilder->flagged('album', $output_user, $size, $offset, 0, 0, $by_user, $musicFolderId);
                 break;
             case 'alphabeticalByName':
                 // an empty catalog list means everything to these calls, so a filtered request must bail out first

@@ -32,6 +32,7 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Statistics\Rating;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Statistics\Userflag;
 use Ampache\Module\System\Plugin\Plugin;
 use Ampache\Module\System\Preference;
@@ -74,8 +75,9 @@ class AmpacheCatalogFavorites extends AmpachePlugin implements PluginDisplayHome
     /**
      * Constructor
      */
-    public function __construct()
-    {
+    public function __construct(
+        private readonly StatsListBuilderInterface $statsListBuilder,
+    ) {
         $this->description = T_('Catalog favorites on homepage');
     }
 
@@ -89,7 +91,7 @@ class AmpacheCatalogFavorites extends AmpachePlugin implements PluginDisplayHome
             return;
         }
 
-        $userflags = Userflag::get_latest('song', null, $this->maxitems);
+        $userflags = $this->statsListBuilder->flagged('song', null, $this->maxitems);
         Song::build_cache($userflags);
         if (
             AmpConfig::get('ratings')

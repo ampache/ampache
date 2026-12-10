@@ -79,6 +79,25 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     }
 
     #[Override]
+    public function highest(string $type, int $count = 0, int $offset = 0, ?int $userId = null, bool $byUser = false, int $catalogId = 0): array
+    {
+        $type   = $this->browseType($type);
+        $browse = $this->open($type, $count, $offset, ($userId !== null && $userId > 0) ? new User($userId) : null);
+        $browse->set_filter('rated', 1);
+        if ($byUser && $userId !== null && $userId > 0) {
+            $browse->set_filter('rated_by', $userId);
+        }
+
+        if ($catalogId > 0 && in_array($type, self::CATALOG_TYPES, true)) {
+            $browse->set_filter('catalog', $catalogId);
+        }
+
+        $browse->set_sort('rating_avg', 'DESC', false);
+
+        return $this->ids($browse);
+    }
+
+    #[Override]
     public function newest(string $type, int $count = 0, int $offset = 0, int $catalogId = 0, ?User $user = null): array
     {
         $type   = $this->browseType($type);
