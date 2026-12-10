@@ -31,11 +31,11 @@ use Ampache\Module\System\Update\Migration\AbstractMigration;
 use Generator;
 
 /**
- * Index `rating`, `user_flag` and `total_count`, and keep every object's average rating in `rating_average`, so the highest rated, flagged and most played lists read from an index
+ * Index `rating`, `user_flag`, `total_count` and `object_count` by type and date, and keep every object's average rating in `rating_average`, so the highest rated, flagged and most played lists read from an index
  */
 final class Migration860006 extends AbstractMigration
 {
-    protected array $changelog = ['Add `rating`, `user_flag` and `total_count` indexes and the `rating_average` table, so the highest rated, flagged and most played lists load faster'];
+    protected array $changelog = ['Add `rating`, `user_flag`, `total_count` and `object_count` indexes and the `rating_average` table, so the stats and play history lists load faster'];
 
     public function getTableMigrations(
         string $collation,
@@ -62,6 +62,10 @@ final class Migration860006 extends AbstractMigration
 
         if (!Dba::has_index('user_flag', 'user_flag_object_type_id_IDX')) {
             $this->updateDatabase('ALTER TABLE `user_flag` ADD KEY `user_flag_object_type_id_IDX` (`object_type`, `object_id`, `date`);');
+        }
+
+        if (!Dba::has_index('object_count', 'object_count_count_type_date_IDX')) {
+            $this->updateDatabase('ALTER TABLE `object_count` ADD KEY `object_count_count_type_date_IDX` (`count_type`, `date`);');
         }
 
         foreach (['song', 'album', 'artist'] as $table) {
