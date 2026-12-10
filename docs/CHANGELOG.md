@@ -44,9 +44,16 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
 * Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
+* Browse
+  * Recent, Popular, Newest, Highest and Userflag stats pages are sortable browses for every type, playlists included
+  * `played`, `played_by`, `played_days`, `played_gt`, `played_lt` and `unplayed` filters for types that record plays
+  * `flagged`, `flagged_by`, `flagged_gt`, `flagged_lt`, `rated`, `rated_by`, `rated_gt` and `rated_lt` filters
+  * `play_count`, `play_date`, `flag_date` and `rating_avg` sorts
+  * Genre, podcast, live stream and collection browses gain the played filters and sorts
 
 ### Changed (8.6.0)
 
+* Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses, with Popular still cron cached
 * A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
 * Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon
 * Users at manager level and above can download disabled songs, one by one or in a zip
