@@ -279,8 +279,7 @@ final class AlbumQuery implements QueryInterface
                     : " `album`.`id` IN (SELECT `object_id` FROM `rating` WHERE `object_type` = 'album' AND `user` = " . (int) $query->user_id . " AND `rating` = '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog_enabled':
-                $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`album`.`catalog`', 100);
-                $filter_sql = " `catalog`.`enabled` = '1' AND ";
+                $filter_sql = Catalog::id_list_filter('`album`.`catalog`', Catalog::get_enabled_catalog_ids()) . ' AND ';
                 break;
         }
 

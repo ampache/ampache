@@ -182,8 +182,7 @@ final class PodcastQuery implements QueryInterface
                     : " `podcast`.`id` IN (SELECT `object_id` FROM `rating` WHERE `object_type` = 'podcast' AND `user` = " . (int) $query->user_id . " AND `rating` = '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog_enabled':
-                $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`podcast`.`catalog`', 100);
-                $filter_sql = " `catalog`.`enabled` = '1' AND ";
+                $filter_sql = Catalog::id_list_filter('`podcast`.`catalog`', Catalog::get_enabled_catalog_ids()) . ' AND ';
                 break;
         }
 

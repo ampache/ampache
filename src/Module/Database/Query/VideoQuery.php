@@ -238,8 +238,7 @@ final class VideoQuery implements QueryInterface
                     : " `video`.`id` IN (SELECT `object_id` FROM `rating` WHERE `object_type` = 'video' AND `user` = " . (int) $query->user_id . " AND `rating` = '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog_enabled':
-                $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`video`.`catalog`', 100);
-                $filter_sql = " `catalog`.`enabled` = '1' AND ";
+                $filter_sql = Catalog::id_list_filter('`video`.`catalog`', Catalog::get_enabled_catalog_ids()) . ' AND ';
                 break;
         }
 

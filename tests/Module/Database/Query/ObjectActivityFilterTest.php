@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Database\Query;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 
 class ObjectActivityFilterTest extends TestCase
 {
@@ -46,10 +47,11 @@ class ObjectActivityFilterTest extends TestCase
 
         $sql = ObjectActivityFilter::sort($query, 'flag_date', 'song', 'song', 'DESC');
 
-        self::assertStringContainsString('MAX(`user_flag`.`date`)', $sql);
-        self::assertStringContainsString('`user_flag`.`user` = 7', $sql);
-        self::assertStringContainsString('`user_flag`.`date` >= 1700000000', $sql);
-        self::assertStringEndsWith(' DESC', $sql);
+        $join = $this->joinSql($query);
+        self::assertStringContainsString('MAX(`date`)', $join);
+        self::assertStringContainsString('`user` = 7', $join);
+        self::assertStringContainsString('`date` >= 1700000000', $join);
+        self::assertSame('`sort_flag`.`latest` DESC', $sql);
     }
 
     public function testFlaggedByNarrowsToOneUser(): void
@@ -60,7 +62,8 @@ class ObjectActivityFilterTest extends TestCase
 
         $sql = ObjectActivityFilter::filter($query, 'flagged', 1, 'album', 'album');
 
-        self::assertStringContainsString("`object_type` = 'album' AND `user` = 7", $sql);
+        self::assertSame('', $sql);
+        self::assertStringContainsString("`object_type` = 'album' AND `user` = 7", $this->joinSql($query));
         self::assertSame('', ObjectActivityFilter::filter($query, 'flagged_by', 0, 'album', 'album'));
     }
 
@@ -71,7 +74,8 @@ class ObjectActivityFilterTest extends TestCase
         $flagged = ObjectActivityFilter::filter($query, 'flagged', 1, 'song', 'song');
         $never   = ObjectActivityFilter::filter($query, 'flagged', '0', 'song', 'song');
 
-        self::assertStringContainsString('`song`.`id` IN (SELECT `object_id` FROM `user_flag`', $flagged);
+        self::assertSame('', $flagged);
+        self::assertStringContainsString('JOIN (SELECT `object_id`, MAX(`date`) AS `latest` FROM `user_flag`', $this->joinSql($query));
         self::assertStringContainsString('`song`.`id` NOT IN (SELECT `object_id` FROM `user_flag`', $never);
         self::assertSame('', ObjectActivityFilter::filter($query, 'flagged', 2, 'song', 'song'));
         self::assertSame('', ObjectActivityFilter::filter($query, 'flagged', '', 'song', 'song'));
@@ -81,7 +85,8 @@ class ObjectActivityFilterTest extends TestCase
     {
         $query = new Query(0, false);
 
-        self::assertStringContainsString('FROM `rating`', ObjectActivityFilter::filter($query, 'rated', 1, 'artist', 'artist'));
+        ObjectActivityFilter::filter($query, 'rated', 1, 'artist', 'artist');
+        self::assertStringContainsString('FROM `rating`', $this->joinSql($query));
         self::assertStringContainsString('FROM `rating`', ObjectActivityFilter::filter($query, 'rated_by', 4, 'artist', 'artist'));
         self::assertSame('', ObjectActivityFilter::filter($query, 'unknown', 1, 'artist', 'artist'));
     }
@@ -92,10 +97,11 @@ class ObjectActivityFilterTest extends TestCase
         $query->set_filter('rated_gt', 100);
         $query->set_filter('rated_lt', 200);
 
-        $sql = ObjectActivityFilter::filter($query, 'rated', 1, 'song', 'song');
+        ObjectActivityFilter::filter($query, 'rated', 1, 'song', 'song');
+        $join = $this->joinSql($query);
 
-        self::assertStringContainsString('`date` >= 100', $sql);
-        self::assertStringContainsString('`date` <= 200', $sql);
+        self::assertStringContainsString('`date` >= 100', $join);
+        self::assertStringContainsString('`date` <= 200', $join);
     }
 
     public function testRatingAvgBreaksTiesOnTheLatestRatingThenTheVoterCount(): void
@@ -104,10 +110,18 @@ class ObjectActivityFilterTest extends TestCase
 
         $sql = ObjectActivityFilter::sort($query, 'rating_avg', 'album', 'album', 'ASC');
 
-        self::assertStringContainsString('ROUND(AVG(`rating`.`rating`), 2)', $sql);
-        self::assertStringContainsString('MAX(`rating`.`date`)', $sql);
-        self::assertStringContainsString('COUNT(`rating`.`user`)', $sql);
+        $join = $this->joinSql($query);
+        self::assertStringContainsString('ROUND(AVG(`rating`), 2)', $join);
+        self::assertStringContainsString('MAX(`date`)', $join);
+        self::assertStringContainsString('COUNT(`user`)', $join);
         self::assertSame(3, substr_count($sql, ' ASC'));
         self::assertSame('', ObjectActivityFilter::sort($query, 'name', 'album', 'album', 'ASC'));
+    }
+
+    private function joinSql(Query $query): string
+    {
+        $state = new ReflectionProperty(Query::class, '_state')->getValue($query);
+
+        return implode(' ', array_merge(...array_map('array_values', $state['join'])));
     }
 }

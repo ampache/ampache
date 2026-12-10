@@ -53,9 +53,13 @@ final class ObjectActivityFilter
                 return '';
             }
 
-            return ((int) $value === 1)
-                ? sprintf(" %s IN (SELECT `object_id` FROM `%s` WHERE `object_type` = '%s'%s) AND ", $id, $source, $objectType, self::selection($query, $prefix))
-                : sprintf(" %s NOT IN (SELECT `object_id` FROM `%s` WHERE `object_type` = '%s') AND ", $id, $source, $objectType);
+            if ((int) $value === 1) {
+                self::join($query, $prefix, $objectType, $id);
+
+                return '';
+            }
+
+            return sprintf(" %s NOT IN (SELECT `object_id` FROM `%s` WHERE `object_type` = '%s') AND ", $id, $source, $objectType);
         }
 
         if ((int) $value <= 0) {
@@ -69,41 +73,43 @@ final class ObjectActivityFilter
      * SQL to order by for flag_date or rating_avg, direction included, empty for any other sort
      *
      * The flag date is the latest of the selected flags; the average rating breaks ties on the latest rating, then on how many people rated.
+     * Each is a grouped derived table joined once, because a correlated subquery per row sorts slower.
      */
     public static function sort(Query $query, string $field, string $table, string $objectType, ?string $order, ?string $idColumn = null): string
     {
         $id = $idColumn ?? sprintf('`%s`.`id`', $table);
         if ($field === 'flag_date') {
-            return sprintf(
-                "(SELECT MAX(`user_flag`.`date`) FROM `user_flag` WHERE `user_flag`.`object_id` = %s AND `user_flag`.`object_type` = '%s'%s) %s",
-                $id,
-                $objectType,
-                self::selection($query, 'flagged', true),
-                $order
-            );
+            return sprintf('%s.`latest` %s', self::join($query, 'flagged', $objectType, $id), $order);
         }
 
         if ($field !== 'rating_avg') {
             return '';
         }
 
-        $subquery = static fn(string $select): string => sprintf(
-            "(SELECT %s FROM `rating` WHERE `rating`.`object_id` = %s AND `rating`.`object_type` = '%s'%s)",
-            $select,
+        $alias = self::join($query, 'rated', $objectType, $id);
+
+        return sprintf('%1$s.`average` %2$s, %1$s.`latest` %2$s, %1$s.`voters` %2$s', $alias, $order);
+    }
+
+    /**
+     * Joins the grouped flags or ratings once, inner when the filter wants only objects that have one, and returns its alias
+     */
+    private static function join(Query $query, string $prefix, string $objectType, string $id): string
+    {
+        $source  = self::source($prefix);
+        $alias   = ($prefix === 'flagged') ? '`sort_flag`' : '`sort_rating`';
+        $columns = ($prefix === 'flagged')
+            ? 'MAX(`date`) AS `latest`'
+            : 'ROUND(AVG(`rating`), 2) AS `average`, MAX(`date`) AS `latest`, COUNT(`user`) AS `voters`';
+        $query->set_join(
+            ((int) $query->get_filter($prefix) === 1) ? 'INNER' : 'LEFT',
+            sprintf("(SELECT `object_id`, %s FROM `%s` WHERE `object_type` = '%s'%s GROUP BY `object_id`) AS %s", $columns, $source, $objectType, self::selection($query, $prefix), $alias),
+            $alias . '.`object_id`',
             $id,
-            $objectType,
-            self::selection($query, 'rated', true)
+            100
         );
 
-        return sprintf(
-            '%s %s, %s %s, %s %s',
-            $subquery('ROUND(AVG(`rating`.`rating`), 2)'),
-            $order,
-            $subquery('MAX(`rating`.`date`)'),
-            $order,
-            $subquery('COUNT(`rating`.`user`)'),
-            $order
-        );
+        return $alias;
     }
 
     private static function prefix(string $filter): ?string
@@ -118,23 +124,22 @@ final class ObjectActivityFilter
     /**
      * The _by, _gt and _lt filters of one source as an AND clause on its table, empty when none is set
      */
-    private static function selection(Query $query, string $prefix, bool $qualified = false): string
+    private static function selection(Query $query, string $prefix): string
     {
-        $table = ($qualified) ? sprintf('`%s`.', self::source($prefix)) : '';
-        $sql   = '';
-        $user  = (int) $query->get_filter($prefix . '_by');
+        $sql  = '';
+        $user = (int) $query->get_filter($prefix . '_by');
         if ($user > 0) {
-            $sql .= sprintf(' AND %s`user` = %d', $table, $user);
+            $sql .= sprintf(' AND `user` = %d', $user);
         }
 
         $since = (int) $query->get_filter($prefix . '_gt');
         if ($since > 0) {
-            $sql .= sprintf(' AND %s`date` >= %d', $table, $since);
+            $sql .= sprintf(' AND `date` >= %d', $since);
         }
 
         $before = (int) $query->get_filter($prefix . '_lt');
         if ($before > 0) {
-            $sql .= sprintf(' AND %s`date` <= %d', $table, $before);
+            $sql .= sprintf(' AND `date` <= %d', $before);
         }
 
         return $sql;

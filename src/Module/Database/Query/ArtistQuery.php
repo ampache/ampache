@@ -287,9 +287,7 @@ final class ArtistQuery implements QueryInterface
                     $type = "'song_artist'";
                 }
 
-                $query->set_join_and('LEFT', '`catalog_map`', '`catalog_map`.`object_id`', '`artist`.`id`', '`catalog_map`.`object_type`', $type, 50);
-                $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`catalog_map`.`catalog_id`', 100);
-                $filter_sql = " `catalog`.`enabled` = '1' AND ";
+                $filter_sql = Catalog::artist_catalog_filter($type, Catalog::get_enabled_catalog_ids()) . ' AND ';
                 break;
             case 'album_artist':
                 $filter_sql = ($value == 0)

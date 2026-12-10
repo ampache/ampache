@@ -158,6 +158,18 @@ abstract class Catalog extends database_object
     private ?string $f_link = null;
 
     /**
+     * A SQL condition that an artist is mapped to one of these catalogs, `$mapType` being the quoted `catalog_map` object type
+     *
+     * @param list<int> $ids
+     */
+    public static function artist_catalog_filter(string $mapType, array $ids): string
+    {
+        return ($ids === [])
+            ? ' 1 = 0 '
+            : sprintf(' EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = %s AND `catalog_map`.`object_id` = `artist`.`id` AND `catalog_map`.`catalog_id` IN (%s)) ', $mapType, implode(',', $ids));
+    }
+
+    /**
      * build_cache
      * This attempts to reduce # of queries by asking for everything in the
      * browse all at once and storing it in the cache
@@ -1225,6 +1237,18 @@ abstract class Catalog extends database_object
     }
 
     /**
+     * The ids of the enabled catalogs, which leaves out the orphan catalog 0
+     *
+     * @return list<int>
+     */
+    public static function get_enabled_catalog_ids(): array
+    {
+        static $cache = null;
+
+        return $cache ??= array_map(intval(...), self::getCatalogRepository()->getIds('', true));
+    }
+
+    /**
      * get_id_from_file
      *
      * Get media id from the file path.
@@ -1408,6 +1432,29 @@ abstract class Catalog extends database_object
     }
 
     /**
+     * The catalog ids a user may browse, or an empty list when there are none
+     *
+     * @return list<int>
+     */
+    public static function get_user_catalog_ids(int $user_id): array
+    {
+        static $cache = [];
+        $key          = max($user_id, 0);
+        if (!isset($cache[$key])) {
+            $sql = ($key === 0)
+                ? "SELECT `catalog_id` FROM `catalog_filter_group_map` WHERE `catalog_filter_group_map`.`group_id` = 0 AND `catalog_filter_group_map`.`enabled`=1"
+                : "SELECT `catalog_id` FROM `catalog_filter_group_map` INNER JOIN `user` ON `user`.`catalog_filter_group` = `catalog_filter_group_map`.`group_id` WHERE `user`.`id` = " . $key . " AND `catalog_filter_group_map`.`enabled`=1";
+            $cache[$key] = [];
+            $db_results  = Dba::read($sql);
+            while ($row = Dba::fetch_row($db_results)) {
+                $cache[$key][] = (int) $row[0];
+            }
+        }
+
+        return $cache[$key];
+    }
+
+    /**
      * Get filter_user sql filter;
      */
     public static function get_user_filter(string $type, int $user_id): string
@@ -1416,21 +1463,21 @@ abstract class Catalog extends database_object
         switch ($type) {
             case 'album_disk':
             case 'album':
-            case 'folder':
-            case 'folder_map':
             case 'live_stream':
             case 'podcast_episode':
             case 'podcast':
             case 'song':
             case 'video':
+                $sql = self::id_list_filter(sprintf('`%s`.`catalog`', $type), self::get_user_catalog_ids($user_id));
+                break;
+            case 'folder':
+            case 'folder_map':
                 $sql = ($system)
                     ? sprintf(' `%s`.`catalog` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` WHERE `catalog_filter_group_map`.`group_id` = 0 AND `catalog_filter_group_map`.`enabled`=1) ', $type)
                     : sprintf(' `%s`.`catalog` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` INNER JOIN `user` ON `user`.`catalog_filter_group` = `catalog_filter_group_map`.`group_id` WHERE `user`.`id` = %d AND `catalog_filter_group_map`.`enabled`=1) ', $type, $user_id);
                 break;
             case 'artist':
-                $sql = ($system)
-                    ? sprintf(" `artist`.`id` IN (SELECT `catalog_map`.`object_id` FROM `catalog_map` LEFT JOIN `catalog` ON `catalog_map`.`catalog_id` = `catalog`.`id` WHERE `catalog_map`.`object_type` = '%s' AND `catalog`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` WHERE `catalog_filter_group_map`.`group_id` = 0 AND `catalog_filter_group_map`.`enabled`=1) GROUP BY `catalog_map`.`object_id`) ", $type)
-                    : sprintf(" `artist`.`id` IN (SELECT `catalog_map`.`object_id` FROM `catalog_map` LEFT JOIN `catalog` ON `catalog_map`.`catalog_id` = `catalog`.`id` WHERE `catalog_map`.`object_type` = '%s' AND `catalog`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` INNER JOIN `user` ON `user`.`catalog_filter_group` = `catalog_filter_group_map`.`group_id` WHERE `user`.`id` = %d AND `catalog_filter_group_map`.`enabled`=1) GROUP BY `catalog_map`.`object_id`) ", $type, $user_id);
+                $sql = self::artist_catalog_filter("'artist'", self::get_user_catalog_ids($user_id));
                 break;
             case 'song_artist':
             case 'song_album':
@@ -1693,6 +1740,18 @@ abstract class Catalog extends database_object
 
         return self::has_access($folder->getCatalogId(), Core::get_global('user')?->getId() ?? -1)
             && $folder->has_children($name);
+    }
+
+    /**
+     * A SQL condition for a column that must be one of these catalog ids
+     *
+     * @param list<int> $ids
+     */
+    public static function id_list_filter(string $column, array $ids): string
+    {
+        return ($ids === [])
+            ? ' 1 = 0 '
+            : sprintf(' %s IN (%s) ', $column, implode(',', $ids));
     }
 
     /**
