@@ -27,7 +27,7 @@ namespace Ampache\Module\Database\Query;
 
 /**
  * Browse filter for items that carry every one of several genres or moods; one joined row holds a single id,
- * so the ids are counted per item instead.
+ * so the ids are counted per item instead. The plain `IN` is used because `IS TRUE` keeps the planner from probing the id list.
  */
 final class TagMapFilter
 {
@@ -45,7 +45,7 @@ final class TagMapFilter
         $key = ($map === 'mood_map') ? 'mood_id' : 'tag_id';
 
         return sprintf(
-            " (%s IN (SELECT `object_id` FROM `%s` WHERE `object_type` = '%s' AND `%s` IN (%s) GROUP BY `object_id` HAVING COUNT(DISTINCT `%s`) = %d)) IS TRUE AND ",
+            " %s IN (SELECT `object_id` FROM `%s` WHERE `object_type` = '%s' AND `%s` IN (%s) GROUP BY `object_id` HAVING COUNT(DISTINCT `%s`) = %d) AND ",
             $column,
             $map,
             $objectType,
