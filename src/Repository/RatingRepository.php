@@ -25,14 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Repository;
 
-use Ampache\Config\AmpConfig;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
-use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\System\LegacyLogger;
-use Ampache\Repository\Model\User;
 use PDO;
 use Psr\Log\LoggerInterface;
 
@@ -136,42 +132,6 @@ final readonly class RatingRepository implements RatingRepositoryInterface
     }
 
     /**
-     * @return list<int>
-     */
-    public function findHighestIds(
-        string $inputType,
-        int $count,
-        int $offset,
-        ?int $userId,
-        bool $byUser,
-        int $catalogId,
-    ): array {
-        return $this->findIds(
-            $this->getHighestSql($inputType, $userId, $byUser, $catalogId),
-            $count,
-            $offset
-        );
-    }
-
-    /**
-     * @return list<int>
-     */
-    public function findLatestIds(
-        string $inputType,
-        ?User $user,
-        int $count,
-        int $offset,
-        int $since,
-        int $before,
-    ): array {
-        return $this->findIds(
-            $this->getLatestSql($inputType, $user, $since, $before),
-            $count,
-            $offset
-        );
-    }
-
-    /**
      * The average and how many people it took, which the query already counts for its own HAVING
      *
      * @return array{0: float, 1: int}|null
@@ -271,113 +231,5 @@ final readonly class RatingRepository implements RatingRepositoryInterface
             'REPLACE INTO `rating` (`object_id`, `object_type`, `rating`, `user`, `date`) VALUES (?, ?, ?, ?, ?)',
             [$objectId, $objectType, $rating, $userId, $date]
         );
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function findIds(string $sql, int $count, int $offset): array
-    {
-        $limit = ($offset < 1)
-            ? (string) $count
-            : $offset . ',' . $count;
-        if ($count > 0) {
-            $sql .= 'LIMIT ' . $limit;
-        }
-
-        $result = $this->connection->query($sql);
-
-        $objectIds = [];
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            $objectIds[] = (int) $row['id'];
-        }
-
-        return $objectIds;
-    }
-
-    private function getHighestSql(string $inputType, ?int $userId, bool $byUser, int $catalogId): string
-    {
-        $type   = Stats::validate_type($inputType);
-        $userId = $userId ?? -1;
-        $sql    = "SELECT `rating`.`object_id` AS `id` FROM `rating`";
-        if ($inputType === 'album_artist' || $inputType === 'song_artist') {
-            $sql .= " LEFT JOIN `artist` ON `artist`.`id` = `rating`.`object_id` AND `rating`.`object_type` = 'artist'";
-        }
-
-        $sql .= sprintf(" WHERE `object_type` = '%s'", $type);
-        if ($byUser && $userId > 0) {
-            $sql .= sprintf(" AND `rating`.`user` = '%s'", $userId);
-        }
-
-        if (AmpConfig::get('catalog_disable') && in_array($inputType, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
-            $sql .= " AND " . Catalog::get_enable_filter($inputType, '`object_id`');
-        }
-
-        $user_filter = (AmpConfig::get('catalog_filter'))
-            ? Catalog::get_user_filter('rating_' . $type, $userId)
-            : '';
-        if ($user_filter !== '') {
-            $sql .= " AND" . $user_filter;
-        }
-
-        $catalog_sql = Catalog::get_catalog_id_filter($inputType, '`rating`.`object_id`', $catalogId);
-        if ($catalog_sql !== '') {
-            $sql .= " AND " . $catalog_sql;
-        }
-
-        if ($inputType === 'album_artist') {
-            $sql .= " AND `artist`.`album_count` > 0";
-        }
-
-        if ($inputType === 'song_artist') {
-            $sql .= " AND `artist`.`song_count` > 0";
-        }
-
-        $withdrawn = WithdrawnFilter::conditionFor($type, '`rating`.`object_id`', $userId);
-        if ($withdrawn !== '') {
-            $sql .= " AND " . $withdrawn;
-        }
-
-        return $sql . " GROUP BY `rating`.`object_id` ORDER BY ROUND(AVG(`rating`.`rating`), 2) DESC, MAX(`rating`.`date`) DESC, COUNT(`rating`.`user`) DESC, MAX(`rating`.`id`) DESC ";
-    }
-
-    private function getLatestSql(string $inputType, ?User $user, int $since, int $before): string
-    {
-        $type = Stats::validate_type($inputType);
-        $sql  = "SELECT `rating`.`object_id` AS `id` FROM `rating`";
-        if ($inputType === 'album_artist' || $inputType === 'song_artist') {
-            $sql .= " LEFT JOIN `artist` ON `artist`.`id` = `rating`.`object_id` AND `rating`.`object_type` = 'artist'";
-        }
-
-        $sql .= ($user instanceof User)
-            ? " WHERE `rating`.`object_type` = '" . $type . "' AND `rating`.`user` = '" . $user->getId() . "'"
-            : " WHERE `rating`.`object_type` = '" . $type . "'";
-        if (AmpConfig::get('catalog_disable') && in_array($type, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
-            $sql .= " AND " . Catalog::get_enable_filter($type, '`object_id`');
-        }
-
-        $user_filter = (AmpConfig::get('catalog_filter'))
-            ? Catalog::get_user_filter('rating_' . $type, $user?->getId() ?? -1)
-            : '';
-        if ($user_filter !== '') {
-            $sql .= " AND" . $user_filter;
-        }
-
-        if ($inputType === 'album_artist') {
-            $sql .= " AND `artist`.`album_count` > 0";
-        }
-
-        if ($inputType === 'song_artist') {
-            $sql .= " AND `artist`.`song_count` > 0";
-        }
-
-        if ($since > 0) {
-            $sql .= " AND `rating`.`date` >= '" . $since . "'";
-            if ($before > 0) {
-                $sql .= " AND `rating`.`date` <= '" . $before . "'";
-            }
-        }
-
-        return $sql . " GROUP BY `rating`.`object_id` ORDER BY MAX(`rating`.`rating`) DESC, MAX(`rating`.`date`) DESC ";
     }
 }

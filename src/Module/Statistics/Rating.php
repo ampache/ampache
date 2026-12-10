@@ -130,50 +130,6 @@ class Rating extends database_object
         self::getRatingRepository()->collectGarbage($object_type, $object_id);
     }
 
-    /**
-     * get_highest
-     * Get objects with the highest average rating.
-     * @return int[]
-     */
-    public static function get_highest(string $input_type, int $count = 0, int $offset = 0, ?int $user_id = null, bool $by_user = false, int $catalog_id = 0): array
-    {
-        if ($count === 0) {
-            $count = AmpConfig::get_int('popular_threshold', 10);
-        }
-
-        if ($count === -1) {
-            $count  = 0;
-            $offset = 0;
-        }
-
-        return self::getRatingRepository()->findHighestIds($input_type, $count, $offset, $user_id, $by_user, $catalog_id);
-    }
-
-    /**
-     * get_latest
-     * Get the latest user flagged objects
-     * @return int[]
-     */
-    public static function get_latest(
-        string $type,
-        ?User $user = null,
-        int $count = 0,
-        int $offset = 0,
-        int $since = 0,
-        int $before = 0,
-    ): array {
-        if ($count === 0) {
-            $count = AmpConfig::get_int('popular_threshold', 10);
-        }
-
-        if ($count === -1) {
-            $count  = 0;
-            $offset = 0;
-        }
-
-        return self::getRatingRepository()->findLatestIds($type, $user, $count, $offset, $since, $before);
-    }
-
     public static function is_valid(string $type): bool
     {
         return in_array($type, self::RATING_TYPES, true);
