@@ -121,6 +121,8 @@ interface SongViewAdapterInterface extends TemplateInterface
 
     public function getPlayDuration(): string;
 
+    public function getPlayHistoryUrl(): string;
+
     public function getPlayNote(): string;
 
     public function getPostShoutIcon(): string;

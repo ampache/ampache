@@ -481,6 +481,11 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
         return $this->song->get_f_time();
     }
 
+    public function getPlayHistoryUrl(): string
+    {
+        return $this->configContainer->getWebPath() . '/stats.php?action=play_history&object_type=song&object_id=' . $this->song->getId();
+    }
+
     public function getPlayNote(): string
     {
         if (!$this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::SHOW_PLAYED_TIMES)) {

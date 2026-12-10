@@ -108,7 +108,9 @@ if ($this->isTableView()) {
         <td data-label="<?php echo $this->e(T_('License')); ?>" class="cel_license"><?php echo $this->raw($song->getLicenseLink()); ?></td>
 <?php   }
     if ($config->isShowPlayedTimesEnabled()) { ?>
-        <td data-label="<?php echo $this->e(T_('Played')); ?>" class="cel_counter"><?php echo $this->e($song->getNumberPlayed()); ?></td>
+        <td data-label="<?php echo $this->e(T_('Played')); ?>" class="cel_counter"><?php if ($song->getNumberPlayed() > 0) { ?><a href="<?php echo $this->e($song->getPlayHistoryUrl()); ?>"><?php echo $this->e($song->getNumberPlayed()); ?></a><?php } else {
+            echo $this->e($song->getNumberPlayed());
+        } ?></td>
 <?php   }
     if ($config->isShowSkippedTimesEnabled()) { ?>
         <td data-label="<?php echo $this->e(T_('Skipped')); ?>" class="cel_counter"><?php echo $this->e($song->getNumberSkipped()); ?></td>
