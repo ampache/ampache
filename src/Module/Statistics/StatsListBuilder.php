@@ -77,7 +77,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort('flag_date', 'DESC', false);
 
-        return $this->ids($browse, $offset);
+        return $this->ids($browse, $count, $offset);
     }
 
     #[Override]
@@ -96,7 +96,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort('rating_avg', 'DESC', false);
 
-        return $this->ids($browse, $offset);
+        return $this->ids($browse, $count, $offset);
     }
 
     #[Override]
@@ -113,7 +113,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort(self::NEWEST_SORTS[$type] ?? 'addition_time', 'DESC', false);
 
-        return $this->ids($browse, $offset);
+        return $this->ids($browse, $count, $offset);
     }
 
     #[Override]
@@ -177,7 +177,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort('rating_avg', 'DESC', false);
 
-        return $this->ids($browse, $offset);
+        return $this->ids($browse, $count, $offset);
     }
 
     #[Override]
@@ -204,7 +204,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort('play_date', ($newest) ? 'DESC' : 'ASC', false);
 
-        return $this->ids($browse, $offset);
+        return $this->ids($browse, $count, $offset);
     }
 
     #[Override]
@@ -243,7 +243,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort(($random) ? 'rand' : 'play_count', 'DESC', false);
 
-        return $this->ids($browse, $offset);
+        return $this->ids($browse, $count, $offset);
     }
 
     /**
@@ -261,10 +261,10 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     /**
      * @return list<int>
      */
-    private function ids(Browse $browse, int $offset = 0): array
+    private function ids(Browse $browse, int $count = 0, int $offset = 0): array
     {
-        // a filter or sort resets the start of a browse, so the offset is applied once they are all set
-        if ($offset > 0) {
+        // a filter or sort resets the start of a browse, so the offset is applied once they are all set; an unlimited list has no pages
+        if ($offset > 0 && $count !== -1) {
             $browse->set_start($offset);
         }
 
