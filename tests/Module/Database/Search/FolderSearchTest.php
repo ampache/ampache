@@ -176,12 +176,12 @@ class FolderSearchTest extends MockeryTestCase
         $this->assertSame('((`folder`.`total_count` + `folder`.`total_skip`) >= ?)', $playedOrSkip['where_sql']);
     }
 
-    public function testRatingAveragesTheFolderRatingTable(): void
+    public function testRatingReadsTheStoredFolderAverage(): void
     {
         $result = $this->ruleSql([['rating', 'gte', 3]]);
 
-        $this->assertSame('IFNULL(`average_rating`.`avg`, 0) >= ?', $result['where_sql']);
-        $this->assertStringContainsString("`rating`.`object_type`='folder'", $result['table_sql']);
+        $this->assertSame('IFNULL(ROUND(`average_rating`.`average`), 0) >= ?', $result['where_sql']);
+        $this->assertStringContainsString("`average_rating`.`object_type` = 'folder'", $result['table_sql']);
     }
 
     /**

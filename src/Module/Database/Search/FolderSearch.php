@@ -236,9 +236,9 @@ final class FolderSearch implements SearchInterface
                     break;
                 case 'rating':
                     // average ratings only
-                    $where[]          = sprintf('IFNULL(`average_rating`.`avg`, 0) %s ?', $operator_sql);
+                    $where[]          = sprintf('IFNULL(ROUND(`average_rating`.`average`), 0) %s ?', $operator_sql);
                     $parameters[]     = $input;
-                    $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='folder' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `folder`.`id`";
+                    $table['average'] = "LEFT JOIN `rating_average` AS `average_rating` ON `average_rating`.`object_type` = 'folder' AND `average_rating`.`object_id` = `folder`.`id` ";
                     break;
                 case 'myrating':
                     if ($input == 0 && $operator_sql == '>=') {

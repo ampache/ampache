@@ -199,9 +199,9 @@ final class PodcastEpisodeSearch implements SearchInterface
                     break;
                 case 'rating':
                     // average ratings only
-                    $where[]          = sprintf('IFNULL(`average_rating`.`avg`, 0) %s ?', $operator_sql);
+                    $where[]          = sprintf('IFNULL(ROUND(`average_rating`.`average`), 0) %s ?', $operator_sql);
                     $parameters[]     = $input;
-                    $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='podcast' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `podcast_episode`.`id` ";
+                    $table['average'] = "LEFT JOIN `rating_average` AS `average_rating` ON `average_rating`.`object_type` = 'podcast_episode' AND `average_rating`.`object_id` = `podcast_episode`.`id` ";
                     break;
                 case 'favorite':
                     $where[] = '(' . SetFilter::columnMatch('`podcast_episode`.`title`', $operator_sql) . ' AND ' . SetFilter::joinFavorite($table, '`podcast_episode`.`id`', 'podcast_episode', $search_user_id) . ')';
