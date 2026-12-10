@@ -133,6 +133,19 @@ final readonly class UpdateInfoRepository implements UpdateInfoRepositoryInterfa
         );
     }
 
+    public function removeUnknownPluginVersions(array $pluginNames): void
+    {
+        // an empty list would match every plugin, so it is refused rather than wiping the installed versions
+        if ($pluginNames === []) {
+            return;
+        }
+
+        $this->connection->query(
+            "DELETE FROM `update_info` WHERE `key` LIKE 'Plugin\\_%' AND `key` NOT IN (" . implode(', ', array_fill(0, count($pluginNames), '?')) . ')',
+            array_map(static fn(string $name): string => 'Plugin_' . $name, $pluginNames)
+        );
+    }
+
     /**
      * Stores one cached total, replacing whatever was there
      */

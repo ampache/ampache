@@ -48,6 +48,7 @@ use Ampache\Repository\SearchRepositoryInterface;
 use Ampache\Repository\ShoutRepositoryInterface;
 use Ampache\Repository\SongRepositoryInterface;
 use Ampache\Repository\TagRepositoryInterface;
+use Ampache\Repository\UpdateInfoRepositoryInterface;
 use Ampache\Repository\UserActivityRepositoryInterface;
 use Ampache\Repository\UserflagRepositoryInterface;
 use Ampache\Repository\UserPlaylistRepositoryInterface;
@@ -86,11 +87,26 @@ class CatalogGarbageCollectorTest extends TestCase
     private SongRepositoryInterface&MockObject $songRepository;
     private CatalogGarbageCollector $subject;
     private TagRepositoryInterface&MockObject $tagRepository;
+    private UpdateInfoRepositoryInterface&MockObject $updateInfoRepository;
     private UserActivityRepositoryInterface&MockObject $userActivityRepository;
     private UserPlaylistRepositoryInterface&MockObject $userPlaylistRepository;
     private UserRepositoryInterface&MockObject $userRepository;
     private VideoRepositoryInterface&MockObject $videoRepository;
     private WantedRepositoryInterface&MockObject $wantedRepository;
+
+    public function testCollectKeepsOnlyTheVersionRowsOfPluginsThatStillExist(): void
+    {
+        $this->updateInfoRepository->expects(static::once())
+            ->method('removeUnknownPluginVersions')
+            ->with(static::callback(
+                static fn(array $names): bool => in_array('slskd', $names, true)
+                    && in_array('Last.FM', $names, true)
+                    && !in_array('soulseek', $names, true)
+                    && array_is_list($names)
+            ));
+
+        $this->subject->collect();
+    }
 
     public function testCollectPrunesDeletedHistoryWhenRetentionIsPositive(): void
     {
@@ -201,6 +217,7 @@ class CatalogGarbageCollectorTest extends TestCase
     {
         $this->albumRepository                 = $this->createMock(AlbumRepositoryInterface::class);
         $this->bookmarkRepository              = $this->createMock(BookmarkRepositoryInterface::class);
+        $this->updateInfoRepository            = $this->createMock(UpdateInfoRepositoryInterface::class);
         $this->broadcastRepository             = $this->createMock(BroadcastRepositoryInterface::class);
         $this->shoutRepository                 = $this->createMock(ShoutRepositoryInterface::class);
         $this->collectionRepository            = $this->createMock(CollectionRepositoryInterface::class);
@@ -272,6 +289,7 @@ class CatalogGarbageCollectorTest extends TestCase
             $this->catalogMapRepository,
             $this->collectionRepository,
             $this->userPlaylistRepository,
+            $this->updateInfoRepository,
         );
     }
 }
