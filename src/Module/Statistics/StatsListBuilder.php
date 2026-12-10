@@ -77,7 +77,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort('flag_date', 'DESC', false);
 
-        return $this->ids($browse);
+        return $this->ids($browse, $offset);
     }
 
     #[Override]
@@ -96,7 +96,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort('rating_avg', 'DESC', false);
 
-        return $this->ids($browse);
+        return $this->ids($browse, $offset);
     }
 
     #[Override]
@@ -113,7 +113,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort(self::NEWEST_SORTS[$type] ?? 'addition_time', 'DESC', false);
 
-        return $this->ids($browse);
+        return $this->ids($browse, $offset);
     }
 
     #[Override]
@@ -177,13 +177,20 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort('rating_avg', 'DESC', false);
 
-        return $this->ids($browse);
+        return $this->ids($browse, $offset);
     }
 
     #[Override]
     public function recent(string $type, int $count = 0, int $offset = 0, ?User $user = null, bool $newest = true, int $catalogId = 0): array
     {
-        $type   = $this->browseType($type);
+        $type = $this->browseType($type);
+        if ($newest && $count !== -1 && $catalogId === 0 && $user instanceof User && $user->getId() > 0 && in_array($type, ['album', 'artist', 'song'], true)) {
+            $ids = $this->recentByUser($type, $count, $offset, $user);
+            if ($ids !== null) {
+                return $ids;
+            }
+        }
+
         $browse = $this->open($type, $count, $offset, $user);
         if ($user instanceof User) {
             $browse->set_filter('played_by', $user->getId());
@@ -197,7 +204,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort('play_date', ($newest) ? 'DESC' : 'ASC', false);
 
-        return $this->ids($browse);
+        return $this->ids($browse, $offset);
     }
 
     #[Override]
@@ -236,7 +243,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
 
         $browse->set_sort(($random) ? 'rand' : 'play_count', 'DESC', false);
 
-        return $this->ids($browse);
+        return $this->ids($browse, $offset);
     }
 
     /**
@@ -254,8 +261,13 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     /**
      * @return list<int>
      */
-    private function ids(Browse $browse): array
+    private function ids(Browse $browse, int $offset = 0): array
     {
+        // a filter or sort resets the start of a browse, so the offset is applied once they are all set
+        if ($offset > 0) {
+            $browse->set_start($offset);
+        }
+
         return array_values(array_map(intval(...), $browse->get_objects()));
     }
 
@@ -280,10 +292,36 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
             $browse->set_limit($count);
         }
 
-        if ($offset > 0) {
-            $browse->set_start($offset);
+        return $browse;
+    }
+
+    /**
+     * A user's newest plays are read from the end of the play history and widened until the page is full, null when it never fills
+     *
+     * @return list<int>|null
+     */
+    private function recentByUser(string $type, int $count, int $offset, User $user): ?array
+    {
+        $limit = ($count === 0) ? AmpConfig::get_int('popular_threshold', 10) : max($count, 0);
+        $want  = ($limit > 0) ? $offset + $limit : 0;
+        $span  = max(200, $want * 5);
+        for ($round = 0; $round < 3; $round++) {
+            $window = PlayHistoryQuery::recentObjectIds($user->getId(), $type, $span);
+            $ids    = [];
+            if ($window['ids'] !== []) {
+                $browse = $this->open($type, -1, 0, $user);
+                $browse->set_filter('id', $window['ids']);
+                $kept = array_flip($this->ids($browse));
+                $ids  = array_values(array_filter($window['ids'], static fn(int $id): bool => isset($kept[$id])));
+            }
+
+            if ($window['complete'] || ($want > 0 && count($ids) >= $want)) {
+                return ($want === 0) ? $ids : array_slice($ids, $offset, $limit);
+            }
+
+            $span *= 4;
         }
 
-        return $browse;
+        return null;
     }
 }

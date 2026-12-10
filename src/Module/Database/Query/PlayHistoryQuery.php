@@ -67,6 +67,30 @@ final class PlayHistoryQuery implements QueryInterface
     ];
 
     /**
+     * The objects of a type the user played most recently, newest first, read from the newest `$window` plays
+     *
+     * Fewer than `$window` plays came back means every play was read, so the list is complete.
+     *
+     * @return array{ids: list<int>, complete: bool}
+     */
+    public static function recentObjectIds(int $userId, string $objectType, int $window): array
+    {
+        $sql = sprintf(
+            "SELECT `object_id`, COUNT(*) FROM (SELECT `object_id`, `date` FROM `object_count` FORCE INDEX (`object_count_idx_count_type_date_id`) WHERE `object_type` = ? AND `count_type` = 'stream' AND `user` = ? ORDER BY `date` DESC LIMIT %d) AS `window` GROUP BY `object_id` ORDER BY MAX(`date`) DESC;",
+            $window
+        );
+        $ids   = [];
+        $plays = 0;
+        $query = Dba::read($sql, [$objectType, $userId]);
+        while ($row = Dba::fetch_row($query)) {
+            $ids[] = (int) $row[0];
+            $plays += (int) $row[1];
+        }
+
+        return ['ids' => $ids, 'complete' => $plays < $window];
+    }
+
+    /**
      * The conditions that keep a viewer to the plays they may see, each ending in AND
      */
     public static function viewerCondition(?int $viewerId): string
