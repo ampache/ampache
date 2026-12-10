@@ -27,6 +27,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists
   * New `object_count` indexes by `count_type` and `date`, and by `user` and `date`, for the play history and recent lists
   * New `song` index by `weight` and `file_sort`, for the Subsonic search
+  * New `song` index by `catalog`, `time` and `size`, for the catalog totals on the stats page
   * New `rating_average` table holding each rated object's average rating, for the highest rated lists
   * New `musicbrainz_cache` and `wanted_download` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
@@ -61,6 +62,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 ### Changed (8.6.0)
 
 * Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses, with Popular still cron cached
+* `cleanup:consolidateStats` consolidates in batches of 250,000 plays, each in its own transaction
 * The recently played and skipped lists, RSS feed and slideshow read the play history browse
 * A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
 * Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon

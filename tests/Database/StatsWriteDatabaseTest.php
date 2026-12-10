@@ -32,6 +32,27 @@ use Ampache\Module\Statistics\Stats;
  */
 class StatsWriteDatabaseTest extends SearchDatabaseTestCase
 {
+    public function testABatchSmallerThanTheHistoryConsolidatesEveryRowExactlyOnce(): void
+    {
+        $first  = self::insert('song', ['file' => '/tmp/s7.mp3', 'catalog' => 1]);
+        $second = self::insert('song', ['file' => '/tmp/s8.mp3', 'catalog' => 1]);
+        $old    = time() - 90 * 86400;
+        // three plays share one second, so a batch of two has to take all of them
+        foreach ([[$first, 0, 'a'], [$first, 0, 'b'], [$first, 0, 'c'], [$second, 0, 'a'], [$first, 10, 'a'], [$second, 10, 'a'], [$first, 20, 'a']] as [$song, $offset, $agent]) {
+            self::insert('object_count', ['object_type' => 'song', 'object_id' => $song, 'date' => $old + $offset, 'user' => 1, 'agent' => $agent, 'count_type' => 'stream']);
+        }
+
+        self::insert('object_count', ['object_type' => 'song', 'object_id' => $first, 'date' => time() - 86400, 'user' => 1, 'agent' => 'a', 'count_type' => 'stream']);
+
+        self::assertSame(['rows' => 7, 'groups' => 2, 'executed' => true], Stats::consolidate(30, null, false, 2));
+
+        self::assertSame(1, $this->history($first), 'the recent play stays as a detail row');
+        self::assertSame(0, $this->history($second));
+        $summary = self::$pdo->query("SELECT `object_id`, `count`, `date_from`, `date_to` FROM `object_count_summary` WHERE `object_id` IN ($first, $second) ORDER BY `object_id`")->fetchAll(\PDO::FETCH_NUM);
+        self::assertSame([[$first, 5, $old, $old + 20], [$second, 2, $old, $old + 10]], array_map(static fn(array $row): array => array_map(intval(...), $row), $summary));
+        self::assertSame(7, (int) self::$pdo->query("SELECT COUNT(*) FROM `object_count_archive` WHERE `object_id` IN ($first, $second)")->fetchColumn());
+    }
+
     public function testAPlayAddsToTheCountersAndATakenBackPlayNeverGoesBelowZero(): void
     {
         $song = self::insert('song', ['file' => '/tmp/s1.mp3', 'catalog' => 1]);

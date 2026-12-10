@@ -57,6 +57,7 @@ use RuntimeException;
  */
 final class Stats
 {
+    public const int CONSOLIDATE_BATCH_SIZE = 250000;
     /**
      * Tables carrying a `weight` column; playing, rating and flagging bump it, other types must not be handed to it.
      */
@@ -103,7 +104,7 @@ final class Stats
      * consolidate
      *
      * Consolidate play history older than $older_than days into `object_count_summary` and delete the detail rows,
-     * inside a transaction.
+     * in batches of `$batch_size` rows, each in its own transaction.
      *
      * Stored counters stay exact: the rebuild queries (Album/Artist::update_table_counts,
      * Video::update_video_counts, Stats::clear) combine both tables, all-time readers (Stats::get_object_count,
@@ -119,7 +120,7 @@ final class Stats
      *
      * @return array{rows: int, groups: int, executed: bool}
      */
-    public static function consolidate(int $older_than, ?string $count_type = null, bool $dry_run = true): array
+    public static function consolidate(int $older_than, ?string $count_type = null, bool $dry_run = true, int $batch_size = self::CONSOLIDATE_BATCH_SIZE): array
     {
         $threshold = time() - ($older_than * 86400);
         $where     = "`date` < ? AND `count_type` IS NOT NULL";
@@ -138,28 +139,40 @@ final class Stats
             return ['rows' => $rows, 'groups' => $groups, 'executed' => false];
         }
 
-        // archive, aggregate then purge inside a transaction so an interruption cannot double count rows on the
-        // next run. VALUES() is deprecated on MySQL 8 but its replacement isn't in MariaDB (as in Playlist::update_map)
-        $dbh            = Dba::dbh();
-        $in_transaction = ($dbh instanceof PDO && $dbh->beginTransaction());
-        $archive        = Dba::write("INSERT INTO `object_count_archive` (`object_type`, `object_id`, `date`, `user`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `count_type`) SELECT `object_type`, `object_id`, `date`, `user`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `count_type` FROM `object_count` WHERE " . $where . " AND `object_type` NOT IN (" . self::_derivedTypeList() . ");", $params);
-        $insert         = ($archive instanceof PDOStatement)
-            ? Dba::write("INSERT INTO `object_count_summary` (`object_type`, `object_id`, `user`, `count_type`, `count`, `date_from`, `date_to`) SELECT `object_type`, `object_id`, `user`, `count_type`, COUNT(*), MIN(`date`), MAX(`date`) FROM `object_count` WHERE " . $where . " GROUP BY `object_type`, `object_id`, `user`, `count_type` ON DUPLICATE KEY UPDATE `count` = `object_count_summary`.`count` + VALUES(`count`), `date_from` = LEAST(`object_count_summary`.`date_from`, VALUES(`date_from`)), `date_to` = GREATEST(`object_count_summary`.`date_to`, VALUES(`date_to`));", $params)
-            : null;
-        $delete = ($insert instanceof PDOStatement)
-            ? Dba::write("DELETE FROM `object_count` WHERE " . $where . ";", $params)
-            : null;
-        if (!$archive instanceof PDOStatement || !$insert instanceof PDOStatement || !$delete instanceof PDOStatement) {
-            if ($in_transaction && $dbh->inTransaction()) {
-                $dbh->rollBack();
+        // each batch is archived, aggregated and purged in its own transaction, so an interruption leaves whole batches done
+        // VALUES() is deprecated on MySQL 8 but its replacement isn't in MariaDB (as in Playlist::update_map)
+        $dbh = Dba::dbh();
+        do {
+            $batch_where  = $where;
+            $batch_params = $params;
+            $edge         = Dba::fetch_row(Dba::read("SELECT `date` FROM `object_count` WHERE " . $where . " ORDER BY `date` LIMIT 1 OFFSET " . (max(1, $batch_size) - 1) . ";", $params));
+            $edge         = ($edge === []) ? null : $edge;
+            if (is_array($edge)) {
+                // every row sharing the last date goes in too, so a batch is never empty
+                $batch_where .= " AND `date` <= ?";
+                $batch_params[] = (int) $edge[0];
             }
 
-            throw new RuntimeException('Stats consolidation failed and was rolled back');
-        }
+            $in_transaction = ($dbh instanceof PDO && $dbh->beginTransaction());
+            $archive        = Dba::write("INSERT INTO `object_count_archive` (`object_type`, `object_id`, `date`, `user`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `count_type`) SELECT `object_type`, `object_id`, `date`, `user`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `count_type` FROM `object_count` WHERE " . $batch_where . " AND `object_type` NOT IN (" . self::_derivedTypeList() . ");", $batch_params);
+            $insert         = ($archive instanceof PDOStatement)
+                ? Dba::write("INSERT INTO `object_count_summary` (`object_type`, `object_id`, `user`, `count_type`, `count`, `date_from`, `date_to`) SELECT `object_type`, `object_id`, `user`, `count_type`, COUNT(*), MIN(`date`), MAX(`date`) FROM `object_count` WHERE " . $batch_where . " GROUP BY `object_type`, `object_id`, `user`, `count_type` ON DUPLICATE KEY UPDATE `count` = `object_count_summary`.`count` + VALUES(`count`), `date_from` = LEAST(`object_count_summary`.`date_from`, VALUES(`date_from`)), `date_to` = GREATEST(`object_count_summary`.`date_to`, VALUES(`date_to`));", $batch_params)
+                : null;
+            $delete = ($insert instanceof PDOStatement)
+                ? Dba::write("DELETE FROM `object_count` WHERE " . $batch_where . ";", $batch_params)
+                : null;
+            if (!$archive instanceof PDOStatement || !$insert instanceof PDOStatement || !$delete instanceof PDOStatement) {
+                if ($in_transaction && $dbh->inTransaction()) {
+                    $dbh->rollBack();
+                }
 
-        if ($in_transaction && $dbh->inTransaction()) {
-            $dbh->commit();
-        }
+                throw new RuntimeException('Stats consolidation failed and was rolled back');
+            }
+
+            if ($in_transaction && $dbh->inTransaction()) {
+                $dbh->commit();
+            }
+        } while (is_array($edge));
 
         return ['rows' => $rows, 'groups' => $groups, 'executed' => true];
     }
