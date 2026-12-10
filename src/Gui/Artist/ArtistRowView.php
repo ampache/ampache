@@ -133,6 +133,11 @@ final class ArtistRowView extends AbstractView
         return $this->classTime;
     }
 
+    public function getPlayHistoryUrl(): string
+    {
+        return $this->webPath . '/stats.php?action=play_history&artist_id=' . $this->artist->getId();
+    }
+
     public function getToggleStateButton(): string
     {
         $artistId = $this->artist->getId();

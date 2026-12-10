@@ -41,6 +41,7 @@ use Ampache\Module\System\Dba;
 final class PlayHistoryQuery implements QueryInterface
 {
     public const array FILTERS = [
+        'artist',
         'count_type',
         'media',
         'object_id',
@@ -148,6 +149,7 @@ final class PlayHistoryQuery implements QueryInterface
     public function get_sql_filter(Query $query, string $filter, mixed $value): string
     {
         return match ($filter) {
+            'artist' => " `object_count`.`object_type` = 'song' AND `object_count`.`object_id` IN (SELECT `artist_map`.`object_id` FROM `artist_map` WHERE `artist_map`.`artist_id` = " . (int) $value . " AND `artist_map`.`object_type` = 'song') AND ",
             'count_type' => " `object_count`.`count_type` = '" . Dba::escape($value) . "' AND ",
             'media' => " `object_count`.`object_type` IN ('" . implode("', '", self::MEDIA_TYPES) . "') AND ",
             'object_id' => " `object_count`.`object_id` = " . (int) $value . " AND ",

@@ -61,7 +61,10 @@ final readonly class PlayHistoryAction implements ApplicationActionInterface
 
         $objectType = (string) ($query['object_type'] ?? '');
         $objectId   = (int) ($query['object_id'] ?? 0);
-        if ($objectType !== '' && $objectId > 0) {
+        $artistId   = (int) ($query['artist_id'] ?? 0);
+        if ($artistId > 0) {
+            $browse->set_filter('artist', $artistId);
+        } elseif ($objectType !== '' && $objectId > 0) {
             $browse->set_filter('object_type', $objectType);
             $browse->set_filter('object_id', $objectId);
         } else {
