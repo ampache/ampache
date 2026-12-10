@@ -34,6 +34,34 @@ use Psr\Log\LoggerInterface;
 
 class PlayHistoryQueryTest extends TestCase
 {
+    public function testAHugeLeftOutListFallsBackToMatching(): void
+    {
+        $sql = PlayHistoryQuery::userCondition(range(1, 600), range(1, 10000));
+
+        self::assertStringStartsWith('`object_count`.`user` IN (1, 2, 3', $sql);
+    }
+
+    public function testALongUserListIsTurnedIntoTheUsersLeftOut(): void
+    {
+        $allowed  = range(1, 600);
+        $everyone = range(1, 800);
+
+        self::assertSame(
+            '`object_count`.`user` > 0 AND `object_count`.`user` NOT IN (' . implode(', ', range(601, 800)) . ') AND ',
+            PlayHistoryQuery::userCondition($allowed, $everyone)
+        );
+    }
+
+    public function testAShortUserListIsMatched(): void
+    {
+        self::assertSame('`object_count`.`user` IN (3, 5) AND ', PlayHistoryQuery::userCondition([3, 5], []));
+    }
+
+    public function testEveryoneAllowedNeedsNoUserList(): void
+    {
+        self::assertSame('`object_count`.`user` > 0 AND ', PlayHistoryQuery::userCondition(range(1, 600), range(1, 600)));
+    }
+
     public function testFiltersAreExactMatches(): void
     {
         $query  = new PlayHistoryQuery();

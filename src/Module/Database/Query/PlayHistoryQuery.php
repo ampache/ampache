@@ -54,6 +54,10 @@ final class PlayHistoryQuery implements QueryInterface
     /** @var list<string> */
     public const array MEDIA_TYPES = ['live_stream', 'podcast_episode', 'song', 'video'];
 
+    private const int MAX_EXCLUDED_USERS = 5000;
+
+    private const int MAX_LISTED_USERS = 500;
+
     protected string $base   = "SELECT %%SELECT%% FROM `object_count` ";
     protected string $select = "`object_count`.`id`";
 
@@ -91,6 +95,30 @@ final class PlayHistoryQuery implements QueryInterface
     }
 
     /**
+     * The user restriction as an AND clause: a short list is matched, a long one is turned around into the users left out
+     *
+     * Past a few hundred values `IN` flips the plan to one that sorts every play, and `NOT IN` keeps the date index in order.
+     *
+     * @param list<int> $allowed
+     * @param list<int> $everyone every user id, only needed when `$allowed` is longer than MAX_LISTED_USERS
+     */
+    public static function userCondition(array $allowed, array $everyone): string
+    {
+        if (count($allowed) > self::MAX_LISTED_USERS) {
+            $left = array_values(array_diff($everyone, $allowed));
+            if ($left === []) {
+                return "`object_count`.`user` > 0 AND ";
+            }
+
+            if (count($left) <= self::MAX_EXCLUDED_USERS) {
+                return "`object_count`.`user` > 0 AND `object_count`.`user` NOT IN (" . implode(', ', $left) . ") AND ";
+            }
+        }
+
+        return "`object_count`.`user` IN (" . implode(', ', $allowed) . ") AND ";
+    }
+
+    /**
      * The conditions that keep a viewer to the plays they may see, each ending in AND
      */
     public static function viewerCondition(?int $viewerId): string
@@ -105,7 +133,7 @@ final class PlayHistoryQuery implements QueryInterface
 
         if ($viewerId > 0 || !Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, $viewerId)) {
             $allowed = array_values(array_unique(array_merge(self::getSharingUsers(), [$viewerId])));
-            $sql .= "`object_count`.`user` IN (" . implode(', ', $allowed) . ") AND ";
+            $sql .= self::userCondition($allowed, (count($allowed) > self::MAX_LISTED_USERS) ? self::getAllUsers() : []);
         }
 
         // each flag is asked for only of the rows that carry that type
@@ -117,6 +145,20 @@ final class PlayHistoryQuery implements QueryInterface
         }
 
         return $sql;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function getAllUsers(): array
+    {
+        $results    = [];
+        $db_results = Dba::read("SELECT `id` FROM `user`;");
+        while ($row = Dba::fetch_row($db_results)) {
+            $results[] = (int) $row[0];
+        }
+
+        return $results;
     }
 
     /**
