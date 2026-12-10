@@ -221,8 +221,22 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         int $catalogId = 0,
     ): array {
         $type   = $this->browseType($type);
-        $browse = $this->open($type, $count, $offset, $user);
         $player = $user ?? (($byUser) ? Core::get_global('user') : null);
+        if (!$random && $count !== -1 && $catalogId === 0 && $player instanceof User && $player->getId() > 0 && in_array($type, ['album', 'artist', 'song'], true)) {
+            $from = ($since > 0 || $threshold <= 0) ? $since : time() - ($threshold * 86400);
+            $ids  = $this->rankedByUser(
+                $type,
+                $count,
+                $offset,
+                $user,
+                static fn(int $span): array => PlayHistoryQuery::topObjectIds($player->getId(), $type, $span, $from, ($since > 0) ? $before : 0)
+            );
+            if ($ids !== null) {
+                return $ids;
+            }
+        }
+
+        $browse = $this->open($type, $count, $offset, $user);
         if ($player instanceof User && $player->getId() > 0) {
             $browse->set_filter('played_by', $player->getId());
         }
@@ -296,17 +310,18 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     }
 
     /**
-     * A user's newest plays are read from the end of the play history and widened until the page is full, null when it never fills
+     * Reads a ranked window of a user's played objects, keeps the ones the viewer can see, and widens it until the page is full
      *
+     * @param callable(int): array{ids: list<int>, complete: bool} $fetch
      * @return list<int>|null
      */
-    private function recentByUser(string $type, int $count, int $offset, User $user): ?array
+    private function rankedByUser(string $type, int $count, int $offset, ?User $user, callable $fetch): ?array
     {
         $limit = ($count === 0) ? AmpConfig::get_int('popular_threshold', 10) : max($count, 0);
         $want  = ($limit > 0) ? $offset + $limit : 0;
         $span  = max(200, $want * 5);
         for ($round = 0; $round < 3; $round++) {
-            $window = PlayHistoryQuery::recentObjectIds($user->getId(), $type, $span);
+            $window = $fetch($span);
             $ids    = [];
             if ($window['ids'] !== []) {
                 $browse = $this->open($type, -1, 0, $user);
@@ -323,5 +338,15 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         }
 
         return null;
+    }
+
+    /**
+     * A user's newest plays are read from the end of the play history and widened until the page is full, null when it never fills
+     *
+     * @return list<int>|null
+     */
+    private function recentByUser(string $type, int $count, int $offset, User $user): ?array
+    {
+        return $this->rankedByUser($type, $count, $offset, $user, static fn(int $span): array => PlayHistoryQuery::recentObjectIds($user->getId(), $type, $span));
     }
 }

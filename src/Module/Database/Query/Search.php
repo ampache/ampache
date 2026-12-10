@@ -1174,7 +1174,7 @@ class Search extends playlist_object
                 break;
             case 'song':
                 if ($sort === 'weight') {
-                    $this->order_by = '`song`.`weight` DESC, `song`.`file`';
+                    $this->order_by = '`song`.`weight` DESC, `song`.`file_sort`';
                 }
 
                 break;

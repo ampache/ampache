@@ -68,6 +68,10 @@ final class Migration860006 extends AbstractMigration
             $this->updateDatabase('ALTER TABLE `object_count` ADD KEY `object_count_count_type_date_IDX` (`count_type`, `date`);');
         }
 
+        if (!Dba::has_index('song', 'song_weight_file_sort_IDX')) {
+            $this->updateDatabase('ALTER TABLE `song` ADD KEY `song_weight_file_sort_IDX` (`weight` DESC, `file_sort`);');
+        }
+
         foreach (['song', 'album', 'artist'] as $table) {
             if (!Dba::has_index($table, $table . '_total_count_IDX')) {
                 $this->updateDatabase(sprintf('ALTER TABLE `%1$s` ADD KEY `%1$s_total_count_IDX` (`total_count`);', $table));

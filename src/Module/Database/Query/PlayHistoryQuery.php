@@ -98,6 +98,36 @@ final class PlayHistoryQuery implements QueryInterface
     }
 
     /**
+     * The objects of a type the user played most, most played first, counted over the plays between `$since` and `$before`
+     *
+     * Fewer than `$limit` objects came back means every played object was read, so the list is complete.
+     *
+     * @return array{ids: list<int>, complete: bool}
+     */
+    public static function topObjectIds(int $userId, string $objectType, int $limit, int $since = 0, int $before = 0): array
+    {
+        $sql    = "SELECT `object_id` FROM `object_count` WHERE `object_type` = ? AND `count_type` = 'stream' AND `user` = ?";
+        $params = [$objectType, $userId];
+        if ($since > 0) {
+            $sql .= ' AND `date` >= ?';
+            $params[] = $since;
+        }
+
+        if ($before > 0) {
+            $sql .= ' AND `date` <= ?';
+            $params[] = $before;
+        }
+
+        $ids   = [];
+        $query = Dba::read($sql . sprintf(' GROUP BY `object_id` ORDER BY COUNT(*) DESC, `object_id` LIMIT %d;', $limit), $params);
+        while ($row = Dba::fetch_row($query)) {
+            $ids[] = (int) $row[0];
+        }
+
+        return ['ids' => $ids, 'complete' => count($ids) < $limit];
+    }
+
+    /**
      * The user restriction as an AND clause: a short list is matched, a long one is turned around into the users left out
      *
      * Past a few hundred values `IN` flips the plan to one that sorts every play, and `NOT IN` keeps the date index in order.

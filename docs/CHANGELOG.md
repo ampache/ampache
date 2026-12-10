@@ -2,7 +2,7 @@
 
 ## Ampache 8.6.0
 
-**WARNING:** this update adds a column and index to `song`, which can take a while on a large library.
+**WARNING:** this update adds a column and indexes to `song`, which can take a while on a large library.
 
 Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updater, which may time out.
 
@@ -26,6 +26,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * New `rating` and `user_flag` indexes by object type and id, for the highest rated and flagged lists
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists
   * New `object_count` index by `count_type` and `date`, for the play history lists
+  * New `song` index by `weight` and `file_sort`, for the Subsonic search
   * New `rating_average` table holding each rated object's average rating, for the highest rated lists
   * New `musicbrainz_cache` and `wanted_download` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns

@@ -27,6 +27,7 @@ namespace Ampache\Module\Database\Search;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Database\Query\Search;
+use Ampache\Module\System\Dba;
 
 final class SongSearch implements SearchInterface
 {
@@ -86,7 +87,6 @@ final class SongSearch implements SearchInterface
                 ($combined['where_sql'] !== '') ? [$combined['where_sql'], ...$metadataFragments] : $metadataFragments,
             );
 
-        $join['catalog_map'] = $catalog_filter;
         $join['catalog']     = $catalog_disable || $catalog_filter;
 
         // now that we know which things we want to JOIN...
@@ -98,15 +98,33 @@ final class SongSearch implements SearchInterface
             $table['playlist'] = "LEFT JOIN `playlist_data` ON `song`.`id` = `playlist_data`.`object_id` AND `playlist_data`.`object_type`='song' LEFT JOIN `playlist` ON `playlist_data`.`playlist` = `playlist`.`id`";
         }
 
+        // a plain id list on `song`.`catalog` lets the planner walk the sort index instead of driving from `catalog`
         if ($join['catalog']) {
-            $table['1_catalog'] = "LEFT JOIN `catalog` AS `catalog_se` ON `catalog_se`.`id` = `song`.`catalog`";
+            $catalog_where = [];
             if ($catalog_disable) {
-                if ($where_sql !== '' && $where_sql !== '0') {
-                    $where_sql = "(" . $where_sql . ") AND `catalog_se`.`enabled` = '1' AND `song`.`enabled` = 1";
-                } else {
-                    $where_sql = "`catalog_se`.`enabled` = '1' AND `song`.`enabled` = 1";
-                }
+                $catalog_where[] = '`catalog`.`enabled` = 1';
             }
+
+            if ($catalog_filter) {
+                $catalog_where[] = ($search_user_id > 0)
+                    ? "`catalog`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` INNER JOIN `user` ON `user`.`catalog_filter_group` = `catalog_filter_group_map`.`group_id` WHERE `user`.`id` = " . $search_user_id . " AND `catalog_filter_group_map`.`enabled`=1)"
+                    : "`catalog`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` WHERE `catalog_filter_group_map`.`group_id` = 0 AND `catalog_filter_group_map`.`enabled`=1)";
+            }
+
+            $catalog_ids = [-1];
+            $db_results  = Dba::read('SELECT `catalog`.`id` FROM `catalog` WHERE ' . implode(' AND ', $catalog_where));
+            while ($row = Dba::fetch_row($db_results)) {
+                $catalog_ids[] = (int) $row[0];
+            }
+
+            $catalog_sql = sprintf('`song`.`catalog` IN (%s)', implode(',', $catalog_ids));
+            if ($catalog_disable) {
+                $catalog_sql .= ' AND `song`.`enabled` = 1';
+            }
+
+            $where_sql = ($where_sql !== '' && $where_sql !== '0')
+                ? '(' . $where_sql . ') AND ' . $catalog_sql
+                : $catalog_sql;
         }
 
         if ($search->catalog_id) {
@@ -118,18 +136,6 @@ final class SongSearch implements SearchInterface
         }
 
         $where_sql = WithdrawnFilter::apply($where_sql, 'song', $search_user_id);
-
-        if ($join['catalog_map']) {
-            if ($where_sql !== '' && $where_sql !== '0') {
-                $where_sql = ($search_user_id > 0)
-                    ? "(" . $where_sql . ") AND `catalog_se`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` INNER JOIN `user` ON `user`.`catalog_filter_group` = `catalog_filter_group_map`.`group_id` WHERE `user`.`id` = " . $search_user_id . " AND `catalog_filter_group_map`.`enabled`=1)"
-                    : "(" . $where_sql . ") AND `catalog_se`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` WHERE `catalog_filter_group_map`.`group_id` = 0 AND `catalog_filter_group_map`.`enabled`=1)";
-            } else {
-                $where_sql = ($search_user_id > 0)
-                    ? "`catalog_se`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` INNER JOIN `user` ON `user`.`catalog_filter_group` = `catalog_filter_group_map`.`group_id` WHERE `user`.`id` = " . $search_user_id . " AND `catalog_filter_group_map`.`enabled`=1)"
-                    : "`catalog_se`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` WHERE `catalog_filter_group_map`.`group_id` = 0 AND `catalog_filter_group_map`.`enabled`=1)";
-            }
-        }
 
         if (array_key_exists('artist', $join)) {
             $table['3_artist_map'] = "LEFT JOIN `artist_map` ON `artist_map`.`object_id` = `song`.`id` AND `artist_map`.`object_type` = 'song'";
