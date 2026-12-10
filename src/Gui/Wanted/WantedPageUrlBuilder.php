@@ -40,10 +40,24 @@ final readonly class WantedPageUrlBuilder implements WantedPageUrlBuilderInterfa
     {
         $url = sprintf(
             '%s/albums.php?action=show_missing&mbid=%s',
-            $this->configContainer->getWebPath(),
+            $this->absoluteWebPath($this->configContainer->getWebPath()),
             rawurlencode($musicbrainzId)
         );
 
         return ($artistId !== null) ? $url . '&artist=' . $artistId : $url;
+    }
+
+    /**
+     * A cli run (the slskd cron) never makes web_path absolute, so the configured fallback_url stands in for it
+     */
+    private function absoluteWebPath(string $webPath): string
+    {
+        if (preg_match('#^https?://#i', $webPath) === 1) {
+            return $webPath;
+        }
+
+        $fallback = rtrim((string) $this->configContainer->get('fallback_url'), '/');
+
+        return ($fallback !== '') ? $fallback : $webPath;
     }
 }
