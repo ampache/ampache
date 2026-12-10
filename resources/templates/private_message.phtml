@@ -44,6 +44,12 @@ Ui::show_box_top($this->e($pvmsg->getSubject()), 'info-box'); ?>
                 <?php echo T_('Reply'); ?>
             </a>
         </li>
+        <li>
+            <a id="delete_pvmsg_<?php echo $pvmsg->getId(); ?>" href="<?php echo $this->e($this->getWebPath()); ?>/pvmsg.php?action=delete&msgs=<?php echo $pvmsg->getId(); ?>">
+                <?php echo $this->raw(Ui::get_material_symbol('close', T_('Delete'))); ?>
+                <?php echo T_('Delete'); ?>
+            </a>
+        </li>
     </ul>
 </div>
 
