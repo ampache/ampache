@@ -574,6 +574,8 @@ class Query
             case 'enabled':
             case 'flagged_by':
             case 'flagged_gt':
+            case 'flagged_lt':
+            case 'flagged_lt':
             case 'flagged':
             case 'folder':
             case 'int_id':
@@ -589,6 +591,10 @@ class Query
             case 'playlist_user':
             case 'podcast':
             case 'rated_by':
+            case 'rated_gt':
+            case 'rated_lt':
+            case 'rated_gt':
+            case 'rated_lt':
             case 'rated':
             case 'season_eq':
             case 'season_gt':

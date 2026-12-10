@@ -30,14 +30,14 @@ namespace Ampache\Module\Database\Query;
  */
 final class ObjectActivityFilter
 {
-    public const array FILTERS = ['flagged', 'flagged_by', 'flagged_gt', 'rated', 'rated_by'];
+    public const array FILTERS = ['flagged', 'flagged_by', 'flagged_gt', 'flagged_lt', 'rated', 'rated_by', 'rated_gt', 'rated_lt'];
 
     public const array SORTS = ['flag_date', 'rating_avg'];
 
     /**
      * SQL for a flagged or rated filter, empty when the filter is not one of FILTERS or has nothing to select
      *
-     * `flagged` and `rated` take 1 for objects that have one and 0 for objects that have none, `_by` and `_gt` narrow whose and since when.
+     * `flagged` and `rated` take 1 for objects that have one and 0 for objects that have none, `_by`, `_gt` and `_lt` narrow whose, since when and until when.
      */
     public static function filter(Query $query, string $filter, mixed $value, string $table, string $objectType, ?string $idColumn = null): string
     {
@@ -109,14 +109,14 @@ final class ObjectActivityFilter
     private static function prefix(string $filter): ?string
     {
         return match ($filter) {
-            'flagged', 'flagged_by', 'flagged_gt' => 'flagged',
-            'rated', 'rated_by' => 'rated',
+            'flagged', 'flagged_by', 'flagged_gt', 'flagged_lt' => 'flagged',
+            'rated', 'rated_by', 'rated_gt', 'rated_lt' => 'rated',
             default => null,
         };
     }
 
     /**
-     * The _by and _gt filters of one source as an AND clause on its table, empty when neither is set
+     * The _by, _gt and _lt filters of one source as an AND clause on its table, empty when none is set
      */
     private static function selection(Query $query, string $prefix, bool $qualified = false): string
     {
@@ -130,6 +130,11 @@ final class ObjectActivityFilter
         $since = (int) $query->get_filter($prefix . '_gt');
         if ($since > 0) {
             $sql .= sprintf(' AND %s`date` >= %d', $table, $since);
+        }
+
+        $before = (int) $query->get_filter($prefix . '_lt');
+        if ($before > 0) {
+            $sql .= sprintf(' AND %s`date` <= %d', $table, $before);
         }
 
         return $sql;

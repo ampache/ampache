@@ -24,6 +24,7 @@ e.g. `cond=starts_with,a;catalog,2`
 | `flagged`         | 0 or 1         | `1` for only episodes someone has added to their favorites, `0` for only those nobody has. Combines with `flagged_by` and `flagged_gt`.                             |
 | `flagged_by`      | user id        | Only episodes this user has added to their favorites.                                                                                                               |
 | `flagged_gt`      | UNIX timestamp | Only episodes added to someone's favorites at or after this time. Combines with `flagged_by`.                                                                       |
+| `flagged_lt`      | UNIX timestamp | Only episodes added to someone's favorites at or before this time. Combines with `flagged_by` and `flagged_gt`.                                                     |
 | `id`              | array          | Only these episode ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.                              |
 | `like`            | string         | The episode title contains this value.                                                                                                                              |
 | `not_like`        | string         | The episode title does not contain this value.                                                                                                                      |
@@ -36,6 +37,8 @@ e.g. `cond=starts_with,a;catalog,2`
 | `podcast`         | podcast id     | Only episodes of this podcast.                                                                                                                                      |
 | `rated`           | 0 or 1         | `1` for only episodes someone has rated, `0` for only those nobody has. Combines with `rated_by`.                                                                   |
 | `rated_by`        | user id        | Only episodes this user has rated.                                                                                                                                  |
+| `rated_gt`        | UNIX timestamp | Only episodes rated at or after this time. Combines with `rated_by`.                                                                                                |
+| `rated_lt`        | UNIX timestamp | Only episodes rated at or before this time. Combines with `rated_by` and `rated_gt`.                                                                                |
 | `regex_match`     | regex          | The episode title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                                            |
 | `regex_not_match` | regex          | The episode title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                                         |
 | `starts_with`     | string         | The episode title starts with this value.                                                                                                                           |

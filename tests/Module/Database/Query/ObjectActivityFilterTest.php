@@ -86,6 +86,18 @@ class ObjectActivityFilterTest extends TestCase
         self::assertSame('', ObjectActivityFilter::filter($query, 'unknown', 1, 'artist', 'artist'));
     }
 
+    public function testRatedWindowIsBoundedOnBothEnds(): void
+    {
+        $query = new Query(0, false);
+        $query->set_filter('rated_gt', 100);
+        $query->set_filter('rated_lt', 200);
+
+        $sql = ObjectActivityFilter::filter($query, 'rated', 1, 'song', 'song');
+
+        self::assertStringContainsString('`date` >= 100', $sql);
+        self::assertStringContainsString('`date` <= 200', $sql);
+    }
+
     public function testRatingAvgBreaksTiesOnTheLatestRatingThenTheVoterCount(): void
     {
         $query = new Query(0, false);

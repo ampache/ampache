@@ -52,6 +52,33 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     ) {}
 
     #[Override]
+    public function flagged(string $type, ?User $user = null, int $count = 0, int $offset = 0, int $since = 0, int $before = 0, bool $byUser = false, int $catalogId = 0): array
+    {
+        $type   = $this->browseType($type);
+        $browse = $this->open($type, $count, $offset, $user);
+        $browse->set_filter('flagged', 1);
+        if ($byUser && $user instanceof User && $user->getId() > 0) {
+            $browse->set_filter('flagged_by', $user->getId());
+        }
+
+        if ($since > 0) {
+            $browse->set_filter('flagged_gt', $since);
+        }
+
+        if ($before > 0) {
+            $browse->set_filter('flagged_lt', $before);
+        }
+
+        if ($catalogId > 0 && in_array($type, self::CATALOG_TYPES, true)) {
+            $browse->set_filter('catalog', $catalogId);
+        }
+
+        $browse->set_sort('flag_date', 'DESC', false);
+
+        return $this->ids($browse);
+    }
+
+    #[Override]
     public function newest(string $type, int $count = 0, int $offset = 0, int $catalogId = 0, ?User $user = null): array
     {
         $type   = $this->browseType($type);
@@ -64,6 +91,33 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         }
 
         $browse->set_sort(self::NEWEST_SORTS[$type] ?? 'addition_time', 'DESC', false);
+
+        return $this->ids($browse);
+    }
+
+    #[Override]
+    public function rated(string $type, ?User $user = null, int $count = 0, int $offset = 0, int $since = 0, int $before = 0, int $catalogId = 0): array
+    {
+        $type   = $this->browseType($type);
+        $browse = $this->open($type, $count, $offset, $user);
+        $browse->set_filter('rated', 1);
+        if ($user instanceof User && $user->getId() > 0) {
+            $browse->set_filter('rated_by', $user->getId());
+        }
+
+        if ($since > 0) {
+            $browse->set_filter('rated_gt', $since);
+        }
+
+        if ($before > 0) {
+            $browse->set_filter('rated_lt', $before);
+        }
+
+        if ($catalogId > 0 && in_array($type, self::CATALOG_TYPES, true)) {
+            $browse->set_filter('catalog', $catalogId);
+        }
+
+        $browse->set_sort('rating_avg', 'DESC', false);
 
         return $this->ids($browse);
     }

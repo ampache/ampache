@@ -29,6 +29,7 @@ e.g. `cond=starts_with,a;catalog,2`
 | `flagged`         | 0 or 1         | `1` for only songs someone has added to their favorites, `0` for only those nobody has. Combines with `flagged_by` and `flagged_gt`.                             |
 | `flagged_by`      | user id        | Only songs this user has added to their favorites.                                                                                                               |
 | `flagged_gt`      | UNIX timestamp | Only songs added to someone's favorites at or after this time. Combines with `flagged_by`.                                                                       |
+| `flagged_lt`      | UNIX timestamp | Only songs added to someone's favorites at or before this time. Combines with `flagged_by` and `flagged_gt`.                                                     |
 | `genre`           | genre id       | Only songs tagged with this genre.                                                                                                                               |
 | `id`              | array          | Only these song ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.                              |
 | `license`         | license id     | Only songs released under this license.                                                                                                                          |
@@ -45,6 +46,8 @@ e.g. `cond=starts_with,a;catalog,2`
 | `played_lt`       | UNIX timestamp | Only songs played at or before this time. Combines with `played_by` and `played_gt`.                                                                             |
 | `rated`           | 0 or 1         | `1` for only songs someone has rated, `0` for only those nobody has. Combines with `rated_by`.                                                                   |
 | `rated_by`        | user id        | Only songs this user has rated.                                                                                                                                  |
+| `rated_gt`        | UNIX timestamp | Only songs rated at or after this time. Combines with `rated_by`.                                                                                                |
+| `rated_lt`        | UNIX timestamp | Only songs rated at or before this time. Combines with `rated_by` and `rated_gt`.                                                                                |
 | `regex_match`     | regex          | The song title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                                            |
 | `regex_not_match` | regex          | The song title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                                         |
 | `starts_with`     | string         | The song title starts with this value.                                                                                                                           |

@@ -54,7 +54,10 @@ final class AlbumDiskQuery implements QueryInterface
         'flagged',
         'flagged_by',
         'flagged_gt',
+        'flagged_lt',
         'rated_by',
+        'rated_gt',
+        'rated_lt',
         'rated',
         'played_by',
         'played_days',
@@ -162,8 +165,11 @@ final class AlbumDiskQuery implements QueryInterface
             case 'flagged':
             case 'flagged_by':
             case 'flagged_gt':
+            case 'flagged_lt':
             case 'rated':
             case 'rated_by':
+            case 'rated_gt':
+            case 'rated_lt':
                 $filter_sql = ObjectActivityFilter::filter($query, $filter, $value, 'album_disk', 'album_disk');
                 break;
             case 'played':

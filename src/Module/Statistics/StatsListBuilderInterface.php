@@ -30,11 +30,25 @@ use Ampache\Repository\Model\User;
 interface StatsListBuilderInterface
 {
     /**
+     * The most recently flagged objects of a type, optionally only one user's flags between two times
+     *
+     * @return list<int>
+     */
+    public function flagged(string $type, ?User $user = null, int $count = 0, int $offset = 0, int $since = 0, int $before = 0, bool $byUser = false, int $catalogId = 0): array;
+
+    /**
      * The newest objects of a type, a count of 0 meaning the popular_threshold setting and -1 meaning all of them
      *
      * @return list<int>
      */
     public function newest(string $type, int $count = 0, int $offset = 0, int $catalogId = 0, ?User $user = null): array;
+
+    /**
+     * The most recently rated objects of a type, optionally only one user's ratings between two times
+     *
+     * @return list<int>
+     */
+    public function rated(string $type, ?User $user = null, int $count = 0, int $offset = 0, int $since = 0, int $before = 0, int $catalogId = 0): array;
 
     /**
      * The objects of a type played most recently, optionally only the plays of one user
