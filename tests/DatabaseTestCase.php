@@ -64,6 +64,8 @@ abstract class DatabaseTestCase extends TestCase
         // the dump predates the tables later migrations create, so the ones the code now writes to are added here
         self::$pdo->exec('CREATE TABLE IF NOT EXISTS `rating_average` (`object_type` varchar(32) NOT NULL, `object_id` int(11) UNSIGNED NOT NULL, `average` decimal(4,2) NOT NULL DEFAULT 0, `latest` int(11) UNSIGNED NOT NULL DEFAULT 0, `voters` int(11) UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (`object_type`, `object_id`))');
 
+        self::$pdo->exec('ALTER TABLE `object_count` ADD KEY `object_count_user_date_IDX` (`user`, `count_type`, `object_type`, `date`, `object_id`)');
+
         AmpConfig::set_by_array([
             'database_hostname' => $host,
             'database_port' => $port,

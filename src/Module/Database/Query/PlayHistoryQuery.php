@@ -83,7 +83,7 @@ final class PlayHistoryQuery implements QueryInterface
     public static function recentObjectIds(int $userId, string $objectType, int $window): array
     {
         $sql = sprintf(
-            "SELECT `object_id`, COUNT(*) FROM (SELECT `object_id`, `date` FROM `object_count` FORCE INDEX (`object_count_idx_count_type_date_id`) WHERE `object_type` = ? AND `count_type` = 'stream' AND `user` = ? ORDER BY `date` DESC LIMIT %d) AS `window` GROUP BY `object_id` ORDER BY MAX(`date`) DESC;",
+            "SELECT `object_id`, COUNT(*) FROM (SELECT `object_id`, `date` FROM `object_count` FORCE INDEX (`object_count_user_date_IDX`) WHERE `object_type` = ? AND `count_type` = 'stream' AND `user` = ? ORDER BY `date` DESC LIMIT %d) AS `window` GROUP BY `object_id` ORDER BY MAX(`date`) DESC;",
             $window
         );
         $ids   = [];
