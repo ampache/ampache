@@ -51,6 +51,9 @@ final class SongQuery implements QueryInterface
         'no_tag',
         'not_like',
         'not_starts_with',
+        'played_by',
+        'played_gt',
+        'played',
         'regex_match',
         'regex_not_match',
         'starts_with',
@@ -80,6 +83,8 @@ final class SongQuery implements QueryInterface
         'last_played',
         'name',
         'object_count',
+        'play_count',
+        'play_date',
         'rand',
         'rating',
         'time',
@@ -195,11 +200,11 @@ final class SongQuery implements QueryInterface
                 }
 
                 break;
+            case 'played':
+            case 'played_by':
+            case 'played_gt':
             case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `song`.`played`='0' AND ";
-                }
-
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'song', 'song');
                 break;
             case 'album':
                 $filter_sql = " `song`.`album` = '" . Dba::escape($value) . "' AND ";
@@ -315,6 +320,10 @@ final class SongQuery implements QueryInterface
                 $sql = sprintf('`user_flag`.`date` %s, `rating`.`rating` %s, `rating`.`date`', $order, $order);
                 $query->set_join_and_and('LEFT', "`user_flag`", "`user_flag`.`object_id`", "`song`.`id`", "`user_flag`.`object_type`", "'song'", "`user_flag`.`user`", (string) $query->user_id, 100);
                 $query->set_join_and_and('LEFT', "`rating`", "`rating`.`object_id`", "`song`.`id`", "`rating`.`object_type`", "'song'", "`rating`.`user`", (string) $query->user_id, 100);
+                break;
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'song', 'song');
                 break;
             case 'object_count':
                 $sql = "count(`object_count`.`object_id`)";

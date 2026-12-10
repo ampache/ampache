@@ -48,6 +48,9 @@ final class ArtistQuery implements QueryInterface
         'no_tag',
         'not_like',
         'not_starts_with',
+        'played_by',
+        'played_gt',
+        'played',
         'regex_match',
         'regex_not_match',
         'song_artist',
@@ -73,6 +76,8 @@ final class ArtistQuery implements QueryInterface
         'last_played',
         'name',
         'placeformed',
+        'play_count',
+        'play_date',
         'rand',
         'rating',
         'song_count',
@@ -125,6 +130,12 @@ final class ArtistQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'played':
+            case 'played_by':
+            case 'played_gt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'artist', 'artist');
+                break;
             case 'enabled':
                 $filter_sql = " `artist`.`enabled` = " . (int) $value . " AND ";
                 break;
@@ -266,12 +277,6 @@ final class ArtistQuery implements QueryInterface
                     ? " `artist`.`id` NOT IN (SELECT `artist_id` FROM `artist_map` WHERE `artist_map`.`object_type` = 'song') AND "
                     : " `artist`.`id` IN (SELECT `artist_id` FROM `artist_map` WHERE `artist_map`.`object_type` = 'song') AND ";
                 break;
-            case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `artist`.`total_count`='0' AND ";
-                }
-
-                break;
         }
 
         return $filter_sql;
@@ -285,6 +290,10 @@ final class ArtistQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'artist', 'artist');
+                break;
             case 'name':
             case 'title':
                 $sql = "`artist`.`name`";

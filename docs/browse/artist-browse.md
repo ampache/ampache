@@ -16,37 +16,40 @@ Send filters in the `cond` parameter as `filter,value` pairs, separated by `;`
 
 e.g. `cond=starts_with,a;catalog,2`
 
-| Filter            | Value          | Description                                                                                                                           |
-|-------------------|----------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| `add_gt`          | UNIX timestamp | Only artists with a song added to the catalog at or after this time.                                                                  |
-| `add_lt`          | UNIX timestamp | Only artists with a song added to the catalog at or before this time.                                                                 |
-| `album_artist`    | 0 or 1         | Send `1` for artists credited as an album artist, `0` for artists never credited as one.                                              |
-| `alpha_match`     | string         | Alias of `like`.                                                                                                                      |
-| `catalog`         | catalog id     | Only artists with something in this catalog, resolved through `catalog_map`. `0` means every catalog.                                 |
-| `catalog_enabled` | none           | Only artists in an enabled catalog. Needs no value.                                                                                   |
-| `enabled`         | 0 or 1         | Send `1` for enabled artists, `0` for disabled ones.                                                                                  |
-| `equal`           | string         | The artist name is exactly this value. Matching is case insensitive.                                                                  |
-| `exact_match`     | string         | Alias of `equal`.                                                                                                                     |
-| `genre`           | genre id       | Only artists tagged with this genre.                                                                                                  |
-| `id`              | array          | Only these artist ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing. |
-| `label`           | label id       | Only artists signed to this label.                                                                                                    |
-| `like`            | string         | The artist name contains this value.                                                                                                  |
-| `mood`            | mood id        | Only artists tagged with this mood.                                                                                                   |
-| `no_genre`        | none           | Only artists with no genre at all. Needs no value, and clears any `genre` filter.                                                     |
-| `no_tag`          | none           | Alias of `no_genre`.                                                                                                                  |
-| `not_like`        | string         | The artist name does not contain this value.                                                                                          |
-| `not_starts_with` | string         | The artist name does not start with this value.                                                                                       |
-| `regex_match`     | regex          | The artist name matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                |
-| `regex_not_match` | regex          | The artist name does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                             |
-| `song_artist`     | 0 or 1         | Send `1` for artists credited on a song, `0` for artists never credited on one.                                                       |
-| `starts_with`     | string         | The artist name starts with this value.                                                                                               |
-| `tag`             | genre id       | Alias of `genre`.                                                                                                                     |
-| `unplayed`        | 1              | Only artists that have never been played. The value must be `1`; anything else, including an empty value, is ignored.                 |
-| `update_gt`       | UNIX timestamp | Only artists with a song whose tags were updated at or after this time.                                                               |
-| `update_lt`       | UNIX timestamp | Only artists with a song whose tags were updated at or before this time.                                                              |
-| `user_catalog`    | none           | Only artists with something in a catalog the current user can see. Needs no value.                                                    |
-| `user_flag`       | 0 or 1         | Send `1` for artists the current user has favorited, `0` for the ones they have not.                                                  |
-| `user_rating`     | 0 to 5         | Only artists the current user rated this value. Send `0` for artists they have not rated at all.                                      |
+| Filter            | Value          | Description                                                                                                                                      |
+|-------------------|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| `add_gt`          | UNIX timestamp | Only artists with a song added to the catalog at or after this time.                                                                             |
+| `add_lt`          | UNIX timestamp | Only artists with a song added to the catalog at or before this time.                                                                            |
+| `album_artist`    | 0 or 1         | Send `1` for artists credited as an album artist, `0` for artists never credited as one.                                                         |
+| `alpha_match`     | string         | Alias of `like`.                                                                                                                                 |
+| `catalog`         | catalog id     | Only artists with something in this catalog, resolved through `catalog_map`. `0` means every catalog.                                            |
+| `catalog_enabled` | none           | Only artists in an enabled catalog. Needs no value.                                                                                              |
+| `enabled`         | 0 or 1         | Send `1` for enabled artists, `0` for disabled ones.                                                                                             |
+| `equal`           | string         | The artist name is exactly this value. Matching is case insensitive.                                                                             |
+| `exact_match`     | string         | Alias of `equal`.                                                                                                                                |
+| `genre`           | genre id       | Only artists tagged with this genre.                                                                                                             |
+| `id`              | array          | Only these artist ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.            |
+| `label`           | label id       | Only artists signed to this label.                                                                                                               |
+| `like`            | string         | The artist name contains this value.                                                                                                             |
+| `mood`            | mood id        | Only artists tagged with this mood.                                                                                                              |
+| `no_genre`        | none           | Only artists with no genre at all. Needs no value, and clears any `genre` filter.                                                                |
+| `no_tag`          | none           | Alias of `no_genre`.                                                                                                                             |
+| `not_like`        | string         | The artist name does not contain this value.                                                                                                     |
+| `not_starts_with` | string         | The artist name does not start with this value.                                                                                                  |
+| `played`          | 0 or 1         | `1` for only artists that have been played at least once, `0` for only those never played. Anything else is ignored.                             |
+| `played_by`       | user id        | Only artists this user has played. Combines with `played_gt`.                                                                                    |
+| `played_gt`       | UNIX timestamp | Only artists played at or after this time. Combines with `played_by`.                                                                            |
+| `regex_match`     | regex          | The artist name matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                           |
+| `regex_not_match` | regex          | The artist name does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                        |
+| `song_artist`     | 0 or 1         | Send `1` for artists credited on a song, `0` for artists never credited on one.                                                                  |
+| `starts_with`     | string         | The artist name starts with this value.                                                                                                          |
+| `tag`             | genre id       | Alias of `genre`.                                                                                                                                |
+| `unplayed`        | 0 or 1         | Alias of `played` with the value reversed: `1` for only artists never played, `0` for only those played at least once. Anything else is ignored. |
+| `update_gt`       | UNIX timestamp | Only artists with a song whose tags were updated at or after this time.                                                                          |
+| `update_lt`       | UNIX timestamp | Only artists with a song whose tags were updated at or before this time.                                                                         |
+| `user_catalog`    | none           | Only artists with something in a catalog the current user can see. Needs no value.                                                               |
+| `user_flag`       | 0 or 1         | Send `1` for artists the current user has favorited, `0` for the ones they have not.                                                             |
+| `user_rating`     | 0 to 5         | Only artists the current user rated this value. Send `0` for artists they have not rated at all.                                                 |
 
 ## Available browse sorts
 
@@ -62,6 +65,8 @@ e.g. `sort=name,DESC`
 | `last_played`      | When the artist's songs were last played.                                                                              |
 | `name`             | Artist name.                                                                                                           |
 | `placeformed`      | Where the artist was formed.                                                                                           |
+| `play_count`       | How many plays match `played_by` and `played_gt`, or the total play count when neither is set.                         |
+| `play_date`        | The latest play matching `played_by` and `played_gt`, or when it was last played when neither is set.                  |
 | `rand`             | Random order, applied per request. Paging through it repeats and skips artists, so ask for everything in one call.     |
 | `rating`           | Your own rating, then when you set it. Artists you have not rated group together.                                      |
 | `song_count`       | How many songs it has.                                                                                                 |

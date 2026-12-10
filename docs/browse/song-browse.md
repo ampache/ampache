@@ -12,40 +12,43 @@ Send filters in the `cond` parameter as `filter,value` pairs, separated by `;`
 
 e.g. `cond=starts_with,a;catalog,2`
 
-| Filter            | Value          | Description                                                                                                                         |
-|-------------------|----------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| `add_gt`          | UNIX timestamp | Only songs added to the catalog at or after this time.                                                                              |
-| `add_lt`          | UNIX timestamp | Only songs added to the catalog at or before this time.                                                                             |
-| `album`           | album id       | Only songs from this album.                                                                                                         |
-| `album_disk`      | album disk id  | Only songs on this album disk.                                                                                                      |
-| `alpha_match`     | string         | Alias of `like`.                                                                                                                    |
-| `artist`          | artist id      | Only songs this artist is credited on, through `artist_map`.                                                                        |
-| `catalog`         | catalog id     | Only songs in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                            |
-| `catalog_enabled` | none           | Only songs in an enabled catalog. Needs no value.                                                                                   |
-| `disk`            | integer        | Only songs on this disk number of their album.                                                                                      |
-| `enabled`         | 0 or 1         | Send `1` for enabled songs, `0` for songs disabled by a catalog clean.                                                              |
-| `equal`           | string         | The song title is exactly this value. Matching is case insensitive.                                                                 |
-| `exact_match`     | string         | Alias of `equal`.                                                                                                                   |
-| `genre`           | genre id       | Only songs tagged with this genre.                                                                                                  |
-| `id`              | array          | Only these song ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing. |
-| `license`         | license id     | Only songs released under this license.                                                                                             |
-| `like`            | string         | The song title contains this value.                                                                                                 |
-| `mood`            | mood id        | Only songs tagged with this mood.                                                                                                   |
-| `no_genre`        | none           | Only songs with no genre at all. Needs no value, and clears any `genre` filter.                                                     |
-| `no_tag`          | none           | Alias of `no_genre`.                                                                                                                |
-| `not_like`        | string         | The song title does not contain this value.                                                                                         |
-| `not_starts_with` | string         | The song title does not start with this value.                                                                                      |
-| `regex_match`     | regex          | The song title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                               |
-| `regex_not_match` | regex          | The song title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                            |
-| `starts_with`     | string         | The song title starts with this value.                                                                                              |
-| `tag`             | genre id       | Alias of `genre`.                                                                                                                   |
-| `top50`           | artist id      | Only songs credited to this artist, joined to their play counts so an `object_count` sort can build a top 50.                       |
-| `unplayed`        | 1              | Only songs that have never been played. The value must be `1`; anything else, including an empty value, is ignored.                 |
-| `update_gt`       | UNIX timestamp | Only songs whose tags were last updated at or after this time.                                                                      |
-| `update_lt`       | UNIX timestamp | Only songs whose tags were last updated at or before this time.                                                                     |
-| `user_catalog`    | none           | Only songs in a catalog the current user is allowed to see. Needs no value.                                                         |
-| `user_flag`       | 0 or 1         | Send `1` for songs the current user has favorited, `0` for the ones they have not.                                                  |
-| `user_rating`     | 0 to 5         | Only songs the current user rated this value. Send `0` for songs they have not rated at all.                                        |
+| Filter            | Value          | Description                                                                                                                                    |
+|-------------------|----------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| `add_gt`          | UNIX timestamp | Only songs added to the catalog at or after this time.                                                                                         |
+| `add_lt`          | UNIX timestamp | Only songs added to the catalog at or before this time.                                                                                        |
+| `album`           | album id       | Only songs from this album.                                                                                                                    |
+| `album_disk`      | album disk id  | Only songs on this album disk.                                                                                                                 |
+| `alpha_match`     | string         | Alias of `like`.                                                                                                                               |
+| `artist`          | artist id      | Only songs this artist is credited on, through `artist_map`.                                                                                   |
+| `catalog`         | catalog id     | Only songs in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                                       |
+| `catalog_enabled` | none           | Only songs in an enabled catalog. Needs no value.                                                                                              |
+| `disk`            | integer        | Only songs on this disk number of their album.                                                                                                 |
+| `enabled`         | 0 or 1         | Send `1` for enabled songs, `0` for songs disabled by a catalog clean.                                                                         |
+| `equal`           | string         | The song title is exactly this value. Matching is case insensitive.                                                                            |
+| `exact_match`     | string         | Alias of `equal`.                                                                                                                              |
+| `genre`           | genre id       | Only songs tagged with this genre.                                                                                                             |
+| `id`              | array          | Only these song ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.            |
+| `license`         | license id     | Only songs released under this license.                                                                                                        |
+| `like`            | string         | The song title contains this value.                                                                                                            |
+| `mood`            | mood id        | Only songs tagged with this mood.                                                                                                              |
+| `no_genre`        | none           | Only songs with no genre at all. Needs no value, and clears any `genre` filter.                                                                |
+| `no_tag`          | none           | Alias of `no_genre`.                                                                                                                           |
+| `not_like`        | string         | The song title does not contain this value.                                                                                                    |
+| `not_starts_with` | string         | The song title does not start with this value.                                                                                                 |
+| `played`          | 0 or 1         | `1` for only songs that have been played at least once, `0` for only those never played. Anything else is ignored.                             |
+| `played_by`       | user id        | Only songs this user has played. Combines with `played_gt`.                                                                                    |
+| `played_gt`       | UNIX timestamp | Only songs played at or after this time. Combines with `played_by`.                                                                            |
+| `regex_match`     | regex          | The song title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                          |
+| `regex_not_match` | regex          | The song title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                       |
+| `starts_with`     | string         | The song title starts with this value.                                                                                                         |
+| `tag`             | genre id       | Alias of `genre`.                                                                                                                              |
+| `top50`           | artist id      | Only songs credited to this artist, joined to their play counts so an `object_count` sort can build a top 50.                                  |
+| `unplayed`        | 0 or 1         | Alias of `played` with the value reversed: `1` for only songs never played, `0` for only those played at least once. Anything else is ignored. |
+| `update_gt`       | UNIX timestamp | Only songs whose tags were last updated at or after this time.                                                                                 |
+| `update_lt`       | UNIX timestamp | Only songs whose tags were last updated at or before this time.                                                                                |
+| `user_catalog`    | none           | Only songs in a catalog the current user is allowed to see. Needs no value.                                                                    |
+| `user_flag`       | 0 or 1         | Send `1` for songs the current user has favorited, `0` for the ones they have not.                                                             |
+| `user_rating`     | 0 to 5         | Only songs the current user rated this value. Send `0` for songs they have not rated at all.                                                   |
 
 ## Available browse sorts
 
@@ -65,6 +68,8 @@ e.g. `sort=name,DESC`
 | `last_played`      | When it was last played. Anything never played has no value, so it groups first ascending and last descending.         |
 | `name`             | Song title.                                                                                                            |
 | `object_count`     | How many times the songs have been played, counted per song.                                                           |
+| `play_count`       | How many plays match `played_by` and `played_gt`, or the total play count when neither is set.                         |
+| `play_date`        | The latest play matching `played_by` and `played_gt`, or when it was last played when neither is set.                  |
 | `rand`             | Random order, applied per request. Paging through it repeats and skips songs, so ask for everything in one call.       |
 | `rating`           | Your own rating, then when you set it. Songs you have not rated group together.                                        |
 | `time`             | Song length in seconds.                                                                                                |

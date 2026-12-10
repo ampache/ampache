@@ -577,6 +577,9 @@ class Query
             case 'label':
             case 'license':
             case 'min_count':
+            case 'played_by':
+            case 'played_gt':
+            case 'played':
             case 'playlist_open':
             case 'playlist_user':
             case 'podcast':

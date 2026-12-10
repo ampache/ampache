@@ -170,10 +170,7 @@ final class PodcastQuery implements QueryInterface
                 $filter_sql = " `catalog`.`enabled` = '1' AND ";
                 break;
             case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `podcast`.`total_count`='0' AND ";
-                }
-
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'podcast', 'podcast');
                 break;
         }
 

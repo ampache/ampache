@@ -42,6 +42,9 @@ final class PodcastEpisodeQuery implements QueryInterface
         'like',
         'not_like',
         'not_starts_with',
+        'played_by',
+        'played_gt',
+        'played',
         'podcast',
         'regex_match',
         'regex_not_match',
@@ -66,6 +69,8 @@ final class PodcastEpisodeQuery implements QueryInterface
         'name',
         'podcast',
         'pubdate',
+        'play_count',
+        'play_date',
         'rand',
         'rating',
         'state',
@@ -119,6 +124,12 @@ final class PodcastEpisodeQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'played':
+            case 'played_by':
+            case 'played_gt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'podcast_episode', 'podcast_episode');
+                break;
             case 'id':
                 $filter_sql = " `podcast_episode`.`id` IN (";
                 foreach ($value as $uid) {
@@ -188,12 +199,6 @@ final class PodcastEpisodeQuery implements QueryInterface
                 $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`podcast_episode`.`catalog`', 100);
                 $filter_sql = " `catalog`.`enabled` = '1' AND ";
                 break;
-            case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `podcast_episode`.`played`='0' AND ";
-                }
-
-                break;
         }
 
         return $filter_sql;
@@ -207,6 +212,10 @@ final class PodcastEpisodeQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'podcast_episode', 'podcast_episode');
+                break;
             case 'name':
             case 'title':
                 $sql = "`podcast_episode`.`title`";

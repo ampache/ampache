@@ -12,24 +12,24 @@ Send filters in the `cond` parameter as `filter,value` pairs, separated by `;`
 
 e.g. `cond=starts_with,a;catalog,2`
 
-| Filter            | Value      | Description                                                                                                                            |
-|-------------------|------------|----------------------------------------------------------------------------------------------------------------------------------------|
-| `alpha_match`     | string     | Alias of `like`.                                                                                                                       |
-| `catalog`         | catalog id | Only podcasts in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                            |
-| `catalog_enabled` | none       | Only podcasts in an enabled catalog. Needs no value.                                                                                   |
-| `equal`           | string     | The podcast title is exactly this value. Matching is case insensitive.                                                                 |
-| `exact_match`     | string     | Alias of `equal`.                                                                                                                      |
-| `id`              | array      | Only these podcast ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing. |
-| `like`            | string     | The podcast title contains this value.                                                                                                 |
-| `not_like`        | string     | The podcast title does not contain this value.                                                                                         |
-| `not_starts_with` | string     | The podcast title does not start with this value.                                                                                      |
-| `regex_match`     | regex      | The podcast title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                               |
-| `regex_not_match` | regex      | The podcast title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                            |
-| `starts_with`     | string     | The podcast title starts with this value.                                                                                              |
-| `unplayed`        | 1          | Only podcasts that have never been played. The value must be `1`; anything else, including an empty value, is ignored.                 |
-| `user_catalog`    | none       | Only podcasts in a catalog the current user is allowed to see. Needs no value.                                                         |
-| `user_flag`       | 0 or 1     | Send `1` for podcasts the current user has favorited, `0` for the ones they have not.                                                  |
-| `user_rating`     | 0 to 5     | Only podcasts the current user rated this value. Send `0` for podcasts they have not rated at all.                                     |
+| Filter            | Value      | Description                                                                                                                                       |
+|-------------------|------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| `alpha_match`     | string     | Alias of `like`.                                                                                                                                  |
+| `catalog`         | catalog id | Only podcasts in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                                       |
+| `catalog_enabled` | none       | Only podcasts in an enabled catalog. Needs no value.                                                                                              |
+| `equal`           | string     | The podcast title is exactly this value. Matching is case insensitive.                                                                            |
+| `exact_match`     | string     | Alias of `equal`.                                                                                                                                 |
+| `id`              | array      | Only these podcast ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.            |
+| `like`            | string     | The podcast title contains this value.                                                                                                            |
+| `not_like`        | string     | The podcast title does not contain this value.                                                                                                    |
+| `not_starts_with` | string     | The podcast title does not start with this value.                                                                                                 |
+| `regex_match`     | regex      | The podcast title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                          |
+| `regex_not_match` | regex      | The podcast title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                       |
+| `starts_with`     | string     | The podcast title starts with this value.                                                                                                         |
+| `unplayed`        | 0 or 1     | Alias of `played` with the value reversed: `1` for only podcasts never played, `0` for only those played at least once. Anything else is ignored. |
+| `user_catalog`    | none       | Only podcasts in a catalog the current user is allowed to see. Needs no value.                                                                    |
+| `user_flag`       | 0 or 1     | Send `1` for podcasts the current user has favorited, `0` for the ones they have not.                                                             |
+| `user_rating`     | 0 to 5     | Only podcasts the current user rated this value. Send `0` for podcasts they have not rated at all.                                                |
 
 ## Available browse sorts
 

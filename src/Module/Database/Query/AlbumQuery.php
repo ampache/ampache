@@ -49,6 +49,9 @@ final class AlbumQuery implements QueryInterface
         'no_tag',
         'not_like',
         'not_starts_with',
+        'played_by',
+        'played_gt',
+        'played',
         'regex_match',
         'regex_not_match',
         'song_artist',
@@ -84,6 +87,8 @@ final class AlbumQuery implements QueryInterface
         'name_year',
         'name',
         'original_year',
+        'play_count',
+        'play_date',
         'rand',
         'rating',
         'release_status',
@@ -140,6 +145,12 @@ final class AlbumQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'played':
+            case 'played_by':
+            case 'played_gt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'album', 'album');
+                break;
             case 'enabled':
                 $filter_sql = " `album`.`enabled` = " . (int) $value . " AND ";
                 break;
@@ -247,12 +258,6 @@ final class AlbumQuery implements QueryInterface
                 $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`album`.`catalog`', 100);
                 $filter_sql = " `catalog`.`enabled` = '1' AND ";
                 break;
-            case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `album`.`total_count`='0' AND ";
-                }
-
-                break;
         }
 
         return $filter_sql;
@@ -266,6 +271,10 @@ final class AlbumQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'album', 'album');
+                break;
             case 'name':
             case 'title':
                 $sql = "`album`.`name`";

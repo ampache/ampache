@@ -12,32 +12,36 @@ Send filters in the `cond` parameter as `filter,value` pairs, separated by `;`
 
 e.g. `cond=starts_with,a;catalog,2`
 
-| Filter            | Value          | Description                                                                                                                          |
-|-------------------|----------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| `add_gt`          | UNIX timestamp | Only videos added to the catalog at or after this time.                                                                              |
-| `add_lt`          | UNIX timestamp | Only videos added to the catalog at or before this time.                                                                             |
-| `alpha_match`     | string         | Alias of `like`.                                                                                                                     |
-| `catalog`         | catalog id     | Only videos in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                            |
-| `catalog_enabled` | none           | Only videos in an enabled catalog. Needs no value.                                                                                   |
-| `equal`           | string         | The video title is exactly this value. Matching is case insensitive.                                                                 |
-| `exact_match`     | string         | Alias of `equal`.                                                                                                                    |
-| `genre`           | genre id       | Only videos tagged with this genre.                                                                                                  |
-| `id`              | array          | Only these video ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing. |
-| `like`            | string         | The video title contains this value.                                                                                                 |
-| `mood`            | mood id        | Only videos tagged with this mood.                                                                                                   |
-| `no_genre`        | none           | Only videos with no genre at all. Needs no value, and clears any `genre` filter.                                                     |
-| `no_tag`          | none           | Alias of `no_genre`.                                                                                                                 |
-| `not_like`        | string         | The video title does not contain this value.                                                                                         |
-| `not_starts_with` | string         | The video title does not start with this value.                                                                                      |
-| `regex_match`     | regex          | The video title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                               |
-| `regex_not_match` | regex          | The video title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                            |
-| `starts_with`     | string         | The video title starts with this value.                                                                                              |
-| `tag`             | genre id       | Alias of `genre`.                                                                                                                    |
-| `update_gt`       | UNIX timestamp | Only videos whose tags were last updated at or after this time.                                                                      |
-| `update_lt`       | UNIX timestamp | Only videos whose tags were last updated at or before this time.                                                                     |
-| `user_catalog`    | none           | Only videos in a catalog the current user is allowed to see. Needs no value.                                                         |
-| `user_flag`       | 0 or 1         | Send `1` for videos the current user has favorited, `0` for the ones they have not.                                                  |
-| `user_rating`     | 0 to 5         | Only videos the current user rated this value. Send `0` for videos they have not rated at all.                                       |
+| Filter            | Value          | Description                                                                                                                                     |
+|-------------------|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| `add_gt`          | UNIX timestamp | Only videos added to the catalog at or after this time.                                                                                         |
+| `add_lt`          | UNIX timestamp | Only videos added to the catalog at or before this time.                                                                                        |
+| `alpha_match`     | string         | Alias of `like`.                                                                                                                                |
+| `catalog`         | catalog id     | Only videos in this catalog. `0` is ignored rather than matching catalog zero, so it means every catalog.                                       |
+| `catalog_enabled` | none           | Only videos in an enabled catalog. Needs no value.                                                                                              |
+| `equal`           | string         | The video title is exactly this value. Matching is case insensitive.                                                                            |
+| `exact_match`     | string         | Alias of `equal`.                                                                                                                               |
+| `genre`           | genre id       | Only videos tagged with this genre.                                                                                                             |
+| `id`              | array          | Only these video ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing.            |
+| `like`            | string         | The video title contains this value.                                                                                                            |
+| `mood`            | mood id        | Only videos tagged with this mood.                                                                                                              |
+| `no_genre`        | none           | Only videos with no genre at all. Needs no value, and clears any `genre` filter.                                                                |
+| `no_tag`          | none           | Alias of `no_genre`.                                                                                                                            |
+| `not_like`        | string         | The video title does not contain this value.                                                                                                    |
+| `not_starts_with` | string         | The video title does not start with this value.                                                                                                 |
+| `played`          | 0 or 1         | `1` for only videos that have been played at least once, `0` for only those never played. Anything else is ignored.                             |
+| `played_by`       | user id        | Only videos this user has played. Combines with `played_gt`.                                                                                    |
+| `played_gt`       | UNIX timestamp | Only videos played at or after this time. Combines with `played_by`.                                                                            |
+| `regex_match`     | regex          | The video title matches this MySQL regular expression. Setting it clears any `regex_not_match` filter.                                          |
+| `regex_not_match` | regex          | The video title does not match this MySQL regular expression. Setting it clears any `regex_match` filter.                                       |
+| `starts_with`     | string         | The video title starts with this value.                                                                                                         |
+| `tag`             | genre id       | Alias of `genre`.                                                                                                                               |
+| `unplayed`        | 0 or 1         | Alias of `played` with the value reversed: `1` for only videos never played, `0` for only those played at least once. Anything else is ignored. |
+| `update_gt`       | UNIX timestamp | Only videos whose tags were last updated at or after this time.                                                                                 |
+| `update_lt`       | UNIX timestamp | Only videos whose tags were last updated at or before this time.                                                                                |
+| `user_catalog`    | none           | Only videos in a catalog the current user is allowed to see. Needs no value.                                                                    |
+| `user_flag`       | 0 or 1         | Send `1` for videos the current user has favorited, `0` for the ones they have not.                                                             |
+| `user_rating`     | 0 to 5         | Only videos the current user rated this value. Send `0` for videos they have not rated at all.                                                  |
 
 ## Available browse sorts
 
@@ -54,6 +58,8 @@ e.g. `sort=name,DESC`
 | `last_played`      | When it was last played. Anything never played has no value, so it groups first ascending and last descending.         |
 | `length`           | Video length in seconds.                                                                                               |
 | `name`             | Video title.                                                                                                           |
+| `play_count`       | How many plays match `played_by` and `played_gt`, or the total play count when neither is set.                         |
+| `play_date`        | The latest play matching `played_by` and `played_gt`, or when it was last played when neither is set.                  |
 | `rand`             | Random order, applied per request. Paging through it repeats and skips videos, so ask for everything in one call.      |
 | `rating`           | Your own rating, then when you set it. Videos you have not rated group together.                                       |
 | `release_date`     | Video release date.                                                                                                    |

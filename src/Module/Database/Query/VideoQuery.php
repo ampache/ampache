@@ -45,6 +45,10 @@ final class VideoQuery implements QueryInterface
         'no_tag',
         'not_like',
         'not_starts_with',
+        'played_by',
+        'played_gt',
+        'played',
+        'unplayed',
         'regex_match',
         'regex_not_match',
         'starts_with',
@@ -69,6 +73,8 @@ final class VideoQuery implements QueryInterface
         'last_played',
         'length',
         'name',
+        'play_count',
+        'play_date',
         'rand',
         'rating',
         'release_date',
@@ -122,6 +128,12 @@ final class VideoQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'played':
+            case 'played_by':
+            case 'played_gt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'video', 'video');
+                break;
             case 'id':
                 $filter_sql = " `video`.`id` IN (";
                 foreach ($value as $uid) {
@@ -219,6 +231,10 @@ final class VideoQuery implements QueryInterface
     {
         $sql = "";
         switch ($field) {
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'video', 'video');
+                break;
             case 'name':
             case 'title':
                 $sql = "`video`.`title`";

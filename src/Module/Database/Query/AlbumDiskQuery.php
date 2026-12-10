@@ -51,6 +51,9 @@ final class AlbumDiskQuery implements QueryInterface
         'no_tag',
         'not_like',
         'not_starts_with',
+        'played_by',
+        'played_gt',
+        'played',
         'regex_match',
         'regex_not_match',
         'song_artist',
@@ -88,6 +91,8 @@ final class AlbumDiskQuery implements QueryInterface
         'name_year',
         'name',
         'original_year',
+        'play_count',
+        'play_date',
         'rand',
         'rating',
         'release_status',
@@ -145,6 +150,12 @@ final class AlbumDiskQuery implements QueryInterface
         $filter_sql = '';
         $query->set_join('LEFT', '`album`', '`album_disk`.`album_id`', '`album`.`id`', 10);
         switch ($filter) {
+            case 'played':
+            case 'played_by':
+            case 'played_gt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'album_disk', 'album', '`album_disk`.`album_id`');
+                break;
             case 'enabled':
                 $filter_sql = " `album`.`enabled` = " . (int) $value . " AND ";
                 break;
@@ -255,12 +266,6 @@ final class AlbumDiskQuery implements QueryInterface
                 $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`album_disk`.`catalog`', 100);
                 $filter_sql = " `catalog`.`enabled` = '1' AND ";
                 break;
-            case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `album_disk`.`total_count`='0' AND ";
-                }
-
-                break;
         }
 
         return $filter_sql . " `album`.`id` IS NOT NULL AND ";
@@ -275,6 +280,10 @@ final class AlbumDiskQuery implements QueryInterface
     {
         $query->set_join('LEFT', '`album`', '`album_disk`.`album_id`', '`album`.`id`', 10);
         switch ($field) {
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'album_disk', 'album', '`album_disk`.`album_id`');
+                break;
             case 'name':
             case 'title':
                 $sql   = sprintf('`album`.`name` %s, `album_disk`.`disk`', $order);

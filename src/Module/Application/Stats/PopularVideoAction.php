@@ -31,8 +31,8 @@ use Ampache\Gui\Form\StatsFormViewFactoryInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\Model\User;
 use Ampache\Repository\VideoRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -60,18 +60,20 @@ final readonly class PopularVideoAction implements ApplicationActionInterface
 
         define('TABLE_RENDERED', 1);
 
-        // Temporary workaround to avoid sorting on custom base requests
-        define('NO_BROWSE_SORTING', true);
-
         if (
             $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ALLOW_VIDEO)
             && $this->videoRepository->getItemCount()
         ) {
-            $objects = Stats::get_top('video', -1, $thresh_value, 0, ($by_user) ? $gatekeeper->getUser() : null, false, 0, 0, $by_user);
-            $browse  = $this->browseFactory->create();
+            $browse = $this->browseFactory->create();
             $browse->set_threshold((string) $thresh_value);
             $browse->set_type('video');
-            $browse->show_objects($objects);
+            $browse->set_filter('played_gt', time() - (86400 * (int) $thresh_value));
+            if ($by_user && $gatekeeper->getUser() instanceof User) {
+                $browse->set_filter('played_by', $gatekeeper->getUser()->getId());
+            }
+
+            $browse->set_sort('play_count', 'DESC', false);
+            $browse->show_objects();
             $browse->store();
         }
 
