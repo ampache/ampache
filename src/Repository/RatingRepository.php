@@ -102,8 +102,24 @@ final readonly class RatingRepository implements RatingRepositoryInterface
                     ),
                     [$type],
                 ];
+                $statements[] = [
+                    sprintf(
+                        'DELETE FROM `rating_average` WHERE `object_type` = ? AND `object_id` NOT IN (SELECT `%s`.`id` FROM `%s`);',
+                        $type,
+                        $type
+                    ),
+                    [$type],
+                ];
             }
         }
+
+        // the objects whose last rating is about to go are the only ones whose average changes
+        $empty = $this->connection->query(
+            ($objectType !== null && $objectType !== '')
+                ? 'SELECT DISTINCT `object_type`, `object_id` FROM `rating` WHERE `rating` = 0 AND `object_type` = ? AND `object_id` = ?;'
+                : 'SELECT DISTINCT `object_type`, `object_id` FROM `rating` WHERE `rating` = 0;',
+            ($objectType !== null && $objectType !== '') ? [$objectType, $objectId] : []
+        )->fetchAll(PDO::FETCH_ASSOC);
 
         // delete 'empty' ratings, only the object's own when one was named
         $statements[] = ($objectType !== null && $objectType !== '')
@@ -121,6 +137,14 @@ final readonly class RatingRepository implements RatingRepositoryInterface
                 );
             }
         }
+
+        foreach ($empty as $row) {
+            $this->refreshAverage((string) $row['object_type'], (int) $row['object_id']);
+        }
+
+        if ($objectType !== null && $objectType !== '') {
+            $this->refreshAverage($objectType, (int) $objectId);
+        }
     }
 
     public function deleteRating(int $objectId, string $objectType, int $userId): void
@@ -129,6 +153,7 @@ final readonly class RatingRepository implements RatingRepositoryInterface
             'DELETE FROM `rating` WHERE `object_id` = ? AND `object_type` = ? AND `user` = ?',
             [$objectId, $objectType, $userId]
         );
+        $this->refreshAverage($objectType, $objectId);
     }
 
     /**
@@ -223,6 +248,8 @@ final readonly class RatingRepository implements RatingRepositoryInterface
             'DELETE FROM `rating` WHERE `object_type` = ? AND `object_id` = ?',
             [$objectType, $oldObjectId]
         );
+        $this->refreshAverage($objectType, $newObjectId);
+        $this->refreshAverage($objectType, $oldObjectId);
     }
 
     public function setRating(int $objectId, string $objectType, int $rating, int $userId, int $date): void
@@ -230,6 +257,22 @@ final readonly class RatingRepository implements RatingRepositoryInterface
         $this->connection->query(
             'REPLACE INTO `rating` (`object_id`, `object_type`, `rating`, `user`, `date`) VALUES (?, ?, ?, ?, ?)',
             [$objectId, $objectType, $rating, $userId, $date]
+        );
+        $this->refreshAverage($objectType, $objectId);
+    }
+
+    /**
+     * Rebuilds the stored average of one object from its ratings, dropping it when none are left
+     */
+    private function refreshAverage(string $objectType, int $objectId): void
+    {
+        $this->connection->query(
+            'INSERT INTO `rating_average` (`object_type`, `object_id`, `average`, `latest`, `voters`) SELECT `object_type`, `object_id`, ROUND(AVG(`rating`), 2), MAX(`date`), COUNT(`user`) FROM `rating` WHERE `object_type` = ? AND `object_id` = ? GROUP BY `object_type`, `object_id` ON DUPLICATE KEY UPDATE `average` = VALUES(`average`), `latest` = VALUES(`latest`), `voters` = VALUES(`voters`)',
+            [$objectType, $objectId]
+        );
+        $this->connection->query(
+            'DELETE FROM `rating_average` WHERE `object_type` = ? AND `object_id` = ? AND NOT EXISTS (SELECT 1 FROM `rating` WHERE `rating`.`object_type` = ? AND `rating`.`object_id` = ?)',
+            [$objectType, $objectId, $objectType, $objectId]
         );
     }
 }

@@ -25,18 +25,37 @@ declare(strict_types=1);
 
 namespace Ampache\Module\System\Update\Migration\V8;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Generator;
 
 /**
- * Index `rating`, `user_flag` and `total_count` so the highest rated, latest flagged and most played lists read from an index
+ * Index `rating`, `user_flag` and `total_count`, and keep every object's average rating in `rating_average`, so the highest rated, flagged and most played lists read from an index
  */
 final class Migration860006 extends AbstractMigration
 {
-    protected array $changelog = ['Add `rating`, `user_flag` and `total_count` indexes, so the highest rated, flagged and most played lists load faster'];
+    protected array $changelog = ['Add `rating`, `user_flag` and `total_count` indexes and the `rating_average` table, so the highest rated, flagged and most played lists load faster'];
+
+    public function getTableMigrations(
+        string $collation,
+        string $charset,
+        string $engine,
+        int $build,
+    ): Generator {
+        yield from parent::getTableMigrations($collation, $charset, $engine, $build);
+
+        if ($build >= 860006) {
+            yield 'rating_average' => $this->tableSql($engine, $charset, $collation);
+        }
+    }
 
     public function migrate(): void
     {
+        $collation = (AmpConfig::get('database_collation', 'utf8mb4_unicode_ci'));
+        $charset   = (AmpConfig::get('database_charset', 'utf8mb4'));
+        $engine    = (AmpConfig::get('database_engine', 'InnoDB'));
+
         if (!Dba::has_index('rating', 'rating_object_type_id_IDX')) {
             $this->updateDatabase('ALTER TABLE `rating` ADD KEY `rating_object_type_id_IDX` (`object_type`, `object_id`, `rating`, `date`, `user`);');
         }
@@ -50,5 +69,13 @@ final class Migration860006 extends AbstractMigration
                 $this->updateDatabase(sprintf('ALTER TABLE `%1$s` ADD KEY `%1$s_total_count_IDX` (`total_count`);', $table));
             }
         }
+
+        $this->updateDatabase($this->tableSql($engine, $charset, $collation));
+        $this->updateDatabase('REPLACE INTO `rating_average` (`object_type`, `object_id`, `average`, `latest`, `voters`) SELECT `object_type`, `object_id`, ROUND(AVG(`rating`), 2), MAX(`date`), COUNT(`user`) FROM `rating` GROUP BY `object_type`, `object_id`;');
+    }
+
+    private function tableSql(string $engine, string $charset, string $collation): string
+    {
+        return "CREATE TABLE IF NOT EXISTS `rating_average` (`object_type` varchar(32) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL, `object_id` int(11) UNSIGNED NOT NULL, `average` decimal(4,2) NOT NULL DEFAULT 0, `latest` int(11) UNSIGNED NOT NULL DEFAULT 0, `voters` int(11) UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (`object_type`, `object_id`), KEY `rating_average_rank` (`object_type`, `average`, `latest`, `voters`)) ENGINE=$engine DEFAULT CHARSET=$charset COLLATE=$collation;";
     }
 }

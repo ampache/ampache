@@ -86,7 +86,7 @@ class ObjectActivityFilterTest extends TestCase
         $query = new Query(0, false);
 
         ObjectActivityFilter::filter($query, 'rated', 1, 'artist', 'artist');
-        self::assertStringContainsString('FROM `rating`', $this->joinSql($query));
+        self::assertStringContainsString('FROM `rating_average` WHERE `object_type` = \'artist\'', $this->joinSql($query));
         self::assertStringContainsString('FROM `rating`', ObjectActivityFilter::filter($query, 'rated_by', 4, 'artist', 'artist'));
         self::assertSame('', ObjectActivityFilter::filter($query, 'unknown', 1, 'artist', 'artist'));
     }
@@ -108,6 +108,7 @@ class ObjectActivityFilterTest extends TestCase
     {
         $query = new Query(0, false);
 
+        $query->set_filter('rated_by', 7);
         $sql = ObjectActivityFilter::sort($query, 'rating_avg', 'album', 'album', 'ASC');
 
         $join = $this->joinSql($query);
@@ -116,6 +117,18 @@ class ObjectActivityFilterTest extends TestCase
         self::assertStringContainsString('COUNT(`user`)', $join);
         self::assertSame(3, substr_count($sql, ' ASC'));
         self::assertSame('', ObjectActivityFilter::sort($query, 'name', 'album', 'album', 'ASC'));
+    }
+
+    public function testRatingAvgOfEveryonesRatingsReadsTheStoredAverage(): void
+    {
+        $query = new Query(0, false);
+
+        $sql = ObjectActivityFilter::sort($query, 'rating_avg', 'song', 'song', 'DESC');
+
+        $join = $this->joinSql($query);
+        self::assertStringContainsString('FROM `rating_average` WHERE `object_type` = \'song\'', $join);
+        self::assertStringNotContainsString('GROUP BY', $join);
+        self::assertSame(3, substr_count($sql, ' DESC'));
     }
 
     private function joinSql(Query $query): string

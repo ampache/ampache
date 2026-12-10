@@ -101,9 +101,14 @@ final class ObjectActivityFilter
         $columns = ($prefix === 'flagged')
             ? 'MAX(`date`) AS `latest`'
             : 'ROUND(AVG(`rating`), 2) AS `average`, MAX(`date`) AS `latest`, COUNT(`user`) AS `voters`';
+        $selection = self::selection($query, $prefix);
+        // every user's ratings over all time are already averaged in `rating_average`, so only a narrowed selection has to be grouped
+        $derived = ($prefix === 'rated' && $selection === '')
+            ? sprintf("(SELECT `object_id`, `average`, `latest`, `voters` FROM `rating_average` WHERE `object_type` = '%s') AS %s", $objectType, $alias)
+            : sprintf("(SELECT `object_id`, %s FROM `%s` WHERE `object_type` = '%s'%s GROUP BY `object_id`) AS %s", $columns, $source, $objectType, $selection, $alias);
         $query->set_join(
             ((int) $query->get_filter($prefix) === 1) ? 'INNER' : 'LEFT',
-            sprintf("(SELECT `object_id`, %s FROM `%s` WHERE `object_type` = '%s'%s GROUP BY `object_id`) AS %s", $columns, $source, $objectType, self::selection($query, $prefix), $alias),
+            $derived,
             $alias . '.`object_id`',
             $id,
             100

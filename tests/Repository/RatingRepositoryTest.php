@@ -89,20 +89,24 @@ class RatingRepositoryTest extends TestCase
     {
         $calls = [];
 
-        $this->connection->expects(static::exactly(2))
+        $this->connection->expects(static::exactly(5))
             ->method('query')
             ->willReturnCallback(function (string $sql) use (&$calls): PDOStatement {
-                $calls[] = $sql;
+                $calls[] = substr($sql, 0, 36);
 
                 return $this->createMock(PDOStatement::class);
             });
 
         $this->subject->collectGarbage('song', 666);
 
+        // the average of the object is rebuilt once its ratings are swept
         self::assertSame(
             [
-                'DELETE FROM `rating` WHERE `object_type` = ? AND `object_id` = ?',
-                'DELETE FROM `rating` WHERE `object_type` = ? AND `object_id` = ? AND `rating`.`rating` = 0;',
+                'SELECT DISTINCT `object_type`, `obje',
+                'DELETE FROM `rating` WHERE `object_t',
+                'DELETE FROM `rating` WHERE `object_t',
+                'INSERT INTO `rating_average` (`objec',
+                'DELETE FROM `rating_average` WHERE `',
             ],
             $calls
         );
@@ -199,7 +203,7 @@ class RatingRepositoryTest extends TestCase
     public function testMigrateMovesTheRatingsKeepingWhatTheTargetHad(): void
     {
         // a user who rated both sides keeps the higher rating instead of the destination row being silently dropped
-        $this->connection->expects(static::exactly(2))
+        $this->connection->expects(static::exactly(6))
             ->method('query')
             ->with(
                 ...self::withConsecutive(
@@ -211,6 +215,10 @@ class RatingRepositoryTest extends TestCase
                         'DELETE FROM `rating` WHERE `object_type` = ? AND `object_id` = ?',
                         ['song', 666],
                     ],
+                    [self::stringContains('INSERT INTO `rating_average`'), ['song', 42]],
+                    [self::stringContains('DELETE FROM `rating_average`'), ['song', 42, 'song', 42]],
+                    [self::stringContains('INSERT INTO `rating_average`'), ['song', 666]],
+                    [self::stringContains('DELETE FROM `rating_average`'), ['song', 666, 'song', 666]],
                 )
             );
 
@@ -219,11 +227,17 @@ class RatingRepositoryTest extends TestCase
 
     public function testSetRatingReplacesThePreviousOne(): void
     {
-        $this->connection->expects(static::once())
+        $this->connection->expects(static::exactly(3))
             ->method('query')
             ->with(
-                'REPLACE INTO `rating` (`object_id`, `object_type`, `rating`, `user`, `date`) VALUES (?, ?, ?, ?, ?)',
-                [666, 'song', 4, 42, 123456]
+                ...self::withConsecutive(
+                    [
+                        'REPLACE INTO `rating` (`object_id`, `object_type`, `rating`, `user`, `date`) VALUES (?, ?, ?, ?, ?)',
+                        [666, 'song', 4, 42, 123456],
+                    ],
+                    [self::stringContains('INSERT INTO `rating_average`'), ['song', 666]],
+                    [self::stringContains('DELETE FROM `rating_average`'), ['song', 666, 'song', 666]],
+                )
             );
 
         $this->subject->setRating(666, 'song', 4, 42, 123456);

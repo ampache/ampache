@@ -25,6 +25,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Database 860006
   * New `rating` and `user_flag` indexes by object type and id, for the highest rated and flagged lists
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists
+  * New `rating_average` table holding each rated object's average rating, for the highest rated lists
   * New `musicbrainz_cache` and `wanted_download` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
   * New `wanted_notify` preference
