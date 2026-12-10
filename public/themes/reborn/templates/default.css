@@ -829,8 +829,21 @@ div.registerfield.center {
 #sidebar-tabs .sb2 #browse_filters #multi_alpha_filter {
     border: 1px solid;
     border-radius: 2px;
-    padding: 4px;
+    padding: 4px 20px 4px 4px;
     width: 130px;
+}
+
+/* the clear button sits inside the field, over the room its right padding leaves */
+.multi_alpha_filter_field {
+    display: inline-block;
+    position: relative;
+}
+
+.multi_alpha_filter_field .multi_alpha_filter_clear {
+    position: absolute;
+    right: 3px;
+    top: 50%;
+    transform: translateY(-50%);
 }
 
 #sidebar-page .sb2 {
@@ -4638,7 +4651,8 @@ table.gridview tbody tr.withdrawn::before {
 }
 
 /* the field is only clearable once it holds something, so the button is hidden until then */
-.pref-search-clear {
+.pref-search-clear,
+.multi_alpha_filter_clear {
     background: none;
     border: 0;
     color: var(--amp-muted);
@@ -4648,7 +4662,8 @@ table.gridview tbody tr.withdrawn::before {
     padding: 0 2px;
 }
 
-.pref-search-clear:hover {
+.pref-search-clear:hover,
+.multi_alpha_filter_clear:hover {
     color: var(--amp-accent);
 }
 
