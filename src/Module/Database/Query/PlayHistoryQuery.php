@@ -57,7 +57,7 @@ final class PlayHistoryQuery implements QueryInterface
     /** @var list<string> */
     public const array MEDIA_TYPES = ['live_stream', 'podcast_episode', 'song', 'video'];
 
-    private const int MAX_EXCLUDED_USERS = 5000;
+    private const int MAX_EXCLUDED_USERS = 20000;
 
     private const int MAX_LISTED_USERS = 500;
 

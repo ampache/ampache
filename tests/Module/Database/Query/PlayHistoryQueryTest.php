@@ -36,7 +36,7 @@ class PlayHistoryQueryTest extends TestCase
 {
     public function testAHugeLeftOutListFallsBackToMatching(): void
     {
-        $sql = PlayHistoryQuery::userCondition(range(1, 600), range(1, 10000));
+        $sql = PlayHistoryQuery::userCondition(range(1, 600), range(1, 30000));
 
         self::assertStringStartsWith('`object_count`.`user` IN (1, 2, 3', $sql);
     }
@@ -106,6 +106,11 @@ class PlayHistoryQueryTest extends TestCase
 
         self::assertSame('`object_count`.`date` DESC,', $query->get_sql_sort($query2, 'date', 'DESC'));
         self::assertSame('', $query->get_sql_sort($query2, 'date; DROP', 'DESC'));
+    }
+
+    public function testThreeThousandSharersOfTenThousandUsersAreStillTurnedAround(): void
+    {
+        self::assertStringStartsWith('`object_count`.`user` > 0 AND `object_count`.`user` NOT IN (3001, ', PlayHistoryQuery::userCondition(range(1, 3000), range(1, 10000)));
     }
 
     public function testWithdrawnChecksAreScalarProbesSoTheyAreNeverMaterialized(): void
