@@ -979,7 +979,7 @@ class Subsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -1032,7 +1032,7 @@ class Subsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }

@@ -116,7 +116,7 @@ final readonly class Session implements SessionInterface
         // No cookie no go!
         if (!isset($_COOKIE[$session_name])) {
             if (!self::auth_remember()) {
-                debug_event(self::class, 'Existing session NOT found', 5);
+                debug_event(self::class, 'Existing session NOT found', 3);
 
                 return false;
             }

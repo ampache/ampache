@@ -61,7 +61,7 @@ class MissingArtistFromMusicBrainzRetrieverTest extends TestCase
             ->willThrowException(new Exception($errorMessage));
 
         $this->logger->expects(static::once())
-            ->method('debug')
+            ->method('error')
             ->with(
                 sprintf(
                     'Error retrieving MusicBrainz info for artist `%s`: %s',

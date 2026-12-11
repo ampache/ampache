@@ -345,13 +345,13 @@ abstract class Catalog extends database_object
         try {
             $filehandle = fopen($file_target, 'w');
             if (!is_resource($filehandle)) {
-                debug_event(self::class, 'Could not open file: ' . $file_target, 5);
+                debug_event(self::class, 'Could not open file: ' . $file_target, 2);
 
                 return false;
             }
 
             if ($remote_url === '' || !filter_var($remote_url, FILTER_VALIDATE_URL)) {
-                debug_event(self::class, 'Invalid URL: ' . $remote_url, 5);
+                debug_event(self::class, 'Invalid URL: ' . $remote_url, 3);
 
                 return false;
             }
@@ -372,7 +372,7 @@ abstract class Catalog extends database_object
 
             return true;
         } catch (Exception $exception) {
-            debug_event(self::class, 'CURL error: ' . $exception->getMessage(), 5);
+            debug_event(self::class, 'CURL error: ' . $exception->getMessage(), 2);
 
             return false;
         }
@@ -3880,7 +3880,7 @@ abstract class Catalog extends database_object
             'Starting clean on ' . $this->name,
             true
         );
-        debug_event(self::class, 'Starting clean on ' . $this->name, 5);
+        debug_event(self::class, 'Starting clean on ' . $this->name, 4);
 
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             echo new CatalogProgressView(CatalogProgressTypeEnum::CLEAN, $this->getId(), $this->name)->render();

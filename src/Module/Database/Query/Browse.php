@@ -576,7 +576,7 @@ class Browse extends Query
 
             parent::set_type($type, $custom_base, $parameters);
         } else {
-            debug_event(self::class, 'set_type invalid type: ' . $type, 5);
+            debug_event(self::class, 'set_type invalid type: ' . $type, 3);
         }
     }
 
@@ -728,7 +728,7 @@ class Browse extends Query
                 // An unknown browse id leaves the type empty, which is what a crawler replaying an expired
                 // url looks like. Reporting that as a missing renderer filled the log with level 1 lines
                 // for something entirely routine.
-                debug_event(self::class, 'show_objects: browse {' . $this->id . '} not found or expired', 5);
+                debug_event(self::class, 'show_objects: browse {' . $this->id . '} not found or expired', 3);
             } else {
                 // a type that is set but has no renderer is a real gap, and worth the severity
                 debug_event(self::class, 'show_objects: no renderer for browse type {' . $type . '}', 1);

@@ -91,7 +91,7 @@ final readonly class MissingArtistFromMusicBrainzRetriever implements MissingArt
             /** @var object{name: string, error?: string} $result */
             $result = $this->musicBrainz->lookup('artist', $musicBrainzId);
         } catch (Exception $exception) {
-            $this->logger->debug(
+            $this->logger->error(
                 sprintf(
                     'Error retrieving MusicBrainz info for artist `%s`: %s',
                     $musicBrainzId,

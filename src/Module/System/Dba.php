@@ -647,7 +647,7 @@ class Dba
             // are you trying to write to something that doesn't exist?
             self::$_error = $pdoException->getMessage();
             if (!$silent) {
-                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 5);
+                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 2);
                 debug_event(self::class, 'Error_query MSG: ' . $pdoException->getMessage(), 1);
             }
 
@@ -662,7 +662,7 @@ class Dba
         if (!$stmt) {
             self::$_error = (string) json_encode($dbh->errorInfo());
             if (!$silent) {
-                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 5);
+                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 2);
                 debug_event(self::class, 'Error_query MSG: ' . json_encode($dbh->errorInfo()), 1);
             }
 
@@ -670,7 +670,7 @@ class Dba
         } elseif ($stmt->errorCode() && $stmt->errorCode() !== '00000') {
             self::$_error = (string) json_encode($stmt->errorInfo());
             if (!$silent) {
-                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 5);
+                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 2);
                 debug_event(self::class, 'Error_query MSG: ' . json_encode($stmt->errorInfo()), 1);
             }
 

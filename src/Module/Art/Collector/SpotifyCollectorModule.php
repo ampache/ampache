@@ -69,7 +69,7 @@ final readonly class SpotifyCollectorModule implements CollectorModuleInterface
         $clientSecret = $this->configContainer->get('spotify_client_secret') ?? null;
 
         if ($clientId === null || $clientSecret === null) {
-            $this->logger->debug(
+            $this->logger->warning(
                 'gather_spotify: Missing Spotify credentials, check your config',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );

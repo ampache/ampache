@@ -1177,7 +1177,7 @@ class OpenSubsonic_Xml_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $xml;
             }
@@ -2509,7 +2509,7 @@ class OpenSubsonic_Xml_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $xplaylist->addAttribute('validUntil', $date->format('c'));
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
         if ($songs) {
             $allsongs = $playlist->get_songs();
@@ -2562,7 +2562,7 @@ class OpenSubsonic_Xml_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $xplaylist->addAttribute('validUntil', $date->format('c'));
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
 
         foreach ($allitems as $item) {

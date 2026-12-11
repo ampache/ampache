@@ -63,7 +63,7 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
                     )
                 );
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );

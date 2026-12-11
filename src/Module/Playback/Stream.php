@@ -840,7 +840,7 @@ class Stream
 
             proc_close($transcoder['process']);
         } else {
-            debug_event(self::class, 'Process is not running, kill skipped.', 5);
+            debug_event(self::class, 'Process is not running, kill skipped.', 3);
         }
     }
 

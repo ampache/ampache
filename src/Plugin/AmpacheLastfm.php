@@ -159,7 +159,7 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
 
         // Make sure there's actually a session before we keep going
         if (!$this->challenge) {
-            debug_event('lastfm.plugin', 'Session key missing', 5);
+            debug_event('lastfm.plugin', 'Session key missing', 3);
 
             return false;
         }
@@ -185,7 +185,7 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
             return false;
         }
 
-        debug_event('lastfm.plugin', 'Submission Successful', 5);
+        debug_event('lastfm.plugin', 'Submission Successful', 4);
 
         return true;
     }
@@ -202,7 +202,7 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
 
         // Make sure there's actually a session before we keep going
         if (!$this->challenge) {
-            debug_event('lastfm.plugin', 'Session key missing', 5);
+            debug_event('lastfm.plugin', 'Session key missing', 3);
 
             return;
         }
@@ -215,7 +215,7 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
             return;
         }
 
-        debug_event('lastfm.plugin', 'Sent Love Successfully', 5);
+        debug_event('lastfm.plugin', 'Sent Love Successfully', 4);
     }
 
     /**

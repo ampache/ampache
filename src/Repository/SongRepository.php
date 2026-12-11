@@ -68,7 +68,7 @@ final readonly class SongRepository implements SongRepositoryInterface
             try {
                 $this->connection->query($statement[0], $statement[1]);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement[0],
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -87,7 +87,7 @@ final readonly class SongRepository implements SongRepositoryInterface
         try {
             $this->connection->query("DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`object_id` IN ($idList);");
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbageForSongs error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
@@ -123,7 +123,7 @@ final readonly class SongRepository implements SongRepositoryInterface
             try {
                 $this->connection->query($statement[0], $statement[1]);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement[0],
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );

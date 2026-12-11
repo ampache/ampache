@@ -6,7 +6,7 @@
 ; This value is used to detect if this config file is up to date
 ; this is compared against a constant called CONFIG_VERSION
 ; that is located in src/Config/Init/InitializationHandlerConfig.php
-config_version = 105
+config_version = 106
 
 ; Defines the default timezone used by the date functions
 ; Uses the same strings as the default date.timezone (https://php.net/date.timezone)
@@ -1066,12 +1066,12 @@ show_footer_statistics = "true"
 ; Debug Level
 ; This should always be set in conjunction with the
 ; debug option, it defines how prolific you want the
-; debugging in Ampache to be. values are 1-5.
-; 1 == Basic Errors
-; 2 == Errors + Failures (login attempts etc.)
-; 3 == Full Error Information
-; 4 == General Information
-; 5 == Full Information (cataloging progress etc.)
+; debugging in Ampache to be. values are 1-5 and each level includes the ones below it.
+; 1 == Critical (Ampache cannot do its job)
+; 2 == Errors (an operation failed, includes failed logins)
+; 3 == Warnings (something was skipped, refused or fell back)
+; 4 == Events (jobs starting and finishing, items added, changed or removed)
+; 5 == Debug (full detail: queries, requests and every item processed)
 ; DEFAULT: 5
 debug_level = 5
 

@@ -324,7 +324,7 @@ class Song extends database_object implements
         );
 
         if ($songId === null) {
-            debug_event(self::class, 'can_scrobble failed to find: ' . $song_name, 5);
+            debug_event(self::class, 'can_scrobble failed to find: ' . $song_name, 3);
 
             return '';
         }

@@ -77,7 +77,7 @@ final readonly class CatalogFilterRepository implements CatalogFilterRepositoryI
             try {
                 $this->connection->query($statement);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement,
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );

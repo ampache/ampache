@@ -254,7 +254,7 @@ class Catalog_remote extends Catalog
                 ? Catalog::get_cache_path($row['id'], $this->getId(), $cache_path, $cache_target)
                 : null;
             if (in_array($file_target, [null, '', '0'], true)) {
-                debug_event('remote.catalog', 'Cache error: no target for ' . $row['id'], 5);
+                debug_event('remote.catalog', 'Cache error: no target for ' . $row['id'], 2);
                 continue;
             }
 
@@ -274,7 +274,7 @@ class Catalog_remote extends Catalog
                     ) {
                         debug_event('remote.catalog', 'Saved: ' . $row['id'] . ' to: {' . $file_target . '}', 5);
                     } else {
-                        debug_event('remote.catalog', 'Cache error: ' . $row['id'], 5);
+                        debug_event('remote.catalog', 'Cache error: ' . $row['id'], 2);
                     }
                 }
 
@@ -282,7 +282,7 @@ class Catalog_remote extends Catalog
                     // keep alive just in case
                     $this->remote_handle?->send_command(self::CMD_PING);
                 } catch (Exception $error) {
-                    debug_event(self::class, 'PING error: ' . $error->getMessage(), 5);
+                    debug_event(self::class, 'PING error: ' . $error->getMessage(), 2);
 
                     return false;
                 }
@@ -649,7 +649,7 @@ class Catalog_remote extends Catalog
             'Scan starting on ' . $this->name,
             true
         );
-        debug_event('remote.catalog', 'Scan starting on ' . $this->name . ' (' . time() . ')', 5);
+        debug_event('remote.catalog', 'Scan starting on ' . $this->name . ' (' . time() . ')', 4);
 
         $this->count = self::getFolderRepository()->mapObjectsUnderCatalogRoot(
             'song',
@@ -666,7 +666,7 @@ class Catalog_remote extends Catalog
             sprintf('Scan finished, %d updated in ', $this->count) . $this->name,
             true
         );
-        debug_event('remote.catalog', sprintf('Scan finished, %d updated in ', $this->count) . $this->name, 5);
+        debug_event('remote.catalog', sprintf('Scan finished, %d updated in ', $this->count) . $this->name, 4);
 
         return $this->count;
     }
@@ -1128,7 +1128,7 @@ class Catalog_remote extends Catalog
 
                         //debug_event('remote.catalog', 'DATA ' . print_r($data, true), 1);
                         if (empty($data['title']) || empty($data['artist']) || empty($data['album'])) {
-                            debug_event('remote.catalog', 'Skipping song with no title, artist or album: ' . $db_file, 5);
+                            debug_event('remote.catalog', 'Skipping song with no title, artist or album: ' . $db_file, 3);
 
                             continue;
                         }

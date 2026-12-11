@@ -109,7 +109,7 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
             try {
                 $this->connection->query($sql);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -120,7 +120,7 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
             // left over garbage, keyed on catalog like `unique_album_disk` so a disk left behind by a move goes too
             $this->connection->query("DELETE `album_disk` FROM `album_disk` LEFT JOIN `album` ON `album`.`id` = `album_disk`.`album_id` WHERE NOT (`album`.`catalog` = 0 AND `album_disk`.`catalog` = 0) AND NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `album_disk`.`album_id` AND `song`.`disk` = `album_disk`.`disk` AND `song`.`catalog` = `album_disk`.`catalog`);");
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbage error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
@@ -161,7 +161,7 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
             try {
                 $this->connection->query($sql);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectOrphanedAlbumMaps error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );

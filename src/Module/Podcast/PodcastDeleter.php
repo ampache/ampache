@@ -59,7 +59,7 @@ final readonly class PodcastDeleter implements PodcastDeleterInterface
     public function delete(
         Podcast $podcast,
     ): void {
-        $this->logger->debug(
+        $this->logger->notice(
             sprintf('Removing podcast %s', $podcast->getId()),
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
@@ -100,7 +100,7 @@ final readonly class PodcastDeleter implements PodcastDeleterInterface
     private function removeEpisodes(iterable $episodes): void
     {
         foreach ($episodes as $episode) {
-            $this->logger->debug(
+            $this->logger->notice(
                 sprintf('Removing podcast episode %s', $episode->getId()),
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );

@@ -130,7 +130,7 @@ final class ObjectCache implements ObjectCacheInterface
         // plays that arrived since, keeping cron_cache fast but always accurate
         Catalog::set_update_info('cache_object_count', time());
 
-        debug_event('compute_cache', 'Completed cache process', 5);
+        debug_event('compute_cache', 'Completed cache process', 4);
     }
 
     /**

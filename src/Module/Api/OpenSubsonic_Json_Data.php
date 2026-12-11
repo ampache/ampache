@@ -1096,7 +1096,7 @@ class OpenSubsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -1150,7 +1150,7 @@ class OpenSubsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -3876,7 +3876,7 @@ class OpenSubsonic_Json_Data
             $validUntil         = $date->format('c');
             $json['validUntil'] = $validUntil;
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
 
         if ($songs) {
@@ -3943,7 +3943,7 @@ class OpenSubsonic_Json_Data
             $validUntil         = $date->format('c');
             $json['validUntil'] = $validUntil;
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
 
         if ($songs) {

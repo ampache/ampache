@@ -264,7 +264,7 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
      */
     public function prepare_media(Podcast_Episode|Video|Song $media): array
     {
-        debug_event(self::class, 'Play: Started remote stream - ' . $media->file, 5);
+        debug_event(self::class, 'Play: Started remote stream - ' . $media->file, 4);
 
         return [
             'file_path' => (string) $media->file,
@@ -300,7 +300,7 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
      */
     public function verify_catalog_proc(?int $limit = 0, ?Interactor $interactor = null): int
     {
-        debug_event(self::class, 'Verify: Starting on ' . $this->name, 5);
+        debug_event(self::class, 'Verify: Starting on ' . $this->name, 4);
         set_time_limit(0);
 
         $date   = time();

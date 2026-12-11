@@ -70,7 +70,7 @@ final readonly class ShareRepository implements ShareRepositoryInterface
             try {
                 $this->connection->query($sql);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $sql,
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );

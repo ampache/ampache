@@ -237,7 +237,7 @@ final class ZipHandler implements ZipHandlerInterface
                 // close stream resource first (helps on Windows)
                 $body->close();
             } catch (Exception $exception) {
-                debug_event(self::class, 'zip error: ' . $exception->getMessage(), 5);
+                debug_event(self::class, 'zip error: ' . $exception->getMessage(), 2);
             }
 
             self::destroyZip($zipPath);

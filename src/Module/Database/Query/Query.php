@@ -700,7 +700,7 @@ class Query
 
                 // warn about weird filters
                 if (!in_array($key, self::get_allowed_filters($type))) {
-                    debug_event(self::class, 'set_filter: UNKNOWN FILTER ' . $type . ': ' . $key, 5);
+                    debug_event(self::class, 'set_filter: UNKNOWN FILTER ' . $type . ': ' . $key, 3);
                 }
 
                 // string / unfiltered

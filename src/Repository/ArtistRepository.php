@@ -84,7 +84,7 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
                 $params = $query[1];
                 $this->connection->query($sql, $params);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -128,7 +128,7 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
             try {
                 $this->connection->query($sql);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectOrphanedMaps error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );

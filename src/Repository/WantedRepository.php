@@ -85,7 +85,7 @@ final readonly class WantedRepository implements WantedRepositoryInterface
             try {
                 $this->connection->query($query);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );

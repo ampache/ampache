@@ -471,7 +471,7 @@ class Catalog_dropbox extends Catalog
 
         $outfile = $this->fetch($dropbox, $path);
         if ($outfile === null) {
-            debug_event('dropbox.catalog', 'failed to download file', 5);
+            debug_event('dropbox.catalog', 'failed to download file', 2);
 
             return 0;
         }
@@ -601,7 +601,7 @@ class Catalog_dropbox extends Catalog
         }
 
         if ($file === null) {
-            debug_event('dropbox.catalog', 'File not found on Dropbox: ' . $media->file, 5);
+            debug_event('dropbox.catalog', 'File not found on Dropbox: ' . $media->file, 3);
 
             return null;
         }

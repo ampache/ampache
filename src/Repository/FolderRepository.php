@@ -71,7 +71,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
             $this->pruneEmptyFolders();
             $this->update_folder_counts();
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbage error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
@@ -154,7 +154,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
                 );
             }
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbageForObjects error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );

@@ -798,7 +798,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                 // Some catalogs redirect you to the remote url so stop here
                 $remoteStreamingUrl = $catalog->getRemoteStreamingUrl($media, $action);
                 if ($remoteStreamingUrl !== null) {
-                    $this->logger->debug(
+                    $this->logger->notice(
                         'Started remote stream - ' . $remoteStreamingUrl,
                         [
                             LegacyLogger::CONTEXT_TYPE => self::class,
@@ -1128,7 +1128,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
             } else {
-                $this->logger->debug(
+                $this->logger->warning(
                     'Transcode disabled in user settings.',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -1226,7 +1226,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                     } else {
                         // Name the value that failed. Either one alone leaves the response with no Content-Length,
                         // and a duration of zero points at the catalog while a rate of zero points at the config.
-                        $this->logger->debug(
+                        $this->logger->warning(
                             sprintf(
                                 'Bad media duration (%d) / stream bitrate (%d). Content-length calculation skipped.',
                                 $media->time,

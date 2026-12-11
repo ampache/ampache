@@ -132,7 +132,7 @@ class AmpacheLrcLib extends AmpachePlugin implements PluginGetLyricsInterface
                 'has lyrics' => $synced !== '' || $text !== '',
             ];
 
-            debug_event(self::class, 'get_lyrics check failed: ' . var_export($checks, true) . '\n' . var_export($checks_values, true), 5);
+            debug_event(self::class, 'get_lyrics check failed: ' . var_export($checks, true) . '\n' . var_export($checks_values, true), 3);
         }
 
         return $plain;

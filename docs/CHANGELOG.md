@@ -58,11 +58,14 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Genre, podcast, live stream and collection browses gain the played filters and sorts
   * Play history browse lists every play, of any media type, at `stats.php?action=play_history`, honoring play privacy
   * Song, video, podcast episode, artist, album and album disk "Played" counts link to the plays behind them
+* Config version 106
+  * The `debug_level` levels are renamed in the comments; the values are unchanged
 
 ### Changed (8.6.0)
 
 * Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses, with Popular still cron cached
 * `cleanup:consolidateStats` consolidates in batches of 250,000 plays, each in its own transaction
+* `debug_level` levels are renamed, and failures and job summaries log at levels 2 to 4 instead of 5
 * The recently played and skipped lists, RSS feed and slideshow read the play history browse
 * A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
 * Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon

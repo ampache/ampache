@@ -544,7 +544,7 @@ final class Upnp_Api
         $reader = new XMLReader();
         $result = $reader->XML($prmRequest);
         if (!$result) {
-            debug_event(self::class, 'XML reader class setup failed', 5);
+            debug_event(self::class, 'XML reader class setup failed', 2);
         }
 
         while ($reader->read()) {

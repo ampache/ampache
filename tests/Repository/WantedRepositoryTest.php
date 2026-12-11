@@ -49,7 +49,7 @@ class WantedRepositoryTest extends TestCase
             ->willThrowException(new QueryFailedException('some-error'));
 
         $this->logger->expects(static::exactly(3))
-            ->method('debug');
+            ->method('error');
 
         $this->subject->collectGarbage();
     }

@@ -345,7 +345,7 @@ class Playlist extends playlist_object
 
         if ($rows !== []) {
             self::getPlaylistRepository()->addTracks($this, $rows);
-            debug_event(self::class, sprintf('Added %d tracks to playlist: ', $count) . $this->id, 5);
+            debug_event(self::class, sprintf('Added %d tracks to playlist: ', $count) . $this->id, 4);
             $this->_update_last();
 
             // a playlist carries no catalog of its own, it maps onto every catalog its media actually lives in
@@ -423,7 +423,7 @@ class Playlist extends playlist_object
     public function delete_all(): bool
     {
         self::getPlaylistRepository()->deleteAllTracks($this);
-        debug_event(self::class, 'Delete all tracks from: ' . $this->id, 5);
+        debug_event(self::class, 'Delete all tracks from: ' . $this->id, 4);
 
         $this->_update_last();
 
@@ -437,7 +437,7 @@ class Playlist extends playlist_object
     public function delete_song(int $object_id): bool
     {
         self::getPlaylistRepository()->deleteTrackByObjectId($this, $object_id);
-        debug_event(self::class, 'Delete object_id: ' . $object_id . ' from ' . $this->id, 5);
+        debug_event(self::class, 'Delete object_id: ' . $object_id . ' from ' . $this->id, 4);
 
         $this->_update_last();
 
@@ -451,7 +451,7 @@ class Playlist extends playlist_object
     public function delete_track(int $object_id): bool
     {
         self::getPlaylistRepository()->deleteTrackById($this, $object_id);
-        debug_event(self::class, 'Delete item_id: ' . $object_id . ' from ' . $this->id, 5);
+        debug_event(self::class, 'Delete item_id: ' . $object_id . ' from ' . $this->id, 4);
 
         $this->_update_last();
 
@@ -465,7 +465,7 @@ class Playlist extends playlist_object
     public function delete_track_number(int $track): bool
     {
         self::getPlaylistRepository()->deleteTrackByNumber($this, $track);
-        debug_event(self::class, 'Delete track: ' . $track . ' from ' . $this->id, 5);
+        debug_event(self::class, 'Delete track: ' . $track . ' from ' . $this->id, 4);
 
         $this->_update_last();
 
