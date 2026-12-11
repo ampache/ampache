@@ -152,7 +152,7 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
 
         // Make sure there's actually a session before we keep going
         if (!$this->challenge) {
-            debug_event(self::class, 'Session key missing', 5);
+            debug_event(self::class, 'Session key missing', 3);
 
             return false;
         }
@@ -178,7 +178,7 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
             return false;
         }
 
-        debug_event(self::class, 'Submission Successful', 5);
+        debug_event(self::class, 'Submission Successful', 4);
 
         return true;
     }
@@ -191,7 +191,7 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
     {
         // Make sure there's actually a session before we keep going
         if (!$this->challenge) {
-            debug_event(self::class, 'Session key missing', 5);
+            debug_event(self::class, 'Session key missing', 3);
 
             return;
         }
@@ -204,7 +204,7 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
             return;
         }
 
-        debug_event(self::class, 'Sent Love Successfully', 5);
+        debug_event(self::class, 'Sent Love Successfully', 4);
     }
 
     /**

@@ -37,4 +37,5 @@ return [
     SongSorterInterface::class => autowire(SongSorter::class),
     SongTagWriterInterface::class => autowire(SongTagWriter::class),
     SongDeleterInterface::class => autowire(SongDeleter::class),
+    UploaderRefilingResolverInterface::class => autowire(UploaderRefilingResolver::class),
 ];

@@ -30,7 +30,6 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessTypeEnum;
-use Ampache\Module\System\Dba;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -68,8 +67,7 @@ final class Goodbye4Method implements MethodInterface
 
         // Check and see if we should destroy the api session (done if valid session is passed)
         if (Session::exists(AccessTypeEnum::API->value, $input['auth'])) {
-            $sql = "DELETE FROM `session` WHERE `id` = ? AND (`type` = ? OR `type` = ?);";
-            Dba::write($sql, [$input['auth'], AccessTypeEnum::API->value, 'api']);
+            Session::destroy_api($input['auth']);
 
             ob_end_clean();
             Api4::message('success', 'goodbye: ' . $input['auth'], null, $input['api_format']);

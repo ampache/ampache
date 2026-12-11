@@ -36,6 +36,7 @@ use Ampache\Module\Api\Xml5_Data;
 use Ampache\Module\Api\Xml6_Data;
 use Ampache\Module\Api\Xml8_Data;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -117,6 +118,7 @@ class ApiOutputFactoryTest extends MockeryTestCase
             $this->mock(LicenseRepositoryInterface::class),
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         ];
     }
 
@@ -148,6 +150,7 @@ class ApiOutputFactoryTest extends MockeryTestCase
             $this->mock(PlaylistFolderRepositoryInterface::class),
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         ];
     }
 }

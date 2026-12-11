@@ -51,7 +51,9 @@ use Ampache\Module\User\Activity\Useractivity;
 use Ampache\Module\User\Activity\UserActivityPosterInterface;
 use Ampache\Module\Util\Recommendation;
 use Ampache\Plugin\PluginGetLyricsInterface;
+use Ampache\Repository\AlbumDiskRepositoryInterface;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\CatalogMapRepositoryInterface;
 use Ampache\Repository\FolderRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -322,7 +324,7 @@ class Song extends database_object implements
         );
 
         if ($songId === null) {
-            debug_event(self::class, 'can_scrobble failed to find: ' . $song_name, 5);
+            debug_event(self::class, 'can_scrobble failed to find: ' . $song_name, 3);
 
             return '';
         }
@@ -741,16 +743,16 @@ class Song extends database_object implements
             $artist_id   = (int) Artist::check($artist, $artist_mbid, $user_upload);
         }
 
-        // `song`.`artist` is NOT NULL, so a file with no usable artist tag lands on the same placeholder an album does
+        // `song`.`artist` is NOT NULL, so an untagged artist goes to the uploader's artist, else the orphan
         if ($artist_id === null) {
-            $artist_id = (int) Artist::check('', null, $user_upload);
+            $artist_id = (int) Artist::check(self::getUploaderName($user_upload), null, $user_upload);
         }
 
         if (isset($results['album_id'])) {
             $album_id = (int) ($results['album_id']);
         } else {
             $album_id = (empty($album))
-                ? Album::check($catalog, '', $year, null, null, ($albumartist_id ?? $artist_id))
+                ? Album::check($catalog, self::getUploaderName($user_upload), $year, null, null, ($albumartist_id ?? $artist_id))
                 : Album::check($catalog, $album, $year, $album_mbid, $album_mbid_group, $albumartist_id, $release_type, $release_status, $original_year, $barcode, $catalog_number, $version);
         }
 
@@ -965,14 +967,10 @@ class Song extends database_object implements
      * update_album
      * updates the album field
      */
-    public static function update_album(int $new_album, int $song_id, int $old_album, bool $update_counts = true): bool
+    public static function update_album(int $new_album, int $song_id, int $old_album): bool
     {
         if ($old_album != $new_album && self::_update_item('album', $new_album, $song_id, AccessLevelEnum::CONTENT_MANAGER, true) !== false) {
             self::migrate_album($new_album, $song_id, $old_album);
-            if ($update_counts) {
-                Album::update_album_count($new_album);
-                Album::update_album_count($old_album);
-            }
 
             return true;
         }
@@ -984,19 +982,9 @@ class Song extends database_object implements
      * update_artist
      * updates the artist field
      */
-    public static function update_artist(int $new_artist, int $song_id, ?int $old_artist = null, bool $update_counts = true): bool
+    public static function update_artist(int $new_artist, int $song_id, int $old_artist): bool
     {
-        if ($old_artist != $new_artist && self::_update_item('artist', $new_artist, $song_id, AccessLevelEnum::CONTENT_MANAGER) !== false) {
-            if ($update_counts && $old_artist) {
-                self::migrate_artist($new_artist, $old_artist);
-                Artist::update_artist_count($new_artist);
-                Artist::update_artist_count($old_artist);
-            }
-
-            return true;
-        }
-
-        return false;
+        return $old_artist != $new_artist && self::_update_item('artist', $new_artist, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
     }
 
     /**
@@ -1351,6 +1339,26 @@ class Song extends database_object implements
     /**
      * @deprecated inject dependency
      */
+    private static function getAlbumDiskRepository(): AlbumDiskRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(AlbumDiskRepositoryInterface::class);
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
+    private static function getCatalogMapRepository(): CatalogMapRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(CatalogMapRepositoryInterface::class);
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
     private static function getFolderRepository(): FolderRepositoryInterface
     {
         global $dic;
@@ -1416,6 +1424,18 @@ class Song extends database_object implements
         global $dic;
 
         return $dic->get(Stats::class);
+    }
+
+    /**
+     * The name an upload missing its artist or album tag is filed under, empty when no user sent the file
+     */
+    private static function getUploaderName(?int $user_upload): string
+    {
+        if (!$user_upload) {
+            return '';
+        }
+
+        return (new User($user_upload))->getUsername();
     }
 
     /**
@@ -1930,6 +1950,8 @@ class Song extends database_object implements
 
     /**
      * Ask every lyric plugin the user has enabled, keyed by plugin name; nothing is stored.
+     *
+     * With $first_only the search stops at the first timed (LRC) result, else the first plain one is returned.
      * @return array<string, array{'text': string, 'url': string}>
      */
     public function get_lyrics_candidates(User $user, bool $first_only = false): array
@@ -1954,10 +1976,19 @@ class Song extends database_object implements
             }
 
             if (!empty($lyrics)) {
-                $results[$plugin_name] = $lyrics;
                 if ($first_only) {
-                    break;
+                    // a timed result is final, a plain one only holds the place until a later plugin has a timed one
+                    if (preg_match('/^\[\d{2}:\d{2}[.:]\d{2}\]/m', $lyrics['text']) === 1) {
+                        return [$plugin_name => $lyrics];
+                    }
+
+                    $results[$plugin_name] ??= $lyrics;
+                    $results = array_slice($results, 0, 1, true);
+
+                    continue;
                 }
+
+                $results[$plugin_name] = $lyrics;
             }
         }
 
@@ -2435,51 +2466,38 @@ class Song extends database_object implements
     {
         $changed = false;
 
+        // a move comes before the disk, so the disk is made on the album the song ends up on whatever order the caller sent
+        $data = array_intersect_key($data, array_flip(['artist', 'artist_name', 'album', 'album_name'])) + $data;
+
         foreach ($data as $key => $value) {
             //debug_event(self::class, $key . '=' . $value, 5);
             switch ($key) {
                 case 'artist_name':
                     // Create new artist name and id
-                    $old_artist_id = $this->artist;
                     $new_artist_id = (int) Artist::check((string) $value);
                     if ($new_artist_id > 0) {
-                        $this->artist = $new_artist_id;
-                        self::update_artist($new_artist_id, $this->id, $old_artist_id);
-                        $changed = $changed || ($new_artist_id !== $old_artist_id);
+                        $changed = $this->_move_to_artist($new_artist_id) || $changed;
                     }
                     break;
                 case 'album_name':
                     // Create new album name and id
-                    $old_album_id = $this->album;
                     $new_album_id = Album::check($this->catalog, (string) $value);
-                    $this->album  = $new_album_id;
-                    self::update_album($new_album_id, $this->id, $old_album_id);
-                    $changed = $changed || ($new_album_id !== $old_album_id);
+                    $changed      = $this->_move_to_album($new_album_id) || $changed;
                     break;
                 case 'artist':
                     // Change artist the song is assigned to
-                    if ($value != $this->$key) {
-                        $old_artist_id = $this->artist;
-                        $new_artist_id = (int) $value;
-                        self::update_artist($new_artist_id, $this->id, $old_artist_id);
-                        $changed = true;
-                    }
+                    $changed = $this->_move_to_artist((int) $value) || $changed;
                     break;
                 case 'album':
                     // Change album the song is assigned to
-                    if ($value != $this->$key) {
-                        $old_album_id = $this->$key;
-                        $new_album_id = (int) $value;
-                        self::update_album($new_album_id, $this->id, $old_album_id);
-                        $changed = true;
-                    }
+                    $changed = $this->_move_to_album((int) $value) || $changed;
                     break;
                 case 'disk':
                     // Check to see if it needs to be updated
                     if ($value != $this->disk) {
                         // create the album_disk (if missing) and point this song at it
                         $new_disk       = (int) $value;
-                        $new_album_disk = AlbumDisk::check($this->album, $new_disk, $this->catalog, $this->get_album_disk_subtitle());
+                        $new_album_disk = $this->_album_disk_for($this->album, $new_disk);
 
                         self::update_disk($new_disk, $this->id);
                         $this->disk = $new_disk;
@@ -2489,6 +2507,9 @@ class Song extends database_object implements
                             self::_update_item('album_disk', $new_album_disk, $this->id, AccessLevelEnum::CONTENT_MANAGER, true);
                             $this->album_disk = $new_album_disk;
                         }
+
+                        // a move to another album earlier in this save counted it on its old disk number
+                        Album::update_album_count($this->album);
                     }
                     break;
                 case 'bitrate':
@@ -2654,6 +2675,15 @@ class Song extends database_object implements
     }
 
     /**
+     * The disk of that number on that album in this song's catalog, made with this song's subtitle when missing
+     */
+    private function _album_disk_for(int $album, int $disk): int
+    {
+        return self::getAlbumDiskRepository()->findIdByNumber($album, $disk, $this->catalog)
+            ?? AlbumDisk::check($album, $disk, $this->catalog, $this->get_album_disk_subtitle());
+    }
+
+    /**
      * _get_ext_info
      * This function gathers information from the song_ext_info table and adds it to the current object
      * @return array<string, scalar>
@@ -2680,6 +2710,73 @@ class Song extends database_object implements
         parent::add_to_cache('song_data', $this->id, $results);
 
         return $results;
+    }
+
+    /**
+     * Moves this song only; the old album keeps its other songs, disks and stats, and is collected once empty
+     */
+    private function _move_to_album(int $new_album_id): bool
+    {
+        $old_album_id = $this->album;
+        if (
+            $new_album_id < 1
+            || $new_album_id === $old_album_id
+            || !self::_update_item('album', $new_album_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true)
+        ) {
+            return false;
+        }
+
+        $album_disk_id = $this->_album_disk_for($new_album_id, (int) $this->disk);
+        self::_update_item('album_disk', $album_disk_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true);
+        foreach (self::getSongRepository()->getParentIds($this->id, false) as $artist_id) {
+            Album::add_album_map($new_album_id, 'song', $artist_id);
+            Album::check_album_map($old_album_id, 'song', $artist_id);
+        }
+        Catalog::update_map($this->catalog, 'album', $new_album_id);
+        Catalog::update_map($this->catalog, 'album_disk', $album_disk_id);
+        // the album plays made by this song follow it, the old album keeps those of its other songs
+        Stats::migrate('album', $old_album_id, $new_album_id, $this->id);
+        Album::update_album_count($new_album_id);
+        Album::update_album_count($old_album_id);
+        $this->album      = $new_album_id;
+        $this->album_disk = $album_disk_id;
+
+        return true;
+    }
+
+    /**
+     * Moves this song only; the old artist keeps its other songs, ratings and shares, collected once empty
+     */
+    private function _move_to_artist(int $new_artist_id): bool
+    {
+        $old_artist_id = (int) $this->artist;
+        if (
+            $new_artist_id < 1
+            || $new_artist_id === $old_artist_id
+            || !self::_update_item('artist', $new_artist_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true)
+        ) {
+            return false;
+        }
+
+        Artist::remove_artist_map($old_artist_id, 'song', $this->id);
+        Artist::add_artist_map($new_artist_id, 'song', $this->id);
+        Album::add_album_map($this->album, 'song', $new_artist_id);
+        Album::check_album_map($this->album, 'song', $old_artist_id);
+        Catalog::update_map($this->catalog, 'artist', $new_artist_id);
+        // the old artist stays listed only in the catalogs where it still has a song or an album of its own
+        foreach (['artist', 'song_artist', 'album_artist'] as $map_type) {
+            self::getCatalogMapRepository()->deleteForObject($map_type, $old_artist_id);
+        }
+        Catalog::update_map($this->catalog, 'artist', $old_artist_id);
+        // the artist plays made by this song follow it, the old artist keeps those of its other songs
+        Stats::migrate('artist', $old_artist_id, $new_artist_id, $this->id);
+        Artist::update_artist_count($new_artist_id);
+        Artist::update_artist_count($old_artist_id);
+        Album::update_album_count($this->album);
+        $this->artist  = $new_artist_id;
+        $this->artists = null;
+
+        return true;
     }
 
     /**

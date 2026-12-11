@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Index `folder_map`.`path_name` so a folder page's subtree media count stops needing a full table scan.
@@ -36,6 +37,15 @@ final class Migration802001 extends AbstractMigration
     protected array $changelog = [
         'Add an index on `folder_map`.`path_name` so counting the media below a folder can use an index instead of scanning the whole table',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 802001) {
+            return;
+        }
+
+        yield 'index folder_map.path_name_index' => 'ALTER TABLE `folder_map` ADD KEY `path_name_index` (`path_name`);';
+    }
 
     public function migrate(): void
     {

@@ -45,7 +45,6 @@ final class CollectionItemRowView extends AbstractView
         private readonly int $track,
         private readonly int $browseId,
         private readonly bool $showRatings,
-        private readonly bool $canMultiselect,
         private readonly bool $showMultiselect,
         private readonly bool $directPlay,
         private readonly bool $autoplayNext,
@@ -55,11 +54,6 @@ final class CollectionItemRowView extends AbstractView
         private readonly bool $mayShare,
         private readonly bool $canRemove,
     ) {}
-
-    public function canMultiselect(): bool
-    {
-        return $this->canMultiselect;
-    }
 
     public function canRemove(): bool
     {

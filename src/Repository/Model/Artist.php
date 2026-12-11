@@ -982,8 +982,11 @@ class Artist extends database_object implements
     public function update(array $data): int
     {
         //debug_event(self::class, "update: " . print_r($data, true), 5);
-        // Save our current ID
-        $full_name   = $data['name'] ?? '';
+        // a missing or blank name keeps the current one, as an empty name is the shared orphan artist
+        $full_name = trim((string) ($data['name'] ?? ''));
+        if ($full_name === '') {
+            $full_name = (string) $this->get_fullname();
+        }
         $prefix      = Catalog::trim_prefix($full_name)['prefix'];
         $name        = Catalog::trim_prefix($full_name)['string'];
         $mbid        = $data['mbid'] ?? null;
@@ -1016,7 +1019,7 @@ class Artist extends database_object implements
                 $time  = time();
                 $songs = $this->getSongRepository()->getByArtist($this->id);
                 foreach ($songs as $song_id) {
-                    Song::update_artist($artist_id, $song_id, $this->id, false);
+                    Song::update_artist($artist_id, $song_id, $this->id);
                     Song::update_utime($song_id, $time);
                 }
 

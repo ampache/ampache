@@ -30,6 +30,7 @@ use Ampache\Repository\Model\LibraryItemEnum;
 use org\bovigo\vfs\vfsStream;
 use PDO;
 use PDOStatement;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -39,6 +40,21 @@ class FolderRepositoryTest extends TestCase
     private DatabaseConnectionInterface&MockObject $connection;
     private LoggerInterface&MockObject $logger;
     private FolderRepository $subject;
+
+    /**
+     * @return list<array{0: array<string, string>|false, 1: ?string}>
+     */
+    public static function rootDisplayNameDataProvider(): array
+    {
+        $row = ['name' => 'music', 'catalog_type' => 'seafile', 'catalog_name' => 'Home', 'same_name' => '2', 'same_type' => '1'];
+
+        return [
+            'not a root' => [false, null],
+            'unique name' => [[...$row, 'same_name' => '1'], null],
+            'clash adds the type' => [$row, 'music (seafile)'],
+            'same type adds the catalog' => [[...$row, 'same_type' => '2'], 'music (seafile, Home)'],
+        ];
+    }
 
     /**
      * The sweep calls a folder empty when nothing in the map points at it, and the map is told about a folder
@@ -429,6 +445,19 @@ class FolderRepositoryTest extends TestCase
         );
     }
 
+    /**
+     * @param array<string, string>|false $row
+     */
+    #[DataProvider('rootDisplayNameDataProvider')]
+    public function testGetRootDisplayName(array|false $row, ?string $expected): void
+    {
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->method('fetch')->willReturn($row);
+        $this->connection->method('query')->willReturn($statement);
+
+        $this->assertSame($expected, $this->subject->getRootDisplayName(7));
+    }
+
     public function testHasChildrenReportsWhetherRowsExist(): void
     {
         $result = $this->createMock(PDOStatement::class);
@@ -498,6 +527,30 @@ class FolderRepositoryTest extends TestCase
             ->willReturn(false);
 
         self::assertSame(0, $this->subject->lookup('Music', 3));
+    }
+
+    public function testMapObjectMapsALocalCatalogFile(): void
+    {
+        $this->connection->method('fetchOne')->willReturnCallback(
+            static fn(string $sql): string|int => str_contains($sql, 'catalog_type') ? 'local' : 1
+        );
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(static::stringContains('INSERT INTO `folder_map`'))
+            ->willReturn($this->createMock(PDOStatement::class));
+
+        $this->subject->mapObject('song', 5, '/mnt/music/song.mp3', 2);
+    }
+
+    public function testMapObjectSkipsACatalogThatStoresVirtualPaths(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('fetchOne')
+            ->with('SELECT `catalog_type` FROM `catalog` WHERE `id` = ?;', [85])
+            ->willReturn('seafile');
+        $this->connection->expects(static::never())->method('query');
+
+        $this->assertFalse($this->subject->mapObject('song', 5, 'music|/Artist|song.mp3', 85));
     }
 
     public function testMigrateObjectMovesTheMapRows(): void

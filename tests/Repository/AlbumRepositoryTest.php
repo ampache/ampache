@@ -105,11 +105,31 @@ class AlbumRepositoryTest extends TestCase
                     ["DELETE FROM `album_map` WHERE `album_map`.`album_id` IN (SELECT `album_id` FROM (SELECT DISTINCT `album_map`.`album_id` FROM `album_map` LEFT JOIN `artist_map` ON `artist_map`.`object_type` = `album_map`.`object_type` AND `artist_map`.`artist_id` = `album_map`.`object_id` AND `artist_map`.`object_id` = `album_map`.`album_id` WHERE `artist_map`.`artist_id` IS NULL AND `album_map`.`object_type` = 'album') AS `null_album`)"],
                     ['DELETE FROM `album` WHERE `album`.`id` NOT IN (SELECT DISTINCT `song`.`album` FROM `song`) AND `album`.`id` NOT IN (SELECT DISTINCT `album_id` FROM `album_map`)'],
                     ['DELETE FROM `album_disk` WHERE `album_id` NOT IN (SELECT `id` FROM `album`)'],
-                    ["SELECT `album_disk`.`id` FROM `album_disk` LEFT JOIN `album` ON `album`.`id` = `album_disk`.`album_id` WHERE NOT (`album`.`catalog` = 0 AND `album_disk`.`catalog` = 0) AND NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `album_disk`.`album_id` AND `song`.`disk` = `album_disk`.`disk` AND `song`.`catalog` = `album_disk`.`catalog`);"],
+                    ["DELETE `album_disk` FROM `album_disk` LEFT JOIN `album` ON `album`.`id` = `album_disk`.`album_id` WHERE NOT (`album`.`catalog` = 0 AND `album_disk`.`catalog` = 0) AND NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `album_disk`.`album_id` AND `song`.`disk` = `album_disk`.`disk` AND `song`.`catalog` = `album_disk`.`catalog`);"],
                 )
             );
 
         $this->subject->collectGarbage();
+    }
+
+    public function testCollectOrphanedAlbumMapsCanBeLimitedToAlbums(): void
+    {
+        $calls = [];
+
+        $this->connection->expects(static::exactly(4))
+            ->method('query')
+            ->willReturnCallback(function (string $sql) use (&$calls): PDOStatement {
+                $calls[] = $sql;
+
+                return $this->createMock(PDOStatement::class);
+            });
+
+        $this->subject->collectOrphanedAlbumMaps([12, 34]);
+
+        self::assertCount(4, $calls);
+        foreach ($calls as $sql) {
+            self::assertStringContainsString('`album_map`.`album_id` IN (12,34)', $sql);
+        }
     }
 
     public function testCollectOrphanedAlbumMapsTouchesOnlyTheMapTable(): void
@@ -266,6 +286,29 @@ class AlbumRepositoryTest extends TestCase
             ],
             $calls
         );
+    }
+
+    public function testDeleteIfEmptyDeletesAnAlbumWithNoSongs(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('fetchOne')
+            ->willReturn(false);
+        $this->connection->expects(static::exactly(3))
+            ->method('query')
+            ->willReturn($this->createMock(PDOStatement::class));
+
+        self::assertTrue($this->subject->deleteIfEmpty(666));
+    }
+
+    public function testDeleteIfEmptyKeepsAnAlbumThatStillHasSongs(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('fetchOne')
+            ->with('SELECT 1 FROM `song` WHERE `album` = ? LIMIT 1', [666])
+            ->willReturn('1');
+        $this->connection->expects(static::never())->method('query');
+
+        self::assertFalse($this->subject->deleteIfEmpty(666));
     }
 
     public function testFindByPropertiesCanDisableNameAndYearMatching(): void

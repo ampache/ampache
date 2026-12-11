@@ -123,6 +123,11 @@ final class VideoRowView extends AbstractView
         return $this->classTags;
     }
 
+    public function getPlayHistoryUrl(int $id): string
+    {
+        return $this->webPath . '/stats.php?action=play_history&object_type=video&object_id=' . $id;
+    }
+
     public function getVideo(): Video
     {
         return $this->video;

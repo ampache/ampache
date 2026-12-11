@@ -445,7 +445,7 @@ class PodcastRepositoryTest extends TestCase
     {
         $calls = [];
 
-        $this->connection->expects(static::exactly(2))
+        $this->connection->expects(static::exactly(3))
             ->method('query')
             ->willReturnCallback(function (string $sql) use (&$calls): PDOStatement {
                 $calls[] = $sql;

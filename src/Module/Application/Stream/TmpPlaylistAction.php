@@ -60,12 +60,6 @@ final class TmpPlaylistAction extends AbstractStreamAction
             return null;
         }
 
-        $mediaIds = $tmp_playlist->get_items();
-
-        return $this->stream(
-            $mediaIds,
-            [],
-            $this->configContainer->get(ConfigurationKeyEnum::PLAY_TYPE)
-        );
+        return $this->streamQueue($tmp_playlist->get_rows(), $this->configContainer->get(ConfigurationKeyEnum::PLAY_TYPE));
     }
 }

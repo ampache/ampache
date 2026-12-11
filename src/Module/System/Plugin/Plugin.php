@@ -112,7 +112,7 @@ class Plugin
                 }
 
                 if (!$plugin->is_valid()) {
-                    debug_event(self::class, 'Plugin ' . $name . ' failed is_valid check, skipping', 5);
+                    debug_event(self::class, 'Plugin ' . $name . ' failed is_valid check, skipping', 3);
                     continue;
                 }
 

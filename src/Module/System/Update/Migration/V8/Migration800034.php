@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Let a label be associated with an album, for OpenSubsonic `recordLabels`
@@ -36,6 +37,16 @@ use Ampache\Module\System\Update\Migration\AbstractMigration;
 final class Migration800034 extends AbstractMigration
 {
     protected array $changelog = ['Allow `label_asso` to associate a label with an album as well as an artist'];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800034) {
+            return;
+        }
+
+        yield 'column label_asso.album' => "ALTER TABLE `label_asso` ADD COLUMN `album` int(11) UNSIGNED DEFAULT NULL;";
+        yield 'index label_asso.label_asso_album_IDX' => 'ALTER TABLE `label_asso` ADD KEY `label_asso_album_IDX` (`album`);';
+    }
 
     public function migrate(): void
     {

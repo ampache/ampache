@@ -34,7 +34,7 @@ use Override;
 final class MissingArtistsView extends AbstractView
 {
     /**
-     * @param list<array{mbid: string, name: string}> $artists
+     * @param list<array{mbid: string, name: string, disambiguation: string}> $artists
      */
     public function __construct(
         private readonly string $webPath,
@@ -42,7 +42,7 @@ final class MissingArtistsView extends AbstractView
     ) {}
 
     /**
-     * @return list<array{mbid: string, name: string}>
+     * @return list<array{mbid: string, name: string, disambiguation: string}>
      */
     public function getArtists(): array
     {

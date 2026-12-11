@@ -123,7 +123,7 @@ class Ampachelistenbrainz extends AmpachePlugin implements PluginSaveMediaplayIn
 
         // Make sure there's actually a token before we keep going
         if ($this->token === '' || $this->token === '0') {
-            debug_event('listenbrainz.plugin', 'Token missing', 5);
+            debug_event('listenbrainz.plugin', 'Token missing', 3);
 
             return false;
         }
@@ -175,12 +175,12 @@ class Ampachelistenbrainz extends AmpachePlugin implements PluginSaveMediaplayIn
         $response = $this->post_json_url('/1/submit-listens', $json) ?: '';
 
         if (!$response || !strpos($response, "ok")) {
-            debug_event('listenbrainz.plugin', "Submission Failed", 5);
+            debug_event('listenbrainz.plugin', "Submission Failed", 2);
 
             return false;
         }
 
-        debug_event('listenbrainz.plugin', "Submission Successful", 5);
+        debug_event('listenbrainz.plugin', "Submission Successful", 4);
 
         return true;
     }

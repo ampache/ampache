@@ -42,6 +42,19 @@ final class PodcastEpisodeQuery implements QueryInterface
         'like',
         'not_like',
         'not_starts_with',
+        'flagged',
+        'flagged_by',
+        'flagged_gt',
+        'flagged_lt',
+        'rated_by',
+        'rated_gt',
+        'rated_lt',
+        'rated',
+        'played_by',
+        'played_days',
+        'played_gt',
+        'played_lt',
+        'played',
         'podcast',
         'regex_match',
         'regex_not_match',
@@ -66,6 +79,10 @@ final class PodcastEpisodeQuery implements QueryInterface
         'name',
         'podcast',
         'pubdate',
+        'play_count',
+        'play_date',
+        'flag_date',
+        'rating_avg',
         'rand',
         'rating',
         'state',
@@ -119,6 +136,24 @@ final class PodcastEpisodeQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'flagged':
+            case 'flagged_by':
+            case 'flagged_gt':
+            case 'flagged_lt':
+            case 'rated':
+            case 'rated_by':
+            case 'rated_gt':
+            case 'rated_lt':
+                $filter_sql = ObjectActivityFilter::filter($query, $filter, $value, 'podcast_episode', 'podcast_episode');
+                break;
+            case 'played':
+            case 'played_by':
+            case 'played_days':
+            case 'played_gt':
+            case 'played_lt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'podcast_episode', 'podcast_episode');
+                break;
             case 'id':
                 $filter_sql = " `podcast_episode`.`id` IN (";
                 foreach ($value as $uid) {
@@ -185,14 +220,7 @@ final class PodcastEpisodeQuery implements QueryInterface
                     : " `podcast_episode`.`id` IN (SELECT `object_id` FROM `rating` WHERE `object_type` = 'podcast_episode' AND `user` = " . (int) $query->user_id . " AND `rating` = '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog_enabled':
-                $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`podcast_episode`.`catalog`', 100);
-                $filter_sql = " `catalog`.`enabled` = '1' AND ";
-                break;
-            case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `podcast_episode`.`played`='0' AND ";
-                }
-
+                $filter_sql = Catalog::id_list_filter('`podcast_episode`.`catalog`', Catalog::get_enabled_catalog_ids()) . ' AND ';
                 break;
         }
 
@@ -207,6 +235,15 @@ final class PodcastEpisodeQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'flag_date':
+            case 'rating_avg':
+                $sql   = ObjectActivityFilter::sort($query, $field, 'podcast_episode', 'podcast_episode', $order);
+                $order = '';
+                break;
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'podcast_episode', 'podcast_episode');
+                break;
             case 'name':
             case 'title':
                 $sql = "`podcast_episode`.`title`";

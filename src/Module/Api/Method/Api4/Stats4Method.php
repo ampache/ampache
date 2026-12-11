@@ -31,9 +31,8 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
-use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Stats;
-use Ampache\Module\Statistics\Userflag;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
@@ -49,6 +48,7 @@ final class Stats4Method implements MethodInterface
         private AlbumRepositoryInterface $albumRepository,
         private ArtistRepositoryInterface $artistRepository,
         private StreamFactoryInterface $streamFactory,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -143,24 +143,24 @@ final class Stats4Method implements MethodInterface
         $results = [];
         switch ($input['filter'] ?? 'random') {
             case 'newest':
-                $results = Stats::get_newest($type, $limit, $offset, 0, $user);
+                $results = $this->statsListBuilder->newest($type, $limit, $offset, 0, $user);
                 break;
             case 'highest':
-                $results = Rating::get_highest($type, $limit, $offset, $user_id);
+                $results = $this->statsListBuilder->highest($type, $limit, $offset, $user_id);
                 break;
             case 'frequent':
                 $threshold = AmpConfig::get('stats_threshold', 7);
-                $results   = Stats::get_top($type, $limit, $threshold, $offset, $user);
+                $results   = $this->statsListBuilder->top($type, $limit, $threshold, $offset, $user);
                 break;
             case 'recent':
             case 'forgotten':
                 $newest  = $input['filter'] == 'recent';
                 $results = ($user->isNew())
-                    ? Stats::get_recent($type, $limit, $offset, null, $newest)
+                    ? $this->statsListBuilder->recent($type, $limit, $offset, null, $newest)
                     : $user->get_recently_played($type, $limit, $offset, $newest);
                 break;
             case 'flagged':
-                $results = Userflag::get_latest($type, $user, $limit, $offset);
+                $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset);
                 break;
             case 'random':
             default:

@@ -193,7 +193,7 @@ final class Mailer implements MailerInterface
             return true;
         }
 
-        debug_event(self::class, 'Did not send mail. ErrorInfo: ' . $mail->ErrorInfo, 5);
+        debug_event(self::class, 'Did not send mail. ErrorInfo: ' . $mail->ErrorInfo, 2);
 
         return false;
     }

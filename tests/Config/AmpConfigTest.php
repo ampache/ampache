@@ -138,4 +138,17 @@ class AmpConfigTest extends TestCase
         self::assertSame(5, AmpConfig::get_int('probe_missing_int', 5));
         self::assertSame(0, AmpConfig::get_int('probe_missing_int'));
     }
+
+    public function testGetLocalWebPathAppendsTheSuffixLikeGetWebPath(): void
+    {
+        $previous = AmpConfig::get('local_web_path');
+        AmpConfig::set('local_web_path', 'http://localhost:8080/music', true);
+
+        try {
+            self::assertSame('http://localhost:8080/music', AmpConfig::get_local_web_path());
+            self::assertSame('http://localhost:8080/music/client', AmpConfig::get_local_web_path('/client'));
+        } finally {
+            AmpConfig::set('local_web_path', $previous, true);
+        }
+    }
 }

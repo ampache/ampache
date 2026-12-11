@@ -100,16 +100,12 @@ final class TagSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'category':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`tag`.`category` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`tag`.`category` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`tag`.`category`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'title':
-                    $where[] = $operator_sql === 'NOT SOUNDS LIKE' ? "NOT (`tag`.`name` SOUNDS LIKE ?)" : sprintf('`tag`.`name` %s ?', $operator_sql);
+                    $where[] = SetFilter::columnMatch('`tag`.`name`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

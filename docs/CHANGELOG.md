@@ -1,5 +1,216 @@
 # CHANGELOG
 
+## Ampache 8.6.0
+
+**WARNING:** this update adds a column and indexes to `song`, which can take a while on a large library.
+
+Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updater, which may time out.
+
+### Added (8.6.0)
+
+* Translations 2026-12-11
+* Plugins
+  * `slskd` plugin downloads accepted wanted albums through a slskd server, the only client supported
+  * `slsk_url`, `slsk_api_key` and `slsk_prefer_flac` set the server and whether FLAC or MP3 is tried first
+  * Plugins can offer `get_cli_commands()` for `bin/cli` commands and `notify()` to deliver a message to a user
+* Wanted
+  * Releases can be ignored to keep them on the list without fetching them, and owned albums are ignored
+  * A missing artist lists every release type, and the wanted lists show each release's type
+  * The user menu has a Wanted Albums link to your own list
+  * `wanted_notify` sends wanted results as a private message, an email or both
+  * MusicBrainz lookups are kept for a week, so missing albums stay listed when a lookup fails
+* CLI
+  * `wanted:scan` adds and accepts the albums MusicBrainz lists for favorite artists and needs `wanted` enabled
+  * `wanted:clean` ignores wanted albums the library already holds, and `wanted:report` lists download attempts
+  * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
+  * `run:updateCatalog -k` and `run:updateCatalogFolder -k` skip the garbage collection and warn to run `-t` once at the end
+* Database 860006
+  * New `rating` and `user_flag` indexes by object type and id, for the highest rated and flagged lists
+  * New `song`, `album` and `artist` `total_count` indexes, for the most played lists
+  * New `object_count` indexes by `count_type` and `date`, and by `user` and `date`, for the play history and recent lists
+  * New `song` index by `weight` and `file_sort`, for the Subsonic search
+  * New `song` index by `catalog`, `time` and `size`, for the catalog totals on the stats page
+  * New `rating_average` table holding each rated object's average rating, for the highest rated lists
+  * New `musicbrainz_cache` and `wanted_download` tables
+  * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
+  * New `wanted_notify` preference
+* Database 851009
+  * Add `tmp_playlist_data`.`random_type` and allow `random` items so the play queue can list a random pick
+  * Add the `webplayer_save_queue` preference to stop saving and resuming the web player queue
+  * Add `user_playlist`.`name` so a saved play queue can be named
+  * Add `random` and `democratic` to `user_playlist`.`object_type` and a `random_type` column, so a saved queue can restart a random pick
+  * Drop `catalog_dropbox`.`getchunk`, which did nothing
+  * Add an index on `tag_map` to find the items of a genre or mood without scanning the table
+  * Add an indexed `song.file_sort` column so song searches sort by file without a filesort
+  * Add an index on `artist.mbid` to find an artist by its MusicBrainz id without scanning the table
+  * Trim the spaces around user names, emails, websites, states and cities, and drop the websites that are no address
+  * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
+* API
+  * `podcast_episode_update` downloads one podcast episode, and `update_podcast` takes `download` to fetch every pending one
+* The web player saves its queue and position to the server as the `Ampache Web` play queue, with random and democratic items kept as streams to restart
+* Logging in refills an empty play queue from your latest saved queue, and Continue resumes it at the saved item and time
+* The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
+* Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
+* The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
+* Browse
+  * Recent, Popular, Newest, Highest and Userflag stats pages are sortable browses for every type, playlists included
+  * `played`, `played_by`, `played_days`, `played_gt`, `played_lt` and `unplayed` filters for types that record plays
+  * `flagged`, `flagged_by`, `flagged_gt`, `flagged_lt`, `rated`, `rated_by`, `rated_gt` and `rated_lt` filters
+  * `play_count`, `play_date`, `flag_date` and `rating_avg` sorts
+  * Genre, podcast, live stream and collection browses gain the played filters and sorts
+  * Play history browse lists every play, of any media type, at `stats.php?action=play_history`, honoring play privacy
+  * Song, video, podcast episode, artist, album and album disk "Played" counts link to the plays behind them
+* Config version 106
+  * The `debug_level` levels are renamed in the comments; the values are unchanged
+
+### Changed (8.6.0)
+
+* Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses, with Popular still cron cached
+* `cleanup:consolidateStats` consolidates in batches of 250,000 plays, each in its own transaction
+* `debug_level` levels are renamed, and failures and job summaries log at levels 2 to 4 instead of 5
+* Web links in a private message are clickable
+* The recently played and skipped lists, RSS feed and slideshow read the play history browse
+* A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
+* Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon
+* Users at manager level and above can download disabled songs, one by one or in a zip
+* With `write_tags`, art a scan finds is no longer written into the song files
+* Missing artist search results show the MusicBrainz note, such as "Swedish metal band", that tells apart artists sharing a name
+* PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
+* getID3 1.9.29, which fixes security advisories in its ASF, FLV, PNG, SWF and QuickTime readers
+* Advanced search
+  * The form sits beside its results, with its rules and groups as cards
+  * Genre and mood rules suggest the existing names
+  * New Search asks before clearing the form, and an empty search from the header bar opens the form
+* Date fields in search rules, graphs and the video edit form pick a date without a time
+* On phones, number, email and url fields open the matching keyboard, and password managers fill the right login and account fields
+* The song lyrics page has Play, Play next and Play last actions
+* Generated art tiles are cached a day instead of an hour
+* Art urls name their image, so browsers cache it a year and a new image gets a new url
+  * `stream_beautiful_url` art urls gain an image id segment: update `public/play/.htaccess` from its `.dist` before upgrading
+  * Nginx, Caddy and lighttpd sites need the same change to the art rewrite rule
+* Kodi localplay checks the connection with a single request, and a command Kodi does not answer gives up after 10 seconds
+* Seafile catalog
+  * An update lists the whole library in one request, so a large library is read much faster
+  * Requests go through the configured proxy, like the other outgoing requests
+  * A request Seafile does not answer gives up after a minute, and a file download only when it stalls for a minute
+* Dropbox catalog
+  * The add form guides you through the Dropbox app setup, with no token to copy by hand
+  * Verify and art search download the first 2 MB of each file
+  * Requests go through the configured proxy
+
+### Removed (8.6.0)
+
+* The `krixon/xbmc-php-rpc` dependency, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
+* The `rsd/seafile-php-sdk` dependency and the two packages it pulled; the Seafile catalog makes its own api calls
+* The `kunalvarma05/dropbox-php-sdk` dependency and the 7 packages it pulled; the Dropbox catalog makes its own api calls
+* The `idleberg/vite-manifest` dependency and the 2 packages it pulled; the page reads the vite manifest itself
+* Config options `throttle_download` and `mail_check`, which did nothing
+
+### Fixed (8.6.0)
+
+* The podcast RSS feed of an artist links the artist's MusicBrainz page, not the album release
+* Editing your own upload lets you move it to an artist and album of your own (#4622)
+* With `upload_allow_edit` off, uploaders can no longer edit their songs, albums and artists or update them from tags
+* Renaming your artist after an artist that is not yours is refused with a message instead of merging the two
+* Saving an artist or album with an empty name keeps its current name
+* Uploaders can no longer change the MusicBrainz id of their songs, albums and artists
+* Updating an artist from MusicBrainz now requires content manager access
+* Changing a song's artist or album moves that song and its plays only, not the other songs, ratings, genres and shares
+* Moving a song to another album or disk no longer wipes the disk already there, with its subtitle, plays and ratings
+* Verifying a Beets catalog no longer moves songs to the wrong artist or album when their name starts with a number
+* Beets catalogs load their database file or server uri again
+* Updating a song from its file tags moves that song and its plays only, not the album's ratings, shares and genres
+* Uploading to an artist or album id checks that you own it, and refuses ids that do not exist
+* Merging an album into another keeps its songs on a disk that exists, and keeps the year when none is sent
+* With `use_auth` and `require_session` on, a stream session with no user and a `uid` in the url no longer streams as that user
+* Downloading a disabled song, or a zip left empty, shows a message instead of a blank page or an empty zip
+* Web player
+  * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
+  * AAC and Vorbis radios play
+* Writing art into a FLAC or Ogg file keeps the type of the picture it already held
+* The installer gives the admin its user name as full name instead of `Administrator`
+* The installer no longer alters each table's charset from a stale hard-coded list (#4618)
+* LDAP login works against Active Directory or Samba with the domain root as search base
+* More under a user's played songs lists that user's plays, not everyone's
+* Another user's played songs leave out the catalogs you are not allowed to see
+* A smartlist with a metadata rule followed by another rule matches the right songs
+* A missing artist's page shows Loading... while its albums come from MusicBrainz
+* Playing a song from a Seafile catalog left a copy of the whole file in the temporary folder
+* Kodi localplay connects with a password containing `@`, `/` or `#`
+* Dropbox catalogs stopped working 4 hours after setup; an existing one shows Connect to Dropbox on its row to be connected again
+* Dropbox catalog verify and playback left every file in the temporary folder, and verify removed a song when its download failed
+* `run:updateCatalog` stopped on a Dropbox catalog in a subfolder
+* Spotify art search stopped with an error on a rate limit, and found nothing when its hourly token had just expired
+* The artist page's Songs, Top Tracks and Similar Songs tabs can be sorted by their column headers
+* Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
+* The account page refuses an invalid e-mail address
+* Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
+* Plugins
+  * `LrcLib` returns timed lyrics when it has them, and timed lyrics are preferred over plain ones
+* Podcast
+  * Failed episode downloads are logged
+  * A sync where every download fails keeps the old episodes
+* Garbage collection removes shares, collection members, play queue entries and shouts of deleted items
+* Deleting an album disk removes its shouts
+* Play history
+  * Deleting a play recorded with no agent removes it, and taking back plays no longer gives an item a negative weight
+  * Garbage collection removes the history of deleted album disks
+* API
+  * `include` on API8 index lists only playable songs in track order, playlist songs, and albums of enabled catalogs
+  * `download` with `zip=1` no longer puts in songs from catalogs you are not allowed to see
+  * `download` with `zip=1` answers an error instead of an empty zip
+* Count maintenance
+  * Video and podcast episode skip totals are rebuilt from their history, and a video keeps its skips when recounted
+  * A podcast whose episodes are gone drops its play and skip totals
+* Ratings and flags of a deleted collection are removed by garbage collection
+* An album page with pagination off no longer reloads the same songs as you scroll
+* Editing a video no longer moves its release date to another day when the date is shown in a local format
+* Enter in the header search bar searches on Android keyboards, and its suggestions close over the results
+* The `og:image` link preview of a `stream_beautiful_url` art url was broken by a `&nosvg=1` glued to its path
+* Search
+  * "Not" and "does not" rules exclude every item with a match, and also list items with no value (#4602)
+  * "# Played", "# Skipped" and "# Played or Skipped by Me" count an item you never played as 0
+  * Skip and last play rules on albums, album disks and artists cover all the songs under them
+  * Song searches list a song once when several of its artists or playlists match
+  * Album disk searches are faster when no rule joins other tables
+  * Items of a disabled catalog are hidden only when `catalog_disable` is on
+  * "Played/Skipped ratio" and "does not match regular expression" work as expected
+  * Play history, genre, mood, rating and "Possible duplicate" rules are faster
+  * Song searches sort by an indexed `file_sort` column
+  * Favorite and flag rules no longer mix up users whose ids start with the same digits, such as 1 and 10
+  * Album disk searches apply the song, album and artist last play and skip rules
+  * "Album Rating" in an album search reads the album's rating, not its artist's
+* Catalog
+  * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
+  * Adding, updating, verifying and deleting songs is faster on a large library
+  * Catalog clean and the genre, mood and album disk maintenance runs are faster on a large library
+  * Verifying or updating a song no longer waits on MusicBrainz for wanted releases
+* Playlist
+  * Adding many songs to a playlist and renumbering its tracks is much faster
+  * Saving search results as a playlist twice in the same minute no longer empties the first one
+  * Deleting a playlist, smart playlist or collection removes it from its playlist folders
+* Browse
+  * Filtering by several genres or moods returns items that have all of them
+  * An album disk browse filtered by mood, album artist or song artist works
+  * Sorting the share browse by expiry, or an album disk browse by artist, works
+  * Album, album disk and artist browses are faster and list each item once
+* Subsonic
+  * `getPlayQueue` gives a client with nothing saved the newest queue, and each client keeps its own current item and position
+  * JSON answers no longer fail on a tag with broken UTF-8
+  * `getVideoInfo` answers "not found" for a video that does not exist
+  * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song
+  * `getSimilarSongs` and `getSimilarSongs2` answer "not supported" (code 30) when similar items are disabled
+  * A wrong `apiKey` is refused as an invalid API key instead of a missing parameter
+  * `getAlbumInfo` returns an empty `musicBrainzId` instead of `null` for an album without one
+  * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
+  * `getSongsByGenre` returns 10 songs when no `count` is given
+* UPnP
+  * Browsing a container works, and the artist, album and song lists are no longer empty
+  * Songs stream when `use_auth` is on instead of being refused as a disabled user
+* DAAP
+  * Logging in no longer fails with a server error, and logging out ends the session
+  * Songs stream when `use_auth` is on instead of answering an empty body
+
 ## Ampache 8.5.0
 
 Lyrics have been reworked: they can be edited, chosen from each plugin's result, cleared and followed line by line.

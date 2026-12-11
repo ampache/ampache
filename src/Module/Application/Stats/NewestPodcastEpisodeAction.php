@@ -31,7 +31,6 @@ use Ampache\Gui\Form\StatsFormViewFactoryInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Util\UiInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -56,14 +55,12 @@ final readonly class NewestPodcastEpisodeAction implements ApplicationActionInte
 
         define('TABLE_RENDERED', 1);
 
-        // Temporary workaround to avoid sorting on custom base requests
-        define('NO_BROWSE_SORTING', true);
-
-        $objects = Stats::get_newest('podcast_episode', -1, 0, 0, $gatekeeper->getUser());
-        $browse  = $this->browseFactory->create();
+        $browse = $this->browseFactory->create();
         $browse->set_use_filters(false);
         $browse->set_type('podcast_episode');
-        $browse->show_objects($objects);
+        $browse->set_filter('catalog_enabled', 1);
+        $browse->set_sort('addition_time', 'DESC', false);
+        $browse->show_objects();
         $browse->store();
 
         $this->ui->showBoxBottom();

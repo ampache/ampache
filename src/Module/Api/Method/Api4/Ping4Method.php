@@ -33,9 +33,9 @@ use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
-use Ampache\Module\System\Dba;
 use Ampache\Module\System\Session;
 use Ampache\Module\User\Tracking\UserTrackerInterface;
+use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -47,6 +47,7 @@ final class Ping4Method implements MethodInterface
     public function __construct(
         private UserRepositoryInterface $userRepository,
         private UserTrackerInterface $userTracker,
+        private CatalogRepositoryInterface $catalogRepository,
     ) {}
 
     /**
@@ -97,9 +98,7 @@ final class Ping4Method implements MethodInterface
                 $results
             );
             // We need to also get the 'last update' of the catalog information in an RFC 2822 Format
-            $sql        = 'SELECT MAX(`last_update`) AS `update`, MAX(`last_add`) AS `add`, MAX(`last_clean`) AS `clean` FROM `catalog`';
-            $db_results = Dba::read($sql);
-            $row        = Dba::fetch_assoc($db_results);
+            $row = $this->catalogRepository->getLastActivity();
             // Now we need to quickly get the totals
             $user   = User::get_from_username(Session::username($input['auth']));
             $counts = Catalog::get_server_counts($user->id ?? 0);

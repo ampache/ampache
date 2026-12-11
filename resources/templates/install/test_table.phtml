@@ -268,5 +268,43 @@ if (!$this->getEnvironment()->check_dependencies_folder()) { ?>
     </td>
     <td><?php echo $this->e(T_('This test makes sure that your web_path variable is set correctly and that we are able to get to the index page. If you do not see a check mark here then your web_path is not set correctly.')); ?></td>
 </tr>
+<tr id="rewrite_check" data-ok="<?php echo $this->e(T_('OK')); ?>" data-warning="<?php echo $this->e(T_('WARNING')); ?>" data-failed="<?php echo $this->e(T_('These URLs reached the web server but not Ampache, so their rewrite rules are not in place:')); ?>">
+    <td><?php echo $this->e(T_('URL rewriting')); ?></td>
+    <td class="rewrite-status"><button type="button" class="btn btn-secondary">...</button></td>
+    <td>
+        <?php echo $this->e(T_('This requests one rewritten URL for each of play, rest, rss and jellyfin. Ampache answers each of them, even for a feature you turned off; a 404 from the web server means the rules are missing: no .htaccess in that folder, Apache ignoring it (AllowOverride), or an nginx/other server config without them.')); ?>
+        <br /><b class="rewrite-failed"></b>
+    </td>
+</tr>
+<script>
+    (function () {
+        const row = document.getElementById('rewrite_check');
+        const probes = ['play/ssid/0/type/song/oid/0/uid/0/name/check.mp3', 'rest/ping.view', 'rss/latest-song', 'jellyfin/System/Info/Public'];
+        Promise.all(probes.map((url) => fetch(url, {cache: 'no-store'})
+            .then((response) => response.status === 404 ? url : null)
+            .catch(() => url)
+        )).then((results) => {
+            const failed = results.filter((url) => url !== null);
+            const status = failed.length === 0;
+            row.querySelector('.rewrite-status').innerHTML = '<button type="button" class="btn btn-' + (status ? 'success' : 'warning') + '"></button>';
+            row.querySelector('.rewrite-status button').textContent = status ? row.dataset.ok : row.dataset.warning;
+            if (!status) {
+                row.querySelector('.rewrite-failed').textContent = row.dataset.failed + ' ' + failed.join(', ');
+            }
+        });
+    })();
+</script>
+<?php $outdatedHtaccess = $this->getOutdatedHtaccessFiles(); ?>
+<tr>
+    <td><?php echo $this->e(T_('.htaccess files')); ?></td>
+    <td><?php echo $this->raw($this->debugWarning($outdatedHtaccess === [])); ?></td>
+    <td>
+        <?php echo $this->e(T_('This compares each .htaccess under public/ with the .htaccess.dist shipped with this version. An upgrade only replaces the .dist files, so new rules never reach an installed .htaccess on their own. Missing files are skipped, as only Apache uses them.')); ?>
+<?php if ($outdatedHtaccess !== []) { ?>
+        <br />
+        <b><?php echo $this->e(T_('Update these files from their .htaccess.dist:') . ' ' . implode(', ', $outdatedHtaccess)); ?></b>
+<?php } ?>
+    </td>
+</tr>
     <?php }
     } ?>

@@ -44,8 +44,10 @@ interface ArtistRepositoryInterface
 
     /**
      * Removes the artist_map rows the scanner orphans when a song changes artist, leaving the artists alone
+     *
+     * @param list<int>|null $albumIds only sweep these albums, or every album when null
      */
-    public function collectOrphanedMaps(): void;
+    public function collectOrphanedMaps(?array $albumIds = null): void;
 
     /**
      * Inserts a new artist row and returns its id, or null when the write failed
@@ -58,6 +60,11 @@ interface ArtistRepositoryInterface
     public function delete(
         Artist $artist,
     ): void;
+
+    /**
+     * The artist with this id, or null when there is none
+     */
+    public function findById(int $id): ?Artist;
 
     /**
      * This finds an artist based on its name

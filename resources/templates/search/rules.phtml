@@ -29,16 +29,15 @@ use Ampache\Module\Util\Ui;
 
 /** @var Ampache\Gui\Search\SearchRulesView $this */
 
-$operator             = $this->getLogicOperator();
-$primaryGroupOperator = $this->getPrimaryGroupOperator();
-$webPath              = $this->getWebPath(); ?>
+$operator = $this->getLogicOperator();
+$webPath  = $this->getWebPath(); ?>
 <script src="<?php echo $this->e($webPath . Ui::asset_url('/lib/javascript/search.js')); ?>"></script>
 <script src="<?php echo $this->e($webPath); ?>/lib/javascript/search-data.php?type=<?php echo $this->e($this->getCurrentType()); ?>"></script>
-<?php Ui::show_box_top(T_('Rules') . '...', 'box box_rules'); ?>
+<?php Ui::show_box_top('', 'box box_rules'); ?>
 <div class="search-rules">
-<table class="tabledata search-rules-table">
+<table class="tabledata search-rules-table search-groups-operator">
     <colgroup>
-        <col style="width: 32%" /><col style="width: 24%" /><col style="width: 32%" /><col style="width: 6%" /><col style="width: 6%" />
+        <col style="width: 32%" /><col style="width: 24%" /><col style="width: 38%" /><col style="width: 6%" /><col style="width: 0" />
     </colgroup>
     <tbody>
         <tr id="rules_operator">
@@ -52,31 +51,7 @@ $webPath              = $this->getWebPath(); ?>
         </tr>
     </tbody>
 </table>
-<table class="tabledata search-rules-table">
-    <colgroup>
-        <col style="width: 32%" /><col style="width: 24%" /><col style="width: 32%" /><col style="width: 6%" /><col style="width: 6%" />
-    </colgroup>
-    <tbody id="searchtable">
-        <tr id="rules_group_0_operator">
-            <td><?php echo T_('Match'); ?></td>
-            <td>
-                <select name="group_0_operator">
-                    <option value="and"<?php echo ($primaryGroupOperator !== 'or') ? ' selected="selected"' : ''; ?>><?php echo T_('all rules'); ?></option>
-                    <option value="or"<?php echo ($primaryGroupOperator === 'or') ? ' selected="selected"' : ''; ?>><?php echo T_('any rule'); ?></option>
-                </select>
-            </td>
-        </tr>
-        <tr id="rules_addrowbutton">
-            <td colspan="5">
-                <a id="addrowbutton" href="javascript:void(0)">
-                    <?php echo $this->raw(Ui::get_material_symbol('add_circle')); ?>
-                    <?php echo T_('Add Another Rule'); ?>
-                </a>
-                <script>$('#addrowbutton').on('click', function () { SearchRow.add(undefined, undefined, undefined, undefined, 0); });</script>
-            </td>
-        </tr>
-    </tbody>
-</table>
+<div id="searchgroups"></div>
 <div id="searchgroupsbutton" style="margin-top: 10px">
     <a id="addgroupbutton" href="javascript:void(0)">
         <?php echo $this->raw(Ui::get_material_symbol('add_circle')); ?>
@@ -87,7 +62,6 @@ $webPath              = $this->getWebPath(); ?>
         SearchRow.add(undefined, undefined, undefined, undefined, groupId);
     });</script>
 </div>
-<div id="searchgroups"></div>
 </div>
 <?php Ui::show_box_bottom(); ?>
 <?php echo $this->raw($this->getRuleScript()); ?>

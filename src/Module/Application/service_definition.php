@@ -221,6 +221,7 @@ use Ampache\Module\Application\Stats\NewestPlaylistAction;
 use Ampache\Module\Application\Stats\NewestPodcastEpisodeAction;
 use Ampache\Module\Application\Stats\NewestSongAction;
 use Ampache\Module\Application\Stats\NewestVideoAction;
+use Ampache\Module\Application\Stats\PlayHistoryAction;
 use Ampache\Module\Application\Stats\PopularAlbumAction;
 use Ampache\Module\Application\Stats\PopularAlbumArtistAction;
 use Ampache\Module\Application\Stats\PopularAlbumDiskAction;
@@ -253,6 +254,7 @@ use Ampache\Module\Application\Stream\DownloadAction;
 use Ampache\Module\Application\Stream\PlayItemAction;
 use Ampache\Module\Application\Stream\PlaylistRandomAction;
 use Ampache\Module\Application\Stream\RandomAction;
+use Ampache\Module\Application\Stream\ResumeAction;
 use Ampache\Module\Application\Stream\StreamItemAction;
 use Ampache\Module\Application\Stream\TmpPlaylistAction;
 use Ampache\Module\Application\Test\ConfigAction;
@@ -327,6 +329,7 @@ return [
     RecentArtistAction::class => autowire(RecentArtistAction::class),
     RecentPlaylistAction::class => autowire(RecentPlaylistAction::class),
     RecentPodcastEpisodeAction::class => autowire(RecentPodcastEpisodeAction::class),
+    PlayHistoryAction::class => autowire(PlayHistoryAction::class),
     RecentSongAction::class => autowire(RecentSongAction::class),
     RecentVideoAction::class => autowire(RecentVideoAction::class),
     ShareAction::class => autowire(ShareAction::class),
@@ -413,6 +416,7 @@ return [
     RandomAction::class => autowire(RandomAction::class),
     TmpPlaylistAction::class => autowire(TmpPlaylistAction::class),
     BasketAction::class => autowire(BasketAction::class),
+    ResumeAction::class => autowire(ResumeAction::class),
     PhpInfo\ShowAction::class => autowire(PhpInfo\ShowAction::class),
     ShowGet\ShowAction::class => autowire(ShowGet\ShowAction::class),
     SearchData\ShowAction::class => autowire(SearchData\ShowAction::class),

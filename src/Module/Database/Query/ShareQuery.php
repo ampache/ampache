@@ -160,11 +160,13 @@ final class ShareQuery implements QueryInterface
             case 'object':
                 $sql = "`share`.`object_type`, `share`.`object_id`";
                 break;
+            case 'expire':
+                $sql = '`share`.`expire_days`';
+                break;
             case 'allow_download':
             case 'allow_stream':
             case 'counter':
             case 'creation_date':
-            case 'expire':
             case 'id':
             case 'lastvisit_date':
             case 'max_counter':

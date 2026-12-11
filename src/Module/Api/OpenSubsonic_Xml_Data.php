@@ -311,7 +311,7 @@ class OpenSubsonic_Xml_Data
     {
         $xartist = $this->_addChildToResultXml($xml, htmlspecialchars('albumInfo'));
         $xartist->addChild('notes', htmlspecialchars(trim((string) $info['summary'])));
-        $xartist->addChild('musicBrainzId', $album->mbid);
+        $xartist->addChild('musicBrainzId', (string) $album->mbid);
         // Only present once last.fm has answered for this album; the field is optional so an unknown one is omitted
         if (!empty($info['lastfm_url'])) {
             $xartist->addChild('lastFmUrl', htmlspecialchars((string) $info['lastfm_url']));
@@ -1177,7 +1177,7 @@ class OpenSubsonic_Xml_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $xml;
             }
@@ -1883,21 +1883,29 @@ class OpenSubsonic_Xml_Data
      */
     private function _addBookmark(SimpleXMLElement $xml, Bookmark $bookmark): void
     {
+        $object = match ($bookmark->object_type) {
+            'song' => new Song($bookmark->object_id),
+            'video' => new Video($bookmark->object_id),
+            'podcast_episode' => new Podcast_Episode($bookmark->object_id),
+            default => null,
+        };
+        // a bookmark whose media is gone or disabled has nothing to resume
+        if ($object === null || $object->isNew() || !$object->enabled) {
+            return;
+        }
+
         $xbookmark = $this->_addChildToResultXml($xml, 'bookmark');
         $xbookmark->addAttribute('position', (string) $bookmark->position);
         $xbookmark->addAttribute('username', $bookmark->getUserName());
         $xbookmark->addAttribute('comment', (string) $bookmark->comment);
         $xbookmark->addAttribute('created', date("c", $bookmark->creation_date));
         $xbookmark->addAttribute('changed', date("c", $bookmark->update_date));
-        if ($bookmark->object_type == "song") {
-            $song = new Song($bookmark->object_id);
-            if ($song->isNew() === false && $song->enabled) {
-                $this->addSong($xbookmark, $song, 'entry');
-            }
-        } elseif ($bookmark->object_type == "video") {
-            $this->_addVideo($xbookmark, new Video($bookmark->object_id), 'entry');
-        } elseif ($bookmark->object_type == "podcast_episode") {
-            $this->_addPodcastEpisode($xbookmark, new Podcast_Episode($bookmark->object_id), 'entry');
+        if ($object instanceof Song) {
+            $this->addSong($xbookmark, $object, 'entry');
+        } elseif ($object instanceof Video) {
+            $this->_addVideo($xbookmark, $object, 'entry');
+        } elseif ($object instanceof Podcast_Episode) {
+            $this->_addPodcastEpisode($xbookmark, $object, 'entry');
         }
     }
 
@@ -2501,7 +2509,7 @@ class OpenSubsonic_Xml_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $xplaylist->addAttribute('validUntil', $date->format('c'));
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
         if ($songs) {
             $allsongs = $playlist->get_songs();
@@ -2554,7 +2562,7 @@ class OpenSubsonic_Xml_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $xplaylist->addAttribute('validUntil', $date->format('c'));
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
 
         foreach ($allitems as $item) {

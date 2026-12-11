@@ -102,10 +102,7 @@ final class DownloadAction extends AbstractStreamAction
             $mediaIds[0]['transcode_to'] = scrub_in((string) $_REQUEST['transcode_to']);
         }
 
-        return $this->stream(
-            $mediaIds,
-            [],
-            'download'
-        );
+        // a disabled song still goes on to its play url, which alone judges whether this user may download it
+        return $this->stream($mediaIds, [], 'download', withWithdrawn: true);
     }
 }

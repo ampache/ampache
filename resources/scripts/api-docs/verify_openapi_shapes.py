@@ -210,7 +210,10 @@ def schema_keys(schema: dict) -> tuple[set[str], set[str], bool]:
 def action_to_ref(spec: dict) -> dict[str, tuple[str, str]]:
     """RPC action -> (openapi path, $ref) for GET ops wired to a schema."""
     out: dict[str, tuple[str, str]] = {}
-    for path, rpc in spec.get("x-rpc-mappings", {}).items():
+    for key, rpc in spec.get("x-rpc-mappings", {}).items():
+        verb, _, path = key.partition(" ")
+        if verb != "GET":
+            continue
         m = _ACTION_RE.search(rpc)
         op = spec.get("paths", {}).get(path, {}).get("get")
         if not m or not op:
@@ -226,7 +229,7 @@ def action_to_ref(spec: dict) -> dict[str, tuple[str, str]]:
 
 def rpc_params(spec: dict, path: str) -> dict[str, str]:
     """The non-action query params template from x-rpc-mappings (with {holes})."""
-    rpc = spec["x-rpc-mappings"][path]
+    rpc = spec["x-rpc-mappings"]["GET " + path]
     params = dict(urllib.parse.parse_qsl(rpc, keep_blank_values=True))
     params.pop("action", None)
     return params

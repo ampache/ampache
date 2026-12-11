@@ -25,7 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Util\Rss\Type;
 
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Generator;
@@ -34,6 +34,7 @@ final readonly class RecentlyPlayedFeed extends AbstractGenericRssFeed
 {
     public function __construct(
         private ?User $user,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -52,7 +53,7 @@ final readonly class RecentlyPlayedFeed extends AbstractGenericRssFeed
     {
         $userId = $this->user?->getId();
 
-        $data = Stats::get_recently_played($userId, 'stream', 'song');
+        $data = $this->statsListBuilder->plays($userId ?? -1, 'stream', 'song');
 
         foreach ($data as $item) {
             $client = new User($item['user']);

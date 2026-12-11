@@ -31,6 +31,7 @@ use Ampache\Module\Api\Subsonic_Api;
 use Ampache\Module\Api\Subsonic_Json_Data;
 use Ampache\Module\Api\Subsonic_Xml_Data;
 use Ampache\Module\Statistics\Rating;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Statistics\Userflag;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\User;
@@ -42,6 +43,7 @@ final class RatingHandler implements RatingHandlerInterface
         private readonly SubsonicResponseHandlerInterface $responseHandler,
         private readonly Subsonic_Json_Data $subsonicJsonData,
         private readonly Subsonic_Xml_Data $subsonicXmlData,
+        private readonly StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -60,9 +62,9 @@ final class RatingHandler implements RatingHandlerInterface
             : null;
 
         $musicFolderId = $this->musicFolderResolver->musicFolderId($input, $user);
-        $artists       = Userflag::get_latest('artist', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
-        $albums        = Userflag::get_latest('album', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
-        $songs         = Userflag::get_latest('song', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
+        $artists       = $this->statsListBuilder->flagged('artist', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
+        $albums        = $this->statsListBuilder->flagged('album', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
+        $songs         = $this->statsListBuilder->flagged('song', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
 
         $format = (string) ($input['f'] ?? 'xml');
         if ($format === 'xml') {

@@ -160,9 +160,6 @@ class Catalog_subsonic extends Catalog
     public function cache_catalog_proc(): bool
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return false;
-        }
 
         $remote       = AmpConfig::get('cache_remote');
         $cache_path   = (string) AmpConfig::get('cache_path', '');
@@ -185,7 +182,7 @@ class Catalog_subsonic extends Catalog
                 ? Catalog::get_cache_path($row['id'], $this->getId(), $cache_path, $cache_target)
                 : null;
             if (in_array($file_target, [null, '', '0'], true)) {
-                debug_event('subsonic.catalog', 'Cache error: no target for ' . $row['id'], 5);
+                debug_event('subsonic.catalog', 'Cache error: no target for ' . $row['id'], 2);
                 continue;
             }
 
@@ -220,7 +217,7 @@ class Catalog_subsonic extends Catalog
                     ) {
                         debug_event('subsonic.catalog', 'Saved: ' . $row['id'] . ' to: {' . $file_target . '}', 5);
                     } else {
-                        debug_event('subsonic.catalog', 'Cache error: ' . $row['id'], 5);
+                        debug_event('subsonic.catalog', 'Cache error: ' . $row['id'], 2);
                     }
                 }
             }
@@ -280,9 +277,6 @@ class Catalog_subsonic extends Catalog
     public function clean_catalog_proc(?Interactor $interactor = null): int
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return 0;
-        }
 
         $dead = 0;
 
@@ -298,7 +292,7 @@ class Catalog_subsonic extends Catalog
                     $remove = true;
                 }
             } catch (Exception $error) {
-                debug_event('subsonic.catalog', 'Clean error: ' . $error->getMessage(), 5);
+                debug_event('subsonic.catalog', 'Clean error: ' . $error->getMessage(), 2);
             }
 
             if (!$remove) {
@@ -396,9 +390,6 @@ class Catalog_subsonic extends Catalog
     public function get_remote_tags(Podcast_Episode|Video|Song $media): ?array
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return null;
-        }
 
         $remote_id = ($media->file && filter_var($media->file, FILTER_VALIDATE_URL))
             ? preg_replace('/^.*[?&]id=([^&]+).*$/', '$1', html_entity_decode($media->file))
@@ -443,9 +434,6 @@ class Catalog_subsonic extends Catalog
     public function getRemoteStreamingUrl(Podcast_Episode|Video|Song $media, ?string $action = null): ?string
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return null;
-        }
 
         if (filter_var($media->file, FILTER_VALIDATE_URL)) {
             return $this->subsonic->parameterize($media->file . '&');
@@ -471,9 +459,6 @@ class Catalog_subsonic extends Catalog
     public function insertArt(array $data, ?int $song_Id = null): bool
     {
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return false;
-        }
 
         $song = new Song($song_Id);
         $art  = new Art($song->album, 'album');
@@ -487,7 +472,7 @@ class Catalog_subsonic extends Catalog
 
         return (
             is_string($image)
-            && $art->insert($image) === true
+            && $art->insert($image, '', false) === true
         );
     }
 
@@ -546,7 +531,7 @@ class Catalog_subsonic extends Catalog
             'Scan starting on ' . $this->name,
             true
         );
-        debug_event('subsonic.catalog', 'Scan starting on ' . $this->name . ' (' . time() . ')', 5);
+        debug_event('subsonic.catalog', 'Scan starting on ' . $this->name . ' (' . time() . ')', 4);
 
         $this->count = self::getFolderRepository()->mapObjectsUnderCatalogRoot(
             'song',
@@ -563,7 +548,7 @@ class Catalog_subsonic extends Catalog
             sprintf('Scan finished, %d updated in ', $this->count) . $this->name,
             true
         );
-        debug_event('subsonic.catalog', sprintf('Scan finished, %d updated in ', $this->count) . $this->name, 5);
+        debug_event('subsonic.catalog', sprintf('Scan finished, %d updated in ', $this->count) . $this->name, 4);
 
         return $this->count;
     }
@@ -667,9 +652,6 @@ class Catalog_subsonic extends Catalog
         debug_event('subsonic.catalog', 'Updating remote catalog...', 5);
 
         $this->_createClient();
-        if (!$this->subsonic instanceof SubsonicClient) {
-            return 0;
-        }
 
         $date       = time();
         $songsadded = 0;
@@ -741,7 +723,7 @@ class Catalog_subsonic extends Catalog
 
                                 $data = $this->_gather_tags($song);
                                 if (!$data) {
-                                    debug_event('subsonic.catalog', 'Unable to gather song data ' . $child['id'], 5);
+                                    debug_event('subsonic.catalog', 'Unable to gather song data ' . $child['id'], 3);
                                     continue;
                                 }
 

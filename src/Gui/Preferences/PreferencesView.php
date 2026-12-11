@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Gui\Preferences;
 
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\User;
 use Override;
 
@@ -44,6 +45,7 @@ final class PreferencesView extends AbstractView
      */
     public function __construct(
         private readonly string $webPath,
+        private readonly string $adminWebPath,
         private readonly PreferenceSubject $subject,
         private readonly array $items,
         private readonly string $tab,
@@ -157,6 +159,29 @@ final class PreferencesView extends AbstractView
     public function getUserId(): int
     {
         return $this->subject->userId;
+    }
+
+    /**
+     * The categories of another account's preferences, as the sidebar only links to the visitor's own.
+     *
+     * @return list<array{url: string, label: string, current: bool}>
+     */
+    public function getUserTabs(): array
+    {
+        $tabs = [];
+        foreach (Preference::get_categories() as $name) {
+            if ($name === 'system') {
+                continue;
+            }
+
+            $tabs[] = [
+                'url' => sprintf('%s/users.php?action=show_preferences&user_id=%d&tab=%s', $this->adminWebPath, $this->subject->userId, rawurlencode($name)),
+                'label' => T_(ucfirst($name)),
+                'current' => $name === $this->tab,
+            ];
+        }
+
+        return $tabs;
     }
 
     public function hasPreferenceForm(): bool

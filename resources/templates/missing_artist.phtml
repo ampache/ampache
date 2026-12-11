@@ -40,5 +40,5 @@ if ($this->hasBiography()) {
 Ui::show_box_bottom();
 if ($this->hasMissingAlbums()) {
     echo $this->raw(Ajax::observe('window', 'load', Ajax::action('?page=index&action=wanted_missing_albums&artist_mbid=' . $this->getMusicBrainzId(), 'missing_albums'))); ?>
-    <div id="missing_albums"></div>
+    <div id="missing_albums"><?php echo T_('Loading...'); ?></div>
 <?php } ?>

@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-11-30 14:59+1000\n"
+"POT-Creation-Date: 2026-12-05 07:28+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: lachlan <lachlan.00@gmail.com>, 2026\n"
 "Language-Team: Persian (Iran) (https://app.transifex.com/ampache/teams/40984/fa_IR/)\n"
@@ -152,6 +152,9 @@ msgstr "پست الکترونیک "
 
 msgid "Website"
 msgstr "وب سایت"
+
+msgid "A full address with its scheme, such as https://example.org"
+msgstr ""
 
 msgid "State"
 msgstr "استان"
@@ -598,6 +601,9 @@ msgstr "لیست پخش پایه"
 msgid "Cooldown Time"
 msgstr "تایم آرام شدن"
 
+msgid "Digits only"
+msgstr ""
+
 msgid "minutes"
 msgstr "دقیقه"
 
@@ -891,6 +897,9 @@ msgstr "آدرسهای IPv4 یا IPv6"
 msgid "Start"
 msgstr "شروع"
 
+msgid "An IPv4 or IPv6 address"
+msgstr ""
+
 msgid "End"
 msgstr "پایان"
 
@@ -954,6 +963,9 @@ msgstr "موسیقی"
 
 msgid "Add Label"
 msgstr "افزودن برچسب"
+
+msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
+msgstr ""
 
 msgid "Personal"
 msgstr "شخصی"
@@ -2033,6 +2045,35 @@ msgstr ""
 "می توانیم به صفحه فهرست دسترسی پیدا کنیم. اگر در اینجا علامت تیک تایید نمی "
 "بینید ، web_path شما به درستی مقداردهی نشده است."
 
+msgid ""
+"These URLs reached the web server but not Ampache, so their rewrite rules "
+"are not in place:"
+msgstr ""
+
+msgid "URL rewriting"
+msgstr ""
+
+msgid ""
+"This requests one rewritten URL for each of play, rest, rss and jellyfin. "
+"Ampache answers each of them, even for a feature you turned off; a 404 from "
+"the web server means the rules are missing: no .htaccess in that folder, "
+"Apache ignoring it (AllowOverride), or an nginx/other server config without "
+"them."
+msgstr ""
+
+msgid ".htaccess files"
+msgstr ""
+
+msgid ""
+"This compares each .htaccess under public/ with the .htaccess.dist shipped "
+"with this version. An upgrade only replaces the .dist files, so new rules "
+"never reach an installed .htaccess on their own. Missing files are skipped, "
+"as only Apache uses them."
+msgstr ""
+
+msgid "Update these files from their .htaccess.dist:"
+msgstr ""
+
 msgid "Date"
 msgstr "تاریخ"
 
@@ -2500,8 +2541,11 @@ msgstr "محدودیت سایز"
 msgid "Permalink"
 msgstr ""
 
-msgid "Options"
-msgstr "گزینه‌ها"
+msgid "Start a new search?"
+msgstr ""
+
+msgid "New Search"
+msgstr ""
 
 msgid "Play Random Selection"
 msgstr "انتخابگر پخش تصادفی"
@@ -2512,9 +2556,6 @@ msgstr "به صف کردن"
 msgid "Item Limit"
 msgstr "محدودیت موارد"
 
-msgid "Rules"
-msgstr "قواعد"
-
 msgid "Match"
 msgstr "همخوان"
 
@@ -2523,15 +2564,6 @@ msgstr ""
 
 msgid "any groups"
 msgstr ""
-
-msgid "all rules"
-msgstr "تمام قواعد"
-
-msgid "any rule"
-msgstr "هر قانونی"
-
-msgid "Add Another Rule"
-msgstr "افزودن یک قانون دیگر"
 
 msgid "Add Group"
 msgstr ""
@@ -2759,6 +2791,12 @@ msgstr "اعتبار سنجی ناموفق"
 msgid "The validation key used isn't correct"
 msgstr "کلید اعتبارسنجی استفاده شده صحیح نیست"
 
+msgid "Do you really want to delete this Play Queue?"
+msgstr ""
+
+msgid "Remove"
+msgstr "حذف"
+
 msgid "Send private message"
 msgstr "ارسال پیام خصوصی"
 
@@ -2785,6 +2823,9 @@ msgstr "کاربر در حال حاضر آنلاین است"
 
 msgid "User is Offline Now"
 msgstr "کاربر در حال حاضر آفلاین است"
+
+msgid "Play Queues"
+msgstr ""
 
 msgid "Following"
 msgstr "پیروی کردن"
@@ -3497,6 +3538,11 @@ msgid ""
 "Pauses this tab when another tab starts playing, so two players do not talk "
 "over each other. Tabs agree through browser storage, so it only covers the "
 "same browser profile."
+msgstr ""
+
+msgid ""
+"Saves what the web player is playing so you can continue it after signing in"
+" again. Off stops saving and hides Continue."
 msgstr ""
 
 msgid ""
@@ -4367,9 +4413,6 @@ msgstr ""
 msgid "tap to undo"
 msgstr ""
 
-msgid "Remove"
-msgstr "حذف"
-
 msgid "Abort"
 msgstr ""
 
@@ -5061,6 +5104,9 @@ msgstr "لطفا استان خود را وارد کنید"
 msgid "Please fill in your city"
 msgstr "لطفا شهر خود را وارد کنید"
 
+msgid "Invalid e-mail address"
+msgstr "آدرس ایمیل نامعتبر"
+
 msgid "Update failed"
 msgstr "نا موفق در به روز رسانی"
 
@@ -5104,14 +5150,23 @@ msgstr "شما باید توافقنامه کاربر را بپذیرید"
 msgid "You must enter a Username"
 msgstr "شما باید یک نام کاربری وارد کنید"
 
-msgid "Invalid e-mail address"
-msgstr "آدرس ایمیل نامعتبر"
-
 msgid "You must enter a password"
 msgstr "شما باید یک رمز عبور وارد کنید"
 
 msgid "Failed to create user"
 msgstr "ناموفق در ایجاد کاربر"
+
+msgid "Remove Group"
+msgstr ""
+
+msgid "Add Another Rule"
+msgstr "افزودن یک قانون دیگر"
+
+msgid "all rules"
+msgstr "تمام قواعد"
+
+msgid "any rule"
+msgstr "هر قانونی"
 
 #, php-format
 msgid "Your search has been saved as a Playlist with the name %s"
@@ -5746,6 +5801,15 @@ msgstr "کاربر %s با گذرواژه %s ایجاد شده %s"
 msgid "User creation failed"
 msgstr "ناموفق در ایجاد کاربر"
 
+msgid "Check the .htaccess files against their .htaccess.dist"
+msgstr ""
+
+msgid "List the .htaccess files that need updating"
+msgstr ""
+
+msgid "The .htaccess files are up to date"
+msgstr ""
+
 msgid ""
 "Clear a cache. Only `perpetual_api_session` persists; object caches live for"
 " one process"
@@ -5875,6 +5939,10 @@ msgstr ""
 msgid "Update the config file"
 msgstr ""
 
+msgid ""
+"Some .htaccess files are out of date, run admin:checkHtaccess to list them"
+msgstr ""
+
 msgid "Running in Write Mode. Make sure you've tested first!"
 msgstr "در حالت نوشتن اجرا می شود. مطمئن شوید ابتدا آزمایش کرده اید!"
 
@@ -5897,6 +5965,14 @@ msgstr ""
 
 msgid ""
 "Your database is missing these tables. Use -e|--execute to recreate them"
+msgstr ""
+
+msgid "Missing database columns and indexes have been created"
+msgstr ""
+
+msgid ""
+"Your database is missing these columns or indexes. Use -e|--execute to "
+"recreate them"
 msgstr ""
 
 #, php-format
@@ -8161,8 +8237,140 @@ msgstr ""
 msgid "Home Dashboard"
 msgstr ""
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
+#: Search::BASE_TYPES
+msgid "after"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "contains"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not contain"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not equal"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not match regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not sound like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "ends with"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "equals"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has loved"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has not rated"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 1 star"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 5 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is false"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is true"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "matches regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "sounds like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "starts with"
 msgstr ""
 
 # This file lists all translatable strings from the Ampache preference table
@@ -8926,6 +9134,10 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid ""
 "Remove tracks before the current playlist item in the webplayer when played"
 msgstr ""
@@ -8975,6 +9187,10 @@ msgid "Metadata"
 msgstr "متادیتا"
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr ""
 
@@ -9000,4 +9216,16 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Upnp"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
 msgstr ""

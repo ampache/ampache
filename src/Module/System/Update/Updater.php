@@ -48,6 +48,15 @@ final readonly class Updater implements UpdaterInterface
         private UpdateRunnerInterface $updateRunner,
     ) {}
 
+    public function checkSchema(bool $migrate = false, int $build = 0): Generator
+    {
+        yield from $this->updateRunner->runSchemaCheck(
+            $this->getAllUpdates(),
+            $migrate,
+            $build
+        );
+    }
+
     /**
      * Checks for missing database tables
      *

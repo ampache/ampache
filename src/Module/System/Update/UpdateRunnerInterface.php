@@ -53,6 +53,25 @@ interface UpdateRunnerInterface
     public function runRollback(int $currentVersion, ?Interactor $interactor = null): void;
 
     /**
+     * Checks the db for the columns and indexes the given updates add, and restores the missing ones when asked
+     *
+     * @param Traversable<array{
+     *     versionFormatted: string,
+     *     version: int,
+     *     migration: MigrationInterface
+     * }> $updates Updates to check
+     *
+     * @return Iterator<string>
+     *
+     * @throws UpdateFailedException
+     */
+    public function runSchemaCheck(
+        Traversable $updates,
+        bool $migrate = false,
+        int $build = 0,
+    ): Iterator;
+
+    /**
      * Checks the db for the existence of tables provided by the given updates
      *
      * @param Traversable<array{

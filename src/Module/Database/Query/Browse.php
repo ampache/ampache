@@ -99,6 +99,7 @@ class Browse extends Query
         'license',
         'live_stream',
         'mood',
+        'play_history',
         'playlist_folder_hidden',
         'playlist_folder',
         'playlist_localplay',
@@ -160,6 +161,7 @@ class Browse extends Query
         'democratic',
         'genre',
         'mood',
+        'play_history',
         'playlist_folder',
         'playlist_folder_hidden',
         'playlist_localplay',
@@ -246,6 +248,47 @@ class Browse extends Query
         return ($this->is_grid_view())
             ? 'gridview'
             : '';
+    }
+
+    /**
+     * The saved rows as medias to queue, play, save or zip: an album, disk or artist row becomes its songs.
+     * @return list<array{object_type: LibraryItemEnum, object_id: int}>
+     */
+    public function get_medias(): array
+    {
+        $browseType = LibraryItemEnum::tryFrom($this->get_type());
+        $medias     = [];
+        foreach ($this->get_saved() as $object) {
+            // a smartlist's page saves each row with its own type, a search saves bare ids of the browse's type
+            $itemType = $browseType;
+            $objectId = (int) $object;
+            if (is_array($object)) {
+                $itemType = $object['object_type'] ?? '';
+                if (!$itemType instanceof LibraryItemEnum) {
+                    $itemType = LibraryItemEnum::tryFrom($itemType);
+                }
+
+                $objectId = (int) ($object['object_id'] ?? 0);
+            }
+
+            switch ($itemType) {
+                case LibraryItemEnum::SONG:
+                case LibraryItemEnum::VIDEO:
+                    $medias[] = ['object_type' => $itemType, 'object_id' => $objectId];
+                    break;
+                case LibraryItemEnum::ALBUM:
+                    $medias = array_merge($medias, new Album($objectId)->get_medias());
+                    break;
+                case LibraryItemEnum::ALBUM_DISK:
+                    $medias = array_merge($medias, new AlbumDisk($objectId)->get_medias());
+                    break;
+                case LibraryItemEnum::ARTIST:
+                    $medias = array_merge($medias, new Artist($objectId)->get_medias());
+                    break;
+            }
+        }
+
+        return $medias;
     }
 
     /**
@@ -533,7 +576,7 @@ class Browse extends Query
 
             parent::set_type($type, $custom_base, $parameters);
         } else {
-            debug_event(self::class, 'set_type invalid type: ' . $type, 5);
+            debug_event(self::class, 'set_type invalid type: ' . $type, 3);
         }
     }
 
@@ -602,7 +645,8 @@ class Browse extends Query
         $start       = $this->get_start();
         $total       = $this->get_total();
         $next_offset = $start + $limit;
-        if ($next_offset <= $total) {
+        // an offset of 0 already shows everything, it would only reload the same list again and again
+        if ($limit > 0 && $next_offset < $total) {
             echo '<a class="jscroll-next" href="' . $this->ajaxUriRetriever->getAjaxUri() . '?page=browse&action=page&browse_id=' . $this->id . '&start=' . $next_offset . '&xoutput=raw&xoutputnode=' . $this->get_content_div() . '&show_header=false' . $argument_param . '">' . T_('More') . '</a>';
         }
     }
@@ -684,7 +728,7 @@ class Browse extends Query
                 // An unknown browse id leaves the type empty, which is what a crawler replaying an expired
                 // url looks like. Reporting that as a missing renderer filled the log with level 1 lines
                 // for something entirely routine.
-                debug_event(self::class, 'show_objects: browse {' . $this->id . '} not found or expired', 5);
+                debug_event(self::class, 'show_objects: browse {' . $this->id . '} not found or expired', 3);
             } else {
                 // a type that is set but has no renderer is a real gap, and worth the severity
                 debug_event(self::class, 'show_objects: no renderer for browse type {' . $type . '}', 1);
@@ -831,6 +875,7 @@ class Browse extends Query
             'playlist_search', 'smartplaylist' => T_('Smart Playlists') . $match,
             'podcast' => T_('Podcasts'),
             'podcast_episode' => T_('Podcast Episodes'),
+            'play_history' => T_('Recently Played'),
             'pvmsg' => T_('Private Messages'),
             'share' => T_('Shares'),
             'shoutbox' => T_('Shoutbox Records'),
@@ -838,7 +883,6 @@ class Browse extends Query
             'song_preview' => T_('Songs'),
             'tag', 'tag_hidden' => T_('Genres'),
             'video' => T_('Videos'),
-            'wanted' => T_('Wanted Albums'),
             default => '',
         };
 

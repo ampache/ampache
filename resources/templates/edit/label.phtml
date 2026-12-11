@@ -40,7 +40,7 @@ $category = $this->getCategory(); ?>
                 <td class="edit_dialog_content_header"><?php echo T_('MusicBrainz ID'); ?></td>
                 <td>
                     <?php if ($this->mayEditMbid()) { ?>
-                    <input type="text" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" />
+                    <input type="text" name="mbid" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbid()); ?>" />
                     <?php } else { ?>
                     <input type="hidden" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" /><?php echo $this->e($this->getMbid()); ?>
                     <?php } ?>
@@ -70,11 +70,11 @@ $category = $this->getCategory(); ?>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('E-mail'); ?></td>
-                <td><input type="text" name="email" value="<?php echo $this->e($this->getEmail()); ?>" /></td>
+                <td><input type="text" name="email" inputmode="email" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getEmail()); ?>" /></td>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Website'); ?></td>
-                <td><input type="text" name="website" value="<?php echo $this->e($this->getWebsite()); ?>" /></td>
+                <td><input type="text" name="website" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getWebsite()); ?>" /></td>
             </tr>
             <tr>
                 <td><?php echo T_('Status'); ?></td>

@@ -237,11 +237,6 @@ final readonly class BrowseAjaxHandler implements AjaxHandlerInterface
                 $browse->show_objects(null, $argument, true);
                 $results[$browse->get_content_div()] = ob_get_clean();
                 break;
-            case 'show_art':
-                ob_start();
-                $browse->show_objects(null, $argument, true);
-                $results[$browse->get_content_div()] = ob_get_clean();
-                break;
             case 'get_filters':
                 // the box shows a catalog picker, and picking one narrows the browse from here on
                 $selectedCatalogId = (int) ($_SESSION['catalog'] ?? 0);
@@ -295,6 +290,11 @@ final readonly class BrowseAjaxHandler implements AjaxHandlerInterface
 
                         $value = ($value == 'true');
                         $browse->set_grid_view($value);
+                        break;
+                    case 'count_all':
+                        $browse->set_filter('count_all', ($value == 'true') ? 1 : 0);
+                        $browse->set_start(0);
+                        $filter = true;
                         break;
                     case 'use_select':
                         $browse->set_use_select($value == 'true');

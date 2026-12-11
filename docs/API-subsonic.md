@@ -18,7 +18,7 @@ Users who want to use a pure Subsonic implementation can enable the `Enable lega
 
 ## Authentication
 
-Subsonic clients authenticate with either token auth (`u`, `t`, `s`) or a plaintext password (`u`, `p`). Both need a credential the server can read back, and your Ampache login password is stored as a one-way sha256 hash, so it can not be used.
+Subsonic clients authenticate with either token auth (`u`, `t`, `s`) or a plaintext password (`u`, `p`). Both need a credential the server can read back, and your Ampache login password is stored as a one-way sha256 hash, so it cannot be used.
 
 Set a **Subsonic Password** on your account page (`preferences.php?tab=account`) and use that as the password in your client. Administrators can set it for another user from the user edit page, or from the cli:
 
@@ -34,7 +34,7 @@ Your API key also still works as the Subsonic password with either auth method, 
 
 [OpenSubsonic API](https://opensubsonic.github.io/docs/) is an open source initiative to create backward-compatible extensions for the original Subsonic API.
 
-Ampache Subsonic support is being extended to support these changes
+Ampache Subsonic support is being extended to support these changes.
 
 ### Spec compliance
 
@@ -135,7 +135,7 @@ log and both endpoints answer with an empty list.
 
 The key that must be passed to Ampache is the API Key generated for a specific user (none by default, only the administrator can generate one).
 
-Then call the following URL (Where localhost/ampache is the location of your Ampache installation):
+Then call the following URL (where localhost/ampache is the location of your Ampache installation):
 
 ```URL
 http://localhost/ampache/rest/ping.view?apiKey=API_KEY&v=1.2.0&c=DSub&f=json
@@ -143,7 +143,7 @@ http://localhost/ampache/rest/ping.view?apiKey=API_KEY&v=1.2.0&c=DSub&f=json
 
 **NOTE** Do not send a user (u) parameter or auth will be rejected.
 
-The key can be also be passed to Ampache using `SHA256(USER+KEY)` where `KEY` is `SHA256('APIKEY')`. Below is a PHP example
+The key can also be passed to Ampache using `SHA256(USER+KEY)` where `KEY` is `SHA256('APIKEY')`. Below is a PHP example
 
 ```PHP
 $user = 'username';
@@ -155,17 +155,17 @@ $passphrase = hash('sha256', $user . $key);
 
 Ampache supports sending your apiKey parameter to the server using a Bearer Token.
 
-The `apiKey` parameter does not need to be sent with your URL. We will check your header for a token first
+The `apiKey` parameter does not need to be sent with your URL. We will check your header for a token first.
 
 ```text
-GET http://localhost/ampache/rest/ping.view?v=1.2.0&c=DSub&f=jsonHTTP/1.1
+GET http://localhost/ampache/rest/ping.view?v=1.2.0&c=DSub&f=json HTTP/1.1
 Authorization: Bearer 000111112233334444455556667777788888899aaaaabbbbcccccdddeeeeeeff
 ```
 
 ### Endpoint extension
 
-* Edit [search3](https://opensubsonic.github.io/docs/endpoints/search3/) to allow empty `query` argument
-* Edit [savePlayQueue](https://opensubsonic.github.io/docs/endpoints/saveplayqueue/) to allow empty `id` argument
+* Edit [search3](https://opensubsonic.github.io/docs/endpoints/search3/) to allow an empty `query` argument
+* Edit [savePlayQueue](https://opensubsonic.github.io/docs/endpoints/saveplayqueue/) to allow an empty `id` argument
 * Add [getOpenSubsonicExtensions](https://opensubsonic.github.io/docs/endpoints/getopensubsonicextensions/)
 
 ### Partially implemented

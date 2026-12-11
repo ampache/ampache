@@ -249,6 +249,12 @@ class ApiHandlerTest extends TestCase
         );
     }
 
+    public function testNormalizeActionRoutesAnEpisodeSyncToItsOwnAction(): void
+    {
+        self::assertSame('podcast_episode_update', $this->subject->normalizeAction('sync', 'podcast_episode', true));
+        self::assertSame('sync', $this->subject->normalizeAction('sync', 'podcast', true));
+    }
+
     #[DataProvider(methodName: 'catalogTaskProvider')]
     public function testNormalizeActionRoutesCatalogTaskShortcutsToCatalogAction(string $action): void
     {

@@ -88,14 +88,14 @@ $notice       = $this->getNotice(); ?>
 <?php } ?>
 <?php if ($rating !== '' || $userflag !== '' || $globalRating !== '' || $note !== '') { ?>
         <div class="object-header-meta">
+<?php if ($globalRating !== '') { ?>
+            <div class="global-rating-wrap"><?php echo $this->raw($globalRating); ?></div>
+<?php } ?>
 <?php if ($rating !== '') { ?>
             <div id="rating_<?php echo $this->e($ratingKey); ?>"><?php echo $this->raw($rating); ?></div>
 <?php } ?>
 <?php if ($userflag !== '') { ?>
             <div id="userflag_<?php echo $this->e($ratingKey); ?>"><?php echo $this->raw($userflag); ?></div>
-<?php } ?>
-<?php if ($globalRating !== '') { ?>
-            <div class="global-rating-wrap"><?php echo $this->raw($globalRating); ?></div>
 <?php } ?>
 <?php if ($note !== '') { ?>
             <span class="object-header-note"><?php echo $this->e($note); ?></span>

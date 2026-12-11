@@ -33,10 +33,10 @@ use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Userflag;
-use Ampache\Module\System\Dba;
 use Ampache\Module\User\Activity\Useractivity;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -96,6 +96,7 @@ final class Json8_Data
         private PlaylistFolderRepositoryInterface $playlistFolderRepository,
         private PodcastRepositoryInterface $podcastRepository,
         private SongRepositoryInterface $songRepository,
+        private ApiChildRepositoryInterface $apiChildRepository,
     ) {}
 
     /**
@@ -184,7 +185,9 @@ final class Json8_Data
      *     type: null|string,
      *     object_type: null|string,
      *     items: int,
-     *     has_art: bool
+     *     has_art: bool,
+     *     creation_date: int,
+     *     last_update: int
      * }
      */
     private static function _collection_row(Collection $collection): array
@@ -197,6 +200,8 @@ final class Json8_Data
             'object_type' => $collection->object_type,
             'items' => $collection->get_item_count(),
             'has_art' => $collection->has_art(),
+            'creation_date' => (int) $collection->date,
+            'last_update' => (int) $collection->last_update,
         ];
     }
 
@@ -346,6 +351,14 @@ final class Json8_Data
      *     "mbid": null|string,
      *     "mbid_group": null|string,
      *     "catalog": string,
+     *     "addition_time": int,
+     *     "playcount": int,
+     *     "skipcount": int,
+     *     "original_year": int,
+     *     "release_status": string|null,
+     *     "barcode": string|null,
+     *     "catalog_number": string|null,
+     *     "version": string|null,
      * }> JSON Object "album_disk"
      */
     public function album_disks_array(array $objects, array $include, User $user, string $auth, bool $encode = true): array
@@ -408,22 +421,30 @@ final class Json8_Data
                 ? $this->songs_array($album_disk->get_songs(), $user, $auth)
                 : [];
 
-            $objArray['disk']          = $album_disk->disk;
-            $objArray['disksubtitle']  = $album_disk->disksubtitle;
-            $objArray['time']          = (int) $album_disk->time;
-            $objArray['year']          = (int) $year;
-            $objArray['tracks']        = $songs;
-            $objArray['songcount']     = $album_disk->song_count;
-            $objArray['type']          = $album_disk->release_type;
-            $objArray['genre']         = self::_genre_array($album_disk->get_tags());
-            $objArray['art']           = $art_url;
-            $objArray['has_art']       = $album_disk->has_art();
-            $objArray['flag']          = (bool) $flag->get_flag($user->getId());
-            $objArray['rating']        = $user_rating;
-            $objArray['averagerating'] = $rating->get_average_rating();
-            $objArray['mbid']          = $album_disk->mbid;
-            $objArray['mbid_group']    = $album_disk->mbid_group;
-            $objArray['catalog']       = (string) $album_disk->getCatalogId();
+            $objArray['disk']           = $album_disk->disk;
+            $objArray['disksubtitle']   = $album_disk->disksubtitle;
+            $objArray['time']           = (int) $album_disk->time;
+            $objArray['year']           = (int) $year;
+            $objArray['tracks']         = $songs;
+            $objArray['songcount']      = $album_disk->song_count;
+            $objArray['type']           = $album_disk->release_type;
+            $objArray['genre']          = self::_genre_array($album_disk->get_tags());
+            $objArray['art']            = $art_url;
+            $objArray['has_art']        = $album_disk->has_art();
+            $objArray['flag']           = (bool) $flag->get_flag($user->getId());
+            $objArray['rating']         = $user_rating;
+            $objArray['averagerating']  = $rating->get_average_rating();
+            $objArray['mbid']           = $album_disk->mbid;
+            $objArray['mbid_group']     = $album_disk->mbid_group;
+            $objArray['catalog']        = (string) $album_disk->getCatalogId();
+            $objArray['addition_time']  = (int) $album_disk->addition_time;
+            $objArray['playcount']      = $album_disk->total_count;
+            $objArray['skipcount']      = $album_disk->total_skip;
+            $objArray['original_year']  = (int) $album_disk->original_year;
+            $objArray['release_status'] = $album_disk->release_status;
+            $objArray['barcode']        = $album_disk->barcode;
+            $objArray['catalog_number'] = $album_disk->catalog_number;
+            $objArray['version']        = $album_disk->version;
 
             $JSON[] = $objArray;
         }
@@ -574,6 +595,15 @@ final class Json8_Data
      *     "mbid": null|string,
      *     "mbid_group": null|string,
      *     "catalog": string,
+     *     "addition_time": int,
+     *     "last_played": string|null,
+     *     "playcount": int,
+     *     "skipcount": int,
+     *     "original_year": int,
+     *     "release_status": string|null,
+     *     "barcode": string|null,
+     *     "catalog_number": string|null,
+     *     "version": string|null,
      * }> JSON Object "album"
      */
     public function albums_array(array $objects, array $include, User $user, string $auth, bool $encode = true): array
@@ -638,21 +668,30 @@ final class Json8_Data
                 ? $this->songs_array($this->songRepository->getByAlbum($album->id), $user, $auth)
                 : [];
 
-            $objArray['time']          = (int) $album->time;
-            $objArray['year']          = (int) $year;
-            $objArray['tracks']        = $songs;
-            $objArray['songcount']     = $album->song_count;
-            $objArray['diskcount']     = $album->disk_count;
-            $objArray['type']          = $album->release_type;
-            $objArray['genre']         = self::_genre_array($album->get_tags());
-            $objArray['art']           = $art_url;
-            $objArray['has_art']       = $album->has_art();
-            $objArray['flag']          = (bool) $flag->get_flag($user->getId());
-            $objArray['rating']        = $user_rating;
-            $objArray['averagerating'] = $rating->get_average_rating();
-            $objArray['mbid']          = $album->mbid;
-            $objArray['mbid_group']    = $album->mbid_group;
-            $objArray['catalog']       = (string) $album->getCatalogId();
+            $objArray['time']           = (int) $album->time;
+            $objArray['year']           = (int) $year;
+            $objArray['tracks']         = $songs;
+            $objArray['songcount']      = $album->song_count;
+            $objArray['diskcount']      = $album->disk_count;
+            $objArray['type']           = $album->release_type;
+            $objArray['genre']          = self::_genre_array($album->get_tags());
+            $objArray['art']            = $art_url;
+            $objArray['has_art']        = $album->has_art();
+            $objArray['flag']           = (bool) $flag->get_flag($user->getId());
+            $objArray['rating']         = $user_rating;
+            $objArray['averagerating']  = $rating->get_average_rating();
+            $objArray['mbid']           = $album->mbid;
+            $objArray['mbid_group']     = $album->mbid_group;
+            $objArray['catalog']        = (string) $album->getCatalogId();
+            $objArray['addition_time']  = (int) $album->addition_time;
+            $objArray['last_played']    = ($album->last_played) ? date(DATE_ATOM, $album->last_played) : null;
+            $objArray['playcount']      = $album->total_count;
+            $objArray['skipcount']      = $album->total_skip;
+            $objArray['original_year']  = (int) $album->original_year;
+            $objArray['release_status'] = $album->release_status;
+            $objArray['barcode']        = $album->barcode;
+            $objArray['catalog_number'] = $album->catalog_number;
+            $objArray['version']        = $album->version;
 
             $JSON[] = $objArray;
         }
@@ -890,6 +929,10 @@ final class Json8_Data
      *     "time": int,
      *     "yearformed": int,
      *     "placeformed": null|string,
+     *     "addition_time": int,
+     *     "last_update": int,
+     *     "playcount": int,
+     *     "skipcount": int,
      * }>
      */
     public function artists_array(array $objects, array $include, User $user, string $auth, bool $encode = true): array
@@ -950,7 +993,11 @@ final class Json8_Data
                 "summary" => $artist->summary,
                 "time" => (int) $artist->time,
                 "yearformed" => (int) $artist->yearformed,
-                "placeformed" => $artist->placeformed
+                "placeformed" => $artist->placeformed,
+                "addition_time" => (int) $artist->addition_time,
+                "last_update" => (int) $artist->last_update,
+                "playcount" => $artist->total_count,
+                "skipcount" => $artist->total_skip
             ];
         }
 
@@ -1241,8 +1288,7 @@ final class Json8_Data
         $md5         = md5(serialize($objects));
         $JSON        = $this->collections_array($objects, $user);
 
-        // a single collection is still keyed, but carries no list metadata
-        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "collection" => $JSON] : ["collection" => $JSON];
+        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "collection" => $JSON] : ($JSON[0] ?? []);
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
     }
@@ -1259,6 +1305,8 @@ final class Json8_Data
      *     object_type: null|string,
      *     items: int,
      *     has_art: bool,
+     *     creation_date: int,
+     *     last_update: int,
      *     playlist_folder_id?: string,
      *     playlist_folder_sort_order?: int
      * }>
@@ -1838,11 +1886,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'album';";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, 'album', true) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['album_id'],
+                                "id" => (string) $childId,
                                 "type" => 'album'
                             ];
                         }
@@ -1852,11 +1898,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'song';";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, 'song', true) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['album_id'],
+                                "id" => (string) $childId,
                                 "type" => 'album'
                             ];
                         }
@@ -1866,11 +1910,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, null, true) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['album_id'],
+                                "id" => (string) $childId,
                                 "type" => 'album'
                             ];
                         }
@@ -1880,11 +1922,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `song`.`id` FROM `song` WHERE `song`.`album` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getSongIdsOfAlbum((int) $object_id, true) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['id'],
+                                "id" => (string) $childId,
                                 "type" => 'song'
                             ];
                         }
@@ -1894,11 +1934,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `song`.`id` FROM `song` INNER JOIN `album_disk` ON `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk` WHERE `album_disk`.`id` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getSongIdsOfAlbumDisk((int) $object_id) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['id'],
+                                "id" => (string) $childId,
                                 "type" => 'song'
                             ];
                         }
@@ -1922,12 +1960,10 @@ final class Json8_Data
                                 ];
                             }
                         } else {
-                            $sql        = "SELECT `playlist_data`.`id`, `playlist_data`.`object_id`, `playlist_data`.`object_type` FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? ORDER BY `playlist_data`.`track`;";
-                            $db_results = Dba::read($sql, [$object_id]);
-                            while ($row = Dba::fetch_assoc($db_results)) {
+                            foreach ($this->apiChildRepository->getPlaylistItems((int) $object_id, true) as $item) {
                                 $output[$object_id][] = [
-                                    "id" => (string) $row['object_id'],
-                                    "type" => $row['object_type']
+                                    "id" => (string) $item['object_id'],
+                                    "type" => $item['object_type']
                                 ];
                             }
                         }
@@ -1937,11 +1973,9 @@ final class Json8_Data
                     foreach ($objects as $object_id) {
                         $output[$object_id] = [];
 
-                        $sql        = "SELECT DISTINCT `podcast_episode`.`id` FROM `podcast_episode` WHERE `podcast_episode`.`podcast` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
+                        foreach ($this->apiChildRepository->getEpisodeIdsOfPodcast((int) $object_id) as $childId) {
                             $output[$object_id][] = [
-                                "id" => (string) $row['id'],
+                                "id" => (string) $childId,
                                 "type" => 'podcast_episode'
                             ];
                         }
@@ -2069,6 +2103,10 @@ final class Json8_Data
      *     "email": null|string,
      *     "website": null|string,
      *     "user": string,
+     *     "creation_date": int,
+     *     "mbid": null|string,
+     *     "country": null|string,
+     *     "active": bool,
      * }>
      */
     public function labels_array(array $objects): array
@@ -2098,6 +2136,10 @@ final class Json8_Data
                 "email" => $label->email,
                 "website" => $label->website,
                 "user" => (string) $label->user,
+                "creation_date" => (int) $label->creation_date,
+                "mbid" => $label->mbid,
+                "country" => $label->country,
+                "active" => (bool) $label->active,
             ];
         }
 
@@ -2351,6 +2393,92 @@ final class Json8_Data
     }
 
     /**
+     * play_queues
+     *
+     * A list of saved play queues, or one queue with its contents.
+     *
+     * @param array<int, array{
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     count: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: list<array{track: int, object_type: string, id: int}>
+     * }> $queues
+     * @return string JSON Object "play_queue"
+     */
+    public function play_queues(array $queues, bool $object = true): string
+    {
+        $this->count = $this->count ?: count($queues);
+        $md5         = md5(serialize($queues));
+        $JSON        = $this->play_queues_array($queues);
+
+        $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "play_queue" => $JSON] : ($JSON[0] ?? []);
+
+        return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
+    }
+
+    /**
+     * play_queues_array
+     *
+     * @param array<int, array{
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     count: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: list<array{track: int, object_type: string, id: int}>
+     * }> $queues
+     * @return array<int, array{
+     *     id: string,
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     items: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: array<int, array{track: int, object_type: string, id: string, current: bool}>
+     * }>
+     */
+    public function play_queues_array(array $queues): array
+    {
+        $this->count = $this->count ?: count($queues);
+        $queues      = Api::filter_objects($queues, $this->count, $this->offset, $this->limit);
+
+        $JSON = [];
+        foreach ($queues as $queue) {
+            $row = [
+                'id' => $queue['client'],
+                'client' => $queue['client'],
+                'name' => $queue['name'],
+                'time' => $queue['time'],
+                'items' => $queue['count'],
+            ];
+            if (isset($queue['contents'])) {
+                $current = $queue['current_track'] ?? 0;
+
+                $row['current_track'] = $current;
+                $row['current_time']  = $queue['current_time'] ?? 0;
+                $row['contents']      = array_map(
+                    static fn(array $item): array => [
+                        'track' => $item['track'],
+                        'object_type' => $item['object_type'],
+                        'id' => (string) $item['id'],
+                        'current' => $item['track'] === $current,
+                    ],
+                    $queue['contents']
+                );
+            }
+
+            $JSON[] = $row;
+        }
+
+        return $JSON;
+    }
+
+    /**
      * playlist_folder_items
      *
      * The lists filed in one folder. A null folder is the root, which has no row of its own, so it is
@@ -2378,7 +2506,7 @@ final class Json8_Data
             "contents" => $this->playlist_folder_contents($items, $user, $auth),
         ];
 
-        $output = ($object) ? ["playlist_folder" => $JSON] : $JSON;
+        $output = ($object) ? ["total_count" => $this->count, "md5" => md5(serialize($items)), "playlist_folder" => $JSON] : $JSON;
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
     }
@@ -2405,8 +2533,7 @@ final class Json8_Data
                 "playlist_folder" => $JSON
             ];
         } else {
-            // a single folder is still keyed, but carries no list metadata
-            $output = ["playlist_folder" => $JSON];
+            $output = $JSON[0] ?? [];
         }
 
         return json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
@@ -2425,7 +2552,9 @@ final class Json8_Data
      *     sort_order: int,
      *     type: string,
      *     hidden: bool,
-     *     items: int
+     *     items: int,
+     *     creation_date: int,
+     *     last_update: int
      * }>
      */
     public function playlist_folders_array(array $folders, User $user): array
@@ -2446,6 +2575,8 @@ final class Json8_Data
                 "type" => $folder?->getType() ?? 'private',
                 "hidden" => in_array($folderId, $hiddenIds, true),
                 "items" => $counts[$folderId] ?? 0,
+                "creation_date" => ($folder instanceof PlaylistFolder) ? $folder->date : 0,
+                "last_update" => ($folder instanceof PlaylistFolder) ? $folder->last_update : 0,
             ];
         }
 
@@ -2499,6 +2630,7 @@ final class Json8_Data
      *     "rating": int|null,
      *     "averagerating": float|null,
      *     "md5": null|string,
+     *     "creation_date": int,
      *     "last_update": int|null,
      *     "time": int,
      *     "playlist_folder_id"?: string,
@@ -2599,6 +2731,7 @@ final class Json8_Data
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
                 "md5" => $md5,
+                "creation_date" => (int) $playlist->date,
                 "last_update" => $last_update,
                 "time" => $duration ?: $last_duration,
             ] + self::_placement_row($placements, $object_type, $playlist->id);
@@ -2672,7 +2805,11 @@ final class Json8_Data
      *     "averagerating": float|null,
      *     "playcount": int,
      *     "last_played": string|null,
-     *     "played": string
+     *     "played": string,
+     *     "addition_time": int,
+     *     "update_time": int,
+     *     "guid": null|string,
+     *     "skipcount": int
      * }>
      */
     public function podcast_episodes_array(array $objects, User $user, string $auth, bool $encode = true): array
@@ -2730,7 +2867,11 @@ final class Json8_Data
                 "averagerating" => $rating->get_average_rating(),
                 "playcount" => $episode->total_count,
                 "last_played" => ($episode->last_played) ? date(DATE_ATOM, $episode->last_played) : null,
-                "played" => (string) $episode->played
+                "played" => (string) $episode->played,
+                "addition_time" => (int) $episode->addition_time,
+                "update_time" => (int) $episode->update_time,
+                "guid" => $episode->guid,
+                "skipcount" => $episode->total_skip
             ];
         }
 
@@ -2790,6 +2931,9 @@ final class Json8_Data
      *     "rating": int|null,
      *     "averagerating": float|null,
      *     "catalog": string,
+     *     "episodecount": int,
+     *     "playcount": int,
+     *     "skipcount": int,
      *     "podcast_episode": array<int, array{
      *         "id": string,
      *         "title": null|string,
@@ -2884,6 +3028,9 @@ final class Json8_Data
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
                 "catalog" => (string) $podcast->getCatalogId(),
+                "episodecount" => $podcast->getEpisodeCount(),
+                "playcount" => $podcast->getTotalCount(),
+                "skipcount" => $podcast->getTotalSkip(),
                 "podcast_episode" => $podcast_episodes
             ];
         }
@@ -3363,6 +3510,9 @@ final class Json8_Data
      *     replaygain_track_peak: float|null,
      *     r128_album_gain: float|null,
      *     r128_track_gain: float|null,
+     *     addition_time: int,
+     *     update_time: int,
+     *     skipcount: int,
      *     metadata?: array<string, string>
      * }>
      */
@@ -3389,7 +3539,8 @@ final class Json8_Data
             $rating      = new Rating((int) $song_id, 'song');
             $user_rating = $rating->get_user_rating($user->getId());
             $flag        = new Userflag((int) $song_id, 'song');
-            $art_url     = Art::url($song->album, 'album', $auth);
+            $song_art    = AmpConfig::get('show_song_art', false) && Art::has_db($song->id, 'song');
+            $art_url     = Art::url(($song_art) ? $song->id : $song->album, ($song_art) ? 'song' : 'album', $auth);
             $songType    = $song->type;
             $songMime    = $song->mime;
             $songBitrate = $song->bitrate;
@@ -3486,6 +3637,9 @@ final class Json8_Data
             $objArray['replaygain_track_peak'] = $song->replaygain_track_peak;
             $objArray['r128_album_gain']       = $song->r128_album_gain;
             $objArray['r128_track_gain']       = $song->r128_track_gain;
+            $objArray['addition_time']         = (int) $song->addition_time;
+            $objArray['update_time']           = (int) $song->update_time;
+            $objArray['skipcount']             = $song->total_skip;
 
             /** @var Metadata $metadata */
             foreach ($song->getMetadata() as $metadata) {
@@ -3775,6 +3929,10 @@ final class Json8_Data
      *     "rating": int|null,
      *     "averagerating": float|null,
      *     "playcount": int,
+     *     "addition_time": int,
+     *     "update_time": int,
+     *     "release_date": int,
+     *     "skipcount": int,
      *     "last_played": string|null,
      *     "catalog": string
      * }>
@@ -3812,6 +3970,10 @@ final class Json8_Data
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
                 "playcount" => $video->total_count,
+                "addition_time" => (int) $video->addition_time,
+                "update_time" => (int) $video->update_time,
+                "release_date" => (int) $video->release_date,
+                "skipcount" => $video->total_skip,
                 "last_played" => ($video->last_played) ? date(DATE_ATOM, $video->last_played) : null,
                 "catalog" => (string) $video->getCatalogId()
             ];

@@ -11,7 +11,7 @@ Key characteristics:
 
 ## Base Path
 
-All REST urls require the API version and format as part of the base url.
+All REST URLs require the API version and format as part of the base URL.
 
 ```URL
 {ampacheURL}/rest/{version}/{format}
@@ -29,7 +29,7 @@ You access objects from resource paths.
 
 e.g. `https://demo.ampache.dev/rest/8/json/albums`
 
-Resources can them be filtered into individual items.
+Resources can then be filtered into individual items.
 
 ```URL
 {ampacheURL}/rest/{version}/{format}/{resource}/{identifier}
@@ -195,6 +195,12 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `playlists/stats`                                    | `?action=stats&type=playlist`                                                    |                    |
 | GET    | `playlists`                                          | `?action=playlists`                                                              |                    |
 | PUT    | `playlists`                                          | `?action=playlist_create`                                                        |                    |
+| DELETE | `play-queues/{play_queue_id}/items`                  | `?action=play_queue_remove&filter={play_queue_id}`                               |                    |
+| DELETE | `play-queues/{play_queue_id}`                        | `?action=play_queue_delete&filter={play_queue_id}`                               |                    |
+| GET    | `play-queues/{play_queue_id}`                        | `?action=play_queue&filter={play_queue_id}`                                      |                    |
+| PATCH  | `play-queues/{play_queue_id}`                        | `?action=play_queue_edit&filter={play_queue_id}`                                 |                    |
+| GET    | `play-queues`                                        | `?action=play_queues`                                                            |                    |
+| PUT    | `play-queues`                                        | `?action=play_queue_save`                                                        |                    |
 | GET    | `playlist-folders/{playlist_folder_id}/items`        | `?action=playlist_folder_items&filter={playlist_folder_id}`                      |                    |
 | PUT    | `playlist-folders/{playlist_folder_id}/items`        | `?action=playlist_folder_add&filter={playlist_folder_id}`                        |                    |
 | DELETE | `playlist-folders/{playlist_folder_id}/items`        | `?action=playlist_folder_remove&filter={playlist_folder_id}`                     |                    |
@@ -215,6 +221,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | POST   | `podcast-episodes/{episode_id}/rate`                 | `?action=rate&filter={episode_id}&type=podcast_episode`                          |                    |
 | POST   | `podcast-episodes/{episode_id}/share`                | `?action=share_create&filter={episode_id}&type=podcast_episode`                  |                    |
 | GET    | `podcast-episodes/{episode_id}/stream`               | `?action=stream&filter={episode_id}&type=podcast_episode`                        |                    |
+| POST   | `podcast-episodes/{episode_id}/sync`                 | `?action=podcast_episode_update&filter={episode_id}`                             |                    |
 | GET    | `podcast-episodes/{episode_id}`                      | `?action=podcast_episode&filter={episode_id}`                                    |                    |
 | DELETE | `podcast-episodes/{episode_id}`                      | `?action=podcast_episode_delete&filter={episode_id}`                             |                    |
 | GET    | `podcast-episodes/deleted`                           | `?action=deleted_podcast_episodes`                                               |                    |
@@ -235,7 +242,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `podcasts/stats`                                     | `?action=stats&type=podcast`                                                     |                    |
 | GET    | `podcasts`                                           | `?action=podcasts`                                                               |                    |
 | PUT    | `podcasts`                                           | `?action=podcast_create`                                                         |                    |
-| GET    | `preferences/{preference_name}`                      | `?action=user_preference&filter={preference_name}`                               | `preferences`      |
+| GET    | `preferences/{preference_name}`                      | `?action=user_preference&filter={preference_name}`                               |                    |
 | PATCH  | `preferences/{preference_name}`                      | `?action=preference_edit&filter={preference_name}`                               |                    |
 | DELETE | `preferences/{preference_name}`                      | `?action=preference_delete&filter={preference_name}`                             |                    |
 | GET    | `preferences`                                        | `?action=user_preferences`                                                       | `preferences`      |
@@ -261,7 +268,9 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `smartlists/{smartlist_id}/stream`                   | `?action=stream&filter={smartlist_id}&type=smartlist`                            |                    |
 | GET    | `smartlists/{smartlist_id}`                          | `?action=smartlist&filter={smartlist_id}`                                        |                    |
 | DELETE | `smartlists/{smartlist_id}`                          | `?action=smartlist_delete&filter={smartlist_id}`                                 |                    |
+| PATCH  | `smartlists/{smartlist_id}`                          | `?action=smartlist_edit&filter={smartlist_id}`                                   |                    |
 | GET    | `smartlists`                                         | `?action=smartlists`                                                             |                    |
+| PUT    | `smartlists`                                         | `?action=smartlist_create`                                                       |                    |
 | GET    | `songs/{song_id}/art`                                | `?action=get_art&filter={song_id}&type=song`                                     |                    |
 | GET    | `songs/{song_id}/bookmark`                           | `?action=bookmark&filter={song_id}&type=song`                                    | `get_bookmark`     |
 | PATCH  | `songs/{song_id}/bookmark`                           | `?action=bookmark_edit&filter={song_id}&type=song`                               |                    |

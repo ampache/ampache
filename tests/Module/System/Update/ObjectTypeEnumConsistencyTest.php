@@ -36,6 +36,7 @@ class ObjectTypeEnumConsistencyTest extends TestCase
     /** values written as literals, not sourced from either PHP enum - see docs/OBJECT-TYPE-ENUM-PLAN.md. @var list<string> */
     private const array NON_ENUM_LITERAL_VALUES = [
         'catalog',
+        'random',
     ];
 
     /** shared by bookmark/tmp_playlist/tmp_playlist_data/playlist_data - see migration 810025. @var list<string> */
@@ -70,11 +71,11 @@ class ObjectTypeEnumConsistencyTest extends TestCase
             'user_shout' => ['user_shout', $libraryItems],
             'bookmark' => ['bookmark', self::PLAYABLE_MEDIA_TYPES],
             'tmp_playlist' => ['tmp_playlist', self::PLAYABLE_MEDIA_TYPES],
-            'tmp_playlist_data' => ['tmp_playlist_data', self::PLAYABLE_MEDIA_TYPES],
+            'tmp_playlist_data' => ['tmp_playlist_data', [...self::PLAYABLE_MEDIA_TYPES, 'random']],
             'playlist_data' => ['playlist_data', self::PLAYABLE_MEDIA_TYPES],
             'mood_map' => ['mood_map', ['album', 'album_disk', 'artist', 'podcast', 'podcast_episode', 'song', 'video']],
             'share' => ['share', ['album', 'album_disk', 'artist', 'playlist', 'podcast', 'podcast_episode', 'search', 'song', 'video']],
-            'user_playlist' => ['user_playlist', ['song', 'live_stream', 'video', 'podcast_episode']],
+            'user_playlist' => ['user_playlist', ['song', 'live_stream', 'video', 'podcast_episode', 'random', 'democratic']],
             'cache_object_count' => ['cache_object_count', $genericTaggable],
             'cache_object_count_run' => ['cache_object_count_run', $genericTaggable],
             'object_count' => ['object_count', $genericTaggable],

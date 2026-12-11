@@ -30,10 +30,23 @@ namespace Ampache\Repository;
  */
 interface UserPlaylistRepositoryInterface
 {
+    /** @var list<string> the streams a web queue can hold that resolve to a different song each time */
+    public const array STREAM_TYPES = [
+        'random',
+        'democratic',
+    ];
+    /** @var list<string> the media types a play queue may hold */
+    public const array VALID_TYPES = [
+        'song',
+        'live_stream',
+        'video',
+        'podcast_episode',
+    ];
+
     /**
      * Appends items to a client's queue in one statement
      *
-     * @param list<array{object_type: string, object_id: int|string, track: int|string}> $items
+     * @param list<array{object_type: string, object_id: int|string, track: int|string, random_type?: ?string}> $items
      */
     public function addItems(int $userId, string $client, int $time, array $items): void;
 
@@ -45,7 +58,12 @@ interface UserPlaylistRepositoryInterface
     /**
      * Clears the current-track marker across every queue a user has
      */
-    public function clearCurrent(int $userId): void;
+    public function clearCurrent(int $userId, string $client): void;
+
+    /**
+     * Drops the queue entries whose media no longer exists
+     */
+    public function collectGarbage(): void;
 
     /**
      * The highest track position in a client's queue, which is what the queue length is counted by
@@ -57,7 +75,7 @@ interface UserPlaylistRepositoryInterface
      *
      * @return array<string, mixed>
      */
-    public function getCurrentRow(int $userId): array;
+    public function getCurrentRow(int $userId, string $client): array;
 
     /**
      * The queue of one client, in track order
@@ -67,22 +85,43 @@ interface UserPlaylistRepositoryInterface
     public function getItems(int $userId, string $client): array;
 
     /**
-     * The client name of the user's most recently stored queue
+     * The client name of the user's most recently stored queue, ignoring queues of only random or democratic items unless asked
      */
-    public function getLatestClient(int $userId): string;
+    public function getLatestClient(int $userId, bool $withStreams = false): string;
+
+    public function getName(int $userId, string $client): ?string;
+
+    /**
+     * The queue of one client including its random and democratic items, in track order
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getQueueItems(int $userId, string $client): array;
 
     /**
      * The time a client's queue was stored, or `null` when it holds nothing
      */
+    /**
+     * @return list<array{client: string, name: ?string, time: int, count: int}>
+     */
+    public function getQueues(int $userId, bool $withStreams = false): array;
+
     public function getTime(int $userId, string $client): ?int;
+
+    /**
+     * Removes the item at a track number and closes the gap; false when there is no such track
+     */
+    public function removeItem(int $userId, string $client, int $track): bool;
 
     /**
      * Marks a named object as the one being played
      */
-    public function setCurrentByObject(int $userId, string $objectType, int $objectId, int $position): void;
+    public function setCurrentByObject(int $userId, string $client, string $objectType, int $objectId, int $position): void;
 
     /**
      * Marks the item at a track position as the one being played
      */
-    public function setCurrentByTrack(int $userId, string $objectType, int $track, int $position): void;
+    public function setCurrentByTrack(int $userId, string $client, string $objectType, int $track, int $position): void;
+
+    public function setName(int $userId, string $client, ?string $name): void;
 }

@@ -38,6 +38,7 @@ use Ampache\Module\Statistics\Stats;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Crypto\SymmetricEncrypterInterface;
+use Ampache\Module\Util\Mailer;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\User;
@@ -102,6 +103,11 @@ final readonly class UpdateUserAction implements ApplicationActionInterface
 
         if (in_array('city', $mandatory_fields) && !$_POST['city']) {
             AmpError::add('city', T_("Please fill in your city"));
+        }
+
+        $email = trim((string) ($_POST['email'] ?? ''));
+        if ($email !== '' && !Mailer::validate_address($email)) {
+            AmpError::add('email', T_('Invalid e-mail address'));
         }
 
         $password = (string) ($_POST['password1'] ?? '');

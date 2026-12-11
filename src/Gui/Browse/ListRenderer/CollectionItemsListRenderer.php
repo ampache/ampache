@@ -54,13 +54,6 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
         private readonly LibraryItemLoaderInterface $libraryItemLoader,
     ) {}
 
-    public function canMultiselect(): bool
-    {
-        return !$this->getBrowse()->is_grid_view()
-            && $this->getRows() !== []
-            && ($this->canRemove() || $this->mayAdd() || $this->isDirectPlay());
-    }
-
     /**
      * A collaborator curates the contents, the same rule the API and the playlist item list use.
      */
@@ -84,7 +77,8 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
     public function getColumns(): array
     {
         $columns = [];
-        if ($this->canMultiselect()) {
+        // only with its checkboxes: an empty column would sit before the play buttons with nothing to click
+        if ($this->showMultiselect()) {
             $columns[] = ['class' => 'cel_select essential persist', 'label' => '', 'header' => false];
         }
 
@@ -207,7 +201,6 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
             $row['track'],
             $this->getBrowse()->getId(),
             $this->showRatings(),
-            $this->canMultiselect(),
             $this->showMultiselect(),
             $this->isDirectPlay(),
             Stream_Playlist::check_autoplay_next(),
@@ -221,7 +214,10 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
 
     public function showMultiselect(): bool
     {
-        return $this->canMultiselect() && $this->getBrowse()->is_use_select();
+        return $this->getBrowse()->is_use_select()
+            && !$this->getBrowse()->is_grid_view()
+            && $this->getRows() !== []
+            && ($this->canRemove() || $this->mayAdd() || $this->isDirectPlay());
     }
 
     public function showRatings(): bool

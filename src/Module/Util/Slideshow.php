@@ -27,7 +27,7 @@ namespace Ampache\Module\Util;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Art\Art;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Plugin\PluginRetrieverInterface;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Plugin\Ampacheflickr;
@@ -42,6 +42,7 @@ final readonly class Slideshow implements SlideshowInterface
         private ModelFactoryInterface $modelFactory,
         private PluginRetrieverInterface $pluginRetriever,
         private AlbumRepositoryInterface $albumRepository,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -49,7 +50,7 @@ final readonly class Slideshow implements SlideshowInterface
      */
     public function getCurrentSlideshow(User $user): array
     {
-        $songs  = Stats::get_recently_played($user->getId(), 'stream', 'song');
+        $songs  = $this->statsListBuilder->plays($user->getId(), 'stream', 'song');
         $images = [];
         if ($songs !== []) {
             $last_song = $this->modelFactory->createSong((int) $songs[0]['object_id']);

@@ -49,7 +49,7 @@ final class ComputeCacheCommand extends Command
             T_('Start cache process'),
             true
         );
-        debug_event('compute_cache', 'started cache process', 5);
+        debug_event('compute_cache', 'started cache process', 4);
 
         $this->objectCache->compute();
 
@@ -57,7 +57,7 @@ final class ComputeCacheCommand extends Command
             T_('Completed cache process'),
             true
         );
-        debug_event('compute_cache', 'Completed cache process', 5);
+        debug_event('compute_cache', 'Completed cache process', 4);
     }
 
     #[Override]

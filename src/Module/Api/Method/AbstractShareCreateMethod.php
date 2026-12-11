@@ -147,7 +147,7 @@ abstract class AbstractShareCreateMethod implements MethodInterface
 
         $className = ObjectTypeToClassNameMapper::map($objectType);
         if (!$className || !$objectId) {
-            debug_event(static::class, 'ERROR ' . $objectType . ' className: ' . $className . ' object_id: ' . $objectId, 5);
+            debug_event(static::class, 'ERROR ' . $objectType . ' className: ' . $className . ' object_id: ' . $objectId, 2);
 
             return $this->writeTypeError($response, $output, $apiVersion, $input, $objectType);
         }

@@ -33,7 +33,7 @@ use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\Playback\Tmp_Playlist;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Plugin\Plugin;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Module\System\Preference;
@@ -45,6 +45,7 @@ use Ampache\Plugin\PluginDisplayUserFieldInterface;
 use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Override;
 
 /**
@@ -70,6 +71,8 @@ final class UserPageView extends AbstractView
         private readonly UserActivityRendererInterface $userActivityRenderer,
         private readonly UserFollowStateRendererInterface $userFollowStateRenderer,
         private readonly LibraryItemLoaderInterface $libraryItemLoader,
+        private readonly UserPlaylistRepositoryInterface $userPlaylistRepository,
+        private readonly StatsListBuilderInterface $statsListBuilder,
         private readonly string $webPath,
         private readonly bool $mayUse,
         private readonly bool $mayManage,
@@ -177,6 +180,11 @@ final class UserPageView extends AbstractView
         return $this->client->get_playlists($this->isSelf() || $this->isAdmin);
     }
 
+    public function getPlayQueues(): string
+    {
+        return new PlayQueuesView($this->userPlaylistRepository, $this->libraryItemLoader, $this->client->getId())->render();
+    }
+
     /**
      * The widgets a plugin contributes to a user's page, already rendered.
      *
@@ -208,11 +216,22 @@ final class UserPageView extends AbstractView
     {
         $allTypes = (bool) AmpConfig::get('home_recently_played_all');
         $data     = ($allTypes)
-            ? Stats::get_recently_played($this->getClientId(), 'stream', null, true)
-            : Stats::get_recently_played($this->getClientId(), 'stream', 'song', true);
+            ? $this->statsListBuilder->plays($this->getClientId(), 'stream', null, true)
+            : $this->statsListBuilder->plays($this->getClientId(), 'stream', 'song', true);
         RecentlyPlayedView::warm($data);
 
         return new RecentlyPlayedViewFactoryResult($allTypes, $data);
+    }
+
+    /**
+     * @return list<array{object_id: int, user: int, object_type: string, date: int, agent: string, geo_latitude: ?float, geo_longitude: ?float, geo_name: ?string, user_recent: int, user_time: int, activity_id: int}>
+     */
+    public function getRecentlySkipped(): array
+    {
+        $data = $this->statsListBuilder->plays($this->getClientId(), 'skip', 'song', true);
+        RecentlyPlayedView::warm($data);
+
+        return $data;
     }
 
     /**
@@ -306,6 +325,11 @@ final class UserPageView extends AbstractView
     public function showNowPlaying(): bool
     {
         return (bool) AmpConfig::get('use_now_playing_embedded');
+    }
+
+    public function showPlayQueues(): bool
+    {
+        return $this->isSelf();
     }
 
     public function showSociable(): bool

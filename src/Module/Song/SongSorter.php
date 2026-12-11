@@ -114,7 +114,7 @@ final class SongSorter implements SongSorterInterface
                     sprintf(T_('Catalog Block: %s'), $chunk . '/' . $chunks),
                     true
                 );
-                $songs = $this->catalog?->get_songs(($chunk - 1) * $page_size, $page_size) ?? [];
+                $songs = $this->catalog->get_songs(($chunk - 1) * $page_size, $page_size);
                 // Foreach through each file and find it a home!
                 foreach ($songs as $song) {
                     $this->processMedia($song, $interactor);
@@ -252,7 +252,7 @@ final class SongSorter implements SongSorterInterface
         );
 
         foreach ($file_ids as $file_id) {
-            $media = match ($this->catalog?->gather_types) {
+            $media = match ($this->catalog->gather_types) {
                 'music' => $this->modelFactory->createSong($file_id),
                 default => null,
             };

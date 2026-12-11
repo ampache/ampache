@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Util;
 
+use Ampache\Repository\Model\LibraryItemEnum;
 use Psr\Http\Message\ResponseInterface;
 
 interface ZipHandlerInterface
@@ -35,18 +36,29 @@ interface ZipHandlerInterface
     public static function destroyZip(?string $zipFile): void;
 
     /**
+     * The files to zip by parent name, without what is gone, out of reach, or disabled for a non-manager
+     *
+     * @param iterable<array{object_type: LibraryItemEnum|string, object_id: int}> $medias
+     * @return array{
+     *     files: array<string, list<string>>,
+     *     total_size: int
+     * }
+     */
+    public function getMediaFiles(iterable $medias, int $userId): array;
+
+    /**
      * Check that an object type is allowed to be zipped.
      */
     public function isZipable(string $object_type): bool;
 
     /**
      * takes array of full paths to medias
-     * zips them and sends them
+     * zips them, adds art and m3u, and sends them
      *
      * Answers 404 when nothing could be added, which is what a withdrawn release or a missing file leaves behind.
      *
      * @param string $name name of the zip file to be created
-     * @param array{total_size: int, files: iterable<iterable<string>>} $files array of full paths to medias to zip create w/ call to get_media_files
+     * @param array{total_size: int, files: iterable<iterable<string>>} $files array of full paths to medias to zip, built by getMediaFiles()
      * @param bool $flat_path put the files into a single folder
      */
     public function zip(

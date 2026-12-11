@@ -6,7 +6,7 @@
 ; This value is used to detect if this config file is up to date
 ; this is compared against a constant called CONFIG_VERSION
 ; that is located in src/Config/Init/InitializationHandlerConfig.php
-config_version = 105
+config_version = 106
 
 ; Defines the default timezone used by the date functions
 ; Uses the same strings as the default date.timezone (https://php.net/date.timezone)
@@ -542,14 +542,6 @@ catalog_prefix_pattern = "The|An|A|Die|Das|Ein|Eine|Les|Le|La"
 ; DEFAULT: "false"
 ;tmp_dir_path = "/tmp"
 
-; This setting throttles a persons downloading to the specified
-; bytes per second. This is not a 100% guaranteed function, and
-; you should really use a server based rate limiter if you want
-; to do this correctly.
-; DEFAULT: off
-; VALUES: any whole number (in bytes per second)
-;throttle_download = 10
-
 ; This determines if a preview image should be retrieved from video files
 ; It requires encode_get_image transcode settings.
 ; DEFAULT: "false"
@@ -1074,12 +1066,12 @@ show_footer_statistics = "true"
 ; Debug Level
 ; This should always be set in conjunction with the
 ; debug option, it defines how prolific you want the
-; debugging in Ampache to be. values are 1-5.
-; 1 == Basic Errors
-; 2 == Errors + Failures (login attempts etc.)
-; 3 == Full Error Information
-; 4 == General Information
-; 5 == Full Information (cataloging progress etc.)
+; debugging in Ampache to be. values are 1-5 and each level includes the ones below it.
+; 1 == Critical (Ampache cannot do its job)
+; 2 == Errors (an operation failed, includes failed logins)
+; 3 == Warnings (something was skipped, refused or fell back)
+; 4 == Events (jobs starting and finishing, items added, changed or removed)
+; 5 == Debug (full detail: queries, requests and every item processed)
 ; DEFAULT: 5
 debug_level = 5
 
@@ -1782,13 +1774,6 @@ encode_ss_duration = "-t %DURATION%"
 ; A name to go with the email address.
 ; DEFAULT: Ampache
 ;mail_name = "Ampache"
-
-; How strictly email addresses should be checked.
-; easy does a regex match, strict actually performs some SMTP transactions
-; to see if we can send to this address.
-; POSSIBLE VALUES: strict easy none
-; DEFAULT: strict
-;mail_check = "strict"
 
 ;#########################################################
 ; sendmail Settings                                      #

@@ -184,6 +184,7 @@ CREATE TABLE IF NOT EXISTS `artist` (
   KEY `name` (`name`),
   KEY `artist_last_played_IDX` (`last_played`),
   KEY `addition_time` (`addition_time`),
+  KEY `artist_mbid_IDX` (`mbid`),
   FULLTEXT KEY `name_2` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1365,6 +1366,7 @@ CREATE TABLE IF NOT EXISTS `song` (
   `total_skip` int(11) unsigned NOT NULL DEFAULT 0,
   `weight` int(11) NOT NULL DEFAULT 0,
   `last_played` int(11) unsigned DEFAULT NULL,
+  `file_sort` varchar(255) GENERATED ALWAYS AS (left(`file`,255)) STORED,
   PRIMARY KEY (`id`),
   KEY `album` (`album`),
   KEY `artist` (`artist`),
@@ -1378,6 +1380,7 @@ CREATE TABLE IF NOT EXISTS `song` (
   KEY `album_disk_IDX` (`album_disk`) USING BTREE,
   KEY `song_last_played_IDX` (`last_played`),
   KEY `user_upload` (`user_upload`),
+  KEY `file_sort_IDX` (`file_sort`,`time`),
   FULLTEXT KEY `title` (`title`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1392,6 +1395,7 @@ CREATE TABLE IF NOT EXISTS `song_data` (
   `song_id` int(11) unsigned NOT NULL,
   `comment` text DEFAULT NULL,
   `lyrics` text DEFAULT NULL,
+  `lyrics_source` enum('file','plugin','user') DEFAULT NULL,
   `label` varchar(128) DEFAULT NULL,
   `language` varchar(128) DEFAULT NULL,
   `waveform` mediumblob DEFAULT NULL,
@@ -1499,7 +1503,8 @@ CREATE TABLE IF NOT EXISTS `tag_map` (
   `object_type` enum('album','album_disk','artist','catalog','folder','tag','label','live_stream','playlist','podcast','podcast_episode','search','song','user','video','broadcast') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
   `user` int(11) NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_tag_map` (`object_id`,`object_type`,`user`,`tag_id`)
+  UNIQUE KEY `unique_tag_map` (`object_id`,`object_type`,`user`,`tag_id`),
+  KEY `tag_object_IDX` (`tag_id`,`object_type`,`object_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1559,9 +1564,10 @@ DROP TABLE IF EXISTS `tmp_playlist_data`;
 CREATE TABLE IF NOT EXISTS `tmp_playlist_data` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `tmp_playlist` int(11) unsigned NOT NULL,
-  `object_type` enum('broadcast','democratic','live_stream','podcast_episode','song','song_preview','video') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
+  `object_type` enum('broadcast','democratic','live_stream','podcast_episode','random','song','song_preview','video') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
   `object_id` int(11) unsigned NOT NULL,
   `track` int(11) unsigned DEFAULT NULL,
+  `random_type` varchar(32) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `tmp_playlist` (`tmp_playlist`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1711,11 +1717,13 @@ CREATE TABLE IF NOT EXISTS `user_playlist` (
   `playqueue_time` int(11) unsigned NOT NULL,
   `playqueue_client` varchar(255) NOT NULL,
   `user` int(11) NOT NULL DEFAULT 0,
-  `object_type` enum('song','live_stream','video','podcast_episode') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
+  `object_type` enum('song','live_stream','video','podcast_episode','random','democratic') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
   `object_id` int(11) unsigned NOT NULL DEFAULT 0,
   `track` smallint(6) unsigned NOT NULL DEFAULT 0,
   `current_track` tinyint(1) unsigned NOT NULL DEFAULT 0,
   `current_time` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `name` varchar(255) DEFAULT NULL,
+  `random_type` varchar(32) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`playqueue_time`,`playqueue_client`,`user`,`track`),
   KEY `user` (`user`),
   KEY `object_type` (`object_type`),
@@ -1885,7 +1893,7 @@ CREATE TABLE IF NOT EXISTS `wanted` (
 --
 
 INSERT INTO `update_info` (`key`, `value`) VALUES
-('db_version', '840001');
+('db_version', '851009');
 
 COMMIT;
 

@@ -33,12 +33,12 @@ class GraphsViewTest extends TestCase
     /** A date the browser's picker can't read shows an empty field, and posting it graphs from 1970 */
     public function testTheDateFieldsUseTheBrowserPickerFormat(): void
     {
-        $start   = (int) mktime(10, 30, 0, 11, 16, 2026);
-        $end     = (int) mktime(8, 5, 0, 12, 1, 2026);
+        $start   = (int) mktime(0, 0, 0, 11, 16, 2026);
+        $end     = (int) mktime(0, 0, 0, 12, 1, 2026);
         $subject = new GraphsView($this->createMock(Graph::class), '', [], 0, '', 0, $start, $end, 'day', '', '', false);
 
-        self::assertSame('2026-11-16T10:30', $subject->getFormattedStartDate());
-        self::assertSame('2026-12-01T08:05', $subject->getFormattedEndDate());
+        self::assertSame('2026-11-16', $subject->getFormattedStartDate());
+        self::assertSame('2026-12-01', $subject->getFormattedEndDate());
         self::assertSame($start, strtotime($subject->getFormattedStartDate()));
         self::assertSame($end, strtotime($subject->getFormattedEndDate()));
     }

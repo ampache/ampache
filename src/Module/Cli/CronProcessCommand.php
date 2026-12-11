@@ -107,7 +107,7 @@ final class CronProcessCommand extends Command
         if ($this->catalogRepository->tryAcquireActionLock('garbage_collect')) {
             try {
                 $this->catalogGarbageCollector->collect();
-                debug_event(self::class, 'finished catalogGarbageCollector->collect()', 5);
+                debug_event(self::class, 'finished catalogGarbageCollector->collect()', 4);
 
                 /**
                  * Session garbage_collection covers these functions.
@@ -118,7 +118,7 @@ final class CronProcessCommand extends Command
                  * Ampache\Model\Tmp_Playlist::garbage_collection();
                  */
                 Session::garbage_collection();
-                debug_event(self::class, 'finished Session::garbage_collection()', 5);
+                debug_event(self::class, 'finished Session::garbage_collection()', 4);
             } finally {
                 $this->catalogRepository->releaseActionLock('garbage_collect');
             }
@@ -130,23 +130,23 @@ final class CronProcessCommand extends Command
          * Clean up remaining functions.
          */
         $this->shareRepository->collectGarbage();
-        debug_event(self::class, 'finished shareRepository->collectGarbage()', 5);
+        debug_event(self::class, 'finished shareRepository->collectGarbage()', 4);
         Stream::garbage_collection();
-        debug_event(self::class, 'finished Stream::garbage_collection()', 5);
+        debug_event(self::class, 'finished Stream::garbage_collection()', 4);
         $this->podcastEpisodeRepository->collectGarbage();
-        debug_event(self::class, 'finished podcastEpisodeRepository->collectGarbage()', 5);
+        debug_event(self::class, 'finished podcastEpisodeRepository->collectGarbage()', 4);
         $this->bookmarkRepository->collectGarbage();
-        debug_event(self::class, 'finished bookmarkRepository->collectGarbage()', 5);
+        debug_event(self::class, 'finished bookmarkRepository->collectGarbage()', 4);
         Recommendation::garbage_collection();
-        debug_event(self::class, 'finished Recommendation::garbage_collection()', 5);
+        debug_event(self::class, 'finished Recommendation::garbage_collection()', 4);
         $this->userRepository->collectGarbage();
-        debug_event(self::class, 'finished userRepository->collectGarbage()', 5);
+        debug_event(self::class, 'finished userRepository->collectGarbage()', 4);
 
         /**
          * Run compute_cache
          */
         $this->objectCache->compute();
-        debug_event(self::class, 'finished objectCache->compute()', 5);
+        debug_event(self::class, 'finished objectCache->compute()', 4);
 
         $time = time();
 

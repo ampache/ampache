@@ -1,5 +1,72 @@
 # API CHANGELOG
 
+## API 8.6.0
+
+### Added (860000)
+
+* `play_queue_save`, `play_queue`, `play_queues`, `play_queue_edit`, `play_queue_remove`, `play_queue_delete` (API8)
+  * Save the queue a client is playing with its current item and second, and restore it from any client, as Subsonic `savePlayQueue` does
+  * A queue can be named and held per client, with no limit on its size
+  * REST: `/play-queues`, `/play-queues/{play_queue_id}` and `/play-queues/{play_queue_id}/items`
+* `smartlist_create`, `smartlist_edit` (API8)
+  * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
+  * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`
+
+* `podcast_episode_update` (API8)
+  * Download one podcast episode, whatever its state; the episode is returned once its file exists
+  * REST: `POST /podcast-episodes/{episode_id}/sync`
+* `update_podcast` (API8)
+  * Optional `download`: `0` refreshes the feed only, `1` also downloads every pending episode
+* Existing objects return more of their own properties (API6 and API8)
+  * `playlist`: `creation_date`
+  * `song`: `addition_time`, `update_time`, `skipcount`
+  * `album`: `addition_time`, `playcount`, `skipcount`, `original_year`, `release_status`, `barcode`, `catalog_number`, `version`
+  * `artist`: `addition_time`, `last_update`, `playcount`, `skipcount`
+  * `podcast_episode`: `addition_time`, `update_time`, `guid`, `skipcount`
+  * `video`: `addition_time`, `update_time`, `release_date`, `skipcount`
+  * `label`: `creation_date`, `mbid`, `country`, `active`
+  * `podcast`: `episodecount`, `playcount`, `skipcount`
+* Existing objects return more of their own properties (API8)
+  * `album`: `last_played`
+  * `album_disk`: `addition_time`, `playcount`, `skipcount`, `original_year`, `release_status`, `barcode`, `catalog_number`, `version`
+  * `collection`, `playlist_folder`: `creation_date`, `last_update`
+* Browse sorts (API6 and API8)
+  * `playlist`: `creation_date` (alias of `date`)
+  * `album`, `artist`: `total_skip`
+  * `podcast`: `total_skip`
+  * `artist`: `last_update`
+* Browse sorts (API8)
+  * `album_disk`: `total_skip`
+  * `collection`: `creation_date` (alias of `date`)
+
+### Changed (860000)
+
+* `collection`, `collection_create`, `collection_edit`, `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)
+  * A single item is now one object, as for the other types, not a one-element list under `collection` or `playlist_folder`
+* XML (API8)
+  * `total_count` is the size of the result, as in JSON, not the size of the whole library
+  * `bookmarks`, `deleted_songs`, `deleted_videos` and `deleted_podcast_episodes` lists include `total_count` and `md5`
+  * An empty list answers with `total_count` 0 and `md5`, as JSON does
+* `bookmarks` (API8)
+  * Accepts `limit` and `offset`
+* `playlist_folder_items` (API8)
+  * JSON includes `total_count` and `md5`, as XML does
+
+### Fixed (860000)
+
+* `download` (API4, API5, API6 and API8)
+  * The url identifies its user, so a manager can download a disabled song
+* `download` with `zip=1` (API8)
+  * Songs from catalogs you cannot access are left out, and a zip with nothing in it answers an error
+* `collection_delete`, `playlist_delete`, `smartlist_delete` (API8)
+  * A deleted item no longer stays counted in its playlist folder, which stopped the folder being deleted
+* `songs`, `song` and the other song lists (API8)
+  * JSON `art` follows the `show_song_art` setting, as XML does
+* XML (API4, API5, API6 and API8)
+  * A song with custom metadata whose field name isn't a valid XML name (like `~length`) made the whole response unreadable; the name is now made valid
+* `stats` (API4, API5, API6 and API8)
+  * `type=artist` with `filter=random` is faster
+
 ## API 8.5.0
 
 ### Added (850000)

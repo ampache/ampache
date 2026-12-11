@@ -112,9 +112,9 @@ final class UserCreateMethod implements MethodInterface
             }
         }
 
-        $username           = (string) $input['username'];
+        $username           = trim((string) $input['username']);
         $fullname           = $input['fullname'] ?? $username;
-        $email              = urldecode((string) $input['email']);
+        $email              = trim(urldecode((string) $input['email']));
         $password           = (string) $input['password'];
         $disable            = make_bool($input['disable'] ?? false);
         $catalogFilterGroup = (int) ($input['group'] ?? 0);

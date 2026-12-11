@@ -25,14 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Repository;
 
-use Ampache\Config\AmpConfig;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
-use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\System\LegacyLogger;
-use Ampache\Repository\Model\User;
 use PDO;
 use Psr\Log\LoggerInterface;
 
@@ -44,6 +40,7 @@ final readonly class RatingRepository implements RatingRepositoryInterface
         'album',
         'artist',
         'catalog',
+        'collection',
         'folder',
         'label',
         'live_stream',
@@ -105,22 +102,48 @@ final readonly class RatingRepository implements RatingRepositoryInterface
                     ),
                     [$type],
                 ];
+                $statements[] = [
+                    sprintf(
+                        'DELETE FROM `rating_average` WHERE `object_type` = ? AND `object_id` NOT IN (SELECT `%s`.`id` FROM `%s`);',
+                        $type,
+                        $type
+                    ),
+                    [$type],
+                ];
             }
         }
 
-        // delete 'empty' ratings
-        $statements[] = ['DELETE FROM `rating` WHERE `rating`.`rating` = 0;', []];
+        // the objects whose last rating is about to go are the only ones whose average changes
+        $empty = $this->connection->query(
+            ($objectType !== null && $objectType !== '')
+                ? 'SELECT DISTINCT `object_type`, `object_id` FROM `rating` WHERE `rating` = 0 AND `object_type` = ? AND `object_id` = ?;'
+                : 'SELECT DISTINCT `object_type`, `object_id` FROM `rating` WHERE `rating` = 0;',
+            ($objectType !== null && $objectType !== '') ? [$objectType, $objectId] : []
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        // delete 'empty' ratings, only the object's own when one was named
+        $statements[] = ($objectType !== null && $objectType !== '')
+            ? ['DELETE FROM `rating` WHERE `object_type` = ? AND `object_id` = ? AND `rating`.`rating` = 0;', [$objectType, $objectId]]
+            : ['DELETE FROM `rating` WHERE `rating`.`rating` = 0;', []];
 
         // one type that cannot be swept must not take the rest of the sweep down with it
         foreach ($statements as $statement) {
             try {
                 $this->connection->query($statement[0], $statement[1]);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement[0],
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
             }
+        }
+
+        foreach ($empty as $row) {
+            $this->refreshAverage((string) $row['object_type'], (int) $row['object_id']);
+        }
+
+        if ($objectType !== null && $objectType !== '') {
+            $this->refreshAverage($objectType, (int) $objectId);
         }
     }
 
@@ -130,42 +153,7 @@ final readonly class RatingRepository implements RatingRepositoryInterface
             'DELETE FROM `rating` WHERE `object_id` = ? AND `object_type` = ? AND `user` = ?',
             [$objectId, $objectType, $userId]
         );
-    }
-
-    /**
-     * @return list<int>
-     */
-    public function findHighestIds(
-        string $inputType,
-        int $count,
-        int $offset,
-        ?int $userId,
-        bool $byUser,
-        int $catalogId,
-    ): array {
-        return $this->findIds(
-            $this->getHighestSql($inputType, $userId, $byUser, $catalogId),
-            $count,
-            $offset
-        );
-    }
-
-    /**
-     * @return list<int>
-     */
-    public function findLatestIds(
-        string $inputType,
-        ?User $user,
-        int $count,
-        int $offset,
-        int $since,
-        int $before,
-    ): array {
-        return $this->findIds(
-            $this->getLatestSql($inputType, $user, $since, $before),
-            $count,
-            $offset
-        );
+        $this->refreshAverage($objectType, $objectId);
     }
 
     /**
@@ -260,6 +248,8 @@ final readonly class RatingRepository implements RatingRepositoryInterface
             'DELETE FROM `rating` WHERE `object_type` = ? AND `object_id` = ?',
             [$objectType, $oldObjectId]
         );
+        $this->refreshAverage($objectType, $newObjectId);
+        $this->refreshAverage($objectType, $oldObjectId);
     }
 
     public function setRating(int $objectId, string $objectType, int $rating, int $userId, int $date): void
@@ -268,113 +258,21 @@ final readonly class RatingRepository implements RatingRepositoryInterface
             'REPLACE INTO `rating` (`object_id`, `object_type`, `rating`, `user`, `date`) VALUES (?, ?, ?, ?, ?)',
             [$objectId, $objectType, $rating, $userId, $date]
         );
+        $this->refreshAverage($objectType, $objectId);
     }
 
     /**
-     * @return list<int>
+     * Rebuilds the stored average of one object from its ratings, dropping it when none are left
      */
-    private function findIds(string $sql, int $count, int $offset): array
+    private function refreshAverage(string $objectType, int $objectId): void
     {
-        $limit = ($offset < 1)
-            ? (string) $count
-            : $offset . ',' . $count;
-        if ($count > 0) {
-            $sql .= 'LIMIT ' . $limit;
-        }
-
-        $result = $this->connection->query($sql);
-
-        $objectIds = [];
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            $objectIds[] = (int) $row['id'];
-        }
-
-        return $objectIds;
-    }
-
-    private function getHighestSql(string $inputType, ?int $userId, bool $byUser, int $catalogId): string
-    {
-        $type   = Stats::validate_type($inputType);
-        $userId = $userId ?? -1;
-        $sql    = "SELECT `rating`.`object_id` AS `id` FROM `rating`";
-        if ($inputType === 'album_artist' || $inputType === 'song_artist') {
-            $sql .= " LEFT JOIN `artist` ON `artist`.`id` = `rating`.`object_id` AND `rating`.`object_type` = 'artist'";
-        }
-
-        $sql .= sprintf(" WHERE `object_type` = '%s'", $type);
-        if ($byUser && $userId > 0) {
-            $sql .= sprintf(" AND `rating`.`user` = '%s'", $userId);
-        }
-
-        if (AmpConfig::get('catalog_disable') && in_array($inputType, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
-            $sql .= " AND " . Catalog::get_enable_filter($inputType, '`object_id`');
-        }
-
-        $user_filter = (AmpConfig::get('catalog_filter'))
-            ? Catalog::get_user_filter('rating_' . $type, $userId)
-            : '';
-        if ($user_filter !== '') {
-            $sql .= " AND" . $user_filter;
-        }
-
-        $catalog_sql = Catalog::get_catalog_id_filter($inputType, '`rating`.`object_id`', $catalogId);
-        if ($catalog_sql !== '') {
-            $sql .= " AND " . $catalog_sql;
-        }
-
-        if ($inputType === 'album_artist') {
-            $sql .= " AND `artist`.`album_count` > 0";
-        }
-
-        if ($inputType === 'song_artist') {
-            $sql .= " AND `artist`.`song_count` > 0";
-        }
-
-        $withdrawn = WithdrawnFilter::conditionFor($type, '`rating`.`object_id`', $userId);
-        if ($withdrawn !== '') {
-            $sql .= " AND " . $withdrawn;
-        }
-
-        return $sql . " GROUP BY `rating`.`object_id` ORDER BY ROUND(AVG(`rating`.`rating`), 2) DESC, MAX(`rating`.`date`) DESC, COUNT(`rating`.`user`) DESC, MAX(`rating`.`id`) DESC ";
-    }
-
-    private function getLatestSql(string $inputType, ?User $user, int $since, int $before): string
-    {
-        $type = Stats::validate_type($inputType);
-        $sql  = "SELECT `rating`.`object_id` AS `id` FROM `rating`";
-        if ($inputType === 'album_artist' || $inputType === 'song_artist') {
-            $sql .= " LEFT JOIN `artist` ON `artist`.`id` = `rating`.`object_id` AND `rating`.`object_type` = 'artist'";
-        }
-
-        $sql .= ($user instanceof User)
-            ? " WHERE `rating`.`object_type` = '" . $type . "' AND `rating`.`user` = '" . $user->getId() . "'"
-            : " WHERE `rating`.`object_type` = '" . $type . "'";
-        if (AmpConfig::get('catalog_disable') && in_array($type, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
-            $sql .= " AND " . Catalog::get_enable_filter($type, '`object_id`');
-        }
-
-        $user_filter = (AmpConfig::get('catalog_filter'))
-            ? Catalog::get_user_filter('rating_' . $type, $user?->getId() ?? -1)
-            : '';
-        if ($user_filter !== '') {
-            $sql .= " AND" . $user_filter;
-        }
-
-        if ($inputType === 'album_artist') {
-            $sql .= " AND `artist`.`album_count` > 0";
-        }
-
-        if ($inputType === 'song_artist') {
-            $sql .= " AND `artist`.`song_count` > 0";
-        }
-
-        if ($since > 0) {
-            $sql .= " AND `rating`.`date` >= '" . $since . "'";
-            if ($before > 0) {
-                $sql .= " AND `rating`.`date` <= '" . $before . "'";
-            }
-        }
-
-        return $sql . " GROUP BY `rating`.`object_id` ORDER BY MAX(`rating`.`rating`) DESC, MAX(`rating`.`date`) DESC ";
+        $this->connection->query(
+            'INSERT INTO `rating_average` (`object_type`, `object_id`, `average`, `latest`, `voters`) SELECT `object_type`, `object_id`, ROUND(AVG(`rating`), 2), MAX(`date`), COUNT(`user`) FROM `rating` WHERE `object_type` = ? AND `object_id` = ? GROUP BY `object_type`, `object_id` ON DUPLICATE KEY UPDATE `average` = VALUES(`average`), `latest` = VALUES(`latest`), `voters` = VALUES(`voters`)',
+            [$objectType, $objectId]
+        );
+        $this->connection->query(
+            'DELETE FROM `rating_average` WHERE `object_type` = ? AND `object_id` = ? AND NOT EXISTS (SELECT 1 FROM `rating` WHERE `rating`.`object_type` = ? AND `rating`.`object_id` = ?)',
+            [$objectType, $objectId, $objectType, $objectId]
+        );
     }
 }

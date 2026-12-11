@@ -117,6 +117,14 @@ interface PlaylistRepositoryInterface extends PlaylistObjectRepositoryInterface
     public function findSearchNames(int $userId, bool $ownedOnly): array;
 
     /**
+     * The catalogs a set of song, video or podcast episode ids live in, read a chunk at a time
+     *
+     * @param list<int> $objectIds
+     * @return list<int>
+     */
+    public function getCatalogIds(string $objectType, array $objectIds): array;
+
+    /**
      * Reads the playlists holding media of one catalog, optionally only the ones with no original-size art
      *
      * @return list<int>
