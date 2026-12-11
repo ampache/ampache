@@ -23,7 +23,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `wanted:scan` adds and accepts the albums MusicBrainz lists for favorite artists and needs `wanted` enabled
   * `wanted:clean` ignores wanted albums the library already holds, and `wanted:report` lists download attempts
   * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
-  * `run:updateCatalog -k` skips the garbage collection after an update and warns to run `-t` once at the end
+  * `run:updateCatalog -k` and `run:updateCatalogFolder -k` skip the garbage collection and warn to run `-t` once at the end
 * Database 860006
   * New `rating` and `user_flag` indexes by object type and id, for the highest rated and flagged lists
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists

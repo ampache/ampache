@@ -39,5 +39,6 @@ interface UpdateSingleCatalogFolderInterface
         bool $searchArtMode,
         bool $scanMode,
         ?string $moveDirPath,
+        bool $skipGarbage = false,
     ): void;
 }
