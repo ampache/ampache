@@ -77,8 +77,23 @@ final readonly class SearchAction implements ApplicationActionInterface
             }
         }
 
-        if ($rule_1 !== 'missing_artist') {
+        // the header bar, the only form sending object_type, sent empty would list everything: show the blank form
+        if ($this->requestParser->getFromRequest('object_type') !== '' && $this->requestParser->getFromRequest('rule_1_input') === '') {
+            echo new SearchFormView(
+                null,
+                null,
+                $searchType,
+                $this->videoRepository,
+                AmpConfig::get_web_path(),
+                $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)
+            )->render();
+        } elseif ($rule_1 !== 'missing_artist') {
             $browse = $this->browseFactory->create();
+            // the form sits beside its results on a wide screen and folds into a one-line summary on a phone
+            printf(
+                '<div class="search-page"><div class="search-panel"><button type="button" class="search-panel-toggle" aria-expanded="false"><span class="search-summary"></span><span class="search-panel-edit">%s</span></button><div class="search-panel-body">',
+                htmlspecialchars(T_('Edit'))
+            );
             echo new SearchFormView(
                 $browse,
                 null,
@@ -87,6 +102,7 @@ final readonly class SearchAction implements ApplicationActionInterface
                 AmpConfig::get_web_path('/client'),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)
             )->render();
+            echo '</div></div><div class="search-results">';
             echo new SearchOptionsView(
                 $browse,
                 $searchType,
@@ -106,6 +122,7 @@ final readonly class SearchAction implements ApplicationActionInterface
             $browse->set_type($searchType);
             $browse->show_objects($results);
             $browse->store();
+            echo '</div></div>';
         } else {
             $wartists = $this->missingArtistFinder->find($this->requestParser->getFromRequest('rule_1_input'));
             echo new MissingArtistsView(AmpConfig::get_web_path('/client'), $wartists)->render();

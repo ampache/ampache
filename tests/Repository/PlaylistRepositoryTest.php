@@ -135,10 +135,25 @@ class PlaylistRepositoryTest extends TestCase
         $this->subject->delete($this->playlist(666));
     }
 
+    public function testDeleteRemovesTheFolderPlacement(): void
+    {
+        $queries = [];
+        $this->connection->method('query')
+            ->willReturnCallback(function (string $sql) use (&$queries): PDOStatement {
+                $queries[] = $sql;
+
+                return $this->createMock(PDOStatement::class);
+            });
+
+        $this->subject->delete($this->playlist(666));
+
+        self::assertContains("DELETE FROM `playlist_folder_map` WHERE `object_type` = 'playlist' AND `object_id` = ?", $queries);
+    }
+
     public function testDeleteRemovesTheListItsEntriesAndItsStats(): void
     {
-        // playlist_data, playlist, then the three object_count tables
-        $this->connection->expects(static::exactly(5))
+        // playlist_data, playlist, its folder placement, then the three object_count tables
+        $this->connection->expects(static::exactly(6))
             ->method('query')
             ->with(self::anything(), [666]);
 

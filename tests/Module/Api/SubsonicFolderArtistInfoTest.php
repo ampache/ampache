@@ -35,6 +35,7 @@ use Ampache\Module\Api\Subsonic\MusicFolderResolverInterface;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Dba;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
@@ -81,6 +82,7 @@ class SubsonicFolderArtistInfoTest extends MockeryTestCase
             $responseHandler,
             $this->mock(SongRepositoryInterface::class),
             $this->mock(SonicAnalysisPluginResolverInterface::class),
+            $this->createStub(StatsListBuilderInterface::class),
         );
 
         $subject->getartistinfo2(['id' => 'fo-' . self::FOLDER, 'f' => 'json'], $this->user());
@@ -120,6 +122,7 @@ class SubsonicFolderArtistInfoTest extends MockeryTestCase
             $this->mock(SongRepositoryInterface::class),
             new Subsonic_Json_Data($this->mock(AlbumRepositoryInterface::class), $folderRepository, $this->mock(SongRepositoryInterface::class), $fields),
             $this->mock(Subsonic_Xml_Data::class),
+            $this->createStub(StatsListBuilderInterface::class),
         );
 
         $subject->getartistinfo(['id' => 'fo-' . self::FOLDER, 'f' => 'json'], $this->user());

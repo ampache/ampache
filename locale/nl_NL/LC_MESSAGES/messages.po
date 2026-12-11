@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-11-30 14:59+1000\n"
+"POT-Creation-Date: 2026-12-05 07:28+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Fritigern <fritigerngothly@gmail.com>, 2026\n"
 "Language-Team: Dutch (Netherlands) (https://app.transifex.com/ampache/teams/40984/nl_NL/)\n"
@@ -153,6 +153,9 @@ msgstr "E-mail"
 
 msgid "Website"
 msgstr "Website"
+
+msgid "A full address with its scheme, such as https://example.org"
+msgstr ""
 
 msgid "State"
 msgstr "Provincie"
@@ -601,6 +604,9 @@ msgstr "Basis afspeellijst"
 msgid "Cooldown Time"
 msgstr "Afkoel tijd"
 
+msgid "Digits only"
+msgstr ""
+
 msgid "minutes"
 msgstr "minuten"
 
@@ -894,6 +900,9 @@ msgstr "IPv4 of IPv6 adressen"
 msgid "Start"
 msgstr "Begin"
 
+msgid "An IPv4 or IPv6 address"
+msgstr ""
+
 msgid "End"
 msgstr "Einde"
 
@@ -968,6 +977,9 @@ msgstr "Muziek"
 
 msgid "Add Label"
 msgstr "Voeg label toe"
+
+msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
+msgstr ""
 
 msgid "Personal"
 msgstr "Persoonlijk"
@@ -2090,6 +2102,35 @@ msgstr ""
 "Deze test controleert of de web_path instelling goed is ingesteld. Als je "
 "hier geen vinkje ziet staan, dan is de instelling niet goed. "
 
+msgid ""
+"These URLs reached the web server but not Ampache, so their rewrite rules "
+"are not in place:"
+msgstr ""
+
+msgid "URL rewriting"
+msgstr ""
+
+msgid ""
+"This requests one rewritten URL for each of play, rest, rss and jellyfin. "
+"Ampache answers each of them, even for a feature you turned off; a 404 from "
+"the web server means the rules are missing: no .htaccess in that folder, "
+"Apache ignoring it (AllowOverride), or an nginx/other server config without "
+"them."
+msgstr ""
+
+msgid ".htaccess files"
+msgstr ""
+
+msgid ""
+"This compares each .htaccess under public/ with the .htaccess.dist shipped "
+"with this version. An upgrade only replaces the .dist files, so new rules "
+"never reach an installed .htaccess on their own. Missing files are skipped, "
+"as only Apache uses them."
+msgstr ""
+
+msgid "Update these files from their .htaccess.dist:"
+msgstr ""
+
 msgid "Date"
 msgstr "Datum"
 
@@ -2574,8 +2615,11 @@ msgstr "Grootte Limiet"
 msgid "Permalink"
 msgstr "Permalink"
 
-msgid "Options"
-msgstr "Opties"
+msgid "Start a new search?"
+msgstr ""
+
+msgid "New Search"
+msgstr ""
 
 msgid "Play Random Selection"
 msgstr "Speel willekeurige selectie"
@@ -2586,9 +2630,6 @@ msgstr "Plaats in wachtrij"
 msgid "Item Limit"
 msgstr "Maximaal aantal items"
 
-msgid "Rules"
-msgstr "Regels"
-
 msgid "Match"
 msgstr "Treffer"
 
@@ -2597,15 +2638,6 @@ msgstr "alle groepen"
 
 msgid "any groups"
 msgstr "eventuele groepen"
-
-msgid "all rules"
-msgstr "alle regels"
-
-msgid "any rule"
-msgstr "elke regel"
-
-msgid "Add Another Rule"
-msgstr "Nog een regel toevoegen"
 
 msgid "Add Group"
 msgstr "Groep toevoegen"
@@ -2838,6 +2870,12 @@ msgstr "Validatie mislukt"
 msgid "The validation key used isn't correct"
 msgstr "De validatie sleutel is onjuist"
 
+msgid "Do you really want to delete this Play Queue?"
+msgstr ""
+
+msgid "Remove"
+msgstr "Verwijderen"
+
 msgid "Send private message"
 msgstr "Privébericht versturen"
 
@@ -2864,6 +2902,9 @@ msgstr "Gebruiker is online"
 
 msgid "User is Offline Now"
 msgstr "Gebruiker is offline"
+
+msgid "Play Queues"
+msgstr ""
 
 msgid "Following"
 msgstr "Volgt"
@@ -3284,19 +3325,19 @@ msgid "XSPF"
 msgstr "XSPF"
 
 msgid "1 Star"
-msgstr ""
+msgstr "1 ster"
 
 msgid "2 Stars"
-msgstr ""
+msgstr "2 sterren"
 
 msgid "3 Stars"
-msgstr ""
+msgstr "3 sterren"
 
 msgid "4 Stars"
-msgstr ""
+msgstr "4 sterren"
 
 msgid "5 Stars"
-msgstr ""
+msgstr "5 sterren"
 
 msgid "Never"
 msgstr "Nooit"
@@ -3644,6 +3685,11 @@ msgid ""
 "Pauses this tab when another tab starts playing, so two players do not talk "
 "over each other. Tabs agree through browser storage, so it only covers the "
 "same browser profile."
+msgstr ""
+
+msgid ""
+"Saves what the web player is playing so you can continue it after signing in"
+" again. Off stops saving and hides Continue."
 msgstr ""
 
 msgid ""
@@ -4548,9 +4594,6 @@ msgstr "tik om het opnieuw te proberen"
 msgid "tap to undo"
 msgstr "tik om ongedaan te maken"
 
-msgid "Remove"
-msgstr "Verwijderen"
-
 msgid "Abort"
 msgstr "Afbreken"
 
@@ -4642,7 +4685,7 @@ msgstr "Toegevoegd aan afspeellijst"
 
 #, php-format
 msgid "Ampache version: %s"
-msgstr ""
+msgstr "Ampache versie: %s"
 
 msgid "Received an empty UPnP request"
 msgstr "Er is een leeg UPnP-verzoek ontvangen"
@@ -5259,6 +5302,9 @@ msgstr "Vul hier uw staat in"
 msgid "Please fill in your city"
 msgstr "Vul hier je woonplaats in"
 
+msgid "Invalid e-mail address"
+msgstr "Ongeldig e-mailadres"
+
 msgid "Update failed"
 msgstr "Bijwerken mislukt"
 
@@ -5304,14 +5350,23 @@ msgstr "Je moet de gebruikersovereenkomst accepteren"
 msgid "You must enter a Username"
 msgstr "Je moet een gebruikersnaam invoeren"
 
-msgid "Invalid e-mail address"
-msgstr "Ongeldig e-mailadres"
-
 msgid "You must enter a password"
 msgstr "U moet een wachtwoord opgeven"
 
 msgid "Failed to create user"
 msgstr "Het is niet gelukt om gebruiker aan te maken"
+
+msgid "Remove Group"
+msgstr ""
+
+msgid "Add Another Rule"
+msgstr "Nog een regel toevoegen"
+
+msgid "all rules"
+msgstr "alle regels"
+
+msgid "any rule"
+msgstr "elke regel"
 
 #, php-format
 msgid "Your search has been saved as a Playlist with the name %s"
@@ -5895,7 +5950,7 @@ msgstr ""
 "plug-in"
 
 msgid "Updating counts"
-msgstr ""
+msgstr "Aantallen bijwerken"
 
 msgid "Update table mapping, counts and delete garbage data"
 msgstr ""
@@ -5964,6 +6019,15 @@ msgstr "%s gebruiker %s aangemaakt met wachtwoord %s"
 
 msgid "User creation failed"
 msgstr "Aanmaken gebruiker mislukt"
+
+msgid "Check the .htaccess files against their .htaccess.dist"
+msgstr ""
+
+msgid "List the .htaccess files that need updating"
+msgstr ""
+
+msgid "The .htaccess files are up to date"
+msgstr ""
 
 msgid ""
 "Clear a cache. Only `perpetual_api_session` persists; object caches live for"
@@ -6098,105 +6162,125 @@ msgstr "Werk het Ampache-configuratiebestand bij"
 msgid "Update the config file"
 msgstr "Werk het configuratiebestand bij"
 
+msgid ""
+"Some .htaccess files are out of date, run admin:checkHtaccess to list them"
+msgstr ""
+
 msgid "Running in Write Mode. Make sure you've tested first!"
 msgstr ""
 "Wordt uitgevoerd in de schrijfmodus. Zorg ervoor dat je het eerst hebt "
 "getest!"
 
 msgid "Update the database to the latest version"
-msgstr ""
+msgstr "Werk de database bij naar de nieuwste versie"
 
 msgid "Display database update information"
-msgstr ""
+msgstr "Informatie over database-updates weergeven"
 
 #. HINT: config version string (e.g. 62)
 #, php-format
 msgid "Config version: %s"
-msgstr ""
+msgstr "Configuratieversie: %s"
 
 msgid "Unable to query the database, check your Ampache config"
 msgstr ""
+"Het is niet mogelijk om de database te raadplegen. Controleer je Ampache-"
+"configuratie"
 
 msgid "Missing database tables have been created"
-msgstr ""
+msgstr "Ontbrekende databasetabellen zijn aangemaakt"
 
 msgid ""
 "Your database is missing these tables. Use -e|--execute to recreate them"
 msgstr ""
+"Deze tabellen ontbreken in je database. Gebruik -e|--execute om ze opnieuw "
+"aan te maken"
+
+msgid "Missing database columns and indexes have been created"
+msgstr ""
+
+msgid ""
+"Your database is missing these columns or indexes. Use -e|--execute to "
+"recreate them"
+msgstr ""
 
 #, php-format
 msgid "Update failed! %s"
-msgstr ""
+msgstr "Update is mislukt! %s"
 
 msgid ""
 "Your database version is higher than the Ampache version. Use -e|--execute "
 "to rollback"
 msgstr ""
+"De versie van je database is hoger dan die van Ampache. Gebruik -e|--execute"
+" om de wijzigingen ongedaan te maken"
 
 msgid "Update Plugins automatically"
-msgstr ""
+msgstr "Plug-ins automatisch bijwerken"
 
 msgid "Update available"
 msgstr "Update beschikbaar"
 
 msgid "Update Preference Access Level"
-msgstr ""
+msgstr "Toegangsniveau voor voorkeuren bijwerken"
 
 msgid "Set the Subsonic password"
-msgstr ""
+msgstr "Stel het Subsonic-wachtwoord in"
 
 msgid "Update API key for user with the name `some-user`"
-msgstr ""
+msgstr "API-sleutel bijwerken voor de gebruiker met de naam `some-user`"
 
 #, php-format
 msgid "Bad Request: %s"
-msgstr ""
+msgstr "Ongeldig verzoek: %s"
 
 msgid "Upgrade a plugin"
-msgstr ""
+msgstr "Een plug-in upgraden"
 
 msgid "Upgrade the Last.FM plugin"
-msgstr ""
+msgstr "De Last.FM-plug-in bijwerken"
 
 msgid "Remove art which does not fit to the settings"
-msgstr ""
+msgstr "Verwijder afbeeldingen die niet bij de instellingen passen"
 
 msgid "Removes missing files from the database"
-msgstr ""
+msgstr "Verwijdert ontbrekende bestanden uit de database"
 
 msgid "Delete all thumbnails"
-msgstr ""
+msgstr "Alle miniaturen verwijderen"
 
 msgid "Disables dry-run"
-msgstr ""
+msgstr "Schakelt de proefmodus uit"
 
 msgid ""
 "Error: A minimum OR maximum height/width must be specified in the config"
 msgstr ""
+"Fout: Er moet een minimale OF maximale hoogte/breedte worden opgegeven in de"
+" configuratie"
 
 msgid "Minimum Dimensions: album_art_min_width AND album_art_min_height"
-msgstr ""
+msgstr "Minimale afmetingen: album_art_min_width EN album_art_min_height"
 
 msgid "Maximum Dimensions: album_art_max_width AND album_art_max_height"
-msgstr ""
+msgstr "Maximale afmetingen: album_art_max_width EN album_art_max_height"
 
 msgid "Running in Test Mode. Use -x to execute"
-msgstr ""
+msgstr "Wordt uitgevoerd in testmodus. Gebruik -x om uit te voeren"
 
 msgid "Run art size calculation"
-msgstr ""
+msgstr "Berekening van de afmetingen van de afbeelding uitvoeren"
 
 msgid "Fix database issues"
-msgstr ""
+msgstr "Databaseproblemen oplossen"
 
 msgid "Started art size calculation"
-msgstr ""
+msgstr "Begonnen met het berekenen van de afmetingen van de afbeelding"
 
 msgid "Finished art size calculation"
-msgstr ""
+msgstr "Berekening van het formaat van het voltooide kunstwerk"
 
 msgid "Run a UPnP broadcast"
-msgstr ""
+msgstr "Een UPnP-uitzending starten"
 
 msgid "Starting broadcasts..."
 msgstr "Uitzendingen starten..."
@@ -6211,164 +6295,169 @@ msgid "UPnP backend disabled. Broadcast skipped."
 msgstr "UPnP backend uitgeschakeld. Broadcast overgeslagen."
 
 msgid "Run the cache process"
-msgstr ""
+msgstr "Start het cacheproces"
 
 msgid "Start cache process"
-msgstr ""
+msgstr "Cacheproces starten"
 
 msgid "Completed cache process"
-msgstr ""
+msgstr "Cacheproces voltooid"
 
 msgid "Re-enable all disabled songs"
-msgstr ""
+msgstr "Alle uitgeschakelde nummers opnieuw inschakelen"
 
 msgid "Re-enable every disabled song"
-msgstr ""
+msgstr "Alle uitgeschakelde nummers opnieuw inschakelen"
 
 #, php-format
 msgid "Re-enabled %d songs"
-msgstr ""
+msgstr "%d nummers opnieuw ingeschakeld"
 
 msgid "Update the object cache tables"
-msgstr ""
+msgstr "Werk de objectcachetabellen bij"
 
 msgid "Convert filenames using a charset"
-msgstr ""
+msgstr "Bestandsnamen converteren met behulp van een tekenset"
 
 msgid "Enables `fire-and-forget`-mode (Disables prompting on rename)"
 msgstr ""
+"Schakelt de `fire-and-forget`-modus in (schakelt de vraag bij het hernoemen "
+"uit)"
 
 msgid "The destination charset"
-msgstr ""
+msgstr "De doel-tekenset"
 
 msgid "Name of Catalog (optional)"
-msgstr ""
+msgstr "Naam van de catalogus (optioneel)"
 
 msgid "Convert filenames to utf8 in `some-catalog`"
 msgstr ""
 
 msgid "php-iconv is required for this functionality, quitting"
-msgstr ""
+msgstr "Voor deze functionaliteit is php-iconv vereist. Afsluiten"
 
 msgid "Run the cron process"
-msgstr ""
+msgstr "Voer het cron-proces uit"
 
 msgid "Cron cache not enabled"
-msgstr ""
+msgstr "Cron-cache niet ingeschakeld"
 
 msgid "Cron process finished"
-msgstr ""
+msgstr "Cron-proces voltooid"
 
 msgid "Delete a media catalog"
-msgstr ""
+msgstr "Een mediacatalogus verwijderen"
 
 msgid "Delete the catalog with ID 3"
-msgstr ""
+msgstr "Verwijder de catalogus met ID 3"
 
 msgid "Disable a media catalog"
-msgstr ""
+msgstr "Een mediacatalogus uitschakelen"
 
 msgid "Disable the catalog with ID 3"
-msgstr ""
+msgstr "Schakel de catalogus met ID 3 uit"
 
 msgid "Enable a media catalog"
-msgstr ""
+msgstr "Een mediacatalogus inschakelen"
 
 msgid "Enable the catalog with ID 3"
-msgstr ""
+msgstr "Schakel de catalogus met ID 3 in"
 
 msgid "Export album art"
-msgstr ""
+msgstr "Albumhoezen exporteren"
 
 msgid "Metadata write mode (`linux` or `windows`)"
-msgstr ""
+msgstr "Schrijfmodus voor metagegevens (`linux` of `windows`)"
 
 msgid "Export album art for Linux from `some-catalog`"
 msgstr ""
 
 msgid "Start Album Art Dump"
-msgstr ""
+msgstr "Begin dump van albumhoezen"
 
 msgid "Album Art Dump Complete"
-msgstr ""
+msgstr "Dump van albumhoezen voltooid"
 
 msgid "Export all database art to local_metadata_dir"
-msgstr ""
+msgstr "Exporteer alle database-afbeeldingen naar local_metadata_dir"
 
 msgid "Clear the database image when the local file exists"
-msgstr ""
+msgstr "Wis de database-image als het lokale bestand bestaat"
 
 msgid "Start Art Dump"
-msgstr ""
+msgstr "Begin dump van afbeeldingen"
 
 msgid "Art Dump Complete"
-msgstr ""
+msgstr "Dump van afbeeldingen voltooid"
 
 msgid "Export catalog metadata to a file"
-msgstr ""
+msgstr "Metadata van de catalogus naar een bestand exporteren"
 
 msgid "Export all catalogs as CSV"
-msgstr ""
+msgstr "Alle catalogi exporteren als CSV"
 
 #, php-format
 msgid "Exported catalog metadata to %s"
-msgstr ""
+msgstr "Catalogusmetadata geëxporteerd naar %s"
 
 msgid "Export Playlists"
-msgstr ""
+msgstr "Afspeellijsten exporteren"
 
 msgid "Return remote play URL's instead of the local file"
 msgstr ""
+"Geef URL's voor afspelen op afstand weer in plaats van het lokale bestand"
 
 msgid "Output directory"
-msgstr ""
+msgstr "Uitvoermap"
 
 msgid ""
 "Playlist type ('albums', 'artists', 'playlists', 'smartlists'), (default: "
 "playlists)"
 msgstr ""
+"Type afspeellijst ('albums', 'artiesten', 'afspeellijsten', 'slimme "
+"lijsten'), (standaard: afspeellijsten)"
 
 msgid "Output type ('m3u', 'xspf', 'pls'), (default: m3u)"
-msgstr ""
+msgstr "Uitvoertype ('m3u', 'xspf', 'pls'), (standaard: m3u)"
 
 msgid "Playlist ID"
-msgstr ""
+msgstr "Afspeellijst-ID"
 
 msgid "Export playlists as m3u files to /tmp"
-msgstr ""
+msgstr "Speellijsten exporteren als m3u-bestanden naar /tmp"
 
 msgid "Create .htaccess files"
-msgstr ""
+msgstr ".htaccess-bestanden aanmaken"
 
 msgid "Include the optional web root .htaccess"
-msgstr ""
+msgstr "Voeg het optionele .htaccess-bestand in de webroot toe"
 
 msgid "Recreate Ampache .htaccess files"
-msgstr ""
+msgstr "De .htaccess-bestanden van Ampache opnieuw aanmaken"
 
 msgid "Failed to write config file"
-msgstr ""
+msgstr "Het is niet gelukt om het configuratiebestand op te slaan"
 
 msgid "Install the database"
-msgstr ""
+msgstr "Installeer de database"
 
 msgid "MySQL Port"
-msgstr ""
+msgstr "MySQL-poort"
 
 msgid "Ampache Database Password"
-msgstr ""
+msgstr "Wachtwoord voor de Ampache-database"
 
 msgid "Overwrite if Config Already Exists"
-msgstr ""
+msgstr "Overschrijven als configuratie al bestaat"
 
 msgid "Displays database update information"
-msgstr ""
+msgstr "Toont informatie over database-updates"
 
 msgid "Existing Ampache installation found"
-msgstr ""
+msgstr "Bestaande Ampache-installatie gevonden"
 
 msgid "Force specified, proceeding anyway"
-msgstr ""
+msgstr "Dwingen aangegeven, toch doorgaan"
 
 msgid "Database creation failed"
 msgstr "Aanmaken database mislukt"
@@ -6377,233 +6466,251 @@ msgid "Config file creation failed"
 msgstr "Aanmaken configuratiebestand mislukt"
 
 msgid "Change a Catalog path"
-msgstr ""
+msgstr "Een cataloguspad wijzigen"
 
 msgid "The name of the catalog to update"
-msgstr ""
+msgstr "De naam van de catalogus die moet worden bijgewerkt"
 
 msgid "Type of Catalog (optional)"
-msgstr ""
+msgstr "Catalogustype (optioneel)"
 
 msgid "New path"
-msgstr ""
+msgstr "Nieuw pad"
 
 msgid "Update the path of `some-catalog` to /new/path"
-msgstr ""
+msgstr "Pas het pad van `some-catalog` aan naar /nieuw/pad"
 
 msgid "Possible Duplicate"
-msgstr ""
+msgstr "Mogelijk duplicaat"
 
 msgid "Possible Duplicate Albums"
-msgstr ""
+msgstr "Mogelijke dubbele albums"
 
 msgid "Invalid Request"
 msgstr "Ongeldig verzoek"
 
 msgid "Print file tags"
-msgstr ""
+msgstr "Bestandslabels afdrukken"
 
 msgid "File Path"
-msgstr ""
+msgstr "Bestandspad"
 
 msgid "Print tags"
-msgstr ""
+msgstr "Labels afdrukken"
 
 #, php-format
 msgid "Using: %1$s AND %2$s for file pattern matching"
-msgstr ""
+msgstr "Gebruikt: %1$s EN %2$s voor het matchen van bestandspatronen"
 
 msgid "Raw results:"
 msgstr "Ruw resultaat:"
 
 #, php-format
 msgid "Final results seen by Ampache using %s:"
-msgstr ""
+msgstr "Eindresultaten zoals weergegeven door Ampache met behulp van %s:"
 
 msgid "Run the websocket server that listen-along broadcasting needs"
 msgstr ""
+"Start de websocket-server die nodig is voor het meeluisteren met "
+"uitzendingen"
 
 msgid "Listening port, default 8100"
 msgstr "Luisterpoort, standaard 8100"
 
 msgid "Run the websocket on port 8888"
-msgstr ""
+msgstr "Start de websocket op poort 8888"
 
 msgid "Show a system status and environment report"
-msgstr ""
+msgstr "Een rapport over de systeemstatus en de omgeving weergeven"
 
 msgid "Query the remote version (network access required)"
-msgstr ""
+msgstr "De versie op de externe server opvragen (netwerkverbinding vereist)"
 
 msgid "Print a headless status report"
-msgstr ""
+msgstr "Een statusrapport zonder kop afdrukken"
 
 msgid "up to date"
-msgstr ""
+msgstr "up-to-date"
 
 msgid "Environment"
-msgstr ""
+msgstr "Omgeving"
 
 msgid "Delete disabled songs"
-msgstr ""
+msgstr "Uitgeschakelde nummers verwijderen"
 
 msgid "Show a list of disabled songs"
-msgstr ""
+msgstr "Toon een lijst met uitgeschakelde nummers"
 
 msgid "The following songs would be deleted:"
-msgstr ""
+msgstr "De volgende nummers zouden worden verwijderd:"
 
 msgid "The following songs have been deleted:"
-msgstr ""
+msgstr "De volgende nummers zijn verwijderd:"
 
 msgid "Sort songs files"
-msgstr ""
+msgstr "Nummerbestanden sorteren"
 
 msgid "Rename files and keep them in the current folder"
-msgstr ""
+msgstr "Bestanden hernoemen en in de huidige map bewaren"
 
 msgid "Limit how many moves to allow before stopping"
-msgstr ""
+msgstr "Beperk het aantal toegestane zetten voordat het spel wordt gestopt"
 
 msgid "Replace all Windows-incompatible characters with an underscore"
 msgstr ""
+"Vervang alle tekens die niet compatibel zijn met Windows door een "
+"onderstrepingsteken"
 
 msgid "Sets the default name for `Various Artists`"
-msgstr ""
+msgstr "Stelt de standaardnaam in voor `Various Artists`"
 
 msgid "Sort a single file or folder path"
-msgstr ""
+msgstr "Een enkel bestand of een map pad sorteren"
 
 msgid "Sort song files"
-msgstr ""
+msgstr "Nummerbestanden sorteren"
 
 msgid "Consolidate old play history into summary counts"
-msgstr ""
+msgstr "Oude speelgeschiedenis samenvoegen tot overzichtelijke totalen"
 
 msgid "Only consolidate this count type (stream, skip, download)"
-msgstr ""
+msgstr "Consolideer alleen dit type telling (stream, overslaan, download)"
 
 msgid "Show what would be consolidated (dry-run)"
-msgstr ""
+msgstr "Laat zien wat er zou worden samengevoegd (proefdraaien)"
 
 msgid ""
 "Stats consolidation is disabled. Set stats_consolidate_threshold in your "
 "ampache.cfg.php to the number of days of detailed play history to keep"
 msgstr ""
+"Het samenvoegen van statistieken is uitgeschakeld. Stel in je "
+"ampache.cfg.php de parameter `stats_consolidate_threshold` in op het aantal "
+"dagen gedetailleerde afspeelgeschiedenis dat je wilt bewaren"
 
 #, php-format
 msgid "%d rows consolidated into %d summary rows"
-msgstr ""
+msgstr "%d rijen samengevoegd tot %d samenvattingsrijen"
 
 msgid "Run OPTIMIZE TABLE on object_count to reclaim disk space"
-msgstr ""
+msgstr "Voer OPTIMIZE TABLE uit op object_count om schijfruimte vrij te maken"
 
 #. HINT: %1 row count, %2 group count
 #, php-format
 msgid "%d rows would be consolidated into %d summary rows (dry-run)"
 msgstr ""
+"%d rijen zouden worden samengevoegd tot %d samenvattingsrijen (proefdraai)"
 
 msgid "Restore consolidated play history from the archive"
-msgstr ""
+msgstr "Geconsolideerde speelgeschiedenis uit het archief herstellen"
 
 msgid "Show what would be restored (dry-run)"
-msgstr ""
+msgstr "Laat zien wat er zou worden hersteld (proefdraaien)"
 
 msgid "The play history archive is empty, there is nothing to restore"
 msgstr ""
+"Het archief met speelgeschiedenis is leeg; er is niets om te herstellen"
 
 #. HINT: %1 archived row count, %2 rebuilt album/artist/podcast row count
 #, php-format
 msgid "%d rows restored, %d album/artist/podcast rows rebuilt"
-msgstr ""
+msgstr "%d rijen hersteld, %d album-/artiest-/podcast-rijen opnieuw opgebouwd"
 
 #, php-format
 msgid "%d rows would be restored (dry-run)"
-msgstr ""
+msgstr "Er zouden %d rijen worden hersteld (proefdraaien)"
 
 msgid ""
 "Perform catalog actions for all files of a catalog. If no options are given,"
 " the defaults actions -ceagt are assumed"
 msgstr ""
+"Voer catalogusacties uit voor alle bestanden in een catalogus. Als er geen "
+"opties worden opgegeven, worden de standaardacties -ceagt gebruikt"
 
 msgid "Adds new media files to the database"
-msgstr ""
+msgstr "Voegt nieuwe mediabestanden toe aan de database"
 
 msgid "Gathers media Art"
-msgstr ""
+msgstr "Verzamelt mediakunst"
 
 msgid "Reads your files and updates the database to match changes"
 msgstr ""
+"Leest je bestanden en werkt de database bij op basis van de wijzigingen"
 
 msgid "Find missing files and print a list of filenames"
-msgstr ""
+msgstr "Zoek ontbrekende bestanden en druk een lijst met bestandsnamen af"
 
 msgid "Update local object metadata using external plugins"
-msgstr ""
+msgstr "Lokale objectmetadata bijwerken met behulp van externe plug-ins"
 
 msgid "Adds new media files and imports playlist files"
-msgstr ""
+msgstr "Voegt nieuwe mediabestanden toe en importeert afspeellijstbestanden"
 
 msgid "Optimizes database tables"
-msgstr ""
+msgstr "Optimaliseert databasetabellen"
 
 msgid "Scan Local Catalog folders for folder browsing"
-msgstr ""
+msgstr "Lokale catalogusmappen scannen om door mappen te bladeren"
 
 msgid "Temporarily deactivates PHP memory limit"
-msgstr ""
+msgstr "Schakelt de PHP-geheugenlimiet tijdelijk uit"
 
 msgid "Update the local catalog called `some-catalog`"
-msgstr ""
+msgstr "Werk de lokale catalogus met de naam `some-catalog` bij"
 
 msgid "Perform catalog actions for a single file"
-msgstr ""
+msgstr "Catalogusacties uitvoeren voor één bestand"
 
 msgid "Move file in the database to a new location"
-msgstr ""
+msgstr "Verplaats het bestand in de database naar een nieuwe locatie"
 
 msgid "Update file path in the database to a new location"
-msgstr ""
+msgstr "Pas het bestandspad in de database aan naar een nieuwe locatie"
 
 #. HINT: filename (/tmp/some-file.mp3) OR folder path (/tmp/Artist/Album)
 #, php-format
 msgid "Update %s in the catalog `some-catalog`"
-msgstr ""
+msgstr "Werk %s bij in de catalogus `some-catalog`"
 
 #, php-format
 msgid "Rename %s to %s in the catalog `some-catalog`"
-msgstr ""
+msgstr "Hernoem %s naar %s in de catalogus `some-catalog`"
 
 msgid "Move (-m|--move) cannot be used with other options enabled"
 msgstr ""
+"De optie 'Move' (-m|--move) kan niet worden gebruikt als andere opties zijn "
+"ingeschakeld"
 
 msgid "Rename (-r|--rename) cannot be used with other options enabled"
 msgstr ""
+"De optie 'Rename' (-r|--rename) kan niet worden gebruikt als er andere "
+"opties zijn ingeschakeld"
 
 msgid "Perform catalog actions for a single folder"
-msgstr ""
+msgstr "Catalogusacties uitvoeren voor één map"
 
 msgid "Update the database collation and charset"
-msgstr ""
+msgstr "Werk de collatie en tekenset van de database bij"
 
 msgid "Update the database"
-msgstr ""
+msgstr "Werk de database bij"
 
 msgid ""
 "This script makes changes to your database based on your config settings"
 msgstr ""
+"Dit script brengt wijzigingen aan in je database op basis van je "
+"configuratie-instellingen"
 
 #, php-format
 msgid "Target charset: %s"
-msgstr ""
+msgstr "Doeltekenset: %s"
 
 #, php-format
 msgid "Target collation: %s"
-msgstr ""
+msgstr "Doelsortering: %s"
 
 #, php-format
 msgid "Table engine: %s"
-msgstr ""
+msgstr "Tabelengine: %s"
 
 msgid "Nothing out of sync. No changes needed"
 msgstr ""
@@ -6621,7 +6728,7 @@ msgid "Failed to fix %s"
 msgstr ""
 
 msgid "Collection Items"
-msgstr ""
+msgstr "Collectiestukken"
 
 msgid "Playlist Folders"
 msgstr ""
@@ -6630,7 +6737,7 @@ msgid "Current Playlist"
 msgstr "Huidige afspeellijst"
 
 msgid "Playlist Items"
-msgstr ""
+msgstr "Items in de afspeellijst"
 
 msgid "Shoutbox Records"
 msgstr "Shoutbox Records"
@@ -6646,28 +6753,33 @@ msgid_plural ""
 "This view has %d items and is too large to show all at once (limit %d). "
 "Enable paging or narrow your filters."
 msgstr[0] ""
+"Deze weergave bevat %d item en is te groot om in één keer weer te geven "
+"(limiet %d). Schakel paginering in of verfijn je filters."
 msgstr[1] ""
+"Deze weergave bevat %d items en is te groot om in één keer weer te geven "
+"(limiet %d). Schakel paginering in of verfijn je filters."
 
 msgid "Browse was not found or expired, try reloading the page"
 msgstr ""
+"'Browse' is niet gevonden of is verlopen. Probeer de pagina opnieuw te laden"
 
 msgid "0 Stars"
-msgstr ""
+msgstr "0 sterren"
 
 msgid "Album Data"
-msgstr ""
+msgstr "Albumgegevens"
 
 msgid "Length (in minutes)"
 msgstr "Lengte (in minuten)"
 
 msgid "Disk Count"
-msgstr ""
+msgstr "Aantal schijven"
 
 msgid "Song Count"
-msgstr ""
+msgstr "Aantal nummers"
 
 msgid "Database ID"
-msgstr ""
+msgstr "Database-ID"
 
 msgid "My Rating"
 msgstr ""
@@ -8380,8 +8492,140 @@ msgstr ""
 msgid "Home Dashboard"
 msgstr ""
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
+#: Search::BASE_TYPES
+msgid "after"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "contains"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not contain"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not equal"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not match regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not sound like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "ends with"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "equals"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has loved"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has not rated"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 1 star"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 5 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is false"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is true"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "matches regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "sounds like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "starts with"
 msgstr ""
 
 # This file lists all translatable strings from the Ampache preference table
@@ -9155,6 +9399,10 @@ msgid "Auto-pause between tabs"
 msgstr "Automatisch pauzeren tussen tabs"
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid ""
 "Remove tracks before the current playlist item in the webplayer when played"
 msgstr ""
@@ -9206,6 +9454,10 @@ msgid "Metadata"
 msgstr "Metadata"
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr "Notificatie"
 
@@ -9232,3 +9484,15 @@ msgstr "Zijbalk"
 #: Ampache preference subcategory
 msgid "Transcoding"
 msgstr "Transcodering"
+
+#: Ampache preference subcategory
+msgid "Upnp"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
+msgstr ""

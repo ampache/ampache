@@ -136,7 +136,7 @@ final class RecentlyPlayedView extends AbstractView
 
     public function getMoreLink(): string
     {
-        return $this->webPath . '/stats.php?action=recent_song' . (($this->userId > 0) ? '&user_id=' . $this->userId : '');
+        return $this->webPath . '/stats.php?action=recent_song' . (($this->userOnly) ? '&user_id=' . $this->userId : '');
     }
 
     public function getPlayedColumnClass(): string

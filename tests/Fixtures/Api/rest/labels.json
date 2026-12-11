@@ -12,7 +12,11 @@
             "category": "tag_generated",
             "email": null,
             "website": null,
-            "user": ""
+            "user": "",
+            "creation_date": 1766102000,
+            "mbid": null,
+            "country": null,
+            "active": true
         },
         {
             "id": "3211",
@@ -24,7 +28,11 @@
             "category": "tag_generated",
             "email": null,
             "website": null,
-            "user": ""
+            "user": "",
+            "creation_date": 1766102000,
+            "mbid": null,
+            "country": null,
+            "active": true
         }
     ]
 }

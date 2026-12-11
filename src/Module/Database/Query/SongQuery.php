@@ -51,6 +51,19 @@ final class SongQuery implements QueryInterface
         'no_tag',
         'not_like',
         'not_starts_with',
+        'flagged',
+        'flagged_by',
+        'flagged_gt',
+        'flagged_lt',
+        'rated_by',
+        'rated_gt',
+        'rated_lt',
+        'rated',
+        'played_by',
+        'played_days',
+        'played_gt',
+        'played_lt',
+        'played',
         'regex_match',
         'regex_not_match',
         'starts_with',
@@ -80,6 +93,10 @@ final class SongQuery implements QueryInterface
         'last_played',
         'name',
         'object_count',
+        'play_count',
+        'play_date',
+        'flag_date',
+        'rating_avg',
         'rand',
         'rating',
         'time',
@@ -134,6 +151,16 @@ final class SongQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'flagged':
+            case 'flagged_by':
+            case 'flagged_gt':
+            case 'flagged_lt':
+            case 'rated':
+            case 'rated_by':
+            case 'rated_gt':
+            case 'rated_lt':
+                $filter_sql = ObjectActivityFilter::filter($query, $filter, $value, 'song', 'song');
+                break;
             case 'id':
                 $filter_sql = " `song`.`id` IN (";
                 foreach ($value as $uid) {
@@ -152,25 +179,11 @@ final class SongQuery implements QueryInterface
                 $filter_sql = " (`song`.`id` NOT IN (SELECT `object_id` FROM `tag_map` WHERE `object_type`='song')) AND ";
                 break;
             case 'mood':
-                $query->set_join('LEFT', '`mood_map`', '`mood_map`.`object_id`', '`song`.`id`', 100);
-                $filter_sql = " `mood_map`.`object_type`='song' AND (";
-
-                foreach ($value as $mood_id) {
-                    $filter_sql .= "`mood_map`.`mood_id`='" . Dba::escape($mood_id) . "' AND ";
-                }
-
-                $filter_sql = rtrim($filter_sql, 'AND ') . ") AND ";
+                $filter_sql = TagMapFilter::all('mood_map', 'song', '`song`.`id`', $value);
                 break;
             case 'genre':
             case 'tag':
-                $query->set_join('LEFT', '`tag_map`', '`tag_map`.`object_id`', '`song`.`id`', 100);
-                $filter_sql = " `tag_map`.`object_type`='song' AND (";
-
-                foreach ($value as $tag_id) {
-                    $filter_sql .= "`tag_map`.`tag_id`='" . Dba::escape($tag_id) . "' AND ";
-                }
-
-                $filter_sql = rtrim($filter_sql, 'AND ') . ") AND ";
+                $filter_sql = TagMapFilter::all('tag_map', 'song', '`song`.`id`', $value);
                 break;
             case 'equal':
             case 'exact_match':
@@ -209,11 +222,13 @@ final class SongQuery implements QueryInterface
                 }
 
                 break;
+            case 'played':
+            case 'played_by':
+            case 'played_days':
+            case 'played_gt':
+            case 'played_lt':
             case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `song`.`played`='0' AND ";
-                }
-
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'song', 'song');
                 break;
             case 'album':
                 $filter_sql = " `song`.`album` = '" . Dba::escape($value) . "' AND ";
@@ -260,8 +275,7 @@ final class SongQuery implements QueryInterface
                     : " `song`.`id` IN (SELECT `object_id` FROM `rating` WHERE `object_type` = 'song' AND `user` = " . (int) $query->user_id . " AND `rating` = '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog_enabled':
-                $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`song`.`catalog`', 100);
-                $filter_sql = " `catalog`.`enabled` = '1' AND ";
+                $filter_sql = Catalog::id_list_filter('`song`.`catalog`', Catalog::get_enabled_catalog_ids()) . ' AND ';
                 break;
             case 'license':
                 $filter_sql = " `song`.`license` = '" . (int) $value . "' AND ";
@@ -282,6 +296,11 @@ final class SongQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'flag_date':
+            case 'rating_avg':
+                $sql   = ObjectActivityFilter::sort($query, $field, 'song', 'song', $order);
+                $order = '';
+                break;
             case 'name':
             case 'title':
                 $sql = "`song`.`title`";
@@ -329,6 +348,10 @@ final class SongQuery implements QueryInterface
                 $sql = sprintf('`user_flag`.`date` %s, `rating`.`rating` %s, `rating`.`date`', $order, $order);
                 $query->set_join_and_and('LEFT', "`user_flag`", "`user_flag`.`object_id`", "`song`.`id`", "`user_flag`.`object_type`", "'song'", "`user_flag`.`user`", (string) $query->user_id, 100);
                 $query->set_join_and_and('LEFT', "`rating`", "`rating`.`object_id`", "`song`.`id`", "`rating`.`object_type`", "'song'", "`rating`.`user`", (string) $query->user_id, 100);
+                break;
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'song', 'song');
                 break;
             case 'object_count':
                 $sql = "count(`object_count`.`object_id`)";

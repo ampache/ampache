@@ -29,8 +29,7 @@ use Ampache\Gui\View\AbstractView;
 use Ampache\Module\Util\AjaxUriRetrieverInterface;
 use Ampache\Module\Util\EnvironmentInterface;
 use Ampache\Module\Util\Ui;
-use Exception;
-use Idleberg\ViteManifest\Manifest;
+use JsonException;
 use Override;
 
 /**
@@ -56,6 +55,7 @@ final class ScriptsView extends AbstractView
         private readonly EnvironmentInterface $environment,
         private readonly string $webPath,
         private readonly AjaxUriRetrieverInterface $ajaxUriRetriever,
+        private readonly string $manifest = __DIR__ . '/../../../public/client/dist/.vite/manifest.json',
     ) {}
 
     /**
@@ -67,24 +67,28 @@ final class ScriptsView extends AbstractView
     }
 
     /**
-     * The built bundle's url, or null when no manifest has been built.
+     * The built bundle's url, or null when the manifest is missing, unreadable or has no main.js entry.
      */
     public function getEntrypointUrl(): ?string
     {
-        $manifest = __DIR__ . '/../../../public/client/dist/.vite/manifest.json';
-        if (!file_exists($manifest)) {
+        if (!file_exists($this->manifest)) {
             return null;
         }
 
         try {
-            $entrypoint = new Manifest($manifest, $this->webPath . '/dist/')->getEntrypoint('src/js/main.js', false);
-        } catch (Exception $exception) {
-            debug_event(self::class, 'Vite manifest error: ' . $exception->getMessage(), 3);
+            $entries = json_decode((string) file_get_contents($this->manifest), true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $jsonException) {
+            debug_event(self::class, 'Vite manifest error: ' . $jsonException->getMessage(), 3);
 
             return null;
         }
 
-        return ($entrypoint !== []) ? (string) $entrypoint['url'] : null;
+        $file = $entries['src/js/main.js']['file'] ?? null;
+        if (!is_string($file)) {
+            return null;
+        }
+
+        return $this->webPath . '/dist/' . $file;
     }
 
     /**

@@ -32,8 +32,8 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\System\Dba;
 use Ampache\Module\Util\Ui;
+use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
 use DOMDocument;
@@ -112,6 +112,14 @@ class Api
         Method\Api8\Download8Method::ACTION => Method\Api8\Download8Method::class,
         Method\AbstractFlagMethod::ACTION => Method\Api8\Flag8Method::class,
         Method\Api8\Folders8Method::ACTION => Method\Api8\Folders8Method::class,
+        Method\Api8\PlayQueue8Method::ACTION => Method\Api8\PlayQueue8Method::class,
+        Method\Api8\PlayQueueDelete8Method::ACTION => Method\Api8\PlayQueueDelete8Method::class,
+        Method\Api8\PlayQueueEdit8Method::ACTION => Method\Api8\PlayQueueEdit8Method::class,
+        Method\Api8\PlayQueueRemove8Method::ACTION => Method\Api8\PlayQueueRemove8Method::class,
+        Method\Api8\PlayQueueSave8Method::ACTION => Method\Api8\PlayQueueSave8Method::class,
+        Method\Api8\PlayQueues8Method::ACTION => Method\Api8\PlayQueues8Method::class,
+        Method\Api8\PlayQueueRemove8Method::REST_ACTION => Method\Api8\PlayQueueRemove8Method::class,
+        Method\Api8\PlayQueueSave8Method::REST_ACTION => Method\Api8\PlayQueueSave8Method::class,
         Method\Api8\PlaylistFolderAdd8Method::ACTION => Method\Api8\PlaylistFolderAdd8Method::class,
         Method\Api8\PlaylistFolderAdd8Method::REST_ACTION => Method\Api8\PlaylistFolderAdd8Method::class,
         Method\Api8\PlaylistFolderCreate8Method::ACTION => Method\Api8\PlaylistFolderCreate8Method::class,
@@ -219,6 +227,10 @@ class Api
         Method\ShareEditMethod::REST_ACTION => Method\ShareEditMethod::class,
         Method\ShareMethod::ACTION => Method\ShareMethod::class,
         Method\SharesMethod::ACTION => Method\SharesMethod::class,
+        Method\Api8\SmartlistCreate8Method::ACTION => Method\Api8\SmartlistCreate8Method::class,
+        Method\Api8\SmartlistCreate8Method::REST_ACTION => Method\Api8\SmartlistCreate8Method::class,
+        Method\Api8\SmartlistEdit8Method::ACTION => Method\Api8\SmartlistEdit8Method::class,
+        Method\Api8\SmartlistEdit8Method::REST_ACTION => Method\Api8\SmartlistEdit8Method::class,
         Method\SmartlistDeleteMethod::ACTION => Method\SmartlistDeleteMethod::class,
         Method\SmartlistDeleteMethod::REST_ACTION => Method\SmartlistDeleteMethod::class,
         Method\SmartlistMethod::ACTION => Method\SmartlistMethod::class,
@@ -241,6 +253,7 @@ class Api
         Method\AbstractUpdateArtistInfoMethod::ACTION => Method\Api8\UpdateArtistInfo8Method::class,
         Method\AbstractUpdateArtMethod::ACTION => Method\Api8\UpdateArt8Method::class,
         Method\AbstractUpdateFromTagsMethod::ACTION => Method\Api8\UpdateFromTags8Method::class,
+        Method\Api8\PodcastEpisodeUpdate8Method::ACTION => Method\Api8\PodcastEpisodeUpdate8Method::class,
         Method\UpdatePodcastMethod::ACTION => Method\UpdatePodcastMethod::class,
         Method\UpdatePodcastMethod::REST_ACTION => Method\UpdatePodcastMethod::class,
         Method\Api8\Upload8Method::ACTION => Method\Api8\Upload8Method::class,
@@ -263,8 +276,8 @@ class Api
     ];
 
     public static ?Browse $browse         = null;
-    public static string $version         = '8.5.0'; // AMPACHE_VERSION
-    public static string $version_numeric = '850000'; // AMPACHE_VERSION
+    public static string $version         = '8.6.0'; // AMPACHE_VERSION
+    public static string $version_numeric = '860000'; // AMPACHE_VERSION
 
     /**
      * check_access
@@ -317,7 +330,7 @@ class Api
                 echo Json8_Data::empty($empty_type);
                 break;
             default:
-                echo Xml8_Data::empty();
+                echo Xml8_Data::empty($empty_type);
         }
     }
 
@@ -698,27 +711,11 @@ class Api
         }
 
         // We need to also get the 'last update' of the catalog information in an RFC 2822 Format
-        $sql = <<<SQL
-            SELECT `catalog`.`update`, `catalog`.`add`, `catalog`.`clean`, `maxid`.`max_song`, `maxid`.`max_album`, `maxid`.`max_artist`, `maxid`.`max_video`, `maxid`.`max_podcast`, `maxid`.`max_podcast_episode`
-            FROM (
-               SELECT MAX(`last_update`) AS `update`,
-                      MAX(`last_add`) AS `add`,
-                      MAX(`last_clean`) AS `clean`
-               FROM `catalog`
-            ) AS `catalog`
-            LEFT JOIN (
-                SELECT (SELECT MAX(`id`) FROM `song`) AS `max_song`,
-                       (SELECT MAX(`id`) FROM `album`) AS `max_album`,
-                       (SELECT MAX(`id`) FROM `artist`) AS `max_artist`,
-                       (SELECT MAX(`id`) FROM `video`) AS `max_video`,
-                       (SELECT MAX(`id`) FROM `podcast`) AS `max_podcast`,
-                       (SELECT MAX(`id`) FROM `podcast_episode`) AS `max_podcast_episode`
-            ) AS `maxid` ON 1=1;
-            SQL;
-        $db_results = Dba::read($sql);
-        $details    = Dba::fetch_assoc($db_results);
-        $counts     = Catalog::get_server_counts($client->id);
-        $playlists  = (AmpConfig::get('hide_search', false))
+        $catalogRepository = self::getCatalogRepository();
+        $details           = $catalogRepository->getLastActivity();
+        $maxIds            = $catalogRepository->getMaxIds();
+        $counts            = Catalog::get_server_counts($client->id);
+        $playlists         = (AmpConfig::get('hide_search', false))
             ? $counts['playlist']
             : $counts['playlist'] + $counts['search'];
         $autharray = (!empty($token))
@@ -737,15 +734,15 @@ class Api
         $outarray = [
             'api' => self::$version,
             'session_expire' => $session_expire,
-            'update' => date("c", (int) $details['update']),
-            'add' => date("c", (int) $details['add']),
-            'clean' => date("c", (int) $details['clean']),
-            'max_song' => (int) $details['max_song'],
-            'max_album' => (int) $details['max_album'],
-            'max_artist' => (int) $details['max_artist'],
-            'max_video' => (int) $details['max_video'],
-            'max_podcast' => (int) $details['max_podcast'],
-            'max_podcast_episode' => (int) $details['max_podcast_episode'],
+            'update' => date("c", $details['update']),
+            'add' => date("c", $details['add']),
+            'clean' => date("c", $details['clean']),
+            'max_song' => $maxIds['song'],
+            'max_album' => $maxIds['album'],
+            'max_artist' => $maxIds['artist'],
+            'max_video' => $maxIds['video'],
+            'max_podcast' => $maxIds['podcast'],
+            'max_podcast_episode' => $maxIds['podcast_episode'],
             'songs' => $counts['song'],
             'albums' => $counts['album'],
             'artists' => $counts['artist'],
@@ -769,6 +766,16 @@ class Api
     }
 
     /**
+     * Turns a metadata field name into a valid XML element name.
+     */
+    public static function xml_element_name(string $name): string
+    {
+        $name = (string) preg_replace('/[^\p{L}\p{N}_.-]/u', '_', $name);
+
+        return (preg_match('/^[\p{L}_]/u', $name) === 1) ? $name : '_' . $name;
+    }
+
+    /**
      * @deprecated inject dependency
      */
     private static function getBrowseFactory(): BrowseFactoryInterface
@@ -776,6 +783,16 @@ class Api
         global $dic;
 
         return $dic->get(BrowseFactoryInterface::class);
+    }
+
+    /**
+     * @deprecated inject by constructor
+     */
+    private static function getCatalogRepository(): CatalogRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(CatalogRepositoryInterface::class);
     }
 
     /**

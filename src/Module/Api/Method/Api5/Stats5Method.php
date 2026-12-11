@@ -35,9 +35,8 @@ use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Database\Query\Random;
-use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Stats;
-use Ampache\Module\Statistics\Userflag;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Module\System\Session;
 use Ampache\Repository\AlbumRepositoryInterface;
@@ -64,6 +63,7 @@ final class Stats5Method implements MethodInterface
         private ModelFactoryInterface $modelFactory,
         private BrowseFactoryInterface $browseFactory,
         private StreamFactoryInterface $streamFactory,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -196,18 +196,18 @@ final class Stats5Method implements MethodInterface
         $filter  = $input['filter'] ?? '';
         switch ($filter) {
             case 'newest':
-                $results = Stats::get_newest($type, $limit, $offset, 0, $user);
+                $results = $this->statsListBuilder->newest($type, $limit, $offset, 0, $user);
                 $offset  = 0;
                 $limit   = 0;
                 break;
             case 'highest':
-                $results = Rating::get_highest($type, $limit, $offset, $userId);
+                $results = $this->statsListBuilder->highest($type, $limit, $offset, $userId);
                 $offset  = 0;
                 $limit   = 0;
                 break;
             case 'frequent':
                 $threshold = (int) ($this->configContainer->get(ConfigurationKeyEnum::STATS_THRESHOLD) ?? 7);
-                $results   = Stats::get_top($type, $limit, $threshold, $offset, $user);
+                $results   = $this->statsListBuilder->top($type, $limit, $threshold, $offset, $user);
                 $offset    = 0;
                 $limit     = 0;
                 break;
@@ -216,12 +216,12 @@ final class Stats5Method implements MethodInterface
                 $newest  = $filter == 'recent';
                 $results = ($user->id)
                     ? $user->get_recently_played($type, $limit, $offset, $newest)
-                    : Stats::get_recent($type, $limit, $offset, null, $newest);
+                    : $this->statsListBuilder->recent($type, $limit, $offset, null, $newest);
                 $offset = 0;
                 $limit  = 0;
                 break;
             case 'flagged':
-                $results = Userflag::get_latest($type, $user, $limit, $offset);
+                $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset);
                 $offset  = 0;
                 $limit   = 0;
                 break;

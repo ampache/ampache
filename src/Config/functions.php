@@ -26,9 +26,6 @@ declare(strict_types=1);
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\NowPlaying\NowPlayingView;
 use Ampache\Module\Api\Api;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
-use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Core;
@@ -444,39 +441,11 @@ function check_config_writable(): bool
 }
 
 /**
- * check_htaccess_rest_writable
+ * An htaccess can be written when the file is writable, or when it does not exist yet and its folder is.
  */
-function check_htaccess_rest_writable(): bool
+function check_htaccess_writable(string $file): bool
 {
-    return ((file_exists(__DIR__ . '/../../public/rest/.htaccess') && is_writeable(__DIR__ . '/../../public/rest/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/rest/.htaccess') && is_writeable(__DIR__ . '/../../public/rest/')));
-}
-
-/**
- * check_htaccess_play_writable
- */
-function check_htaccess_play_writable(): bool
-{
-    return ((file_exists(__DIR__ . '/../../public/client/play/.htaccess') && is_writeable(__DIR__ . '/../../public/client/play/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/client/play/.htaccess') && is_writeable(__DIR__ . '/../../public/client/play/')));
-}
-
-/**
- * check_htaccess_jellyfin_writable
- */
-function check_htaccess_jellyfin_writable(): bool
-{
-    return ((file_exists(__DIR__ . '/../../public/jellyfin/.htaccess') && is_writeable(__DIR__ . '/../../public/jellyfin/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/jellyfin/.htaccess') && is_writeable(__DIR__ . '/../../public/jellyfin/')));
-}
-
-/**
- * check_htaccess_public_writable
- */
-function check_htaccess_public_writable(): bool
-{
-    return ((file_exists(__DIR__ . '/../../public/client/.htaccess') && is_writeable(__DIR__ . '/../../public/client/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/client/.htaccess') && is_writeable(__DIR__ . '/../../public/client/')));
+    return (file_exists($file) && is_writeable($file)) || (!file_exists($file) && is_writeable(dirname($file)));
 }
 
 /**
@@ -1258,30 +1227,4 @@ function get_theme(string $name): ?array
     $_mapcache[$name] = $results;
 
     return $results;
-}
-
-/**
- * @deprecated Will be removed
- */
-function canEditArtist(
-    Artist $artist,
-    int $userId,
-): bool {
-    if (
-        AmpConfig::get('upload_allow_edit')
-        && $artist->user !== null
-        && $userId == $artist->user
-    ) {
-        return true;
-    }
-
-    global $dic;
-    if (!$dic) {
-        return false;
-    }
-
-    return $dic->get(PrivilegeCheckerInterface::class)->check(
-        AccessTypeEnum::INTERFACE,
-        AccessLevelEnum::CONTENT_MANAGER
-    );
 }

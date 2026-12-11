@@ -279,6 +279,83 @@ $labels = $this->getLabels(); ?>
         $.getJSON(jsAjaxUrl + '?page=player&action=' + state + '&oid=' + obj.oid + '&type=' + obj.type + '&time=' + Math.round(position || 0));
     }
 
+    // Stores the queue and position on the server so the next login can offer to resume it; random and democratic items are kept as the stream to restart.
+    var queueSaveTimer = null;
+    function saveQueueState(leaving)
+    {
+        queueSaveTimer = null;
+        if (typeof jsAjaxUrl === 'undefined' || jplaylist === null || !jplaylist.playlist) {
+            return;
+        }
+        var tokens = [];
+        var current = 0;
+        var currentIsStream = false;
+        $(".jp-playlist li").each(function (index) {
+            var item = jplaylist.playlist[index];
+            var type = item ? item['media_type'] : '';
+            var mediaId = jpItemAttr($(this), 'data-media_id');
+            var token = '';
+            if (['song', 'video', 'live_stream', 'podcast_episode'].indexOf(type) !== -1 && mediaId !== '') {
+                token = type + ':' + mediaId;
+            } else if (type === 'democratic' || type === 'random') {
+                // these carry no media id of their own, so what they draw from is read back out of the play url
+                // jPlayer keeps the stream under its format key (mp3, flac, ...), so the play url is the string that names /play/
+                var itemUrl = Object.keys(item).map(function (key) { return item[key]; }).filter(function (value) {
+                    return typeof value === 'string' && value.indexOf('/play/') !== -1;
+                })[0] || '';
+                var drawId = /(?:demo_id|random_id)[=\/](\d+)/.exec(itemUrl);
+                var randomType = /random_type[=\/]([a-z_]+)/.exec(itemUrl);
+                if (drawId && type === 'democratic') {
+                    token = 'democratic:' + drawId[1];
+                } else if (drawId && randomType) {
+                    token = 'random:' + randomType[1] + ':' + drawId[1];
+                }
+            }
+            if (token !== '') {
+                tokens.push(token);
+                if (index === jplaylist.current) {
+                    // a random or democratic item resumes by starting again, so no position is kept for it
+                    current = tokens.length;
+                    currentIsStream = (type === 'random' || type === 'democratic');
+                }
+            }
+        });
+        var url = jsAjaxUrl + '?page=player&action=save_queue';
+        var data = {
+            items: tokens.join(','),
+            current: current,
+            time: currentIsStream ? 0 : Math.round($("#jquery_jplayer_1").data("jPlayer").status.currentTime || 0)
+        };
+        if (leaving === true) {
+            // a beacon still goes out while the page unloads, where an ajax request would be canceled
+            navigator.sendBeacon(url, new URLSearchParams(data));
+            return;
+        }
+        $.post(url, data);
+    }
+
+    // Debounced so a burst of track changes and pauses is one write.
+    function scheduleQueueSave()
+    {
+        if (!<?php echo ($this->savesQueue()) ? 'true' : 'false'; ?>) {
+            return;
+        }
+
+        clearTimeout(queueSaveTimer);
+        queueSaveTimer = setTimeout(saveQueueState, 2000);
+    }
+
+    <?php if ($this->savesQueue() && !$this->isShare()) { ?>
+    // closing the tab mid-song would otherwise resume from where the song started, the last position saved
+    window.addEventListener('pagehide', function () {
+        if (queueSaveTimer === null && $("#jquery_jplayer_1").data("jPlayer").status.paused) {
+            return;
+        }
+        clearTimeout(queueSaveTimer);
+        saveQueueState(true);
+    });
+    <?php } ?>
+
     // Only forward progress counts, so seeking ahead never turns a skip into a play.
     function scrobbleProgress(status, duration)
     {
@@ -434,6 +511,7 @@ $labels = $this->getLabels(); ?>
             refreshNowPlaying();
             <?php if (!$this->isShare()) { ?>
             sendPlayerState('play', event.jPlayer.status.currentTime);
+            scheduleQueueSave();
             <?php } ?>
             // Splice the shared audio graph (EQ + ReplayGain) in as soon as playback starts so the equalizer is active.
             if (typeof ensureAudioGraph === 'function' && ensureAudioGraph() && audioContext && audioContext.state === 'suspended') {
@@ -689,6 +767,7 @@ if ($this->showSongPageTitle()) {
             cancelNowPlayingExpiryCheck();
             <?php if (!$this->isShare()) { ?>
             sendPlayerState('pause', event.jPlayer.status.currentTime);
+            scheduleQueueSave();
             <?php } ?>
             if (brkey != '') {
                 sendBroadcastMessage('PLAYER_PLAY', 0);
@@ -704,6 +783,7 @@ if ($this->showSongPageTitle()) {
             cancelNowPlayingExpiryCheck();
             <?php if (!$this->isShare()) { ?>
             sendPlayerState('stop', 0);
+            scheduleQueueSave();
             <?php } ?>
             var container = $("#jp_container_1");
             container.removeClass('jp-live-stream');
@@ -756,6 +836,12 @@ if ($this->showSongPageTitle()) {
         eqFilters = [];
         replaygainEnabled = false;
         <?php echo $this->raw(WebPlayer::add_media_js($this->getPlaylist(), '', $this->autoplays())); ?>
+        <?php $resume = $this->getResume();
+if ($resume !== null) { ?>
+        // a resumed queue selects its saved item, then plays it from the saved second
+        jplaylist.select(<?php echo $this->e((string) $resume['index']); ?>);
+        $("#jquery_jplayer_1").jPlayer("play", <?php echo $this->e((string) $resume['time']); ?>);
+        <?php } ?>
     });
 </script>
 <?php if ($this->showShareVideoStyle()) { ?>

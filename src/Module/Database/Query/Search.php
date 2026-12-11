@@ -32,7 +32,6 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\database_object;
-use Ampache\Module\Database\Search\AlbumDiskSearch;
 use Ampache\Module\Database\Search\AlbumSearch;
 use Ampache\Module\Database\Search\ArtistSearch;
 use Ampache\Module\Database\Search\FolderSearch;
@@ -172,9 +171,10 @@ class Search extends playlist_object
         ],
     ];
 
-    public ?int $catalog_id        = null; // filter a search for a single catalog
-    public int $limit              = 0;
-    public ?string $logic_operator = 'and';
+    private static ?bool $hasFileSort = null;
+    public ?int $catalog_id           = null; // filter a search for a single catalog
+    public int $limit                 = 0;
+    public ?string $logic_operator    = 'and';
     public string $objectType; // the type of object you want to return (self::VALID_TYPES)
     public ?int $random = 0;
 
@@ -303,7 +303,7 @@ class Search extends playlist_object
                 $this->order_by   = '`album`.`name`';
                 break;
             case 'album_disk':
-                $this->searchType = new AlbumDiskSearch();
+                $this->searchType = new AlbumSearch('album_disk');
                 $this->order_by   = '`album`.`name`';
                 break;
             case 'artist':
@@ -335,7 +335,7 @@ class Search extends playlist_object
                 break;
             case 'song':
                 $this->searchType = new SongSearch();
-                $this->order_by   = '`song`.`file`';
+                $this->order_by   = $this->hasFileSort() ? '`song`.`file_sort`' : '`song`.`file`';
                 break;
             case 'tag':
             case 'genre':
@@ -967,7 +967,7 @@ class Search extends playlist_object
         $ruleType = match ($name) {
             'anywhere', 'title', 'album', 'song', 'song_artist', 'album_artist', 'composer', 'comment', 'lyrics',
             'label', 'file', 'path', 'parent_name', 'parent_path', 'playlist_name', 'mbid', 'mbid_album', 'mbid_artist', 'mbid_song', 'genre', 'album_genre',
-            'artist_genre', 'song_genre', 'podcast', 'podcast_episode', 'category', 'name', 'username', 'fullname',
+            'artist_genre', 'song_genre', 'mood', 'podcast', 'podcast_episode', 'category', 'name', 'username', 'fullname',
             'email', 'summary',
             'placeformed', 'release_type', 'release_status', 'version', 'barcode', 'catalog_number', 'favorite',
             'favorite_album', 'favorite_artist' => 'text',
@@ -1174,7 +1174,7 @@ class Search extends playlist_object
                 break;
             case 'song':
                 if ($sort === 'weight') {
-                    $this->order_by = '`song`.`weight` DESC, `song`.`file`';
+                    $this->order_by = '`song`.`weight` DESC, `song`.`file_sort`';
                 }
 
                 break;
@@ -1263,8 +1263,7 @@ class Search extends playlist_object
             }
         }
 
-        // append each non-empty group as one wrapper, stamping its own id so to_js() can tell the
-        // always-present primary group (id 0) apart from an explicit one without relying on position
+        // each non-empty group is one wrapper stamped with its own id, so to_js() rebuilds it under that id
         foreach ($grouped as $groupID => $groupRules) {
             $this->rules[] = [
                 'group_id' => $groupID,
@@ -1283,21 +1282,23 @@ class Search extends playlist_object
     {
         $javascript = "";
         $groupID    = 0;
+        $opened     = [];
         foreach ($this->rules as $rule) {
-            $isGroup    = array_key_exists('rules', $rule);
-            $groupRules = $isGroup ? $rule['rules'] : [$rule];
-            // an ungrouped rule belongs to the always-present primary group (id 0), which
-            // rules.phtml renders statically rather than via a SearchRow.addGroup() call
-            $thisGroup = 0;
-
-            if ($isGroup) {
+            // an ungrouped (legacy) rule belongs to the primary group, id 0
+            $thisGroup     = 0;
+            $groupOperator = $this->getPrimaryGroupOperator();
+            $groupRules    = [$rule];
+            if (array_key_exists('rules', $rule)) {
                 // a stamped id (new data) wins; a legacy wrapper with none is auto-numbered as before
-                $thisGroup = $rule['group_id'] ?? ++$groupID;
+                $thisGroup     = $rule['group_id'] ?? ++$groupID;
+                $groupOperator = $rule['group_operator'];
+                $groupRules    = $rule['rules'];
+            }
 
-                if ($thisGroup !== 0) {
-                    // @see search.js SearchRow.addGroup(groupId, groupOperator)
-                    $javascript .= '<script>SearchRow.addGroup(' . $thisGroup . ', "' . scrub_out($rule['group_operator']) . '"); </script>';
-                }
+            if (!isset($opened[$thisGroup])) {
+                // @see search.js SearchRow.addGroup(groupId, groupOperator)
+                $javascript .= '<script>SearchRow.addGroup(' . $thisGroup . ', "' . scrub_out($groupOperator) . '"); </script>';
+                $opened[$thisGroup] = true;
             }
 
             foreach ($groupRules as $innerRule) {
@@ -1328,6 +1329,70 @@ class Search extends playlist_object
     public function to_sql(): array
     {
         return $this->searchType->getSql($this);
+    }
+
+    /**
+     * validateRequest
+     *
+     * Names the first problem in a request's rules, or null when every rule can be saved as sent.
+     *
+     * @param array<array-key, mixed> $data
+     */
+    public function validateRequest(array $data): ?string
+    {
+        $basetypes = $this->get_basetypes();
+        $ruleTypes = $this->_get_rule_type_map();
+        $found     = 0;
+        foreach ($data as $key => $value) {
+            if (preg_match('/^rule_(\d+)$/', (string) $key, $match) !== 1) {
+                continue;
+            }
+
+            $found++;
+            $id   = $match[1];
+            $name = $this->_set_rule_name((string) $value);
+            $type = $ruleTypes[$name] ?? null;
+            if ($type === null) {
+                return sprintf('rule_%s: unknown %s rule "%s"', $id, $this->objectType, (string) $value);
+            }
+
+            $operator = (string) ($data['rule_' . $id . '_operator'] ?? '');
+            if (!ctype_digit($operator) || !isset($basetypes[$type][(int) $operator])) {
+                return sprintf('rule_%s_operator: "%s" is not an operator of the %s rule', $id, $operator, $name);
+            }
+
+            if (!in_array($type, ['is_true', 'boolean', 'user_numeric'], true)) {
+                $input = (string) ($data['rule_' . $id . '_input'] ?? '');
+                if (trim($input) === '') {
+                    return sprintf('rule_%s_input: the %s rule needs an input', $id, $name);
+                }
+
+                if (in_array($type, ['numeric', 'days', 'recent_played', 'recent_added', 'recent_updated'], true)) {
+                    foreach (explode('|', $input) as $part) {
+                        if (!is_numeric($part)) {
+                            return sprintf('rule_%s_input: "%s" is not a number', $id, $part);
+                        }
+                    }
+                }
+            }
+
+            $group = $data['rule_' . $id . '_group'] ?? null;
+            if ($group !== null && !ctype_digit((string) $group)) {
+                return sprintf('rule_%s_group: "%s" is not a group number', $id, (string) $group);
+            }
+        }
+
+        if ($found === 0) {
+            return 'rule_1: at least one rule is required';
+        }
+
+        foreach ($data as $key => $value) {
+            if (($key === 'operator' || preg_match('/^group_\d+_operator$/', (string) $key) === 1) && !in_array(strtolower((string) $value), ['and', 'or'], true)) {
+                return sprintf('%s: "%s" is not and, or', (string) $key, (string) $value);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -1446,7 +1511,7 @@ class Search extends playlist_object
             'type' => 'date',
             'widget' => [
                 'input',
-                'datetime-local',
+                'date',
             ],
             'title' => $group,
         ];
@@ -2609,5 +2674,14 @@ class Search extends playlist_object
         global $dic;
 
         return $dic->get(UserRepositoryInterface::class);
+    }
+
+    /**
+     * Whether `song.file_sort` exists, which a server without generated columns never gets.
+     */
+    private function hasFileSort(): bool
+    {
+        // @todo Ampache9 requires generated columns, so `file_sort` always exists and this check goes
+        return self::$hasFileSort ??= Dba::has_column('song', 'file_sort');
     }
 }

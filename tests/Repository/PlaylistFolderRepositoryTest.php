@@ -64,7 +64,7 @@ class PlaylistFolderRepositoryTest extends TestCase
             });
 
         $this->logger->expects(static::once())
-            ->method('debug');
+            ->method('error');
 
         $this->subject->collectGarbage();
 

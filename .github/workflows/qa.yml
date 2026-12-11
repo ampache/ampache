@@ -97,6 +97,8 @@ jobs:
         run: composer run-script stan -- --error-format=github
 
   rector:
+    # Only run for pull requests into release8 (from patch8), never on develop.
+    if: github.event_name == 'pull_request' && github.base_ref == 'release8'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -157,3 +159,52 @@ jobs:
 
       - name: Check the generated API documents are up to date
         run: composer run-script api:docs:check
+
+  database:
+    # Real-MariaDB tests under tests/Database; only run for pull requests into release8 (from patch8), never on develop.
+    if: github.event_name == 'pull_request' && github.base_ref == 'release8'
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      AMPACHE_TEST_DB_HOST: 127.0.0.1
+      AMPACHE_TEST_DB_PORT: '3306'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+
+      - name: Get composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache composer packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-8.5-${{ hashFiles('composer.lock') }}
+          restore-keys: |
+            composer-${{ runner.os }}-8.5-
+
+      - name: Install dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 5
+          max_attempts: 3
+          command: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Run database tests
+        run: vendor/bin/phpunit tests/Database

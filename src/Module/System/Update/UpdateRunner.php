@@ -28,6 +28,7 @@ use Ahc\Cli\IO\Interactor;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
+use Ampache\Module\Database\Exception\QueryFailedException;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\System\Preference;
 use Ampache\Module\System\Update\Exception\UpdateFailedException;
@@ -173,6 +174,73 @@ final readonly class UpdateRunner implements UpdateRunnerInterface
             'Migration complete',
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
+    }
+
+    /**
+     * Restores the columns and indexes a migration adds that are missing, or only reports them
+     *
+     * @param Traversable<array{
+     *     versionFormatted: string,
+     *     version: int,
+     *     migration: MigrationInterface
+     * }> $updates Updates to check
+     * @return Generator<string> The `column table.name` or `index table.name` of each missing item
+     *
+     * @throws UpdateFailedException
+     */
+    public function runSchemaCheck(
+        Traversable $updates,
+        bool $migrate = false,
+        int $build = 0,
+    ): Generator {
+        foreach ($updates as $update) {
+            foreach ($update['migration']->getSchemaMigrations($build) as $name => $migrationSql) {
+                [$kind, $target]  = explode(' ', $name, 2);
+                [$table, $object] = explode('.', $target);
+
+                try {
+                    if ($kind === 'index') {
+                        $present = $this->connection->query(
+                            'SELECT 1 FROM `information_schema`.`STATISTICS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = ? AND `INDEX_NAME` = ? LIMIT 1',
+                            [$table, $object]
+                        )->fetchColumn();
+                        if ($present === false) {
+                            throw new QueryFailedException();
+                        }
+                    } else {
+                        $this->connection->query(sprintf('SELECT `%s` FROM `%s` LIMIT 0', $object, $table));
+                    }
+
+                    continue;
+                } catch (DatabaseException) {
+                    $this->logger->warning(
+                        'Missing ' . $name,
+                        [LegacyLogger::CONTEXT_TYPE => self::class]
+                    );
+
+                    if (!$migrate) {
+                        yield $name;
+
+                        continue;
+                    }
+                }
+
+                try {
+                    $this->connection->query($migrationSql);
+                } catch (DatabaseException) {
+                    $error = sprintf('Failed creating missing schema: %s', $name);
+
+                    $this->logger->critical(
+                        $error,
+                        [LegacyLogger::CONTEXT_TYPE => self::class]
+                    );
+
+                    throw new UpdateFailedException($error);
+                }
+
+                yield $name;
+            }
+        }
     }
 
     /**

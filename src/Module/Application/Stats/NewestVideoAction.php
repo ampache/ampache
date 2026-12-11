@@ -31,7 +31,6 @@ use Ampache\Gui\Form\StatsFormViewFactoryInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\VideoRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -58,18 +57,16 @@ final readonly class NewestVideoAction implements ApplicationActionInterface
 
         define('TABLE_RENDERED', 1);
 
-        // Temporary workaround to avoid sorting on custom base requests
-        define('NO_BROWSE_SORTING', true);
-
         if (
             $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ALLOW_VIDEO)
             && $this->videoRepository->getItemCount()
         ) {
-            $objects = Stats::get_newest('video', -1, 0, 0, $gatekeeper->getUser());
-            $browse  = $this->browseFactory->create();
+            $browse = $this->browseFactory->create();
             $browse->set_threshold((string) $thresh_value);
             $browse->set_type('video');
-            $browse->show_objects($objects);
+            $browse->set_filter('catalog_enabled', 1);
+            $browse->set_sort('addition_time', 'DESC', false);
+            $browse->show_objects();
             $browse->store();
         }
 

@@ -61,117 +61,43 @@ final class HtaccessCommand extends Command
             return;
         }
 
-        $htaccess_play_file     = __DIR__ . '/../../../public/client/play/.htaccess';
-        $htaccess_rest_file     = __DIR__ . '/../../../public/rest/.htaccess';
-        $htaccess_jellyfin_file = __DIR__ . '/../../../public/jellyfin/.htaccess';
-        $htaccess_public_file   = __DIR__ . '/../../../public/client/.htaccess';
-
-        // check permissions
-        if ($public && !check_htaccess_public_writable()) {
-            $interactor->error(
-                T_('Permission Denied') . ": " . $htaccess_public_file,
-                true
-            );
-            $interactor->error(
-                AmpError::get('general'),
-                true
-            );
-
-            return;
-        }
-
-        if (!check_htaccess_play_writable()) {
-            $interactor->error(
-                T_('Permission Denied') . ": " . $htaccess_play_file,
-                true
-            );
-            $interactor->error(
-                AmpError::get('general'),
-                true
-            );
-
-            return;
-        }
-
-        if (!check_htaccess_rest_writable()) {
-            $interactor->error(
-                T_('Permission Denied') . ": " . $htaccess_rest_file,
-                true
-            );
-            $interactor->error(
-                AmpError::get('general'),
-                true
-            );
-
-            return;
-        }
-
-        if (!check_htaccess_jellyfin_writable()) {
-            $interactor->error(
-                T_('Permission Denied') . ": " . $htaccess_jellyfin_file,
-                true
-            );
-            $interactor->error(
-                AmpError::get('general'),
-                true
-            );
-
-            return;
-        }
-
-        unlink($htaccess_play_file);
-        unlink($htaccess_rest_file);
-        unlink($htaccess_jellyfin_file);
-
-        // create the files
-        if (!$this->installationHelper->install_rewrite_rules($htaccess_play_file, $this->configContainer->getWebPath(), false)) {
-            $interactor->error(
-                T_('Failed to write config file') . ": " . $htaccess_play_file,
-                true
-            );
-            $interactor->error(
-                AmpError::get('general'),
-                true
-            );
-
-            return;
-        }
-
-        if (!$this->installationHelper->install_rewrite_rules($htaccess_rest_file, $this->configContainer->getWebPath(), false)) {
-            $interactor->error(
-                T_('Failed to write config file') . ": " . $htaccess_rest_file,
-                true
-            );
-            $interactor->error(
-                AmpError::get('general'),
-                true
-            );
-
-            return;
-        }
-
-        if (!$this->installationHelper->install_rewrite_rules($htaccess_jellyfin_file, $this->configContainer->getWebPath(), false)) {
-            $interactor->error(
-                T_('Failed to write config file') . ": " . $htaccess_jellyfin_file,
-                true
-            );
-            $interactor->error(
-                AmpError::get('general'),
-                true
-            );
-
-            return;
-        }
-
+        $public_dir = __DIR__ . '/../../../public/client';
+        $files      = [
+            $public_dir . '/play/.htaccess',
+            $public_dir . '/rest/.htaccess',
+            $public_dir . '/jellyfin/.htaccess',
+            $public_dir . '/rss/.htaccess',
+        ];
         // the web root file is optional hardening, so it is only touched when asked for
         if ($public) {
-            if (file_exists($htaccess_public_file)) {
-                unlink($htaccess_public_file);
+            $files[] = $public_dir . '/.htaccess';
+        }
+
+        // every permission is checked before the first write, so a refusal leaves all the files as they were
+        foreach ($files as $file) {
+            if (!check_htaccess_writable($file)) {
+                $interactor->error(
+                    T_('Permission Denied') . ": " . $file,
+                    true
+                );
+                $interactor->error(
+                    AmpError::get('general'),
+                    true
+                );
+
+                return;
+            }
+        }
+
+        foreach ($files as $file) {
+            // a fresh install, or one older than the jellyfin and rss rules, does not have every file yet
+            if (file_exists($file)) {
+                unlink($file);
             }
 
-            if (!$this->installationHelper->install_rewrite_rules($htaccess_public_file, $this->configContainer->getWebPath(), false)) {
+            if (!$this->installationHelper->install_rewrite_rules($file, $this->configContainer->getWebPath(), false)) {
                 $interactor->error(
-                    T_('Failed to write config file') . ": " . $htaccess_public_file,
+                    T_('Failed to write config file') . ": " . $file,
                     true
                 );
                 $interactor->error(

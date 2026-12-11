@@ -735,6 +735,10 @@ msgid "Browse by Original Year for albums (falls back to Year)"
 msgstr ""
 
 #: Ampache preference description
+msgid "Wanted Notification Method"
+msgstr ""
+
+#: Ampache preference description
 msgid "Use WebDAV backend"
 msgstr ""
 
@@ -744,6 +748,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Auto-pause between tabs"
+msgstr ""
+
+#: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
 msgstr ""
 
 #: Ampache preference description
@@ -795,6 +803,10 @@ msgid "Metadata"
 msgstr ""
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr ""
 
@@ -820,4 +832,12 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
 msgstr ""

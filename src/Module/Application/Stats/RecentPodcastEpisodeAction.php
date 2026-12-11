@@ -31,8 +31,8 @@ use Ampache\Gui\Form\StatsFormViewFactoryInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -56,19 +56,22 @@ final readonly class RecentPodcastEpisodeAction implements ApplicationActionInte
 
         define('TABLE_RENDERED', 1);
 
-        // Temporary workaround to avoid sorting on custom base requests
-        define('NO_BROWSE_SORTING', true);
-
         if ($this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::PODCAST)) {
             $user = ($by_user)
                 ? $gatekeeper->getUser()
                 : null;
 
-            $objects = Stats::get_recent('podcast_episode', -1, 0, $user);
-            $browse  = $this->browseFactory->create();
+            $browse = $this->browseFactory->create();
             $browse->set_use_filters(false);
             $browse->set_type('podcast_episode');
-            $browse->show_objects($objects);
+            if ($user instanceof User) {
+                $browse->set_filter('played_by', $user->getId());
+            } else {
+                $browse->set_filter('played', 1);
+            }
+
+            $browse->set_sort('play_date', 'DESC', false);
+            $browse->show_objects();
             $browse->store();
         }
 

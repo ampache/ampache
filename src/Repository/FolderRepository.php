@@ -44,6 +44,9 @@ final readonly class FolderRepository implements FolderRepositoryInterface
     /** Minimum time since a directory's own mtime changed before `catalog_clean_empty_dirs` may remove it */
     private const int EMPTY_DIR_MIN_AGE = 3600;
 
+    /** Catalog types whose stored file is not a path on this server, so their folders are built by their own scan */
+    private const array VIRTUAL_PATH_CATALOG_TYPES = ['seafile', 'dropbox'];
+
     public function __construct(
         private DatabaseConnectionInterface $connection,
         private LoggerInterface $logger,
@@ -68,7 +71,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
             $this->pruneEmptyFolders();
             $this->update_folder_counts();
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbage error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
@@ -151,7 +154,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
                 );
             }
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbageForObjects error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
@@ -482,6 +485,26 @@ final readonly class FolderRepository implements FolderRepositoryInterface
         );
     }
 
+    public function getRootDisplayName(int $folderId): ?string
+    {
+        $row = $this->connection->query(
+            'SELECT `f`.`name`, `c`.`catalog_type`, `c`.`name` AS `catalog_name`, '
+            . '(SELECT COUNT(*) FROM `folder` AS `r` WHERE `r`.`parent` IS NULL AND `r`.`name` = `f`.`name`) AS `same_name`, '
+            . '(SELECT COUNT(*) FROM `folder` AS `r` INNER JOIN `catalog` AS `rc` ON `rc`.`id` = `r`.`catalog` WHERE `r`.`parent` IS NULL AND `r`.`name` = `f`.`name` AND `rc`.`catalog_type` = `c`.`catalog_type`) AS `same_type` '
+            . 'FROM `folder` AS `f` INNER JOIN `catalog` AS `c` ON `c`.`id` = `f`.`catalog` WHERE `f`.`id` = ? AND `f`.`parent` IS NULL;',
+            [$folderId]
+        )->fetch(PDO::FETCH_ASSOC);
+
+        if (!is_array($row) || (int) $row['same_name'] < 2) {
+            return null;
+        }
+
+        // two roots of one type still need telling apart, so the catalog name joins the type
+        return ((int) $row['same_type'] < 2)
+            ? sprintf('%s (%s)', $row['name'], $row['catalog_type'])
+            : sprintf('%s (%s, %s)', $row['name'], $row['catalog_type'], $row['catalog_name']);
+    }
+
     /**
      * Reads whole folder rows for the in-process cache, in one statement instead of one per object
      *
@@ -577,27 +600,12 @@ final readonly class FolderRepository implements FolderRepositoryInterface
      */
     public function mapObject(string $objectType, int $objectId, string $filePath, int $catalogId): bool
     {
-        // the old pre-path streaming URL format (e.g. stream.view?id=...&filename=...) isn't a real path to map
-        if (filter_var($filePath, FILTER_VALIDATE_URL)) {
+        // a virtual-path catalog is mapped by its own scan under the catalog root, never from the stored string
+        if ($this->storesVirtualPaths($catalogId)) {
             return false;
         }
 
-        $pathName = dirname($filePath);
-        if (in_array($pathName, ['', '.', DIRECTORY_SEPARATOR], true)) {
-            return false;
-        }
-
-        $folderId = $this->findOrCreateByPathName($pathName, $catalogId);
-        if ($folderId <= 0) {
-            return false;
-        }
-
-        $statement = $this->connection->query(
-            "INSERT INTO `folder_map` (`folder_id`, `object_id`, `object_type`, `name`, `catalog`, `path_name`) SELECT ?, ?, ?, ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `folder_map` WHERE `object_id` = ? AND `object_type` = ?);",
-            [$folderId, $objectId, $objectType, basename($filePath), $catalogId, $pathName, $objectId, $objectType]
-        );
-
-        return $statement->rowCount() > 0;
+        return $this->mapPath($objectType, $objectId, $filePath, $catalogId);
     }
 
     /**
@@ -650,7 +658,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
                 );
             }
 
-            if ($this->mapObject($objectType, $objectId, $virtualPath, $catalogId)) {
+            if ($this->mapPath($objectType, $objectId, $virtualPath, $catalogId)) {
                 $count++;
             }
         }
@@ -837,12 +845,14 @@ final readonly class FolderRepository implements FolderRepositoryInterface
         // song, podcast_episode, video: a media table maps the same way, keyed on the directory its file sits in
         // the old pre-path streaming URL format (e.g. https://host/rest/stream.view?...) isn't a real path to map
         // Split in PHP, not SQL's REGEXP_REPLACE()/SUBSTRING_INDEX() — MySQL 5.x predates REGEXP_REPLACE entirely.
+        $virtualTypes = "'" . implode("','", self::VIRTUAL_PATH_CATALOG_TYPES) . "'";
         foreach (['song', 'podcast_episode', 'video'] as $objectType) {
             $result = $this->connection->query(
                 sprintf(
-                    "SELECT `s`.`id`, `s`.`catalog`, `s`.`file` FROM `%s` AS `s` LEFT JOIN `folder_map` AS `fm` ON `fm`.`object_id` = `s`.`id` AND `fm`.`object_type` = '%s' WHERE `fm`.`object_id` IS NULL AND `s`.`file` NOT LIKE 'http://%%' AND `s`.`file` NOT LIKE 'https://%%';",
+                    "SELECT `s`.`id`, `s`.`catalog`, `s`.`file` FROM `%s` AS `s` LEFT JOIN `folder_map` AS `fm` ON `fm`.`object_id` = `s`.`id` AND `fm`.`object_type` = '%s' WHERE `fm`.`object_id` IS NULL AND `s`.`file` NOT LIKE 'http://%%' AND `s`.`file` NOT LIKE 'https://%%' AND `s`.`catalog` NOT IN (SELECT `id` FROM `catalog` WHERE `catalog_type` IN (%s));",
                     $objectType,
-                    $objectType
+                    $objectType,
+                    $virtualTypes
                 )
             );
 
@@ -971,6 +981,31 @@ final readonly class FolderRepository implements FolderRepositoryInterface
         return $results;
     }
 
+    private function mapPath(string $objectType, int $objectId, string $filePath, int $catalogId): bool
+    {
+        // the old pre-path streaming URL format (e.g. stream.view?id=...&filename=...) isn't a real path to map
+        if (filter_var($filePath, FILTER_VALIDATE_URL)) {
+            return false;
+        }
+
+        $pathName = dirname($filePath);
+        if (in_array($pathName, ['', '.', DIRECTORY_SEPARATOR], true)) {
+            return false;
+        }
+
+        $folderId = $this->findOrCreateByPathName($pathName, $catalogId);
+        if ($folderId <= 0) {
+            return false;
+        }
+
+        $statement = $this->connection->query(
+            "INSERT INTO `folder_map` (`folder_id`, `object_id`, `object_type`, `name`, `catalog`, `path_name`) SELECT ?, ?, ?, ?, ?, ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `folder_map` WHERE `object_id` = ? AND `object_type` = ?);",
+            [$folderId, $objectId, $objectType, basename($filePath), $catalogId, $pathName, $objectId, $objectType]
+        );
+
+        return $statement->rowCount() > 0;
+    }
+
     /**
      * Sets each folder's play totals and summed duration to the total of every media item in its whole subtree
      *
@@ -1049,5 +1084,12 @@ final readonly class FolderRepository implements FolderRepositoryInterface
                 $params
             );
         }
+    }
+
+    private function storesVirtualPaths(int $catalogId): bool
+    {
+        $type = $this->connection->fetchOne('SELECT `catalog_type` FROM `catalog` WHERE `id` = ?;', [$catalogId]);
+
+        return in_array($type, self::VIRTUAL_PATH_CATALOG_TYPES, true);
     }
 }

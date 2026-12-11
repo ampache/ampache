@@ -34,7 +34,11 @@
             "summary": null,
             "time": 279,
             "yearformed": 0,
-            "placeformed": null
+            "placeformed": null,
+            "addition_time": 1766102000,
+            "last_update": 1766102000,
+            "playcount": 0,
+            "skipcount": 0
         },
         {
             "id": "28434",
@@ -88,7 +92,11 @@
             "summary": null,
             "time": 453,
             "yearformed": 0,
-            "placeformed": null
+            "placeformed": null,
+            "addition_time": 1766102000,
+            "last_update": 1766102000,
+            "playcount": 0,
+            "skipcount": 0
         }
     ]
 }

@@ -335,6 +335,34 @@
           "mbid_group": {
             "type": "string",
             "nullable": true
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
+          "original_year": {
+            "type": "integer"
+          },
+          "release_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "catalog_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -355,7 +383,15 @@
           "rating",
           "averagerating",
           "mbid",
-          "mbid_group"
+          "mbid_group",
+          "addition_time",
+          "playcount",
+          "skipcount",
+          "original_year",
+          "release_status",
+          "barcode",
+          "catalog_number",
+          "version"
         ],
         "additionalProperties": false
       },
@@ -472,6 +508,18 @@
           "placeformed": {
             "type": "string",
             "nullable": true
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "last_update": {
+            "type": "integer"
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
           }
         },
         "required": [
@@ -493,7 +541,11 @@
           "summary",
           "time",
           "yearformed",
-          "placeformed"
+          "placeformed",
+          "addition_time",
+          "last_update",
+          "playcount",
+          "skipcount"
         ],
         "additionalProperties": false
       },
@@ -679,6 +731,20 @@
           },
           "user": {
             "type": "string"
+          },
+          "creation_date": {
+            "type": "integer"
+          },
+          "mbid": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -691,7 +757,11 @@
           "category",
           "email",
           "website",
-          "user"
+          "user",
+          "creation_date",
+          "mbid",
+          "country",
+          "active"
         ],
         "additionalProperties": false
       },
@@ -863,6 +933,9 @@
             "type": "string",
             "nullable": true
           },
+          "creation_date": {
+            "type": "integer"
+          },
           "last_update": {
             "type": "integer",
             "nullable": true
@@ -886,6 +959,7 @@
           "rating",
           "averagerating",
           "md5",
+          "creation_date",
           "last_update",
           "time"
         ],
@@ -1039,6 +1113,19 @@
           },
           "played": {
             "type": "string"
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "update_time": {
+            "type": "integer"
+          },
+          "guid": {
+            "type": "string",
+            "nullable": true
+          },
+          "skipcount": {
+            "type": "integer"
           }
         },
         "required": [
@@ -1073,7 +1160,11 @@
           "rating",
           "averagerating",
           "playcount",
-          "played"
+          "played",
+          "addition_time",
+          "update_time",
+          "guid",
+          "skipcount"
         ],
         "additionalProperties": false
       },
@@ -1160,6 +1251,15 @@
             "items": {
               "$ref": "#/components/schemas/PodcastEpisodeObject"
             }
+          },
+          "episodecount": {
+            "type": "integer"
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
           }
         },
         "required": [
@@ -1179,7 +1279,10 @@
           "flag",
           "rating",
           "averagerating",
-          "podcast_episode"
+          "podcast_episode",
+          "episodecount",
+          "playcount",
+          "skipcount"
         ],
         "additionalProperties": false
       },
@@ -1474,6 +1577,15 @@
           "r128_track_gain": {
             "type": "number",
             "nullable": true
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "update_time": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
           }
         },
         "required": [
@@ -1521,7 +1633,10 @@
           "replaygain_track_gain",
           "replaygain_track_peak",
           "r128_album_gain",
-          "r128_track_gain"
+          "r128_track_gain",
+          "addition_time",
+          "update_time",
+          "skipcount"
         ],
         "additionalProperties": true
       },
@@ -1646,6 +1761,18 @@
           },
           "playcount": {
             "type": "integer"
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "update_time": {
+            "type": "integer"
+          },
+          "release_date": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
           }
         },
         "required": [
@@ -1662,7 +1789,11 @@
           "flag",
           "rating",
           "averagerating",
-          "playcount"
+          "playcount",
+          "addition_time",
+          "update_time",
+          "release_date",
+          "skipcount"
         ],
         "additionalProperties": false
       },

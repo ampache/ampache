@@ -36,7 +36,7 @@
             "disksubtitle": null,
             "bpm": null,
             "track": 1,
-            "filename": "/media/music\/_ and The Secret Formula\/(1999) The Amazing Power of The... [m211.mp3.015]\/1-01 - The Amazing Power of The....mp3",
+            "filename": "\/media\/music\/_ and The Secret Formula\/(1999) The Amazing Power of The... [m211.mp3.015]\/1-01 - The Amazing Power of The....mp3",
             "genre": [
                 {
                     "id": "4",
@@ -86,7 +86,10 @@
             "replaygain_track_gain": -3.96,
             "replaygain_track_peak": 1,
             "r128_album_gain": null,
-            "r128_track_gain": null
+            "r128_track_gain": null,
+            "addition_time": 1766102000,
+            "update_time": 1766102000,
+            "skipcount": 0
         }
     ]
 }

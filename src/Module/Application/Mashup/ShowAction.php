@@ -33,6 +33,7 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Util\InterfaceImplementationChecker;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
@@ -50,6 +51,7 @@ final readonly class ShowAction implements ApplicationActionInterface
         private UiInterface $ui,
         private VideoRepositoryInterface $videoRepository,
         private BrowseFactoryInterface $browseFactory,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
@@ -65,6 +67,7 @@ final readonly class ShowAction implements ApplicationActionInterface
             $gatekeeper->getUser() ?? new User(-1),
             $this->browseFactory,
             $this->videoRepository,
+            $this->statsListBuilder,
             AmpConfig::get_web_path('/client'),
             $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)
         )->render();

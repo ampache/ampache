@@ -126,7 +126,7 @@ class OpenSubsonic_Json_Data
     {
         $json = [
             'notes' => htmlspecialchars(trim((string) $info['summary'])),
-            'musicBrainzId' => $album->mbid,
+            'musicBrainzId' => (string) $album->mbid,
         ];
 
         // Only present once last.fm has answered for this album; the field is optional so an unknown one is omitted
@@ -369,7 +369,11 @@ class OpenSubsonic_Json_Data
     {
         $json = ['bookmark' => []];
         foreach ($bookmarks as $bookmark) {
-            $json['bookmark'][] = $this->_getBookmark($bookmark);
+            $item = $this->_getBookmark($bookmark);
+            // a bookmark whose media is gone or disabled has nothing to resume
+            if (!empty($item['entry'])) {
+                $json['bookmark'][] = $item;
+            }
         }
 
         $response['subsonic-response']['bookmarks'] = (empty($json['bookmark'])) ? (object) [] : $json;
@@ -1092,7 +1096,7 @@ class OpenSubsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -1146,7 +1150,7 @@ class OpenSubsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -3872,7 +3876,7 @@ class OpenSubsonic_Json_Data
             $validUntil         = $date->format('c');
             $json['validUntil'] = $validUntil;
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
 
         if ($songs) {
@@ -3939,7 +3943,7 @@ class OpenSubsonic_Json_Data
             $validUntil         = $date->format('c');
             $json['validUntil'] = $validUntil;
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
 
         if ($songs) {

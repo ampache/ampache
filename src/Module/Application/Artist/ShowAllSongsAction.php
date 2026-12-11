@@ -73,7 +73,7 @@ final readonly class ShowAllSongsAction implements ApplicationActionInterface
             $this->browseFactory,
             $gatekeeper->getUser(),
             AmpConfig::get_web_path('/client'),
-            canEditArtist($artist, $gatekeeper->getUserId()),
+            $gatekeeper->mayEditUpload($artist->get_user_owner()),
             $this->functionChecker->check(AccessFunctionEnum::FUNCTION_BATCH_DOWNLOAD) && $this->zipHandler->isZipable('artist'),
             $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER),
             $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)

@@ -50,6 +50,7 @@ if ($dic->get(ConfigContainerInterface::class)->get('cli_no_color')) {
 }
 
 $app->add($dic->get(Cli\AdminAddUserCommand::class));
+$app->add($dic->get(Cli\AdminCheckHtaccessCommand::class));
 $app->add($dic->get(Cli\AdminClearCacheCommand::class));
 $app->add($dic->get(Cli\AdminDeleteUserCommand::class));
 $app->add($dic->get(Cli\AdminDisableUserCommand::class));
@@ -97,6 +98,19 @@ $app->add($dic->get(Cli\SongCleanupCommand::class));
 $app->add($dic->get(Cli\StatsConsolidateCommand::class));
 $app->add($dic->get(Cli\StatsRestoreCommand::class));
 $app->add($dic->get(Cli\SortFilesCommand::class));
+
+$app->add($dic->get(Cli\WantedScanCommand::class));
+$app->add($dic->get(Cli\WantedCleanCommand::class));
+$app->add($dic->get(Cli\WantedReportCommand::class));
+
+// plugins add their own `plugin:<name>:<action>` commands, which only exist while they are installed
+try {
+    foreach ($dic->get(Cli\PluginCommandCollectorInterface::class)->collect() as $command) {
+        $app->add($command);
+    }
+} catch (Throwable) {
+    // no database yet, as during an install, so there is no plugin to ask about
+}
 $app->add($dic->get(Cli\UpdateCatalogCommand::class));
 $app->add($dic->get(Cli\UpdateCatalogFileCommand::class));
 $app->add($dic->get(Cli\UpdateCatalogFolderCommand::class));

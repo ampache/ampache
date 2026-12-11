@@ -31,8 +31,8 @@ use Ampache\Gui\Form\StatsFormViewFactoryInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Statistics\Userflag;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -58,15 +58,16 @@ final readonly class UserflagPodcastEpisodeAction implements ApplicationActionIn
 
         define('TABLE_RENDERED', 1);
 
-        // Temporary workaround to avoid sorting on custom base requests
-        define('NO_BROWSE_SORTING', true);
-
-        $objects = Userflag::get_latest('podcast_episode', $gatekeeper->getUser(), -1, 0, 0, 0, $by_user);
-        $browse  = $this->browseFactory->create();
+        $browse = $this->browseFactory->create();
         $browse->set_use_filters(false);
         $browse->set_type('podcast_episode');
-        $browse->set_sort('user_flag', 'DESC');
-        $browse->show_objects($objects);
+        $browse->set_filter('flagged', 1);
+        if ($by_user && $gatekeeper->getUser() instanceof User) {
+            $browse->set_filter('flagged_by', $gatekeeper->getUser()->getId());
+        }
+
+        $browse->set_sort('flag_date', 'DESC', false);
+        $browse->show_objects();
         $browse->store();
 
         $this->ui->showBoxBottom();

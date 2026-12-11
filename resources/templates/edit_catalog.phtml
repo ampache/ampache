@@ -54,11 +54,11 @@ Ui::show_box_top($this->getTitle(), 'box box_edit_catalog'); ?>
         </tr>
         <tr>
             <td><?php echo T_('Filename Pattern'); ?></td>
-            <td><input type="text" name="rename_pattern" value="<?php echo $this->e($catalog->rename_pattern); ?>" /></td>
+            <td><input type="text" name="rename_pattern" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($catalog->rename_pattern); ?>" /></td>
         </tr>
         <tr>
             <td><?php echo T_('Folder Pattern'); ?>:<br /><?php echo T_("(no leading or ending '/')"); ?></td>
-            <td><input type="text" name="sort_pattern" value="<?php echo $this->e($catalog->sort_pattern); ?>" /></td>
+            <td><input type="text" name="sort_pattern" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($catalog->sort_pattern); ?>" /></td>
         </tr>
     </table>
     <div class="formValidation">

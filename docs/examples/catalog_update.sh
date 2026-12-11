@@ -27,6 +27,7 @@ cd $AMPACHEDIR
 #   [-g|--art]            Gathers media Art [default: false]
 #   [-c|--cleanup]        Removes missing files from the database [default: false]
 #   [-f|--find]           Find missing files and print a list of filenames [default: false]
+#   [-k|--skip-garbage]   Skip the garbage collection that follows an update [default: false]
 #   [-t|--garbage]        Update table mapping, counts and delete garbage data [default: false]
 #   [-h|--help]           Help
 #   [-i|--import]         Adds new media files and imports playlist files [default: false]
@@ -43,13 +44,14 @@ cd $AMPACHEDIR
 #   run:updateCatalog some-catalog local   # Update the local catalog called `some-catalog`
 
 ### Clean missing and removed files
-php bin/cli run:updateCatalog -c
+### Add -k to skip the garbage collection on a large library, then run it once with -t at the end
+php bin/cli run:updateCatalog -ck
 
 ### Verify 100 existing files
 #php bin/cli run:updateCatalog -e -l 100
 
 ### Add new files and gather art
-php bin/cli run:updateCatalog -ag
+php bin/cli run:updateCatalog -agk
 
 ### Add new files in the podcast catalog
 #php bin/cli run:updateCatalog podcast -a
@@ -63,7 +65,7 @@ php bin/cli run:updateCatalog -t
 ### Scan the catalog folders so they can be browsed by folder
 #php bin/cli run:updateCatalog -s
 
-### Alternativey you can run them all from one command
+### Alternatively you can run them all from one command
 #php bin/cli run:updateCatalog -caget
 
 ### Consolidate old play history into summary counts (dry-run without -e)

@@ -130,6 +130,39 @@ class PrivateMessageRepositoryTest extends TestCase
         );
     }
 
+    public function testCreateCutsASubjectLongerThanTheColumnHolds(): void
+    {
+        $recipient = $this->createMock(User::class);
+        $recipient->method('getId')->willReturn(666);
+
+        $long = str_repeat('é', 100);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(
+                static::anything(),
+                static::callback(static fn(array $params): bool => $params[0] === str_repeat('é', 79) . '…' && mb_strlen($params[0]) === PrivateMessageRepository::SUBJECT_MAX_LENGTH)
+            );
+        $this->connection->method('getLastInsertedId')->willReturn(1);
+
+        $this->subject->create(null, $recipient, $long, 'some-message');
+    }
+
+    public function testCreateKeepsASubjectThatFitsTheColumn(): void
+    {
+        $recipient = $this->createMock(User::class);
+        $recipient->method('getId')->willReturn(666);
+
+        $exact = str_repeat('a', PrivateMessageRepository::SUBJECT_MAX_LENGTH);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(static::anything(), static::callback(static fn(array $params): bool => $params[0] === $exact));
+        $this->connection->method('getLastInsertedId')->willReturn(1);
+
+        $this->subject->create(null, $recipient, $exact, 'some-message');
+    }
+
     public function testDeleteDeletes(): void
     {
         $messageId = 666;

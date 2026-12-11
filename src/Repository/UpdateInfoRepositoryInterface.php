@@ -68,6 +68,13 @@ interface UpdateInfoRepositoryInterface
     public function removePluginVersion(string $pluginName): void;
 
     /**
+     * Deletes the version row of every plugin that is not in the list, which is what a plugin removed from Ampache leaves behind
+     *
+     * @param list<string> $pluginNames The `name` of every plugin that still exists
+     */
+    public function removeUnknownPluginVersions(array $pluginNames): void;
+
+    /**
      * Stores one cached total, replacing whatever was there
      */
     public function setCountByKey(string $key, float|int $value): void;

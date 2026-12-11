@@ -39,8 +39,6 @@ interface AlbumDiskViewAdapterInterface
 
     public function canShare(): bool;
 
-    public function canShowYear(): bool;
-
     public function getAddToPlaylistIcon(): string;
 
     public function getAddToTemporaryPlaylistButton(): string;
@@ -81,13 +79,13 @@ interface AlbumDiskViewAdapterInterface
 
     public function getGenre(): string;
 
-    public function getGlobalRating(): string;
-
     public function getId(): int;
 
     public function getMoods(): string;
 
     public function getPlayedTimes(): int;
+
+    public function getPlayHistoryUrl(): string;
 
     public function getPostShoutIcon(): string;
 

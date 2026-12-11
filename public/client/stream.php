@@ -30,6 +30,7 @@ use Ampache\Module\Application\Stream\DownloadAction;
 use Ampache\Module\Application\Stream\PlayItemAction;
 use Ampache\Module\Application\Stream\PlaylistRandomAction;
 use Ampache\Module\Application\Stream\RandomAction;
+use Ampache\Module\Application\Stream\ResumeAction;
 use Ampache\Module\Application\Stream\SearchRandomAction;
 use Ampache\Module\Application\Stream\StreamItemAction;
 use Ampache\Module\Application\Stream\TmpPlaylistAction;
@@ -53,6 +54,7 @@ $dic->get(ApplicationRunner::class)->run(
         SearchRandomAction::REQUEST_KEY => SearchRandomAction::class,
         TmpPlaylistAction::REQUEST_KEY => TmpPlaylistAction::class,
         BasketAction::REQUEST_KEY => BasketAction::class,
+        ResumeAction::REQUEST_KEY => ResumeAction::class,
     ],
     RandomAction::REQUEST_KEY
 );

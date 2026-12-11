@@ -80,7 +80,8 @@ class PodcastSyncerTest extends TestCase
 
         $this->podcastEpisodeDownloader->expects(static::once())
             ->method('fetch')
-            ->with($episode);
+            ->with($episode)
+            ->willReturn(true);
 
         $this->podcastEpisodeRepository->expects(static::once())
             ->method('getEpisodesEligibleForDeletion')
@@ -105,6 +106,22 @@ class PodcastSyncerTest extends TestCase
             ->method('save');
 
         $this->subject->addEpisodes($podcast, $episodes, null, true);
+    }
+
+    public function testAddEpisodesKeepsOldEpisodesWhenEveryDownloadFails(): void
+    {
+        $podcast = $this->createMock(Podcast::class);
+        $episode = $this->createMock(Podcast_Episode::class);
+
+        $this->configContainer->method('getInt')->willReturn(5);
+        $this->podcastEpisodeRepository->method('getEpisodesEligibleForDownload')
+            ->willReturn(new ArrayIterator([$episode]));
+        $this->podcastEpisodeDownloader->expects(static::once())->method('fetch')->willReturn(false);
+
+        $this->podcastEpisodeRepository->expects(static::never())->method('getEpisodesEligibleForDeletion');
+        $this->podcastDeleter->expects(static::never())->method('deleteEpisode');
+
+        $this->subject->addEpisodes($podcast, new SimpleXMLElement('<items></items>'), null, true);
     }
 
     /**
@@ -204,9 +221,10 @@ class PodcastSyncerTest extends TestCase
 
         $this->podcastEpisodeDownloader->expects(static::once())
             ->method('fetch')
-            ->with($episode);
+            ->with($episode)
+            ->willReturn(true);
 
-        $this->subject->syncEpisode($episode);
+        self::assertTrue($this->subject->syncEpisode($episode));
     }
 
     public function testSyncForCatalogsDownloadsUpToTheConfiguredLimit(): void
@@ -294,6 +312,25 @@ class PodcastSyncerTest extends TestCase
             ->method('save');
 
         self::assertTrue($this->subject->sync($podcast));
+    }
+
+    public function testSyncPendingDownloadsEveryPendingEpisodeIgnoringTheLimit(): void
+    {
+        $podcast = $this->createMock(Podcast::class);
+        $podcast->method('getEpisodeIds')
+            ->with(PodcastEpisodeStateEnum::PENDING)
+            ->willReturn([100, 101, 102]);
+
+        $this->configContainer->expects(static::never())->method('getInt');
+
+        $this->modelFactory->method('createPodcastEpisode')
+            ->willReturn($this->createMock(Podcast_Episode::class));
+
+        $this->podcastEpisodeDownloader->expects(static::exactly(3))
+            ->method('fetch')
+            ->willReturnOnConsecutiveCalls(true, false, true);
+
+        self::assertSame(2, $this->subject->syncPending($podcast));
     }
 
     /**

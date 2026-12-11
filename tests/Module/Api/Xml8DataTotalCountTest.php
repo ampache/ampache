@@ -27,6 +27,7 @@ namespace Ampache\Module\Api;
 
 use Ampache\MockeryTestCase;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -42,6 +43,73 @@ use Ampache\Repository\SongRepositoryInterface;
  */
 class Xml8DataTotalCountTest extends MockeryTestCase
 {
+    public function testAnEmptyListCarriesTheCountAndMd5ButABareListDoesNot(): void
+    {
+        $list = Xml8_Data::empty('song');
+        $bare = Xml8_Data::empty('user');
+
+        self::assertStringContainsString('<total_count>0</total_count>', $list);
+        self::assertStringContainsString('<md5>' . md5(serialize([])) . '</md5>', $list);
+        self::assertStringNotContainsString('total_count', $bare);
+        self::assertStringNotContainsString('total_count', Xml8_Data::empty());
+    }
+
+    public function testBookmarksHonorLimitAndOffsetButReportTheWholeResult(): void
+    {
+        $bookmarks = $this->mock(BookmarkRepositoryInterface::class);
+        $bookmarks->shouldReceive('findById')->with(5)->once()->andReturn(null);
+        $bookmarks->shouldReceive('findById')->with(4)->never();
+        $bookmarks->shouldReceive('findById')->with(6)->never();
+        $subject = new Xml8_Data(
+            $this->mock(AlbumRepositoryInterface::class),
+            $bookmarks,
+            $this->mock(LabelRepositoryInterface::class),
+            $this->mock(LicenseRepositoryInterface::class),
+            $this->mock(PlaylistFolderRepositoryInterface::class),
+            $this->mock(PodcastRepositoryInterface::class),
+            $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
+        );
+        $subject->set_offset(1);
+        $subject->set_limit(1);
+
+        $xml = $subject->bookmarks([4, 5, 6], 'some-auth');
+
+        self::assertStringContainsString('<total_count>3</total_count>', $xml);
+    }
+
+    public function testBookmarksListCarriesTheCountAndMd5ButASingleDoesNot(): void
+    {
+        $bookmarks = $this->mock(BookmarkRepositoryInterface::class);
+        $bookmarks->shouldReceive('findById')->andReturn(null);
+        $subject = new Xml8_Data(
+            $this->mock(AlbumRepositoryInterface::class),
+            $bookmarks,
+            $this->mock(LabelRepositoryInterface::class),
+            $this->mock(LicenseRepositoryInterface::class),
+            $this->mock(PlaylistFolderRepositoryInterface::class),
+            $this->mock(PodcastRepositoryInterface::class),
+            $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
+        );
+
+        $list   = $subject->bookmarks([4, 5], 'some-auth');
+        $single = $subject->bookmarks([4], 'some-auth', false, false);
+
+        self::assertStringContainsString('<total_count>2</total_count>', $list);
+        self::assertStringContainsString('<md5>' . md5(serialize([4, 5])) . '</md5>', $list);
+        self::assertStringNotContainsString('total_count', $single);
+        self::assertStringNotContainsString('<md5>', $single);
+    }
+
+    public function testDeletedCarriesTheCountAndMd5(): void
+    {
+        $xml = $this->buildSubject()->deleted('song', []);
+
+        self::assertStringContainsString('<total_count>0</total_count>', $xml);
+        self::assertStringContainsString('<md5>' . md5(serialize([])) . '</md5>', $xml);
+    }
+
     public function testIndexesReportsTheExplicitCountInsteadOfTheCatalogShortcut(): void
     {
         $subject  = $this->buildSubject();
@@ -53,6 +121,17 @@ class Xml8DataTotalCountTest extends MockeryTestCase
         $xml = $subject->indexes([], 'song', $user, 'some-auth');
 
         self::assertStringContainsString('<total_count>3</total_count>', $xml);
+    }
+
+    public function testListReportsTheSizeOfTheResultNotTheLibrary(): void
+    {
+        $subject  = $this->buildSubject();
+        $user     = $this->mock(User::class);
+        $user->id = 1;
+
+        $xml = $subject->songs([], $user, 'some-auth');
+
+        self::assertStringContainsString('<total_count>0</total_count>', $xml);
     }
 
     public function testSongsReportsTheExplicitCountInsteadOfTheCatalogShortcut(): void
@@ -78,6 +157,7 @@ class Xml8DataTotalCountTest extends MockeryTestCase
             $this->mock(PlaylistFolderRepositoryInterface::class),
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         );
     }
 }

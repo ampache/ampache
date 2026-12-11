@@ -40,6 +40,11 @@ final class PodcastQuery implements QueryInterface
         'like',
         'not_like',
         'not_starts_with',
+        'played_by',
+        'played_days',
+        'played_gt',
+        'played_lt',
+        'played',
         'regex_match',
         'regex_not_match',
         'starts_with',
@@ -54,6 +59,9 @@ final class PodcastQuery implements QueryInterface
 
     /** @var string[] $sorts */
     protected array $sorts = [
+        'play_count',
+        'play_date',
+        'lastsync',
         'catalog',
         'episodes',
         'id',
@@ -63,6 +71,7 @@ final class PodcastQuery implements QueryInterface
         'rating',
         'title',
         'total_count',
+        'total_skip',
         'user_flag_rating',
         'user_flag',
         'userflag',
@@ -109,6 +118,14 @@ final class PodcastQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'played':
+            case 'played_by':
+            case 'played_days':
+            case 'played_gt':
+            case 'played_lt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'podcast', 'podcast');
+                break;
             case 'id':
                 $filter_sql = " `podcast`.`id` IN (";
                 foreach ($value as $uid) {
@@ -166,14 +183,7 @@ final class PodcastQuery implements QueryInterface
                     : " `podcast`.`id` IN (SELECT `object_id` FROM `rating` WHERE `object_type` = 'podcast' AND `user` = " . (int) $query->user_id . " AND `rating` = '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog_enabled':
-                $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`podcast`.`catalog`', 100);
-                $filter_sql = " `catalog`.`enabled` = '1' AND ";
-                break;
-            case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `podcast`.`total_count`='0' AND ";
-                }
-
+                $filter_sql = Catalog::id_list_filter('`podcast`.`catalog`', Catalog::get_enabled_catalog_ids()) . ' AND ';
                 break;
         }
 
@@ -188,6 +198,13 @@ final class PodcastQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'podcast', 'podcast');
+                break;
+            case 'lastsync':
+                $sql = '`podcast`.`lastsync`';
+                break;
             case 'name':
             case 'title':
                 $sql = "`podcast`.`title`";
@@ -197,6 +214,7 @@ final class PodcastQuery implements QueryInterface
             case 'id':
             case 'last_played':
             case 'total_count':
+            case 'total_skip':
             case 'website':
                 $sql = sprintf('`podcast`.`%s`', $field);
                 break;

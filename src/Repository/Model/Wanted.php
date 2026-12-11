@@ -32,28 +32,33 @@ use Ampache\Module\Database\database_object;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Plugin\Plugin;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
+use Ampache\Module\Wanted\MissingAlbumFinderInterface;
 use Ampache\Module\Wanted\MissingArtistRetrieverInterface;
-use Ampache\Module\Wanted\WantedManagerInterface;
+use Ampache\Module\Wanted\MusicBrainzLookupInterface;
 use Ampache\Plugin\PluginProcessWantedInterface;
 use Ampache\Plugin\PluginSongPreviewInterface;
-use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ArtistRepositoryInterface;
 use Ampache\Repository\WantedRepositoryInterface;
 use Exception;
-use MusicBrainz\MusicBrainz;
 
 class Wanted extends database_object
 {
+    /** The `accepted` values of a release that is wanted and of one that is ignored */
+    public const int ACCEPTED           = 1;
+    public const int IGNORED            = 2;
     protected const string DB_TABLENAME = 'wanted';
 
     public int $accepted;
     public ?int $artist         = null;
     public ?string $artist_mbid = null;
+    public ?string $artist_name = null;
     public int $date;
-    public ?string $f_user = null;
-    public int $id         = 0;
-    public ?string $link   = null;
-    public ?string $mbid   = null;
-    public ?string $name   = null;
+    public ?string $f_user       = null;
+    public int $id               = 0;
+    public ?string $link         = null;
+    public ?string $mbid         = null;
+    public ?string $name         = null;
+    public ?string $release_type = null;
 
     /** @var Song_Preview[] $songs */
     public array $songs = [];
@@ -73,15 +78,17 @@ class Wanted extends database_object
             return;
         }
 
-        $this->id          = (int) $info['id'];
-        $this->accepted    = (int) $info['accepted'];
-        $this->date        = (int) $info['date'];
-        $this->mbid        = $info['mbid'] ?? null;
-        $this->name        = $info['name'] ?? null;
-        $this->artist      = isset($info['artist']) ? (int) $info['artist'] : null;
-        $this->artist_mbid = $info['artist_mbid'] ?? null;
-        $this->user        = (int) $info['user'];
-        $this->year        = isset($info['year']) ? (int) $info['year'] : null;
+        $this->id           = (int) $info['id'];
+        $this->accepted     = (int) $info['accepted'];
+        $this->date         = (int) $info['date'];
+        $this->mbid         = $info['mbid'] ?? null;
+        $this->name         = $info['name'] ?? null;
+        $this->artist       = isset($info['artist']) ? (int) $info['artist'] : null;
+        $this->artist_mbid  = $info['artist_mbid'] ?? null;
+        $this->artist_name  = $info['artist_name'] ?? null;
+        $this->release_type = $info['release_type'] ?? null;
+        $this->user         = (int) $info['user'];
+        $this->year         = isset($info['year']) ? (int) $info['year'] : null;
     }
 
     /**
@@ -112,145 +119,21 @@ class Wanted extends database_object
      * Get list of library's missing albums from MusicBrainz
      * @return list<Wanted>
      */
-    public static function get_missing_albums(?Artist $artist, ?string $mbid = ''): array
+    public static function get_missing_albums(?Artist $artist, ?string $mbid = '', bool $allTypes = false): array
     {
-        $lookupMbid = (string) ($artist->mbid ?? $mbid);
-        $includes   = ['release-groups'];
-        $types      = AmpConfig::get_array('wanted_types');
-
-        if (!$types) {
-            $types = [];
-        }
-
-        try {
-            $brainz = self::getMusicBrainz();
-            /**
-             * https://musicbrainz.org/ws/2/artist/859a5c63-08df-42da-905c-7307f56db95d?inc=release-groups&fmt=json
-             * @var object{
-             *     sort-name: string,
-             *     id: string,
-             *     area: object,
-             *     disambiguation: string,
-             *     isnis: array<int, string>,
-             *     begin-area: ?string,
-             *     name: string,
-             *     ipis: array<int, string>,
-             *     release-groups: array<int, object{
-             *         primary-type: string,
-             *         secondary-types: array<int, string>,
-             *         id: string,
-             *         title: string,
-             *         first-release-date: ?string
-             *     }>,
-             *     end-area: ?string,
-             *     type: string,
-             *     end_area: ?string,
-             *     gender: ?string,
-             *     life-span: object,
-             *     gender-id: ?string,
-             *     type-id: string,
-             *     begin_area: ?string,
-             *     country: string
-             * } $martist
-             */
-            $martist = $brainz->lookup('artist', $lookupMbid, $includes);
-            debug_event(self::class, 'get_missing_albums lookup: ' . $lookupMbid, 3);
-        } catch (Exception $exception) {
-            debug_event(self::class, 'get_missing_albums ERROR: ' . $exception, 3);
-
-            return [];
-        }
-
-        $wantedRepository = self::getWantedRepository();
-
-        $results = [];
-        // cache the artist if it's missing from the database
-        if ($artist === null) {
-            parent::add_to_cache('missing_artist', $lookupMbid, [$martist->{'name'}]);
-        }
         $user = Core::get_global('user');
-        foreach ($martist->{'release-groups'} as $group) {
-            if (in_array(strtolower((string) $group->{'primary-type'}), $types, true)) {
-                $add     = true;
-                $g_count = count($group->{'secondary-types'} ?? []);
 
-                for ($i = 0; $i < $g_count && $add; ++$i) {
-                    $add = in_array(strtolower((string) $group->{'secondary-types'}[$i]), $types);
-                }
-
-                if (
-                    $add
-                    && (self::getAlbumRepository()->getByMbidGroup(($group->id)) === []
-                    || ($artist !== null && $artist->id && self::getAlbumRepository()->getByName($group->title, $artist->id) === []))
-                ) {
-                    $wanted = $wantedRepository->findByMusicBrainzId($group->id);
-                    if ($wanted !== null) {
-                        debug_event(self::class, 'get_missing_albums album: ' . $wanted->mbid, 3);
-                    } else {
-                        $wanted       = $wantedRepository->prototype();
-                        $wanted->mbid = $group->id;
-                        if ($artist !== null) {
-                            $wanted->artist = $artist->id;
-                        } else {
-                            $wanted->artist_mbid = $lookupMbid;
-                        }
-
-                        $wanted->user = $user?->getId();
-                        $wanted->name = $group->title;
-                        if (!empty($group->{'first-release-date'})) {
-                            if (strlen((string) $group->{'first-release-date'}) == 4) {
-                                $wanted->year = (int) $group->{'first-release-date'};
-                            } elseif (strtotime((string) $group->{'first-release-date'})) {
-                                $wanted->year = (int) date("Y", strtotime((string) $group->{'first-release-date'}) ?: null);
-                            } else {
-                                $wanted->year = null;
-                            }
-                        }
-
-                        $wanted->accepted = 0;
-                        $wanted->link     = AmpConfig::get_web_path('/client') . "/albums.php?action=show_missing&mbid=" . $group->id;
-                        if ($artist !== null) {
-                            $wanted->link .= "&artist=" . $wanted->artist;
-                        } else {
-                            $wanted->link .= "&artist_mbid=" . $lookupMbid;
-                        }
-
-                        $wanted->f_link = "<a href=\"" . scrub_out($wanted->link) . "\" title=\"" . scrub_out($wanted->name) . "\">" . scrub_out($wanted->name) . "</a>";
-
-                        if (
-                            $user instanceof User
-                            && $wanted->mbid
-                            && ($wanted->artist || $wanted->artist_mbid)
-                            && $wanted->name
-                            && $wanted->year
-                        ) {
-                            self::getWantedManager()->add(
-                                $user,
-                                $wanted->mbid,
-                                $wanted->artist,
-                                $wanted->artist_mbid,
-                                $wanted->name,
-                                $wanted->year
-                            );
-                        }
-                    }
-
-                    $results[] = $wanted;
-                }
-            }
-        }
-
-        return $results;
+        return self::getMissingAlbumFinder()->find($artist, (string) $mbid, $allTypes, ($user instanceof User) ? $user : null);
     }
 
     /**
      * @deprecated Inject dependency
      */
-    private static function getAlbumRepository(): AlbumRepositoryInterface
+    private static function getMissingAlbumFinder(): MissingAlbumFinderInterface
     {
         global $dic;
 
-        return $dic->get(AlbumRepositoryInterface::class);
+        return $dic->get(MissingAlbumFinderInterface::class);
     }
 
     /**
@@ -266,21 +149,11 @@ class Wanted extends database_object
     /**
      * @deprecated Inject dependency
      */
-    private static function getMusicBrainz(): MusicBrainz
+    private static function getMusicBrainz(): MusicBrainzLookupInterface
     {
         global $dic;
 
-        return $dic->get(MusicBrainz::class);
-    }
-
-    /**
-     * @deprecated inject by constructor
-     */
-    private static function getWantedManager(): WantedManagerInterface
-    {
-        global $dic;
-
-        return $dic->get(WantedManagerInterface::class);
+        return $dic->get(MusicBrainzLookupInterface::class);
     }
 
     /**
@@ -340,17 +213,44 @@ class Wanted extends database_object
      */
     public function get_f_parent_link(): ?string
     {
-        if ($this->artist) {
-            $artist = new Artist($this->artist);
+        $artistId = $this->libraryArtistId();
+        if ($artistId !== null) {
+            $artist = new Artist($artistId);
 
             return $artist->get_f_link();
         } elseif ($this->artist_mbid !== null) {
+            if ($this->artist_name !== null && $this->artist_name !== '') {
+                return sprintf(
+                    '<a href="%s/artists.php?action=show_missing&mbid=%s" title="%s">%s</a>',
+                    AmpConfig::get_web_path('/client'),
+                    scrub_out($this->artist_mbid),
+                    scrub_out($this->artist_name),
+                    scrub_out($this->artist_name)
+                );
+            }
+
             $wartist = self::getMissingArtistRetriever()->retrieve($this->artist_mbid);
 
             return $wartist['link'] ?? '';
         }
 
         return '';
+    }
+
+    /**
+     * The label of where the release stands in the wanted list
+     */
+    public function get_f_status(): string
+    {
+        if ($this->isNew()) {
+            return '-';
+        }
+
+        return match ($this->accepted) {
+            self::IGNORED => T_('ignored'),
+            self::ACCEPTED => T_('accepted'),
+            default => T_('pending'),
+        };
     }
 
     /**
@@ -375,8 +275,13 @@ class Wanted extends database_object
      */
     public function get_parent_fullname(): string
     {
-        if ($this->artist) {
-            return (string) new Artist($this->artist)->get_fullname();
+        $artistId = $this->libraryArtistId();
+        if ($artistId !== null) {
+            return (string) new Artist($artistId)->get_fullname();
+        }
+
+        if ($this->artist_name !== null && $this->artist_name !== '') {
+            return $this->artist_name;
         }
 
         if ($this->artist_mbid !== null) {
@@ -526,17 +431,16 @@ class Wanted extends database_object
     public function show_action_buttons(): string
     {
         if ($this->isNew() === false) {
-            $result = '';
-            if (
-                $this->accepted === 0
-                && (Core::get_global('user') instanceof User && Core::get_global('user')->has_access(AccessLevelEnum::MANAGER))
-            ) {
-                $result .= Ajax::button(
-                    '?page=index&action=accept_wanted&mbid=' . $this->mbid,
-                    'enable',
-                    T_('Accept'),
-                    'wanted_accept_' . $this->mbid
-                );
+            $result  = '';
+            $manager = Core::get_global('user') instanceof User && Core::get_global('user')->has_access(AccessLevelEnum::MANAGER);
+            if ($manager) {
+                $result .= ($this->accepted === self::IGNORED)
+                    ? Ajax::button('?page=index&action=restore_wanted&mbid=' . $this->mbid, 'undo', T_('Restore'), 'wanted_restore_' . $this->mbid)
+                    : Ajax::button('?page=index&action=ignore_wanted&mbid=' . $this->mbid, 'step_over', T_('Ignore'), 'wanted_ignore_' . $this->mbid);
+            }
+
+            if (($this->accepted === 0 || $this->accepted === self::IGNORED) && $manager) {
+                $result .= ' ' . Ajax::button('?page=index&action=accept_wanted&mbid=' . $this->mbid, 'enable', T_('Accept'), 'wanted_accept_' . $this->mbid);
             }
 
             /** @var User|null $user */
@@ -558,6 +462,24 @@ class Wanted extends database_object
             return $result;
         }
 
-        return Ajax::button('?page=index&action=add_wanted&mbid=' . $this->mbid . (($this->artist) ? '&artist=' . $this->artist : '&artist_mbid=' . $this->artist_mbid) . '&name=' . urlencode((string) $this->name) . '&year=' . (int) $this->year, 'saved_search', T_('Add to wanted list'), 'wanted_add_' . $this->mbid);
+        return Ajax::button('?page=index&action=add_wanted&mbid=' . $this->mbid . (($this->artist) ? '&artist=' . $this->artist : '&artist_mbid=' . $this->artist_mbid) . '&name=' . urlencode((string) $this->name) . '&year=' . (int) $this->year . '&release_type=' . urlencode((string) $this->release_type), 'saved_search', T_('Add to wanted list'), 'wanted_add_' . $this->mbid);
+    }
+
+    /**
+     * The library artist this release belongs to, found by its MusicBrainz id when no artist was stored
+     */
+    private function libraryArtistId(): ?int
+    {
+        if ($this->artist) {
+            return $this->artist;
+        }
+
+        if ($this->artist_mbid === null || $this->artist_mbid === '') {
+            return null;
+        }
+
+        global $dic;
+
+        return $dic->get(ArtistRepositoryInterface::class)->findIdByMbid($this->artist_mbid);
     }
 }

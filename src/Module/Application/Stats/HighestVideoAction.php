@@ -31,8 +31,8 @@ use Ampache\Gui\Form\StatsFormViewFactoryInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\Model\User;
 use Ampache\Repository\VideoRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -58,18 +58,19 @@ final readonly class HighestVideoAction implements ApplicationActionInterface
 
         define('TABLE_RENDERED', 1);
 
-        // Temporary workaround to avoid sorting on custom base requests
-        define('NO_BROWSE_SORTING', true);
-
         if (
             $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ALLOW_VIDEO)
             && $this->videoRepository->getItemCount()
         ) {
-            $user_id = $gatekeeper->getUser()?->id;
-            $objects = Rating::get_highest('video', -1, 0, $user_id, $by_user);
-            $browse  = $this->browseFactory->create();
+            $browse = $this->browseFactory->create();
             $browse->set_type('video');
-            $browse->show_objects($objects);
+            $browse->set_filter('rated', 1);
+            if ($by_user && $gatekeeper->getUser() instanceof User) {
+                $browse->set_filter('rated_by', $gatekeeper->getUser()->getId());
+            }
+
+            $browse->set_sort('rating_avg', 'DESC', false);
+            $browse->show_objects();
             $browse->store();
         }
 

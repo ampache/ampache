@@ -1,6 +1,6 @@
 # Ampache API
 
-The Ampache API Provides methods for pulling out it's meta data in the form of
+The Ampache API provides methods for pulling out its metadata in the form of
 simple XML (and JSON!) documents. This was originally created for use by [Amarok](http://amarok.kde.org/),
 but there is no reason it couldn't be used to create other front-ends to the Ampache data.
 
@@ -50,7 +50,7 @@ Ampache serves API versions 3, 4, 5, 6 and 8 (version 7 was skipped). You can al
 
 ## API Changelog
 
-Take a look at the [API Changelog](https://ampache.org/api/api-changelog) to keep an eye on changes between versions
+Take a look at the [API Changelog](https://ampache.org/api/api-changelog) to keep an eye on changes between versions.
 
 ## Before you begin
 
@@ -96,7 +96,7 @@ The key that must be passed to Ampache is the API Key generated for a specific u
 http://localhost/ampache/server/xml.server.php?action=handshake&auth=API_KEY&version=8.0.0
 ```
 
-If you are using Ampache 4.0.0 and higher; the key can be passed to Ampache using `SHA256(USER+KEY)` where `KEY` is `SHA256('APIKEY')`. Below is a PHP example
+If you are using Ampache 4.0.0 and higher, the key can be passed to Ampache using `SHA256(USER+KEY)` where `KEY` is `SHA256('APIKEY')`. Below is a PHP example
 
 ```PHP
 $user = 'username';
@@ -108,7 +108,7 @@ $passphrase = hash('sha256', $user . $key);
 
 Ampache supports sending your auth parameter to the server using a Bearer Token.
 
-The `auth` parameter does not need to be sent with your URL. We will check your header for a token first
+The `auth` parameter does not need to be sent with your URL. When it is absent the header is used.
 
 ```text
 GET https://demo.ampache.dev/server/json.server.php?action=handshake&version=8.0.0 HTTP/1.1
@@ -155,13 +155,13 @@ for example:
 * ampache://myuser:mypwd@localhost/ampache
 * ampache://yourapikey@localhost:993/ampache#ssl=true
 
-### Stream Token's
+### Stream Tokens
 
 Ampache6+ allows you to create a Stream Token for a user.
 
-The biggest bonus here is that these static tokens let you can create links that avoid the risk of the session expiring and don't require a handshake to create a session.
+The biggest bonus here is that these static tokens let you create links that avoid the risk of the session expiring and don't require a handshake to create a session.
 
-Once a user has been given a streaming token; all Democratic, Song, Podcast Episode and Video streams will use this session token.
+Once a user has been given a streaming token, all Democratic, Song, Podcast Episode and Video streams will use this session token.
 
 e.g. `https://music.com.au/play/index.php?ssid=supercoolstreamingtoken&type=song&oid=1511&uid=1&player=api&name=The%20Smashing%20Pumpkins%20-%20Wound.flac`
 
@@ -246,7 +246,7 @@ All future interactions with the Ampache API must include the `AUTHENTICATION_TO
 
 ## Methods
 
-All methods must be passed as `action=METHODNAME`. All [data methods](https://ampache.org/api/#data-methods) can take an optional `offset=XXX` and `limit=XXX`. The limit determines the maximum number of results returned. The offset will tell Ampache where to start in the result set. For example if there are 100 total results and you set the offset to 50, and the limit to 50 Ampache will return results between 50 and 100. The default limit is 5000. The default offset is 0.
+All methods must be passed as `action=METHODNAME`. All [data methods](https://ampache.org/api/#data-methods) can take an optional `offset=XXX` and `limit=XXX`. The limit determines the maximum number of results returned. The offset will tell Ampache where to start in the result set. For example if there are 100 total results and you set the offset to 50, and the limit to 50 Ampache will return results between 50 and 100. The default limit is 5000. The default offset is 0. A negative `limit` or `offset` is ignored.
 
 You can also pass it `limit=none` to overcome the `limit` limitation and return **all** the matching elements.
 
@@ -257,7 +257,7 @@ For more in depth information regarding the different api servers you can view t
 
 ### Auth Methods
 
-All Auth methods return HTTP 200 responses
+All Auth methods return HTTP 200 on success; see [API Errors](https://ampache.org/api/api-errors) for the status of an error.
 
 * handshake
 * goodbye
@@ -269,7 +269,7 @@ All Auth methods return HTTP 200 responses
 
 ### Non-Data Methods
 
-All Non-Data methods return HTTP 200 responses
+All Non-Data methods return HTTP 200 on success; see [API Errors](https://ampache.org/api/api-errors) for the status of an error.
 
 * bookmarks
 * system_update
@@ -278,7 +278,7 @@ All Non-Data methods return HTTP 200 responses
 
 ### Data Methods
 
-All Data methods return HTTP 200 responses
+All Data methods return HTTP 200 on success; see [API Errors](https://ampache.org/api/api-errors) for the status of an error.
 
 * [advanced_search](https://ampache.org/api/api-advanced-search)
 * albums
@@ -300,9 +300,18 @@ All Data methods return HTTP 200 responses
 * catalog
 * catalog_action
 * catalog_add
+* catalog_create (alias for catalog_add)
 * catalog_delete
 * catalog_file
 * catalog_folder
+* collections **Ampache 8.0.0+**
+* collection **Ampache 8.0.0+**
+* collection_add **Ampache 8.0.0+**
+* collection_create **Ampache 8.0.0+**
+* collection_delete **Ampache 8.0.0+**
+* collection_edit **Ampache 8.0.0+**
+* collection_items **Ampache 8.0.0+**
+* collection_remove **Ampache 8.0.0+**
 * deleted_podcast_episodes
 * deleted_songs
 * deleted_videos
@@ -338,15 +347,29 @@ All Data methods return HTTP 200 responses
 * now_playing **Ampache 6.3.1+**
 * player **Ampache 6.4.0+**
 * playlists
+* play_queues **Ampache 8.6.0+**
+* play_queue **Ampache 8.6.0+**
+* play_queue_delete **Ampache 8.6.0+**
+* play_queue_edit **Ampache 8.6.0+**
+* play_queue_remove **Ampache 8.6.0+**
+* play_queue_save **Ampache 8.6.0+**
 * playlist
 * playlist_add **Ampache 6.3.0+** (Replaces playlist_add_song)
 * playlist_add_song (**Removed** in Ampache 8.0.0+)
 * playlist_create
 * playlist_delete
 * playlist_edit
+* playlist_folders **Ampache 8.0.0+**
+* playlist_folder **Ampache 8.0.0+**
+* playlist_folder_add **Ampache 8.0.0+**
+* playlist_folder_create **Ampache 8.0.0+**
+* playlist_folder_delete **Ampache 8.0.0+**
+* playlist_folder_edit **Ampache 8.0.0+**
+* playlist_folder_items **Ampache 8.0.0+**
+* playlist_folder_remove **Ampache 8.0.0+**
 * playlist_generate
 * playlist_hash **Ampache 6.6.0+**
-* playlist_remove (Replaces playlist_remove_song) **Ampache 8.0.0**
+* playlist_remove (Replaces playlist_remove_song) **Ampache 8.0.0+**
 * playlist_remove_song (**Deprecated**, will be removed in **API9** — use playlist_remove)
 * playlist_songs
 * podcasts
@@ -357,6 +380,7 @@ All Data methods return HTTP 200 responses
 * podcast_episodes
 * podcast_episode
 * podcast_episode_delete
+* podcast_episode_update **Ampache 8.6.0+**
 * preference_create
 * preference_delete
 * preference_edit
@@ -375,11 +399,14 @@ All Data methods return HTTP 200 responses
 * smartlists **Ampache 7.8.0+**
 * smartlist **Ampache 7.8.0+**
 * smartlist_songs **Ampache 7.8.0+**
+* smartlist_create **Ampache 8.6.0+**
 * smartlist_delete **Ampache 7.8.0+**
+* smartlist_edit **Ampache 8.6.0+**
 * songs
 * song
 * song_delete
 * song_tags **Ampache 7.5.0+**
+* sonic_match **Ampache 8.0.0+**
 * stats
 * system_preference
 * system_preferences
@@ -389,6 +416,7 @@ All Data methods return HTTP 200 responses
 * update_artist_info
 * update_from_tags
 * update_podcast
+* upload **Ampache 8.0.0+**
 * url_to_song
 * user
 * user_create
@@ -403,9 +431,9 @@ All Data methods return HTTP 200 responses
 
 ### Binary Data Methods
 
-All binary methods will not return XML/JSON responses. they will either return the requested file/data or an HTTP error code.
+`stream`, `download` and `random` redirect (HTTP 302) to the media URL; `get_art` returns the image (HTTP 200). Errors are returned as an XML/JSON error document.
 
-For information about about how playback works and what a client can expect from Ampache check out [API Media Methods](https://ampache.org/api/api-media-methods)
+For information about how playback works and what a client can expect from Ampache check out [API Media Methods](https://ampache.org/api/api-media-methods)
 
 @return (HTTP 200 OK)
 
@@ -422,7 +450,7 @@ For information about about how playback works and what a client can expect from
 
 ### Control Methods
 
-All Control methods return HTTP 200 responses
+All Control methods return HTTP 200 on success; see [API Errors](https://ampache.org/api/api-errors) for the status of an error.
 
 * democratic
 * localplay
@@ -442,18 +470,18 @@ Some methods have a user access level requirement. Access goes from 0-100 and is
 
 For the purpose of this example the Ampache host is 'localhost' and the path to Ampache is /ampache
 
-### Requesting all genres whose name starts with Rock
+### Requesting all genres whose name contains Rock
 
 XML
 
 ```URL
-http://localhost/ampache/server/xml.server.php?action=tags&auth=1234567890123456789012345678901&filter=Rock
+http://localhost/ampache/server/xml.server.php?action=genres&auth=12345678901234567890123456789012&filter=Rock
 ```
 
 JSON
 
 ```URL
-http://localhost/ampache/server/json.server.php?action=tags&auth=1234567890123456789012345678901&filter=Rock
+http://localhost/ampache/server/json.server.php?action=genres&auth=12345678901234567890123456789012&filter=Rock
 ```
 
 ### Requesting all song titles, with an offset of 5000

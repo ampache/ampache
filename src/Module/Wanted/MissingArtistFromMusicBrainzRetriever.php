@@ -26,8 +26,9 @@ namespace Ampache\Module\Wanted;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\System\LegacyLogger;
+use Ampache\Repository\WantedDownloadRepositoryInterface;
+use Ampache\Repository\WantedRepositoryInterface;
 use Exception;
-use MusicBrainz\MusicBrainz;
 use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
 
@@ -43,9 +44,11 @@ use Psr\SimpleCache\CacheInterface;
 final readonly class MissingArtistFromMusicBrainzRetriever implements MissingArtistRetrieverInterface
 {
     public function __construct(
-        private MusicBrainz $musicBrainz,
+        private MusicBrainzLookupInterface $musicBrainz,
         private CacheInterface $cache,
         private LoggerInterface $logger,
+        private WantedDownloadRepositoryInterface $downloads,
+        private WantedRepositoryInterface $wanted,
     ) {}
 
     /**
@@ -78,11 +81,17 @@ final readonly class MissingArtistFromMusicBrainzRetriever implements MissingArt
             'link' => '',
         ];
 
+        // a name stored on the wanted list never needs a lookup
+        $known = $this->wanted->findArtistName($musicBrainzId);
+        if ($known !== null) {
+            return $this->named($artist, $known);
+        }
+
         try {
             /** @var object{name: string, error?: string} $result */
             $result = $this->musicBrainz->lookup('artist', $musicBrainzId);
         } catch (Exception $exception) {
-            $this->logger->debug(
+            $this->logger->error(
                 sprintf(
                     'Error retrieving MusicBrainz info for artist `%s`: %s',
                     $musicBrainzId,
@@ -91,28 +100,49 @@ final readonly class MissingArtistFromMusicBrainzRetriever implements MissingArt
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 
-            return $artist;
+            return $this->stored($artist);
         }
 
-        // if the requests fails (i.e. unknown mbid), the service will return a result containing an error-property
+        // a failed request is not cached, as a busy service answers with an error that a later request will not
         if (property_exists($result, 'error')) {
-            $this->cache->set($cacheKey, $artist);
-
-            return $artist;
+            return $this->stored($artist);
         }
 
         // prepare the result
-        $artist['name'] = (string) $result->name;
-        $artist['link'] = sprintf(
-            '<a href="%s/artists.php?action=show_missing&mbid=%s" title="%s">%s</a>',
-            AmpConfig::get_web_path('/client'),
-            $artist['mbid'],
-            $artist['name'],
-            $artist['name']
-        );
+        $artist = $this->named($artist, (string) $result->name);
+        $this->wanted->setArtistName($musicBrainzId, $artist['name']);
 
         $this->cache->set($cacheKey, $artist);
 
         return $artist;
+    }
+
+    /**
+     * @param MissingArtistResult $artist
+     * @return MissingArtistResult
+     */
+    private function named(array $artist, string $name): array
+    {
+        $artist['name'] = $name;
+        $artist['link'] = sprintf(
+            '<a href="%s/artists.php?action=show_missing&mbid=%s" title="%s">%s</a>',
+            AmpConfig::get_web_path('/client'),
+            $artist['mbid'],
+            $name,
+            $name
+        );
+
+        return $artist;
+    }
+
+    /**
+     * @param MissingArtistResult $artist
+     * @return MissingArtistResult
+     */
+    private function stored(array $artist): array
+    {
+        $name = $this->downloads->findArtistName($artist['mbid']);
+
+        return ($name !== null) ? $this->named($artist, $name) : $artist;
     }
 }

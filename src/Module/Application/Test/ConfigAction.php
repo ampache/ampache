@@ -101,7 +101,7 @@ final readonly class ConfigAction implements ApplicationActionInterface
         }
 
         load_gettext();
-        echo new TestPageView($this->environment, __DIR__ . '/../../../../config/ampache.cfg.php')->render();
+        echo new TestPageView($this->environment, __DIR__ . '/../../../../config/ampache.cfg.php', $this->installationHelper)->render();
 
         return null;
     }

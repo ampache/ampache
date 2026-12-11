@@ -75,6 +75,8 @@ TYPES: dict[str, dict[str, str]] = {
     "folder": {"builder": "folders_array", "object": "FolderObject", "list": "FoldersResponse", "key": "folder"},
     # collections use the same list envelope as the other types; the contents live on a separate endpoint
     "collection": {"builder": "collections_array", "object": "CollectionObject", "list": "CollectionsResponse", "key": "collection"},
+    # a saved play queue is a list row, plus the contents when one queue is read
+    "play_queue": {"builder": "play_queues_array", "object": "PlayQueueObject", "list": "PlayQueuesResponse", "key": "play_queue"},
     # a playlist folder is a node of the per-user tree; its contents live on a separate endpoint
     "playlist_folder": {"builder": "playlist_folders_array", "object": "PlaylistFolderObject", "list": "PlaylistFoldersResponse", "key": "playlist_folder"},
     "license": {"builder": "licenses_array", "object": "LicenseObject", "list": "LicensesResponse", "key": "license"},
@@ -155,8 +157,8 @@ def build_playlist_folder_items_schema(folder: dict) -> dict:
     }
     return {
         "type": "object",
-        "properties": {"playlist_folder": node},
-        "required": ["playlist_folder"],
+        "properties": {"total_count": {"type": "integer"}, "md5": {"type": "string"}, "playlist_folder": node},
+        "required": ["total_count", "md5", "playlist_folder"],
         "additionalProperties": True,
     }
 
@@ -316,13 +318,13 @@ WIRING: dict[str, str] = {
     # Catalogs
     "catalogs": "CatalogsResponse",
     "catalog": "CatalogObject",
-    # Collections (the single-collection read answers with the same list envelope as the list read)
     "collections": "CollectionsResponse",
-    "collection": "CollectionResponse",
+    "collection": "CollectionObject",
     "collection_items": "CollectionItemsResponse",
-    # the single-folder read answers with the same list envelope as the tree read
+    "play_queues": "PlayQueuesResponse",
+    "play_queue": "PlayQueueObject",
     "playlist_folders": "PlaylistFoldersResponse",
-    "playlist_folder": "PlaylistFolderResponse",
+    "playlist_folder": "PlaylistFolderObject",
     "playlist_folder_items": "PlaylistFolderItemsResponse",
     # Licenses
     "licenses": "LicensesResponse",
@@ -507,12 +509,15 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     ("put", "playlist_create"): "PlaylistObject",
     ("put", "podcast_create"): "PodcastObject",
     ("put", "catalog_create"): "CatalogObject",
-    # both collection writers echo the collection back, keyed like the list but without its metadata
-    ("put", "collection_create"): "CollectionResponse",
-    ("patch", "collection_edit"): "CollectionResponse",
-    # both playlist folder writers echo the folder back, keyed like the list but without its metadata
-    ("put", "playlist_folder_create"): "PlaylistFolderResponse",
-    ("patch", "playlist_folder_edit"): "PlaylistFolderResponse",
+    # the collection and playlist folder writers echo the item back as one flat object
+    ("put", "collection_create"): "CollectionObject",
+    ("patch", "collection_edit"): "CollectionObject",
+    # the play queue writers echo the queue back as one flat object
+    ("put", "play_queue_save"): "PlayQueueObject",
+    ("patch", "play_queue_edit"): "PlayQueueObject",
+    ("delete", "play_queue_remove"): "PlayQueueObject",
+    ("put", "playlist_folder_create"): "PlaylistFolderObject",
+    ("patch", "playlist_folder_edit"): "PlaylistFolderObject",
     ("post", "register"): "SuccessResponse",
     ("post", "player"): "NowPlayingResponse",
     ("post", "localplay"): "LocalplayResponse",
@@ -530,6 +535,7 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "collection_delete",
         "collection_remove",
         "live_stream_delete",
+        "play_queue_delete",
         "playlist_delete",
         "playlist_folder_delete",
         "playlist_folder_remove",
@@ -1231,11 +1237,6 @@ def build_schemas(sources: dict[str, dict[str, str]]) -> dict[str, dict]:
             schemas[cfg["list"]] = build_list_response(
                 cfg["key"], cfg["object"], cfg.get("envelope", "standard")
             )
-    # a single collection or folder is keyed like its list but carries no total_count or md5
-    schemas["CollectionResponse"] = build_list_response("collection", "CollectionObject", "bare")
-    schemas["PlaylistFolderResponse"] = build_list_response("playlist_folder", "PlaylistFolderObject", "bare")
-    for single, key in (("CollectionResponse", "collection"), ("PlaylistFolderResponse", "playlist_folder")):
-        schemas[single]["description"] = f"A single item, as a one-element list under `{key}`. Other types return a single object; this becomes one in API9."
     schemas.update(build_deleted_schemas(docblocks))
 
     # Api::server_details() marks every field optional because `ping` shares it: an unauthenticated

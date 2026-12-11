@@ -98,6 +98,19 @@ final readonly class AlbumDiskRepository implements AlbumDiskRepositoryInterface
         return $albumDisk;
     }
 
+    public function findIdByNumber(int $albumId, int $disk, int $catalogId): ?int
+    {
+        $objectId = $this->connection->fetchOne(
+            'SELECT `album_disk`.`id` FROM `album_disk` INNER JOIN `album` ON `album`.`id` = `album_disk`.`album_id` WHERE `album_disk`.`album_id` = ? AND `album_disk`.`disk` = ? AND `album_disk`.`catalog` = CASE WHEN `album`.`catalog` = 0 THEN 0 ELSE ? END;',
+            [$albumId, $disk, $catalogId]
+        );
+        if ($objectId === false) {
+            return null;
+        }
+
+        return (int) $objectId;
+    }
+
     /**
      * Returns the number of distinct artists mapped to the disk's album
      */
@@ -181,13 +194,13 @@ final readonly class AlbumDiskRepository implements AlbumDiskRepositoryInterface
     }
 
     /**
-     * Inserts the missing disk and seeds it with the song that triggered the create
+     * Inserts the missing disk, or keeps the one with that number and its id, taking the subtitle if given
      */
     private function create(int $albumId, int $disk, int $catalogId, ?string $disksubtitle): int
     {
         try {
-            $this->connection->query(
-                'REPLACE INTO `album_disk` (`album_id`, `disk`, `catalog`, `disksubtitle`) SELECT `album`.`id`, ?, CASE WHEN `album`.`catalog` = 0 THEN 0 ELSE ? END, ? FROM `album` WHERE `album`.`id` = ?;',
+            $inserted = $this->connection->query(
+                'INSERT INTO `album_disk` (`album_id`, `disk`, `catalog`, `disksubtitle`) SELECT `album`.`id`, ?, CASE WHEN `album`.`catalog` = 0 THEN 0 ELSE ? END, ? FROM `album` WHERE `album`.`id` = ? ON DUPLICATE KEY UPDATE `album_disk`.`id` = LAST_INSERT_ID(`album_disk`.`id`), `album_disk`.`disksubtitle` = COALESCE(VALUES(`disksubtitle`), `album_disk`.`disksubtitle`);',
                 [$disk, $catalogId, $disksubtitle ?: null, $albumId]
             );
         } catch (DatabaseException) {
@@ -196,24 +209,18 @@ final readonly class AlbumDiskRepository implements AlbumDiskRepositoryInterface
 
         $albumDiskId = $this->connection->getLastInsertedId();
 
-        // count a new song on the new disk right away
-        $this->connection->query(
-            'UPDATE `album_disk` SET `song_count` = `song_count` + 1 WHERE `id` = ?;',
-            [$albumDiskId]
-        );
+        // only a new disk counts its song here; an existing one waits for the album recount, as with findId()
+        if ($inserted->rowCount() === 1) {
+            $this->connection->query(
+                'UPDATE `album_disk` SET `song_count` = `song_count` + 1 WHERE `id` = ?;',
+                [$albumDiskId]
+            );
+        }
 
         // an orphaned album forces catalog back to 0 in the insert above, so the real value is read back rather than assumed
         $actualCatalog = (int) $this->connection->fetchOne('SELECT `catalog` FROM `album_disk` WHERE `id` = ?;', [$albumDiskId]);
         if ($actualCatalog > 0) {
             $this->catalogMapRepository->add($actualCatalog, 'album_disk', $albumDiskId);
-        }
-
-        if (!empty($disksubtitle)) {
-            // set the subtitle on insert too
-            $this->connection->query(
-                'UPDATE `album_disk` SET `disksubtitle` = ? WHERE `id` = ?;',
-                [$disksubtitle, $albumDiskId]
-            );
         }
 
         return $albumDiskId;
@@ -260,14 +267,7 @@ final readonly class AlbumDiskRepository implements AlbumDiskRepositoryInterface
             );
         } catch (DatabaseException) {
             // Duplicates might collide here. Match the unique key (album_id, disk, catalog) alone
-            $collidedId = $this->connection->fetchOne(
-                'SELECT `album_disk`.`id` FROM `album_disk` INNER JOIN `album` ON `album`.`id` = `album_disk`.`album_id` WHERE `album_disk`.`album_id` = ? AND `album_disk`.`disk` = ? AND `album_disk`.`catalog` = CASE WHEN `album`.`catalog` = 0 THEN 0 ELSE ? END;',
-                [$albumId, $disk, $catalogId]
-            );
-
-            if ($collidedId !== false) {
-                $currentId = (int) $collidedId;
-            }
+            $currentId = $this->findIdByNumber($albumId, $disk, $catalogId) ?? $currentId;
         }
 
         // Update songs when you edit an album_disk object

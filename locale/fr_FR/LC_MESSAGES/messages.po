@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-11-30 14:59+1000\n"
+"POT-Creation-Date: 2026-12-10 09:10+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Fufroma, 2026\n"
 "Language-Team: French (France) (https://app.transifex.com/ampache/teams/40984/fr_FR/)\n"
@@ -153,6 +153,10 @@ msgstr "Email"
 
 msgid "Website"
 msgstr "Site web"
+
+msgid "A full address with its scheme, such as https://example.org"
+msgstr ""
+"Une adresse complète avec son protocole, par exemple https://example.org"
 
 msgid "State"
 msgstr "Statut"
@@ -433,9 +437,6 @@ msgstr "Catalogue"
 msgid "All"
 msgstr "Tous"
 
-msgid "Toggle Artwork"
-msgstr "Afficher jaquette"
-
 msgid "Add"
 msgstr "Ajouter"
 
@@ -568,8 +569,9 @@ msgstr "Exporter un catalogue"
 msgid "Format"
 msgstr "Format"
 
-msgid "Make it ready .."
-msgstr "Le rendre prêt ..."
+#, php-format
+msgid "Connect to %s"
+msgstr "Se connecter à %s"
 
 msgid "Go"
 msgstr "Aller"
@@ -600,6 +602,9 @@ msgstr "Base de playlist"
 
 msgid "Cooldown Time"
 msgstr "Temps avant de pouvoir rejouer un morceau"
+
+msgid "Digits only"
+msgstr "Chiffres uniquement"
 
 msgid "minutes"
 msgstr "minutes"
@@ -894,6 +899,9 @@ msgstr "Adresses IPv4 ou IPv6"
 msgid "Start"
 msgstr "Démarrer"
 
+msgid "An IPv4 or IPv6 address"
+msgstr "Une adresse IPv4 ou IPv6"
+
 msgid "End"
 msgstr "Fin"
 
@@ -966,6 +974,10 @@ msgstr "Musique"
 
 msgid "Add Label"
 msgstr "Ajouter un label"
+
+msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
+msgstr ""
+"Un identifiant MusicBrainz, par exemple b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
 
 msgid "Personal"
 msgstr "Personnel"
@@ -2094,6 +2106,46 @@ msgstr ""
 " la page d'index est disponible. Si la case n'est pas cochée cela signifie "
 "que la variable est incorrecte."
 
+msgid ""
+"These URLs reached the web server but not Ampache, so their rewrite rules "
+"are not in place:"
+msgstr ""
+"Ces URL ont atteint le serveur web mais pas Ampache, leurs règles de "
+"réécriture ne sont donc pas en place :"
+
+msgid "URL rewriting"
+msgstr "Réécriture d'URL"
+
+msgid ""
+"This requests one rewritten URL for each of play, rest, rss and jellyfin. "
+"Ampache answers each of them, even for a feature you turned off; a 404 from "
+"the web server means the rules are missing: no .htaccess in that folder, "
+"Apache ignoring it (AllowOverride), or an nginx/other server config without "
+"them."
+msgstr ""
+"Ceci demande une URL réécrite pour chacun de play, rest, rss et jellyfin. "
+"Ampache répond à chacune, même pour une fonctionnalité désactivée ; un 404 "
+"du serveur web signifie que les règles manquent : pas de .htaccess dans ce "
+"dossier, Apache qui l'ignore (AllowOverride), ou une configuration nginx (ou"
+" d'un autre serveur) qui ne les contient pas."
+
+msgid ".htaccess files"
+msgstr "Fichiers .htaccess"
+
+msgid ""
+"This compares each .htaccess under public/ with the .htaccess.dist shipped "
+"with this version. An upgrade only replaces the .dist files, so new rules "
+"never reach an installed .htaccess on their own. Missing files are skipped, "
+"as only Apache uses them."
+msgstr ""
+"Ceci compare chaque .htaccess de public/ avec le .htaccess.dist livré avec "
+"cette version. Une mise à jour ne remplace que les fichiers .dist, les "
+"nouvelles règles n'arrivent donc jamais d'elles-mêmes dans un .htaccess "
+"installé. Les fichiers absents sont ignorés, car seul Apache les utilise."
+
+msgid "Update these files from their .htaccess.dist:"
+msgstr "Mettez à jour ces fichiers à partir de leur .htaccess.dist :"
+
 msgid "Date"
 msgstr "Date"
 
@@ -2141,6 +2193,9 @@ msgstr "Aucune parole trouvée."
 
 msgid "Primary"
 msgstr "Primaire"
+
+msgid "Date Added"
+msgstr "Date d'ajout"
 
 msgid "Missing Artists"
 msgstr "Artistes manquants"
@@ -2577,8 +2632,11 @@ msgstr "Limite de Taille"
 msgid "Permalink"
 msgstr "Lien permanent"
 
-msgid "Options"
-msgstr "Options"
+msgid "Start a new search?"
+msgstr "Commencer une nouvelle recherche ?"
+
+msgid "New Search"
+msgstr "Nouvelle recherche"
 
 msgid "Play Random Selection"
 msgstr "Jouer aléatoirement une sélection"
@@ -2589,9 +2647,6 @@ msgstr "Queue de lecture"
 msgid "Item Limit"
 msgstr "Limite d'objet"
 
-msgid "Rules"
-msgstr "Règles"
-
 msgid "Match"
 msgstr "Correspond"
 
@@ -2600,15 +2655,6 @@ msgstr "tous les groupes"
 
 msgid "any groups"
 msgstr "n'importe quel groupe"
-
-msgid "all rules"
-msgstr "toutes les règles"
-
-msgid "any rule"
-msgstr "n'importe quelle règle"
-
-msgid "Add Another Rule"
-msgstr "Ajouter une autre règle"
 
 msgid "Add Group"
 msgstr "Ajouter un groupe"
@@ -2642,6 +2688,9 @@ msgstr "Compte"
 
 msgid "QuickConnect"
 msgstr "QuickConnect"
+
+msgid "Wanted Albums"
+msgstr "Albums demandés"
 
 msgid "Uploads"
 msgstr "Envois"
@@ -2842,6 +2891,12 @@ msgstr "La validation a échoué"
 msgid "The validation key used isn't correct"
 msgstr "La clef de validation utilisée est incorrecte"
 
+msgid "Do you really want to delete this Play Queue?"
+msgstr "Voulez-vous vraiment supprimer cette file de lecture ?"
+
+msgid "Remove"
+msgstr "Supprimer"
+
 msgid "Send private message"
 msgstr "Envoyer un message privé"
 
@@ -2868,6 +2923,9 @@ msgstr "Utilisateur en ligne"
 
 msgid "User is Offline Now"
 msgstr "Utilisateur hors ligne"
+
+msgid "Play Queues"
+msgstr "Files de lecture"
 
 msgid "Following"
 msgstr "Abonnements"
@@ -2975,11 +3033,11 @@ msgstr[0] "%d album"
 msgstr[1] "%d albums"
 msgstr[2] "%d albums"
 
-msgid "Starts With"
-msgstr "Commençant par"
+msgid "starts with"
+msgstr "commence par"
 
-msgid "Contains"
-msgstr "Contient"
+msgid "contains"
+msgstr "contient"
 
 msgid "Listeners"
 msgstr "Auditeurs"
@@ -3038,9 +3096,6 @@ msgstr "URL publique"
 
 msgid "Sticky"
 msgstr "Epinglé"
-
-msgid "Date Added"
-msgstr "Date d'ajout"
 
 msgid "Registration Date"
 msgstr "Date d'inscription"
@@ -3304,6 +3359,15 @@ msgstr "4 Étoiles"
 
 msgid "5 Stars"
 msgstr "5 Étoiles"
+
+msgid "Private Message"
+msgstr "Message privé"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Private Message and E-Mail"
+msgstr "Message privé et email"
 
 msgid "Never"
 msgstr "Jamais"
@@ -3716,6 +3780,14 @@ msgstr ""
 "deux lecteurs ne se parlent pas dessus. Les onglets s'accordent via le "
 "stockage du navigateur : cela ne couvre donc que le même profil de "
 "navigateur."
+
+msgid ""
+"Saves what the web player is playing so you can continue it after signing in"
+" again. Off stops saving and hides Continue."
+msgstr ""
+"Enregistre ce que joue le lecteur web pour que vous puissiez le reprendre "
+"après vous être reconnecté. Désactivé, rien n'est enregistré et « Continuer "
+"» est masqué."
 
 msgid ""
 "Offers democratic play, where listeners vote on what comes next, as a "
@@ -4300,12 +4372,12 @@ msgstr ""
 
 msgid ""
 "Lets whoever uploaded a file edit its tags without being a content manager. "
-"They still cannot re-file it: the artist, album and owner fields are "
-"stripped from what they submit."
+"They can only re-file it under an artist and album of their own, and never "
+"hand it to another account."
 msgstr ""
-"Permet à celui qui a envoyé un fichier d'en modifier les tags sans être "
-"gestionnaire de contenu. Il ne peut toujours pas le reclasser : les champs "
-"artiste, album et propriétaire sont retirés de ce qu'il soumet."
+"Permet à la personne qui a envoyé un fichier d'en modifier les tags sans "
+"être gestionnaire de contenu. Elle peut seulement le ranger sous un artiste "
+"et un album qui lui appartiennent, et jamais le donner à un autre compte."
 
 msgid ""
 "Lets whoever uploaded a file delete it from disk without being a manager. "
@@ -4874,9 +4946,6 @@ msgstr "Cliquez pour réessayer"
 msgid "tap to undo"
 msgstr "cliquez pour annuler"
 
-msgid "Remove"
-msgstr "Supprimer"
-
 msgid "Abort"
 msgstr "Annuler"
 
@@ -4966,6 +5035,9 @@ msgstr ""
 msgid "Added to playlist"
 msgstr "Ajouté à la playlist"
 
+msgid "That name already exists"
+msgstr "Ce nom existe déjà"
+
 #, php-format
 msgid "Ampache version: %s"
 msgstr "Version de Ampache : %s"
@@ -4982,7 +5054,7 @@ msgstr "Le morceau suivant a démarré"
 msgid "The next song failed to start"
 msgstr "Le morceau suivant n'a pas pu démarrer"
 
-msgid "UPnP"
+msgid "Upnp"
 msgstr "UPnP"
 
 msgid "IP Address version mismatch"
@@ -5089,9 +5161,6 @@ msgstr "iTunes"
 
 msgid "A filter name is required"
 msgstr "Un nom de filtre est requis"
-
-msgid "That name already exists"
-msgstr "Ce nom existe déjà"
 
 msgid "The new filter was not created"
 msgstr "Le nouveau filtre n'as pas été créé"
@@ -5400,6 +5469,9 @@ msgstr[0] "%s et %d élément de plus"
 msgstr[1] "%s et %d éléments de plus"
 msgstr[2] "%s et %d éléments de plus"
 
+msgid "Nothing to download"
+msgstr "Rien à télécharger"
+
 msgid "Broadcast has been deleted"
 msgstr "La diffusion a été supprimée"
 
@@ -5475,6 +5547,9 @@ msgstr "Vote"
 #, php-format
 msgid "%s - Now Playing"
 msgstr "%s - En cours de lecture"
+
+msgid "This file is disabled"
+msgstr "Ce fichier est désactivé"
 
 msgid "Playlist created"
 msgstr "Playlist créée"
@@ -5590,6 +5665,9 @@ msgstr "Se il vous plaît remplir dans votre état"
 msgid "Please fill in your city"
 msgstr "Se il vous plaît remplir dans votre ville"
 
+msgid "Invalid e-mail address"
+msgstr "Adresse e-mail invalide"
+
 msgid "Update failed"
 msgstr "Echec de la mise à jour"
 
@@ -5635,14 +5713,23 @@ msgstr "Vous devez accepter le contrat d'utilisation"
 msgid "You must enter a Username"
 msgstr "Vous devez entrer un nom d'utilisateur"
 
-msgid "Invalid e-mail address"
-msgstr "Adresse e-mail invalide"
-
 msgid "You must enter a password"
 msgstr "Vous devez entrer un mot de passe"
 
 msgid "Failed to create user"
 msgstr "Échec de la création d'un utilisateur"
+
+msgid "Remove Group"
+msgstr "Supprimer le groupe"
+
+msgid "Add Another Rule"
+msgstr "Ajouter une autre règle"
+
+msgid "all rules"
+msgstr "toutes les règles"
+
+msgid "any rule"
+msgstr "n'importe quelle règle"
 
 #, php-format
 msgid "Your search has been saved as a Playlist with the name %s"
@@ -5817,57 +5904,87 @@ msgstr ""
 msgid "Beets Server URI"
 msgstr "Beets URI du serveur"
 
-msgid "Invalid \"dropbox-path\": "
-msgstr "\"dropbox-path\" invalide : "
+msgid ""
+"Error: App key, App secret and Dropbox code Required for Dropbox Catalogs"
+msgstr ""
+"Erreur : l'App key, l'App secret et le code Dropbox sont requis pour les "
+"catalogues Dropbox"
 
 #, php-format
 msgid "Error: Catalog with %s already exists"
 msgstr "Erreur : Un catalogue avec %s existe déjà"
 
-msgid "Error: API Key, Secret and Access Token Required for Dropbox Catalogs"
-msgstr ""
-"Erreur : la clef API, le Secret et l'Access Token sont requises pour les "
-"catalogues Dropbox"
+#, php-format
+msgid "Dropbox did not answer: %s"
+msgstr "Dropbox n'a pas répondu : %s"
 
-msgid "Invalid \"API key\", \"secret\", or \"access token\": "
-msgstr "\"Clef API\", \"secret\" ou \"access token\" invalide : "
+#, php-format
+msgid "Your Dropbox app folder has no folder %s"
+msgstr "Le dossier de l'application Dropbox ne contient pas de dossier %s"
+
+#, php-format
+msgid "Dropbox did not take the code: %s"
+msgstr "Dropbox n'a pas accepté le code : %s"
 
 msgid "Running Dropbox Remote Update"
 msgstr "Exécution de la mise à jour à distance de Dropbox"
 
-msgid "Access Token"
-msgstr "Token d'accès"
+#, php-format
+msgid "On %s, create an app with %s and %s"
+msgstr "Sur %s, créez une application avec %s et %s"
 
-msgid "Get chunked files on analyze"
-msgstr "Récupérer les fichiers coupés lors de l'analyse"
-
-msgid "API Error: cannot connect to Dropbox."
-msgstr "Erreur API : Impossible de se connecter à Dropbox."
-
-msgid "Go to https://www.dropbox.com/developers/apps/create"
-msgstr "Allez sur https://www.dropbox.com/developers/apps/create"
-
-msgid "Select 'Dropbox API app'"
-msgstr "Sélectionnez 'Dropbox API app'"
-
-msgid "Select 'Full Dropbox'"
-msgstr "Sélectionner 'Tout le Dropbox'"
-
-msgid "Give a name to your application and create it"
-msgstr "Donnez un nom à votre application et créez-la"
-
-msgid "Click the 'Generate' button to create an Access Token"
-msgstr "Cliquez sur le bouton 'Générer' pour créer un token d'accès"
-
+#, php-format
 msgid ""
-"Copy your App key and App secret and Access Token into the following fields."
+"Your music then goes in %s of your Dropbox, and Path below is a folder "
+"inside it"
 msgstr ""
-"Copiez votre clef d'application, votre secret d'application et votre token "
-"d'accès dans les champs suivants."
+"Votre musique va alors dans %s de votre Dropbox, et le Chemin ci-dessous est"
+" un dossier à l'intérieur"
+
+msgid "app name"
+msgstr "nom de l'application"
+
+#, php-format
+msgid "In its %s tab, tick %s and %s, then %s"
+msgstr "Dans son onglet %s, cochez %s et %s, puis %s"
+
+#, php-format
+msgid "In its %s tab, copy the App key and the App secret here"
+msgstr "Dans son onglet %s, copiez ici l'App key et l'App secret"
+
+msgid "App key"
+msgstr "App key"
+
+msgid "App secret"
+msgstr "App secret"
+
+msgid "Paste the code Dropbox shows"
+msgstr "Collez le code affiché par Dropbox"
+
+msgid "Dropbox code"
+msgstr "Code Dropbox"
+
+msgid "The form expired, start again"
+msgstr "Le formulaire a expiré, recommencez"
+
+msgid "Paste the code Dropbox shows after you allow Ampache"
+msgstr "Collez le code affiché par Dropbox après avoir autorisé Ampache"
+
+#, php-format
+msgid "Connect the Dropbox catalog \"%s\""
+msgstr "Connecter le catalogue Dropbox \"%s\""
+
+msgid "Connect"
+msgstr "Connecter"
 
 #, php-format
 msgid "Catalog Update Finished.  Total Media: [%s]"
 msgstr "Mise à jour du catalogue terminé. Média total : [%s]"
+
+#. HINT: filename (File path)
+#, php-format
+msgid "Removing song: \"%s\""
+msgstr "Suppression du morceau : \"%s\""
 
 #, php-format
 msgid "Updated song: \"%s\""
@@ -5877,10 +5994,33 @@ msgstr "Morceau mis à jour : \"%s\""
 msgid "Song up to date: \"%s\""
 msgstr "Morceau à jour : \"%s\""
 
-#. HINT: filename (File path)
 #, php-format
-msgid "Removing song: \"%s\""
-msgstr "Suppression du morceau : \"%s\""
+msgid "Click %s, sign in if asked, and click %s"
+msgstr "Cliquez sur %s, connectez-vous si demandé, puis cliquez sur %s"
+
+msgid "Allow Ampache on Dropbox"
+msgstr "Autoriser Ampache sur Dropbox"
+
+msgid "Allow"
+msgstr "Autoriser"
+
+msgid ""
+"This Dropbox catalog is not connected yet, click \"Connect to Dropbox\" on "
+"its row"
+msgstr ""
+"Ce catalogue Dropbox n'est pas encore connecté, cliquez sur \"Se connecter à"
+" Dropbox\" sur sa ligne"
+
+#, php-format
+msgid ""
+"Dropbox no longer accepts this catalog (%s), click \"Connect to Dropbox\" on"
+" its row to allow Ampache again"
+msgstr ""
+"Dropbox n'accepte plus ce catalogue (%s), cliquez sur \"Se connecter à "
+"Dropbox\" sur sa ligne pour autoriser à nouveau Ampache"
+
+msgid "API Error: cannot connect to Dropbox."
+msgstr "Erreur API : Impossible de se connecter à Dropbox."
 
 msgid "Path was not specified"
 msgstr "Le chemin n'a pas été spécifié"
@@ -6139,12 +6279,6 @@ msgid "The default is tuned towards Seafile's default rate limit settings."
 msgstr ""
 "La valeur par défaut est adaptée aux limites de débit par défaut de Seafile."
 
-msgid ""
-"After creating the Catalog, you must 'Make it ready' on the Catalog table."
-msgstr ""
-"Après avoir créé le catalogue, vous devez 'Le rendre prêt' depuis le tableau"
-" des catalogues."
-
 #. HINT: filename (File path)
 #, php-format
 msgid "Could not add song: %s"
@@ -6278,6 +6412,40 @@ msgstr "Suppression du fichier : \"%s\""
 msgid "Reading File: \"%s\""
 msgstr "Lecture du fichier : \"%s\""
 
+#. HINT: count of wanted albums
+#, php-format
+msgid "%d wanted album the library already holds was skipped"
+msgid_plural "%d wanted albums the library already holds were skipped"
+msgstr[0] "%d album demandé déjà présent dans la bibliothèque a été ignoré"
+msgstr[1] ""
+"%d albums demandés déjà présents dans la bibliothèque ont été ignorés"
+msgstr[2] ""
+"%d albums demandés déjà présents dans la bibliothèque ont été ignorés"
+
+msgid "There are no download attempts yet"
+msgstr "Aucune tentative de téléchargement pour l'instant"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Detail"
+msgstr "Détail"
+
+msgid "Enable `wanted` in the config to scan"
+msgstr "Activez `wanted` dans la configuration pour lancer l'analyse"
+
+#, php-format
+msgid "User %s was not found"
+msgstr "Utilisateur %s introuvable"
+
+#, php-format
+msgid "Artists scanned: %d"
+msgstr "Artistes analysés : %d"
+
+#, php-format
+msgid "Albums added: %d"
+msgstr "Albums ajoutés : %d"
+
 msgid "Create a local media catalog"
 msgstr "Créer un catalogue de médias local"
 
@@ -6305,6 +6473,15 @@ msgstr "Utilisateur %s %s créé avec le mot de passe %s"
 
 msgid "User creation failed"
 msgstr "La création de l'utilisateur a échoué"
+
+msgid "Check the .htaccess files against their .htaccess.dist"
+msgstr "Comparer les fichiers .htaccess à leur .htaccess.dist"
+
+msgid "List the .htaccess files that need updating"
+msgstr "Lister les fichiers .htaccess à mettre à jour"
+
+msgid "The .htaccess files are up to date"
+msgstr "Les fichiers .htaccess sont à jour"
 
 msgid ""
 "Clear a cache. Only `perpetual_api_session` persists; object caches live for"
@@ -6438,6 +6615,12 @@ msgstr "Mettre à jour le fichier de configuration d'Ampache"
 msgid "Update the config file"
 msgstr "Mettre à jour le fichier de configuration"
 
+msgid ""
+"Some .htaccess files are out of date, run admin:checkHtaccess to list them"
+msgstr ""
+"Certains fichiers .htaccess ne sont pas à jour, lancez admin:checkHtaccess "
+"pour les lister"
+
 msgid "Running in Write Mode. Make sure you've tested first!"
 msgstr "Fonctionnement en mode écriture. Vérifiez que vous avez testé avant !"
 
@@ -6465,6 +6648,16 @@ msgid ""
 msgstr ""
 "Ces tables manquent à votre base de données. Utilisez -e|--execute pour les "
 "recréer"
+
+msgid "Missing database columns and indexes have been created"
+msgstr "Les colonnes et index manquants de la base de données ont été créés"
+
+msgid ""
+"Your database is missing these columns or indexes. Use -e|--execute to "
+"recreate them"
+msgstr ""
+"Ces colonnes ou index manquent à votre base de données. Utilisez "
+"-e|--execute pour les recréer"
 
 #, php-format
 msgid "Update failed! %s"
@@ -6996,6 +7189,34 @@ msgstr "%s corrigé"
 msgid "Failed to fix %s"
 msgstr "Échec de la correction de %s"
 
+msgid "Skip the wanted albums the library already holds"
+msgstr "Ignorer les albums demandés déjà présents dans la bibliothèque"
+
+msgid "Skip wanted albums already in the library"
+msgstr "Ignorer les albums demandés déjà dans la bibliothèque"
+
+msgid "List the latest download attempts"
+msgstr "Lister les dernières tentatives de téléchargement"
+
+msgid "Show the last 20 download attempts"
+msgstr "Afficher les 20 dernières tentatives de téléchargement"
+
+msgid ""
+"Add and accept the missing albums of favorite artists; nothing is searched "
+"or downloaded"
+msgstr ""
+"Ajouter et accepter les albums manquants des artistes favoris ; rien n'est "
+"recherché ni téléchargé"
+
+msgid "Limit the scan to this username"
+msgstr "Limiter l'analyse à ce nom d'utilisateur"
+
+msgid "Scan the favorite artists of every user"
+msgstr "Analyser les artistes favoris de tous les utilisateurs"
+
+msgid "Scan the favorite artists of one user"
+msgstr "Analyser les artistes favoris d'un utilisateur"
+
 msgid "Collection Items"
 msgstr "Éléments de la collection"
 
@@ -7010,9 +7231,6 @@ msgstr "Éléments de la playlist"
 
 msgid "Shoutbox Records"
 msgstr "Zone de commentaires"
-
-msgid "Wanted Albums"
-msgstr "Albums demandés"
 
 #, php-format
 msgid ""
@@ -7369,6 +7587,78 @@ msgstr "Nouveau commentaire sur votre contenu"
 msgid "by"
 msgstr "par"
 
+#, php-format
+msgid "Queuing %d accepted album that was never searched for"
+msgid_plural "Queuing %d accepted albums that were never searched for"
+msgstr[0] "Mise en file d'attente de %d album accepté jamais recherché"
+msgstr[1] "Mise en file d'attente de %d albums acceptés jamais recherchés"
+msgstr[2] "Mise en file d'attente de %d albums acceptés jamais recherchés"
+
+msgid "It did not finish within a week, so it was given up on."
+msgstr "Il ne s'est pas terminé en une semaine, il a donc été abandonné."
+
+#, php-format
+msgid "A file did not download (%s)."
+msgstr "Un fichier n'a pas été téléchargé (%s)."
+
+msgid "Waiting for MusicBrainz to give the number of tracks"
+msgstr "En attente du nombre de pistes de la part de MusicBrainz"
+
+#, php-format
+msgid "Searching for \"%s\""
+msgstr "Recherche de \"%s\""
+
+#, php-format
+msgid "Found by \"%1$s\": %2$s from %3$s, %4$s"
+msgstr "Trouvé avec \"%1$s\" : %2$s chez %3$s, %4$s"
+
+#, php-format
+msgid "Searched %s"
+msgstr "Recherché : %s"
+
+msgid "Soulseek refused some of the files, so the album would be incomplete."
+msgstr "Soulseek a refusé certains fichiers, l'album serait donc incomplet."
+
+#, php-format
+msgid ""
+"%1$d responses, %2$d audio folders, %3$d without flac or mp3, %4$d not "
+"naming \"%5$s\", %6$d with the wrong track count%7$s%8$s"
+msgstr ""
+"%1$d réponses, %2$d dossiers audio, %3$d sans flac ni mp3, %4$d sans mention"
+" de \"%5$s\", %6$d avec un mauvais nombre de pistes%7$s%8$s"
+
+#, php-format
+msgid " (expected %s)"
+msgstr " (%s attendues)"
+
+#, php-format
+msgid ", e.g. %s"
+msgstr ", par exemple %s"
+
+msgid "No flac or mp3"
+msgstr "Ni flac ni mp3"
+
+msgid "Wrong track count"
+msgstr "Mauvais nombre de pistes"
+
+msgid "Too few files for an album"
+msgstr "Trop peu de fichiers pour un album"
+
+msgid "Name does not match"
+msgstr "Le nom ne correspond pas"
+
+#, php-format
+msgid "%d files, as many as the release has"
+msgstr "%d fichiers, autant que la sortie"
+
+#, php-format
+msgid "%1$d files, close to the %2$d the release has"
+msgstr "%1$d fichiers, proche des %2$d de la sortie"
+
+#, php-format
+msgid "%d files, the release track count is not known"
+msgstr "%d fichiers, le nombre de pistes de la sortie est inconnu"
+
 msgid "Various Artists"
 msgstr "Artistes Divers"
 
@@ -7575,9 +7865,6 @@ msgstr "Le mot de passe a été défini comme : %s"
 msgid "You received a new private message from %s."
 msgstr "Vous avez reçu un nouveau message privé de %s."
 
-msgid "Private Message"
-msgstr "Message privé"
-
 #. HINT: Ampache site_title
 #, php-format
 msgid "New User Registration at %s"
@@ -7594,11 +7881,11 @@ msgstr ""
 "relatives à votre compte :"
 
 msgid ""
-"To begin using your account, you must verify your e-mail address by vising "
-"the following link:"
+"To begin using your account, you must verify your e-mail address by visiting"
+" the following link:"
 msgstr ""
 "Pour commencer à utiliser votre compte, vous devez vérifier votre adresse "
-"électronique en consultant le lien suivant :"
+"email en visitant le lien suivant :"
 
 msgid "A new user has registered, the following values were entered:"
 msgstr ""
@@ -7698,6 +7985,76 @@ msgstr "Ajouter à une playlist / collection"
 
 msgid "Unknown Artist"
 msgstr "Artiste inconnu"
+
+#, php-format
+msgid "%1$s by %2$s finished downloading from %3$s."
+msgstr "Le téléchargement de %1$s par %2$s depuis %3$s est terminé."
+
+#. HINT: list of audio formats, e.g. "FLAC, MP3"
+#, php-format
+msgid ""
+"Warning: the files are not all FLAC or all MP3 (%s). They may play badly, so"
+" you may want to download it again."
+msgstr ""
+"Attention : les fichiers ne sont pas tous en FLAC ou tous en MP3 (%s). Leur "
+"lecture risque d'être mauvaise, vous voudrez peut-être le télécharger à "
+"nouveau."
+
+msgid ""
+"The album will be in your library after the next catalog update, and leaves "
+"your wanted list then."
+msgstr ""
+"L'album sera dans votre bibliothèque après la prochaine mise à jour du "
+"catalogue, et quittera alors votre liste des albums demandés."
+
+#, php-format
+msgid "Wanted album downloaded: %s"
+msgstr "Album demandé téléchargé : %s"
+
+#, php-format
+msgid "The %3$s download of %1$s by %2$s did not finish."
+msgstr "Le téléchargement de %1$s par %2$s depuis %3$s ne s'est pas terminé."
+
+#, php-format
+msgid "Wanted album download failed: %s"
+msgstr "Échec du téléchargement de l'album demandé : %s"
+
+#, php-format
+msgid "No complete copy of %1$s by %2$s was found on %3$s."
+msgstr "Aucune copie complète de %1$s par %2$s n'a été trouvée sur %3$s."
+
+#, php-format
+msgid "Wanted album not found: %s"
+msgstr "Album demandé introuvable : %s"
+
+#, php-format
+msgid "To add it to the wanted list again, open: %s"
+msgstr "Pour l'ajouter à nouveau à la liste des albums demandés, ouvrez : %s"
+
+#. HINT: count of albums
+#, php-format
+msgid ""
+"The scan of your favorite artists added %d missing album to the wanted list."
+msgid_plural ""
+"The scan of your favorite artists added %d missing albums to the wanted "
+"list."
+msgstr[0] ""
+"L'analyse de vos artistes favoris a ajouté %d album manquant à la liste des "
+"albums demandés."
+msgstr[1] ""
+"L'analyse de vos artistes favoris a ajouté %d albums manquants à la liste "
+"des albums demandés."
+msgstr[2] ""
+"L'analyse de vos artistes favoris a ajouté %d albums manquants à la liste "
+"des albums demandés."
+
+#. HINT: count of albums
+#, php-format
+msgid "And %d more."
+msgstr "Et %d de plus."
+
+msgid "Missing albums found for your favorite artists"
+msgstr "Albums manquants trouvés pour vos artistes favoris"
 
 msgid "Sonic similarity from an AudioMuse-AI server"
 msgstr "Similarité sonore depuis un serveur AudioMuse-AI"
@@ -8028,6 +8385,102 @@ msgstr "Commentaires sur la page d'accueil"
 
 msgid "Shoutbox on homepage max items"
 msgstr "Nombre d'éléments maximum des commentaires sur la page d'accueil"
+
+msgid ""
+"Download accepted Wanted List albums through a slskd server, the Soulseek "
+"network daemon"
+msgstr ""
+"Télécharger les albums acceptés de la liste des albums demandés via un "
+"serveur slskd, le démon du réseau Soulseek"
+
+msgid "Search for and download the accepted wanted albums with slskd"
+msgstr "Rechercher et télécharger avec slskd les albums demandés acceptés"
+
+msgid "Skip owned albums, then search and follow downloads (run it from cron)"
+msgstr ""
+"Ignorer les albums déjà possédés, puis rechercher et suivre les "
+"téléchargements (à lancer depuis le cron)"
+
+msgid "Search for every pending album"
+msgstr "Rechercher tous les albums en attente"
+
+msgid "Most slskd searches in one run, 0 for no limit"
+msgstr ""
+"Nombre maximal de recherches slskd par exécution, 0 pour aucune limite"
+
+#, php-format
+msgid "Checked: %d"
+msgstr "Vérifiés : %d"
+
+#, php-format
+msgid "Completed: %d"
+msgstr "Terminés : %d"
+
+#, php-format
+msgid "Failed: %d"
+msgstr "Échoués : %d"
+
+#, php-format
+msgid "Not Found: %d"
+msgstr "Introuvables : %d"
+
+#. HINT: count of albums
+#, php-format
+msgid "%d album is left for the next run"
+msgid_plural "%d albums are left for the next run"
+msgstr[0] "%d album reste pour la prochaine exécution"
+msgstr[1] "%d albums restent pour la prochaine exécution"
+msgstr[2] "%d albums restent pour la prochaine exécution"
+
+msgid ""
+"Show how slskd results for an album are judged, without downloading anything"
+msgstr ""
+"Montrer comment les résultats slskd d'un album sont évalués, sans rien "
+"télécharger"
+
+msgid "List every folder slskd found and why it is or is not used"
+msgstr ""
+"Lister chaque dossier trouvé par slskd et la raison pour laquelle il est "
+"retenu ou non"
+
+msgid "Also judge the track count"
+msgstr "Évaluer aussi le nombre de pistes"
+
+msgid "Artist name"
+msgstr "Nom de l'artiste"
+
+msgid "MusicBrainz release group id, to judge folders by its track count"
+msgstr ""
+"ID du release group MusicBrainz, pour évaluer les dossiers d'après son "
+"nombre de pistes"
+
+msgid "Search text to send to slskd instead of the artist and album"
+msgstr ""
+"Texte de recherche à envoyer à slskd à la place de l'artiste et de l'album"
+
+msgid "Use the slskd settings of this username"
+msgstr "Utiliser les paramètres slskd de ce nom d'utilisateur"
+
+msgid "Most folders to list, 0 for all"
+msgstr "Nombre maximal de dossiers à lister, 0 pour tous"
+
+msgid "Set the slskd URL and API key first"
+msgstr "Renseignez d'abord l'URL et la clef API de slskd"
+
+msgid "Used"
+msgstr "Retenu"
+
+msgid "Verdict"
+msgstr "Verdict"
+
+msgid "slskd URL"
+msgstr "URL slskd"
+
+msgid "slskd API Key"
+msgstr "Clef API slskd"
+
+msgid "slskd Prefer FLAC"
+msgstr "slskd : préférer le FLAC"
 
 msgid "Control bandwidth per user"
 msgstr "Contrôler la bande passante par utilisateur"
@@ -8674,6 +9127,18 @@ msgstr "Chinois"
 msgid "Zulu"
 msgstr "Zoulou"
 
+msgid "Downloading"
+msgstr "Téléchargement en cours"
+
+msgid "Not Found"
+msgstr "Introuvable"
+
+msgid "ignored"
+msgstr "ignoré"
+
+msgid "accepted"
+msgstr "accepté"
+
 msgid "Accept"
 msgstr "Accepter"
 
@@ -8816,9 +9281,133 @@ msgstr "ping"
 msgid "Home Dashboard"
 msgstr "Tableau de bord d'accueil"
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
-msgstr "Mpd"
+#: Search::BASE_TYPES
+msgid "after"
+msgstr "après"
+
+#: Search::BASE_TYPES
+msgid "after (x) days ago"
+msgstr "après il y a (x) jours"
+
+#: Search::BASE_TYPES
+msgid "before"
+msgstr "avant"
+
+#: Search::BASE_TYPES
+msgid "before (x) days ago"
+msgstr "avant il y a (x) jours"
+
+#: Search::BASE_TYPES
+msgid "does not contain"
+msgstr "ne contient pas"
+
+#: Search::BASE_TYPES
+msgid "does not equal"
+msgstr "est différent de"
+
+#: Search::BASE_TYPES
+msgid "does not match regular expression"
+msgstr "ne correspond pas à l'expression régulière"
+
+#: Search::BASE_TYPES
+msgid "does not sound like"
+msgstr "ne ressemble pas phonétiquement à"
+
+#: Search::BASE_TYPES
+msgid "ends with"
+msgstr "se termine par"
+
+#: Search::BASE_TYPES
+msgid "equals"
+msgstr "est égal à"
+
+#: Search::BASE_TYPES
+msgid "has loved"
+msgstr "a mis en coup de cœur"
+
+#: Search::BASE_TYPES
+msgid "has not rated"
+msgstr "n'a pas noté"
+
+#: Search::BASE_TYPES
+msgid "has rated 1 star"
+msgstr "a noté 1 étoile"
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars"
+msgstr "a noté 2 étoiles"
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars or more"
+msgstr "a noté 2 étoiles ou plus"
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars"
+msgstr "a noté 3 étoiles"
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars or more"
+msgstr "a noté 3 étoiles ou plus"
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars"
+msgstr "a noté 4 étoiles"
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars or more"
+msgstr "a noté 4 étoiles ou plus"
+
+#: Search::BASE_TYPES
+msgid "has rated 5 stars"
+msgstr "a noté 5 étoiles"
+
+#: Search::BASE_TYPES
+msgid "is"
+msgstr "est"
+
+#: Search::BASE_TYPES
+msgid "is false"
+msgstr "est faux"
+
+#: Search::BASE_TYPES
+msgid "is greater than"
+msgstr "est supérieur à"
+
+#: Search::BASE_TYPES
+msgid "is greater than or equal to"
+msgstr "est supérieur ou égal à"
+
+#: Search::BASE_TYPES
+msgid "is less than"
+msgstr "est inférieur à"
+
+#: Search::BASE_TYPES
+msgid "is less than or equal to"
+msgstr "est inférieur ou égal à"
+
+#: Search::BASE_TYPES
+msgid "is not"
+msgstr "n'est pas"
+
+#: Search::BASE_TYPES
+msgid "is not after (x) days ago"
+msgstr "n'est pas après il y a (x) jours"
+
+#: Search::BASE_TYPES
+msgid "is not before (x) days ago"
+msgstr "n'est pas avant il y a (x) jours"
+
+#: Search::BASE_TYPES
+msgid "is true"
+msgstr "est vrai"
+
+#: Search::BASE_TYPES
+msgid "matches regular expression"
+msgstr "correspond à l'expression régulière"
+
+#: Search::BASE_TYPES
+msgid "sounds like"
+msgstr "ressemble phonétiquement à"
 
 # This file lists all translatable strings from the Ampache preference table
 # (descriptions and subcategories). It is generated from the source code by
@@ -9625,6 +10214,10 @@ msgid "Browse by Original Year for albums (falls back to Year)"
 msgstr "Parcourir les albums par année d'origine (à défaut, par année)"
 
 #: Ampache preference description
+msgid "Wanted Notification Method"
+msgstr "Méthode de notification des albums demandés"
+
+#: Ampache preference description
 msgid "Use WebDAV backend"
 msgstr "Utiliser WebDAV backend"
 
@@ -9635,6 +10228,10 @@ msgstr "Confirmation lors de la fermeture de la fenêtre de lecture"
 #: Ampache preference description
 msgid "Auto-pause between tabs"
 msgstr "Pause automatique entre les onglets"
+
+#: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr "Enregistrer la file de lecture pour pouvoir la reprendre plus tard"
 
 #: Ampache preference description
 msgid ""
@@ -9687,6 +10284,10 @@ msgid "Metadata"
 msgstr "Métadonnées"
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr "Mpd"
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr "Notifications"
 
@@ -9713,3 +10314,11 @@ msgstr "Menu latéral"
 #: Ampache preference subcategory
 msgid "Transcoding"
 msgstr "Transcodage"
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr "VLC"
+
+#: Ampache preference subcategory
+msgid "Xbmc"
+msgstr "XBMC"

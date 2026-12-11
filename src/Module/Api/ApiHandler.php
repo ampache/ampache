@@ -646,6 +646,7 @@ final class ApiHandler implements ApiHandlerInterface
                 'labels' => 'label',
                 'licenses' => 'license',
                 'live_streams' => 'live_stream',
+                'play_queues' => 'play_queue',
                 'playlists' => 'playlist',
                 'playlist_folders' => 'playlist_folder',
                 'podcast_episodes' => 'podcast_episode',
@@ -690,6 +691,10 @@ final class ApiHandler implements ApiHandlerInterface
             if ($type === 'collection' && $action === 'items') {
                 $action = 'collection_items';
             }
+            // `play-queues/{id}/items` is the contents sub-resource; DELETE removes one item
+            if ($type === 'play_queue' && $action === 'items') {
+                $action = 'play_queue_items';
+            }
             if ($type === 'podcast' && $action === 'podcast_episode') {
                 $action = 'podcast_episodes';
             }
@@ -719,6 +724,10 @@ final class ApiHandler implements ApiHandlerInterface
                 $action = $type . '_' . $action . 's';
             }
 
+            if ($type === 'podcast_episode' && $action === 'sync') {
+                $action = 'podcast_episode_update';
+            }
+
             if ($type === 'user' && ($action === 'playlist' || $action === 'smartlist')) {
                 $action = $type . '_' . $action . 's';
             }
@@ -727,6 +736,7 @@ final class ApiHandler implements ApiHandlerInterface
                 || ($type === 'smartlist' && $action === 'delete')
                 || ($type === 'bookmark' && $action === 'create')
                 || ($type === 'podcast' && $action === 'update')
+                || ($type === 'podcast_episode' && $action === 'update')
                 || ($type === 'song' && $action === 'tags')
             ) {
                 $action = $type . '_' . $action;
@@ -772,6 +782,7 @@ final class ApiHandler implements ApiHandlerInterface
             'labels' => 'label',
             'licenses' => 'license',
             'live_streams' => 'live_stream',
+            'play_queues' => 'play_queue',
             'playlists' => 'playlist',
             'playlist_folders' => 'playlist_folder',
             'podcast_episodes' => 'podcast_episode',

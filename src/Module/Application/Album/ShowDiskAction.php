@@ -30,7 +30,6 @@ use Ampache\Gui\Album\AlbumPageView;
 use Ampache\Gui\Partial\PageMeta;
 use Ampache\Gui\Playback\MediaEmbedTrait;
 use Ampache\Gui\Playback\MediaEmbedView;
-use Ampache\Module\Album\Edit\AlbumEditabilityCheckerInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\AccessFunctionEnum;
 use Ampache\Module\Authorization\AccessLevelEnum;
@@ -60,7 +59,6 @@ final readonly class ShowDiskAction implements ApplicationActionInterface
         private ZipHandlerInterface $zipHandler,
         private BrowseFactoryInterface $browseFactory,
         private FunctionCheckerInterface $functionChecker,
-        private AlbumEditabilityCheckerInterface $editabilityChecker,
         private AlbumRepositoryInterface $albumRepository,
     ) {}
 
@@ -140,7 +138,7 @@ final readonly class ShowDiskAction implements ApplicationActionInterface
                 $this->browseFactory,
                 $gatekeeper->getUser(),
                 AmpConfig::get_web_path('/client'),
-                $this->editabilityChecker->check($gatekeeper, $albumDisk),
+                $gatekeeper->mayEditUpload($albumDisk->get_user_owner()),
                 $this->functionChecker->check(AccessFunctionEnum::FUNCTION_BATCH_DOWNLOAD) && $this->zipHandler->isZipable('album_disk'),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)

@@ -70,7 +70,6 @@ final readonly class UserRepository implements UserRepositoryInterface
             'object_count_archive',
             'object_count_summary',
             'playlist',
-            'rating',
             'search',
             'share',
             'tag_map',
@@ -86,6 +85,13 @@ final readonly class UserRepository implements UserRepositoryInterface
         foreach ($user_tables as $table_id) {
             $statements[] = "DELETE FROM `" . $table_id . "` WHERE `user` IS NOT NULL AND `user` != -1 AND `user` != 0 AND `user` NOT IN (SELECT `id` FROM `user`);";
         }
+
+        // an object whose ratings came from a removed user gets its stored average rebuilt once they are gone
+        $statements[] = 'CREATE TEMPORARY TABLE IF NOT EXISTS `tmp_dead_rating_objects` AS SELECT DISTINCT `object_type`, `object_id` FROM `rating` WHERE `user` != -1 AND `user` != 0 AND `user` NOT IN (SELECT `id` FROM `user`);';
+        $statements[] = "DELETE FROM `rating` WHERE `user` IS NOT NULL AND `user` != -1 AND `user` != 0 AND `user` NOT IN (SELECT `id` FROM `user`);";
+        $statements[] = 'DELETE `rating_average` FROM `rating_average` INNER JOIN `tmp_dead_rating_objects` ON `tmp_dead_rating_objects`.`object_type` = `rating_average`.`object_type` AND `tmp_dead_rating_objects`.`object_id` = `rating_average`.`object_id`;';
+        $statements[] = 'INSERT INTO `rating_average` (`object_type`, `object_id`, `average`, `latest`, `voters`) SELECT `rating`.`object_type`, `rating`.`object_id`, ROUND(AVG(`rating`.`rating`), 2), MAX(`rating`.`date`), COUNT(`rating`.`user`) FROM `rating` INNER JOIN `tmp_dead_rating_objects` ON `tmp_dead_rating_objects`.`object_type` = `rating`.`object_type` AND `tmp_dead_rating_objects`.`object_id` = `rating`.`object_id` GROUP BY `rating`.`object_type`, `rating`.`object_id`;';
+        $statements[] = 'DROP TEMPORARY TABLE IF EXISTS `tmp_dead_rating_objects`;';
 
         // the collaborator map names its column `user_id`, so the loop above steps over it entirely
         $statements[] = 'DELETE FROM `user_playlist_map` WHERE `user_id` NOT IN (SELECT `id` FROM `user`);';
@@ -115,7 +121,7 @@ final readonly class UserRepository implements UserRepositoryInterface
             try {
                 $this->connection->query($sql);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $sql,
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -500,10 +506,11 @@ final readonly class UserRepository implements UserRepositoryInterface
      */
     public function getPlaySize(int $userId): int
     {
+        // the user is filtered in WHERE so the index on it is used, in the join it read every play of every user
         $statements = [
-            "SELECT (IFNULL(SUM(`size`)/1024/1024, 0) + (SELECT IFNULL(SUM(`song`.`size` * `object_count_summary`.`count`)/1024/1024, 0) FROM `object_count_summary` LEFT JOIN `song` ON `song`.`id` = `object_count_summary`.`object_id` WHERE `object_count_summary`.`object_type` = 'song' AND `object_count_summary`.`count_type` = 'stream' AND `object_count_summary`.`user` = ?)) AS `size` FROM `object_count` LEFT JOIN `song` ON `song`.`id`=`object_count`.`object_id` AND `object_count`.`object_type` = 'song' AND `object_count`.`count_type` = 'stream' AND `object_count`.`user` = ?;",
-            "SELECT (IFNULL(SUM(`size`)/1024/1024, 0) + (SELECT IFNULL(SUM(`video`.`size` * `object_count_summary`.`count`)/1024/1024, 0) FROM `object_count_summary` LEFT JOIN `video` ON `video`.`id` = `object_count_summary`.`object_id` WHERE `object_count_summary`.`object_type` = 'video' AND `object_count_summary`.`count_type` = 'stream' AND `object_count_summary`.`user` = ?)) AS `size` FROM `object_count` LEFT JOIN `video` ON `video`.`id`=`object_count`.`object_id` AND `object_count`.`count_type` = 'stream' AND `object_count`.`object_type` = 'video' AND `object_count`.`user` = ?;",
-            "SELECT (IFNULL(SUM(`size`)/1024/1024, 0) + (SELECT IFNULL(SUM(`podcast_episode`.`size` * `object_count_summary`.`count`)/1024/1024, 0) FROM `object_count_summary` LEFT JOIN `podcast_episode` ON `podcast_episode`.`id` = `object_count_summary`.`object_id` WHERE `object_count_summary`.`object_type` = 'podcast_episode' AND `object_count_summary`.`count_type` = 'stream' AND `object_count_summary`.`user` = ?)) AS `size` FROM `object_count`LEFT JOIN `podcast_episode` ON `podcast_episode`.`id`=`object_count`.`object_id` AND `object_count`.`count_type` = 'stream' AND `object_count`.`object_type` = 'podcast_episode' AND `object_count`.`user` = ?;",
+            "SELECT (IFNULL(SUM(`song`.`size`)/1024/1024, 0) + (SELECT IFNULL(SUM(`song`.`size` * `object_count_summary`.`count`)/1024/1024, 0) FROM `object_count_summary` LEFT JOIN `song` ON `song`.`id` = `object_count_summary`.`object_id` WHERE `object_count_summary`.`object_type` = 'song' AND `object_count_summary`.`count_type` = 'stream' AND `object_count_summary`.`user` = ?)) AS `size` FROM `object_count` INNER JOIN `song` ON `song`.`id` = `object_count`.`object_id` WHERE `object_count`.`user` = ? AND `object_count`.`object_type` = 'song' AND `object_count`.`count_type` = 'stream';",
+            "SELECT (IFNULL(SUM(`video`.`size`)/1024/1024, 0) + (SELECT IFNULL(SUM(`video`.`size` * `object_count_summary`.`count`)/1024/1024, 0) FROM `object_count_summary` LEFT JOIN `video` ON `video`.`id` = `object_count_summary`.`object_id` WHERE `object_count_summary`.`object_type` = 'video' AND `object_count_summary`.`count_type` = 'stream' AND `object_count_summary`.`user` = ?)) AS `size` FROM `object_count` INNER JOIN `video` ON `video`.`id` = `object_count`.`object_id` WHERE `object_count`.`user` = ? AND `object_count`.`object_type` = 'video' AND `object_count`.`count_type` = 'stream';",
+            "SELECT (IFNULL(SUM(`podcast_episode`.`size`)/1024/1024, 0) + (SELECT IFNULL(SUM(`podcast_episode`.`size` * `object_count_summary`.`count`)/1024/1024, 0) FROM `object_count_summary` LEFT JOIN `podcast_episode` ON `podcast_episode`.`id` = `object_count_summary`.`object_id` WHERE `object_count_summary`.`object_type` = 'podcast_episode' AND `object_count_summary`.`count_type` = 'stream' AND `object_count_summary`.`user` = ?)) AS `size` FROM `object_count` INNER JOIN `podcast_episode` ON `podcast_episode`.`id` = `object_count`.`object_id` WHERE `object_count`.`user` = ? AND `object_count`.`object_type` = 'podcast_episode' AND `object_count`.`count_type` = 'stream';",
         ];
 
         $total = 0;

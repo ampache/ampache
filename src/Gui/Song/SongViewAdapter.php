@@ -340,11 +340,6 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
         return $this->song->get_f_tags();
     }
 
-    public function getGlobalRating(): string
-    {
-        return Rating::show_global_rating($this->song->getId(), 'song');
-    }
-
     public function getHeader(): ObjectHeaderView
     {
         $bitrate = (int) ($this->song->bitrate / 1000);
@@ -367,7 +362,7 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
             tags: HeaderChip::genres($this->song->get_tags(), $this->configContainer->getWebPath('/client') . '/browse.php?action=tag&type=song&show_tag='),
             rating: $this->getRating(),
             userflag: $this->getUserFlags(),
-            globalRating: $this->getGlobalRating(),
+            globalRating: Rating::show_global_rating($this->song->getId(), 'song'),
             ratingKey: $this->song->getId() . '_song',
             note: $this->getPlayNote(),
             links: $this->getExternalLinks(),
@@ -484,6 +479,11 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
     public function getPlayDuration(): string
     {
         return $this->song->get_f_time();
+    }
+
+    public function getPlayHistoryUrl(): string
+    {
+        return $this->configContainer->getWebPath() . '/stats.php?action=play_history&object_type=song&object_id=' . $this->song->getId();
     }
 
     public function getPlayNote(): string
@@ -821,16 +821,7 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
 
     public function isEditable(): bool
     {
-        return (
-            $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            || (
-                (
-                    Core::get_global('user') instanceof User
-                    && $this->song->get_user_owner() == Core::get_global('user')->id
-                )
-                && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT)
-            )
-        );
+        return $this->gatekeeper->mayEditUpload($this->song->get_user_owner());
     }
 
     #[Override]

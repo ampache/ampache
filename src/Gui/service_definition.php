@@ -40,6 +40,7 @@ use Ampache\Gui\Browse\ListRenderer\LabelListRenderer;
 use Ampache\Gui\Browse\ListRenderer\LicenseListRenderer;
 use Ampache\Gui\Browse\ListRenderer\LiveStreamListRenderer;
 use Ampache\Gui\Browse\ListRenderer\LocalplayPlaylistListRenderer;
+use Ampache\Gui\Browse\ListRenderer\PlayHistoryListRenderer;
 use Ampache\Gui\Browse\ListRenderer\PlaylistFolderListRenderer;
 use Ampache\Gui\Browse\ListRenderer\PlaylistListRenderer;
 use Ampache\Gui\Browse\ListRenderer\PlaylistMediaListRenderer;
@@ -85,12 +86,15 @@ use Ampache\Gui\Preferences\PreferencesViewFactory;
 use Ampache\Gui\Preferences\PreferencesViewFactoryInterface;
 use Ampache\Gui\Sidebar\SidebarViewFactory;
 use Ampache\Gui\Sidebar\SidebarViewFactoryInterface;
+use Ampache\Gui\Wanted\WantedPageUrlBuilder;
+use Ampache\Gui\Wanted\WantedPageUrlBuilderInterface;
 
 use function DI\autowire;
 use function DI\get;
 
 return [
     GuiFactoryInterface::class => autowire(GuiFactory::class),
+    WantedPageUrlBuilderInterface::class => autowire(WantedPageUrlBuilder::class),
     // one renderer per migrated browse type; a type absent here still falls back to its .inc.php template
     EditFormRendererLocatorInterface::class => autowire(EditFormRendererLocator::class)
         ->constructorParameter('renderers', [
@@ -130,6 +134,7 @@ return [
             'collection' => get(CollectionListRenderer::class),
             'collection_items' => get(CollectionItemsListRenderer::class),
             'democratic' => get(DemocraticListRenderer::class),
+            'play_history' => get(PlayHistoryListRenderer::class),
             'playlist' => get(PlaylistListRenderer::class),
             'playlist_folder' => get(PlaylistFolderListRenderer::class),
             'playlist_folder_hidden' => get(PlaylistFolderListRenderer::class),

@@ -27,7 +27,7 @@ namespace Ampache\Module\Util\Rss\Type;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Art\Art;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Util\Rss\PodcastGuid;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\User;
@@ -40,6 +40,7 @@ final readonly class LatestAlbumFeed extends AbstractGenericRssFeed
     public function __construct(
         private ?User $user,
         private ServerRequestInterface $request,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -62,7 +63,7 @@ final readonly class LatestAlbumFeed extends AbstractGenericRssFeed
         $queryParams = $this->request->getQueryParams();
         $count       = (int) ($queryParams['count'] ?? 10);
         $offset      = (int) ($queryParams['offset'] ?? 0);
-        $ids         = Stats::get_newest('album', $count, $offset, 0, $this->user);
+        $ids         = $this->statsListBuilder->newest('album', $count, $offset, 0, $this->user);
 
         foreach ($ids as $albumid) {
             $album = new Album($albumid);
@@ -99,7 +100,7 @@ final readonly class LatestAlbumFeed extends AbstractGenericRssFeed
         $queryParams = $this->request->getQueryParams();
         $count       = (int) ($queryParams['count'] ?? 10);
         $offset      = (int) ($queryParams['offset'] ?? 0);
-        $ids         = Stats::get_newest('album', $count, $offset, 0, $this->user);
+        $ids         = $this->statsListBuilder->newest('album', $count, $offset, 0, $this->user);
 
         $items = [];
         foreach ($ids as $albumid) {

@@ -54,6 +54,7 @@ final readonly class PreferencesViewFactory implements PreferencesViewFactoryInt
 
         return new PreferencesView(
             $this->configContainer->getWebPath('/client'),
+            $this->configContainer->getWebPath('/admin'),
             $subject,
             $items,
             $tab,

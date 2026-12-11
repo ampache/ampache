@@ -129,41 +129,12 @@ final readonly class DefaultAjaxHandler implements AjaxHandlerInterface
                     switch ($request_type) {
                         case 'browse_set':
                         case 'browse_set_random':
-                            $songs   = [];
-                            $browse  = $this->browseFactory->create((int) $this->requestParser->getFromRequest('browse_id'));
-                            $objects = $browse->get_saved();
-                            switch ($browse->get_type()) {
-                                case 'album':
-                                    foreach ($objects as $object) {
-                                        $songs = (is_array($object))
-                                            ? array_merge($songs, $this->songRepository->getByAlbum($object['object_id'] ?? 0))
-                                            : array_merge($songs, $this->songRepository->getByAlbum((int) $object));
-                                    }
-
-                                    break;
-                                case 'artist':
-                                    foreach ($objects as $object) {
-                                        $songs = (is_array($object))
-                                            ? array_merge($songs, $this->songRepository->getEnabledByArtist($object['object_id'] ?? 0))
-                                            : array_merge($songs, $this->songRepository->getEnabledByArtist((int) $object));
-                                    }
-
-                                    break;
-                                case 'song':
-                                    $songs = $objects;
-                                    break;
-                            }
-
+                            $medias = $this->browseFactory->create((int) $this->requestParser->getFromRequest('browse_id'))->get_medias();
                             if ($request_type === 'browse_set_random') {
-                                shuffle($songs);
+                                shuffle($medias);
                             }
 
-                            foreach ($songs as $object) {
-                                $user->getPlaylist()->add_object(
-                                    (is_array($object) && isset($object['object_id'])) ? $object['object_id'] : (int) $object,
-                                    LibraryItemEnum::SONG
-                                );
-                            }
+                            $user->getPlaylist()->add_medias($medias);
 
                             break;
                         case 'album_random':
@@ -213,6 +184,7 @@ final readonly class DefaultAjaxHandler implements AjaxHandlerInterface
 
                             break;
                         case 'clear_all':
+                            unset($_SESSION['resume_queue']);
                             $user->getPlaylist()->clear();
                             break;
                         case 'shuffle':

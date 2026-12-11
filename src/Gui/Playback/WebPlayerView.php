@@ -59,7 +59,7 @@ final class WebPlayerView extends AbstractView
      */
     public function autoplays(): bool
     {
-        return (!$this->isShare)
+        return $this->getResume() === null && (!$this->isShare)
             || (array_key_exists('autoplay', $_REQUEST) && make_bool($_REQUEST['autoplay']));
     }
 
@@ -147,6 +147,21 @@ final class WebPlayerView extends AbstractView
     public function getReplaygainIcon(): string
     {
         return (AmpConfig::get_theme_color_base() === 'light') ? 'replaygain_dark' : 'replaygain';
+    }
+
+    /**
+     * The item and second a resumed queue starts at, named by the request as `index:seconds`.
+     *
+     * @return ?array{index: int, time: int}
+     */
+    public function getResume(): ?array
+    {
+        $resume = $_REQUEST['resume'] ?? '';
+        if ($this->isShare || !is_string($resume) || preg_match('/^(\d{1,6}):(\d{1,6})$/', $resume, $match) !== 1) {
+            return null;
+        }
+
+        return ['index' => (int) $match[1], 'time' => (int) $match[2]];
     }
 
     /**
@@ -264,9 +279,6 @@ final class WebPlayerView extends AbstractView
         return !$this->iframed && !$this->playerFragment;
     }
 
-    /**
-     * jPlayer drops items before the current one once a threshold is set; `999` means "all of them".
-     */
     public function removesPlayed(): bool
     {
         return AmpConfig::get_int('webplayer_removeplayed') > 0;
@@ -275,6 +287,14 @@ final class WebPlayerView extends AbstractView
     public function renderHeaders(): string
     {
         return new WebPlayerHeadersView($this->webPath, $this->ajaxUriRetriever, $this->iframed, $this->isShare)->render();
+    }
+
+    /**
+     * jPlayer drops items before the current one once a threshold is set; `999` means "all of them".
+     */
+    public function savesQueue(): bool
+    {
+        return AmpConfig::get_bool('webplayer_save_queue', true);
     }
 
     public function showBroadcast(): bool

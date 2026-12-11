@@ -43,7 +43,16 @@
             "averagerating": null,
             "mbid": null,
             "mbid_group": null,
-            "catalog": "32"
+            "catalog": "32",
+            "addition_time": 1766102000,
+            "last_played": null,
+            "playcount": 0,
+            "skipcount": 0,
+            "original_year": 0,
+            "release_status": null,
+            "barcode": null,
+            "catalog_number": null,
+            "version": null
         },
         {
             "id": "214905",
@@ -117,7 +126,16 @@
             "averagerating": null,
             "mbid": "3e936196-8a88-4501-a9ae-5311c5efc25e",
             "mbid_group": "5f1e3561-ca6a-4546-8aa5-2f547852edd7",
-            "catalog": "2"
+            "catalog": "2",
+            "addition_time": 1766102000,
+            "last_played": null,
+            "playcount": 0,
+            "skipcount": 0,
+            "original_year": 0,
+            "release_status": null,
+            "barcode": null,
+            "catalog_number": null,
+            "version": null
         }
     ]
 }

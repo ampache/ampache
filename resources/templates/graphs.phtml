@@ -48,9 +48,9 @@ foreach ($this->getGraphs() as $graph) { ?>
 <form action="<?php echo $this->e(get_current_path()); ?>" method="post" enctype="multipart/form-data">
     <dl class="media_details">
         <dt><?php echo T_('Start Date'); ?></dt>
-        <dd><input type="datetime-local" name="start_date" id="start_date" value="<?php echo $this->e($this->getFormattedStartDate()); ?>" /></dd>
+        <dd><input type="date" name="start_date" id="start_date" value="<?php echo $this->e($this->getFormattedStartDate()); ?>" /></dd>
         <dt><?php echo T_('End Date'); ?></dt>
-        <dd><input type="datetime-local" name="end_date" id="end_date" value="<?php echo $this->e($this->getFormattedEndDate()); ?>" /></dd>
+        <dd><input type="date" name="end_date" id="end_date" value="<?php echo $this->e($this->getFormattedEndDate()); ?>" /></dd>
         <dt><?php echo T_('Zoom'); ?></dt>
         <dd>
             <select name="zoom">

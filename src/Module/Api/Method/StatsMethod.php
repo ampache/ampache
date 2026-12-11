@@ -34,9 +34,8 @@ use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Database\Query\Random;
-use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Stats;
-use Ampache\Module\Statistics\Userflag;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
@@ -59,6 +58,7 @@ final class StatsMethod implements MethodInterface
     private BrowseFactoryInterface $browseFactory;
     private ConfigContainerInterface $configContainer;
     private ModelFactoryInterface $modelFactory;
+    private StatsListBuilderInterface $statsListBuilder;
 
     public function __construct(
         AlbumRepositoryInterface $albumRepository,
@@ -66,7 +66,9 @@ final class StatsMethod implements MethodInterface
         ConfigContainerInterface $configContainer,
         ModelFactoryInterface $modelFactory,
         BrowseFactoryInterface $browseFactory,
+        StatsListBuilderInterface $statsListBuilder,
     ) {
+        $this->statsListBuilder  = $statsListBuilder;
         $this->albumRepository   = $albumRepository;
         $this->artistRepository  = $artistRepository;
         $this->configContainer   = $configContainer;
@@ -215,18 +217,18 @@ final class StatsMethod implements MethodInterface
         // page them a second time. the random lookups are the exception and stay paged by the output.
         switch ($filter) {
             case 'newest':
-                $results = Stats::get_newest($type, $limit, $offset, 0, $user);
+                $results = $this->statsListBuilder->newest($type, $limit, $offset, 0, $user);
                 $offset  = 0;
                 $limit   = 0;
                 break;
             case 'highest':
-                $results = Rating::get_highest($type, $limit, $offset, $userId);
+                $results = $this->statsListBuilder->highest($type, $limit, $offset, $userId);
                 $offset  = 0;
                 $limit   = 0;
                 break;
             case 'frequent':
                 $threshold = $this->configContainer->getInt(ConfigurationKeyEnum::STATS_THRESHOLD);
-                $results   = Stats::get_top($type, $limit, $threshold, $offset, $user);
+                $results   = $this->statsListBuilder->top($type, $limit, $threshold, $offset, $user);
                 $offset    = 0;
                 $limit     = 0;
                 break;
@@ -235,12 +237,12 @@ final class StatsMethod implements MethodInterface
                 $newest  = $filter === 'recent';
                 $results = (array_key_exists('username', $input) || array_key_exists('user_id', $input))
                     ? $user->get_recently_played($type, $limit, $offset, $newest)
-                    : Stats::get_recent($type, $limit, $offset, null, $newest);
+                    : $this->statsListBuilder->recent($type, $limit, $offset, null, $newest);
                 $offset = 0;
                 $limit  = 0;
                 break;
             case 'flagged':
-                $results = Userflag::get_latest($type, $user, $limit, $offset);
+                $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset);
                 $offset  = 0;
                 $limit   = 0;
                 break;

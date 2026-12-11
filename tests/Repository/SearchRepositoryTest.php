@@ -34,9 +34,12 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use SEEC\PhpUnit\Helper\ConsecutiveParams;
 
 class SearchRepositoryTest extends TestCase
 {
+    use ConsecutiveParams;
+
     private CatalogCounterInterface&MockObject $catalogCounter;
     private DatabaseConnectionInterface&MockObject $connection;
     private SearchRepository $subject;
@@ -74,11 +77,16 @@ class SearchRepositoryTest extends TestCase
         $this->subject->delete($this->smartlist(666));
     }
 
-    public function testDeleteRemovesTheSavedSearch(): void
+    public function testDeleteRemovesTheSavedSearchAndItsFolderPlacement(): void
     {
-        $this->connection->expects(static::once())
+        $this->connection->expects(static::exactly(2))
             ->method('query')
-            ->with('DELETE FROM `search` WHERE `id` = ?', [666]);
+            ->with(
+                ...self::withConsecutive(
+                    ['DELETE FROM `search` WHERE `id` = ?', [666]],
+                    ["DELETE FROM `playlist_folder_map` WHERE `object_type` = 'search' AND `object_id` = ?", [666]]
+                )
+            );
 
         $this->subject->delete($this->smartlist(666));
     }

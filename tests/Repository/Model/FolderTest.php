@@ -136,6 +136,35 @@ class FolderTest extends TestCase
         self::assertSame('1:02:05', $subject->get_f_time());
     }
 
+    public function testGetFullnameLabelsAClashingRootFolder(): void
+    {
+        $subject = new Folder();
+
+        $subject->id   = 9101;
+        $subject->name = 'music';
+
+        $this->folderRepository->expects(static::once())
+            ->method('getRootDisplayName')
+            ->with(9101)
+            ->willReturn('music (seafile)');
+
+        self::assertSame('music (seafile)', $subject->get_fullname());
+        self::assertSame('music (seafile)', $subject->get_fullname());
+    }
+
+    public function testGetFullnameLeavesAChildFolderAlone(): void
+    {
+        $subject = new Folder();
+
+        $subject->id     = 9102;
+        $subject->name   = 'music';
+        $subject->parent = 5;
+
+        $this->folderRepository->expects(static::never())->method('getRootDisplayName');
+
+        self::assertSame('music', $subject->get_fullname());
+    }
+
     public function testGetMediasDelegatesWithTheFilterType(): void
     {
         $subject = new Folder();

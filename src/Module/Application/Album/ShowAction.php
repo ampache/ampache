@@ -31,7 +31,6 @@ use Ampache\Gui\Album\AlbumPageView;
 use Ampache\Gui\Partial\PageMeta;
 use Ampache\Gui\Playback\MediaEmbedTrait;
 use Ampache\Gui\Playback\MediaEmbedView;
-use Ampache\Module\Album\Edit\AlbumEditabilityCheckerInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\AccessFunctionEnum;
 use Ampache\Module\Authorization\AccessLevelEnum;
@@ -61,7 +60,6 @@ final readonly class ShowAction implements ApplicationActionInterface
         private ConfigContainerInterface $configContainer,
         private ZipHandlerInterface $zipHandler,
         private BrowseFactoryInterface $browseFactory,
-        private AlbumEditabilityCheckerInterface $editabilityChecker,
         private FunctionCheckerInterface $functionChecker,
         private AlbumRepositoryInterface $albumRepository,
     ) {}
@@ -145,7 +143,7 @@ final readonly class ShowAction implements ApplicationActionInterface
                 $this->browseFactory,
                 $gatekeeper->getUser(),
                 $this->configContainer->getWebPath('/client'),
-                $this->editabilityChecker->check($gatekeeper, $album),
+                $gatekeeper->mayEditUpload($album->get_user_owner()),
                 $this->functionChecker->check(AccessFunctionEnum::FUNCTION_BATCH_DOWNLOAD) && $this->zipHandler->isZipable('album_disk'),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER),
@@ -158,7 +156,7 @@ final readonly class ShowAction implements ApplicationActionInterface
                 $this->browseFactory,
                 $gatekeeper->getUser(),
                 $this->configContainer->getWebPath('/client'),
-                $this->editabilityChecker->check($gatekeeper, $album),
+                $gatekeeper->mayEditUpload($album->get_user_owner()),
                 $this->functionChecker->check(AccessFunctionEnum::FUNCTION_BATCH_DOWNLOAD) && $this->zipHandler->isZipable('album'),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)

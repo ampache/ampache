@@ -40,6 +40,7 @@ use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
+use Mockery;
 use Mockery\MockInterface;
 use Override;
 use Psr\Http\Message\ResponseInterface;
@@ -79,7 +80,7 @@ class Download8MethodTest extends MockeryTestCase
             ->andReturn($song);
 
         $song->shouldReceive('play_url')
-            ->with('&client=api&action=download', 'api', false, $userId, $user->streamtoken)
+            ->with(Mockery::pattern('/^&client=api&action=download&ssid=/'), 'api', false, $userId, $user->streamtoken)
             ->once()
             ->andReturn($url);
 
@@ -128,7 +129,7 @@ class Download8MethodTest extends MockeryTestCase
             ->andReturn($episode);
 
         $episode->shouldReceive('play_url')
-            ->with('&client=api&action=download', 'api', false, $userId, $user->streamtoken)
+            ->with(Mockery::pattern('/^&client=api&action=download&ssid=/'), 'api', false, $userId, $user->streamtoken)
             ->once()
             ->andReturn($url);
 
@@ -177,7 +178,7 @@ class Download8MethodTest extends MockeryTestCase
             ->andReturn($song);
 
         $song->shouldReceive('play_url')
-            ->with('&client=api&action=download', 'api', false, $userId, $user->streamtoken)
+            ->with(Mockery::pattern('/^&client=api&action=download&ssid=/'), 'api', false, $userId, $user->streamtoken)
             ->once()
             ->andReturn($url);
 
@@ -245,7 +246,7 @@ class Download8MethodTest extends MockeryTestCase
             ->andReturn($song);
 
         $song->shouldReceive('play_url')
-            ->with('&client=api&action=download', 'api', false, $userId, $user->streamtoken)
+            ->with(Mockery::pattern('/^&client=api&action=download&ssid=/'), 'api', false, $userId, $user->streamtoken)
             ->once()
             ->andReturn('');
 

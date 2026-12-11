@@ -143,14 +143,29 @@ final class InstallConfigView extends AbstractInstallStepView
         return is_readable($this->htaccessJellyfinFile);
     }
 
+    public function isJellyfinHtaccessWritable(): bool
+    {
+        return check_htaccess_writable($this->htaccessJellyfinFile);
+    }
+
     public function isPlayHtaccessPresent(): bool
     {
         return is_readable($this->htaccessPlayFile);
     }
 
+    public function isPlayHtaccessWritable(): bool
+    {
+        return check_htaccess_writable($this->htaccessPlayFile);
+    }
+
     public function isRestHtaccessPresent(): bool
     {
         return is_readable($this->htaccessRestFile);
+    }
+
+    public function isRestHtaccessWritable(): bool
+    {
+        return check_htaccess_writable($this->htaccessRestFile);
     }
 
     #[Override]
