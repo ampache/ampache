@@ -42,7 +42,7 @@ $matchModes = $this->getMatchModes(); ?>
     <h4><?php echo T_('Filters'); ?></h4>
     <div class="sb3">
     <?php if ($this->hasFilter('starts_with')) { ?>
-        <form id="multi_alpha_filter_form" action="javascript:void(0);">
+        <form id="multi_alpha_filter_form" action="javascript:void(0);" onsubmit="this.multi_alpha_filter.blur();">
             <label id="multi_alpha_filterLabel" for="multi_alpha_filter"><?php echo T_('Name'); ?></label>
             <?php if (count($matchModes) > 1) { ?>
             <select id="multi_alpha_filter_match" name="multi_alpha_filter_match">
@@ -51,7 +51,10 @@ $matchModes = $this->getMatchModes(); ?>
                 <?php } ?>
             </select>
             <?php } ?>
-            <input type="text" id="multi_alpha_filter" name="multi_alpha_filter" value="<?php echo $this->e($this->getMatchValue()); ?>" onBlur="delayRun(this, '400', 'ajaxState', '<?php echo $this->e(Ajax::url($browseUrl . '&key=starts_with' . $argument)); ?>', 'multi_alpha_filter_form');">
+            <span class="multi_alpha_filter_field">
+                <input type="text" id="multi_alpha_filter" name="multi_alpha_filter" value="<?php echo $this->e($this->getMatchValue()); ?>" oninput="this.nextElementSibling.hidden = this.value === '';" onBlur="delayRun(this, '400', 'ajaxState', '<?php echo $this->e(Ajax::url($browseUrl . '&key=starts_with' . $argument)); ?>', 'multi_alpha_filter_form');">
+                <button type="button" class="multi_alpha_filter_clear" title="<?php echo $this->e(T_('Clear')); ?>" onclick="var field = this.previousElementSibling; field.value = ''; this.hidden = true; field.dispatchEvent(new Event('blur'));"<?php echo ($this->getMatchValue() === '') ? ' hidden' : ''; ?>>&times;</button>
+            </span>
         </form>
         <?php if (count($matchModes) > 1) {
             echo $this->raw(Ajax::observe('multi_alpha_filter_match', 'change', Ajax::action($browseUrl . '&key=starts_with' . $argument, '', 'multi_alpha_filter_form')));
