@@ -60,6 +60,7 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
         bool $updateInfo,
         bool $optimizeDatabase,
         bool $collectGarbage,
+        bool $skipGarbage,
         bool $scanFolders,
         string $catalogType,
         ?string $catalogName,
@@ -344,7 +345,8 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
 
         // Shares its lock key with Catalog::process_action()'s 'garbage_collect' case, so a cron run here and a web-triggered sweep can't race each other.
         if (
-            ($collectGarbage || $addNew || $cleanup || (($verification || $scanFolders) && $changed > 0) || $changed > 0)
+            !$skipGarbage
+            && ($collectGarbage || $addNew || $cleanup || (($verification || $scanFolders) && $changed > 0) || $changed > 0)
             && $this->catalogRepository->tryAcquireActionLock('garbage_collect')
         ) {
             try {
@@ -434,6 +436,13 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
 
             $interactor->info(
                 '------------------',
+                true
+            );
+        }
+
+        if ($skipGarbage && $changed > 0) {
+            $interactor->warn(
+                sprintf(T_('%d items changed but garbage collection was skipped, run `run:updateCatalog -t` to update table mapping, counts and delete garbage data'), $changed),
                 true
             );
         }
