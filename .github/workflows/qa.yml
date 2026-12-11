@@ -97,6 +97,8 @@ jobs:
         run: composer run-script stan -- --error-format=github
 
   rector:
+    # Only run for pull requests into release8 (from patch8), never on develop.
+    if: github.event_name == 'pull_request' && github.base_ref == 'release8'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
