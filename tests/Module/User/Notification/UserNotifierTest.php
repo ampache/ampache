@@ -32,13 +32,25 @@ use Ampache\Module\Util\MailerInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\PrivateMessageRepositoryInterface;
 use Mockery\MockInterface;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 class UserNotifierTest extends MockeryTestCase
 {
+    private LoggerInterface&MockInterface $logger;
     private MailerInterface&MockInterface $mailer;
     private PrivateMessageRepositoryInterface&MockInterface $messages;
     private UserNotifier $subject;
     private User&MockInterface $user;
+
+    public function testAMessageThatCannotBeStoredIsLoggedAndDoesNotStopTheCaller(): void
+    {
+        $this->user->allows('getId')->andReturn(7);
+        $this->messages->expects('create')->andThrow(new RuntimeException('Data too long for column'));
+        $this->logger->expects('error')->once();
+
+        $this->subject->notify($this->user, 'A subject', 'A body');
+    }
 
     public function testBothModeSendsTheEmailAndThePrivateMessage(): void
     {
@@ -88,6 +100,7 @@ class UserNotifierTest extends MockeryTestCase
     protected function setUp(): void
     {
         $this->messages = $this->mock(PrivateMessageRepositoryInterface::class);
+        $this->logger   = $this->mock(LoggerInterface::class);
         $this->mailer   = $this->mock(MailerInterface::class);
         $this->user     = $this->mock(User::class);
         $this->user->allows('set_preferences');
@@ -96,7 +109,7 @@ class UserNotifierTest extends MockeryTestCase
         $plugins = $this->mock(PluginRetrieverInterface::class);
         $plugins->allows('retrieveByType')->with(PluginTypeEnum::NOTIFIER, $this->user)->andReturn((static fn(): \Generator => yield from [])());
 
-        $this->subject = new UserNotifier($this->messages, $this->mailer, $plugins);
+        $this->subject = new UserNotifier($this->messages, $this->mailer, $plugins, $this->logger);
     }
 
     private function expectEmail(bool $sent): void

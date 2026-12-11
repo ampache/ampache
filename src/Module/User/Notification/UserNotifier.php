@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\User\Notification;
 
+use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\System\Plugin\PluginRetrieverInterface;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Module\Util\MailerInterface;
@@ -32,6 +33,7 @@ use Ampache\Plugin\PluginNotifyInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\PrivateMessageRepositoryInterface;
 use Override;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -43,6 +45,7 @@ final readonly class UserNotifier implements UserNotifierInterface
         private PrivateMessageRepositoryInterface $privateMessageRepository,
         private MailerInterface $mailer,
         private PluginRetrieverInterface $pluginRetriever,
+        private LoggerInterface $logger,
     ) {}
 
     #[Override]
@@ -58,7 +61,14 @@ final readonly class UserNotifier implements UserNotifierInterface
 
         // an email that cannot be sent falls back to the private message
         if ($mode !== 'email' || !$emailed) {
-            $this->privateMessageRepository->create($user, $user, $subject, $body);
+            try {
+                $this->privateMessageRepository->create($user, $user, $subject, $body);
+            } catch (Throwable $error) {
+                $this->logger->error(
+                    'Could not store the private message for user ' . $user->getId() . ': ' . $error->getMessage(),
+                    [LegacyLogger::CONTEXT_TYPE => self::class]
+                );
+            }
         }
 
         foreach ($this->pluginRetriever->retrieveByType(PluginTypeEnum::NOTIFIER, $user) as $plugin) {
