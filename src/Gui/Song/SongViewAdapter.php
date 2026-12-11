@@ -483,7 +483,7 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
 
     public function getPlayHistoryUrl(): string
     {
-        return $this->configContainer->getWebPath() . '/stats.php?action=play_history&object_type=song&object_id=' . $this->song->getId();
+        return $this->configContainer->getWebPath('/client') . '/stats.php?action=play_history&object_type=song&object_id=' . $this->song->getId();
     }
 
     public function getPlayNote(): string

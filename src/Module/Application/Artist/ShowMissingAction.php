@@ -56,7 +56,7 @@ final readonly class ShowMissingAction implements ApplicationActionInterface
         $artistId = ($musicBrainzId !== null) ? $this->artistRepository->findIdByMbid($musicBrainzId) : null;
         if ($artistId !== null) {
             return $this->responseFactory->createResponse(302)
-                ->withHeader('Location', sprintf('%s/artists.php?action=show&artist=%d', AmpConfig::get_web_path(), $artistId));
+                ->withHeader('Location', sprintf('%s/artists.php?action=show&artist=%d', AmpConfig::get_web_path('/client'), $artistId));
         }
 
         $this->ui->showHeader();

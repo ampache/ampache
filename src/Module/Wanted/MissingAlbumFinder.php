@@ -132,7 +132,7 @@ final readonly class MissingAlbumFinder implements MissingAlbumFinderInterface
         }
 
         $wanted->accepted = 0;
-        $wanted->link     = $this->configContainer->getWebPath() . '/albums.php?action=show_missing&mbid=' . $group->id
+        $wanted->link     = $this->configContainer->getWebPath('/client') . '/albums.php?action=show_missing&mbid=' . $group->id
             . (($artist instanceof Artist) ? '&artist=' . $wanted->artist : '&artist_mbid=' . $artistMbid);
 
         if (

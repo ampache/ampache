@@ -275,7 +275,7 @@ final readonly class AlbumDiskViewAdapter implements AlbumDiskViewAdapterInterfa
 
     public function getPlayHistoryUrl(): string
     {
-        return $this->configContainer->getWebPath() . '/stats.php?action=play_history&album_disk_id=' . $this->albumDisk->getId();
+        return $this->configContainer->getWebPath('/client') . '/stats.php?action=play_history&album_disk_id=' . $this->albumDisk->getId();
     }
 
     public function getPostShoutIcon(): string

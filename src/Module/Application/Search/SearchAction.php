@@ -84,7 +84,7 @@ final readonly class SearchAction implements ApplicationActionInterface
                 null,
                 $searchType,
                 $this->videoRepository,
-                AmpConfig::get_web_path(),
+                AmpConfig::get_web_path('/client'),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)
             )->render();
         } elseif ($rule_1 !== 'missing_artist') {

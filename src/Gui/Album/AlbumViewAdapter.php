@@ -273,7 +273,7 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
 
     public function getPlayHistoryUrl(): string
     {
-        return $this->configContainer->getWebPath() . '/stats.php?action=play_history&album_id=' . $this->album->getId();
+        return $this->configContainer->getWebPath('/client') . '/stats.php?action=play_history&album_id=' . $this->album->getId();
     }
 
     public function getPostShoutIcon(): string

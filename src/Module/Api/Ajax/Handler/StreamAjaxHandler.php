@@ -126,14 +126,14 @@ final readonly class StreamAjaxHandler implements AjaxHandlerInterface
 
                 break;
             case 'resume':
-                $_SESSION['iframe']['target'] = AmpConfig::get_web_path() . '/stream.php?action=resume' . (array_key_exists('client', $_REQUEST) ? '&client=' . rawurlencode((string) $_REQUEST['client']) : '');
+                $_SESSION['iframe']['target'] = AmpConfig::get_web_path('/client') . '/stream.php?action=resume' . (array_key_exists('client', $_REQUEST) ? '&client=' . rawurlencode((string) $_REQUEST['client']) : '');
                 unset($_SESSION['resume_queue']);
                 if (AmpConfig::get('playlist_method') == 'clear') {
                     define('NO_SONGS', '1');
                 }
 
                 $results['rightbar']          = $this->ui->showRightbar();
-                $results['reloader']          = '<script>' . Core::get_reloadutil() . "('" . AmpConfig::get_web_path() . "/util.php');</script>";
+                $results['reloader']          = '<script>' . Core::get_reloadutil() . "('" . AmpConfig::get_web_path('/client') . "/util.php');</script>";
                 break;
             case 'basket':
                 // Go ahead and see if we should clear the playlist here or not,

@@ -40,7 +40,7 @@ final readonly class WantedPageUrlBuilder implements WantedPageUrlBuilderInterfa
     {
         $url = sprintf(
             '%s/albums.php?action=show_missing&mbid=%s',
-            $this->absoluteWebPath($this->configContainer->getWebPath()),
+            $this->absoluteWebPath($this->configContainer->getWebPath('/client')),
             rawurlencode($musicbrainzId)
         );
 

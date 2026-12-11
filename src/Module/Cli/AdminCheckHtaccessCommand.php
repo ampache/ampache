@@ -48,7 +48,7 @@ final class AdminCheckHtaccessCommand extends Command
     public function execute(): int
     {
         $interactor = $this->io();
-        $outdated   = $this->installationHelper->getOutdatedHtaccessFiles($this->configContainer->getWebPath());
+        $outdated   = $this->installationHelper->getOutdatedHtaccessFiles($this->configContainer->getWebPath('/client'));
         if ($outdated === []) {
             $interactor->ok(
                 T_('The .htaccess files are up to date'),
