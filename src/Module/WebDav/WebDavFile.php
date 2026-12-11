@@ -26,9 +26,12 @@ declare(strict_types=1);
 namespace Ampache\Module\WebDav;
 
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\Core;
 use Ampache\Repository\Model\Media;
+use Ampache\Repository\Model\WithdrawableInterface;
 use Override;
+use Sabre\DAV\Exception\NotFound;
 use Sabre\DAV\File;
 
 /**
@@ -40,13 +43,24 @@ class WebDavFile extends File
 
     /**
      * @return resource|null
+     * @throws NotFound
      */
     public function get()
     {
         //debug_event(self::class, 'File get ' . $this->libitem->file, 5);
+        $user_id = Core::get_global('user')?->getId() ?? -1;
+        // a WebDAV read is a download of the file, so a disabled song is held back from all but a manager, as play/ does
+        if (
+            $this->libitem instanceof WithdrawableInterface
+            && !$this->libitem->isEnabled()
+            && !WithdrawnFilter::seesWithdrawn($user_id)
+        ) {
+            throw new NotFound(self::class . ' The media is disabled');
+        }
+
         // Only media associated to a local catalog is supported
         if (property_exists($this->libitem, 'catalog') && $this->libitem->catalog !== null) {
-            if (!Catalog::has_access($this->libitem->catalog, Core::get_global('user')?->getId() ?? -1)) {
+            if (!Catalog::has_access($this->libitem->catalog, $user_id)) {
                 debug_event(self::class, "Catalog associated to the media is outside the user's catalog_filter.", 3);
 
                 return null;
