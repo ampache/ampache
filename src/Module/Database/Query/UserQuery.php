@@ -126,7 +126,7 @@ final class UserQuery implements QueryInterface
                 $filter_sql = " (`user`.`fullname` LIKE '%" . Dba::escape($value) . "%' OR `user`.`username` LIKE '%" . Dba::escape($value) . "%' OR `user`.`email` LIKE '%" . Dba::escape($value) . "%') AND ";
                 break;
             case 'not_like':
-                $filter_sql = " (`user`.`fullname` NOT LIKE '%" . Dba::escape($value) . "%' OR `user`.`username` NOT LIKE '%" . Dba::escape($value) . "%' OR `user`.`email` NOT LIKE '%" . Dba::escape($value) . "%') AND ";
+                $filter_sql = $this->_no_name_field_matches("NOT LIKE '%" . Dba::escape($value) . "%'");
                 break;
             case 'email':
             case 'fullname':
@@ -143,9 +143,7 @@ final class UserQuery implements QueryInterface
                 break;
             case 'regex_not_match':
                 if (!empty($value)) {
-                    $filter_sql = " (`user`.`fullname` NOT REGEXP '" . Dba::escape($value) . "' OR "
-                        . "`user`.`username` NOT REGEXP '" . Dba::escape($value) . "' OR "
-                        . "`user`.`email` NOT REGEXP '" . Dba::escape($value) . "') AND ";
+                    $filter_sql = $this->_no_name_field_matches("NOT REGEXP '" . Dba::escape($value) . "'");
                 }
 
                 break;
@@ -153,7 +151,7 @@ final class UserQuery implements QueryInterface
                 $filter_sql = " (`user`.`fullname` LIKE '" . Dba::escape($value) . "%' OR `user`.`username` LIKE '" . Dba::escape($value) . "%' OR `user`.`email` LIKE '" . Dba::escape($value) . "%') AND ";
                 break;
             case 'not_starts_with':
-                $filter_sql = " (`user`.`fullname` NOT LIKE '" . Dba::escape($value) . "%' OR `user`.`username` NOT LIKE '" . Dba::escape($value) . "%' OR `user`.`email` NOT LIKE '" . Dba::escape($value) . "%') AND ";
+                $filter_sql = $this->_no_name_field_matches("NOT LIKE '" . Dba::escape($value) . "%'");
                 break;
             case 'access':
             case 'disabled':
@@ -181,5 +179,16 @@ final class UserQuery implements QueryInterface
         }
 
         return sprintf('%s %s,', $sql, $order);
+    }
+
+    /**
+     * A negative filter keeps an account only when no name field matches, an empty field counting as no match
+     */
+    private function _no_name_field_matches(string $condition): string
+    {
+        return sprintf(
+            " (COALESCE(`user`.`fullname`, '') %1\$s AND COALESCE(`user`.`username`, '') %1\$s AND COALESCE(`user`.`email`, '') %1\$s) AND ",
+            $condition
+        );
     }
 }
