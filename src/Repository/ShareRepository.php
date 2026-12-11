@@ -43,7 +43,7 @@ use DateTimeInterface;
 final readonly class ShareRepository implements ShareRepositoryInterface
 {
     /** @var list<string> the object types a share may point at */
-    private const array SHAREABLE_TYPES = ['album', 'album_disk', 'artist', 'playlist', 'podcast', 'podcast_episode', 'search', 'song', 'video'];
+    private const SHAREABLE_TYPES = ['album', 'album_disk', 'artist', 'playlist', 'podcast', 'podcast_episode', 'search', 'song', 'video'];
 
     public function __construct(
         private DatabaseConnectionInterface $connection,
