@@ -47,7 +47,7 @@
   * `total_count` is the size of the result, as in JSON, not the size of the whole library
   * `bookmarks`, `deleted_songs`, `deleted_videos` and `deleted_podcast_episodes` lists include `total_count` and `md5`
   * An empty list answers with `total_count` 0 and `md5`, as JSON does
-* `bookmarks` (API8)
+* `bookmarks` (API6 and API8)
   * Accepts `limit` and `offset`
 * `playlist_folder_items` (API8)
   * JSON includes `total_count` and `md5`, as XML does
