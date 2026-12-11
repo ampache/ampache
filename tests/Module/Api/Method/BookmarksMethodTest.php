@@ -35,12 +35,12 @@ use Psr\Http\Message\StreamInterface;
 
 class BookmarksMethodTest extends MockeryTestCase
 {
-    public function testApi6IsLeftAlone(): void
+    public function testApi6HandsLimitOffsetAndCountToTheOutput(): void
     {
         $output = $this->mock(ApiOutputInterface::class);
-        $output->shouldReceive('setOffset')->never();
-        $output->shouldReceive('setLimit')->never();
-        $output->shouldReceive('setCount')->never();
+        $output->shouldReceive('setOffset')->with(6, 2)->once();
+        $output->shouldReceive('setLimit')->with(6, 1)->once();
+        $output->shouldReceive('setCount')->with(6, 3)->once();
         $output->shouldReceive('bookmarks')->with(6, [4, 5, 6], 'some-auth', false)->once()->andReturn('result');
 
         $this->callHandler($output, 6, ['offset' => 2, 'limit' => 1]);
