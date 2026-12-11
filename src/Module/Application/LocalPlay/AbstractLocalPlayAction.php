@@ -34,6 +34,7 @@ use Ampache\Module\Application\Exception\ApplicationException;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Playback\Localplay\LocalPlay;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -51,6 +52,14 @@ abstract class AbstractLocalPlayAction implements ApplicationActionInterface
         }
 
         return $this->handle($request, $gatekeeper);
+    }
+
+    /**
+     * The Localplay of the configured controller; an unset controller gives one with no player rather than a TypeError
+     */
+    protected function createLocalPlay(): LocalPlay
+    {
+        return new LocalPlay((string) $this->configContainer->get(ConfigurationKeyEnum::LOCALPLAY_CONTROLLER));
     }
 
     /**
