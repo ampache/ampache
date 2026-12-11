@@ -60,6 +60,7 @@ final class PodcastQuery implements QueryInterface
         'rating',
         'title',
         'total_count',
+        'total_skip',
         'user_flag_rating',
         'user_flag',
         'userflag',
@@ -195,6 +196,7 @@ final class PodcastQuery implements QueryInterface
             case 'episodes':
             case 'id':
             case 'total_count':
+            case 'total_skip':
             case 'website':
                 $sql = "`podcast`.`$field`";
                 break;

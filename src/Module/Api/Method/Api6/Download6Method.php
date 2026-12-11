@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method\Api6;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Api6;
 use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Random;
@@ -105,6 +106,7 @@ final class Download6Method
         if ($format != 'raw' && $maxBitRate > 0 && in_array($type, ['song', 'search', 'playlist'])) {
             $params .= '&bitrate=' . $maxBitRate;
         }
+        $params .= Stream::get_user_session_param($user);
         $url = '';
         if ($type == 'song') {
             $media = new Song($object_id);

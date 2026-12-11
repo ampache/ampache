@@ -47,10 +47,14 @@ final class Bookmarks6Method
      *
      * client = (string) Filter results to a specific comment/client name //optional
      * include = (integer) 0,1, if true include the object in the bookmark //optional
+     * offset = (integer) //optional
+     * limit = (integer) //optional
      *
      * @param array{
      *     client?: string,
      *     include?: int,
+     *     offset?: int,
+     *     limit?: int,
      *     api_format: string,
      *     auth: string,
      * } $input
@@ -74,9 +78,13 @@ final class Bookmarks6Method
         ob_end_clean();
         switch ($input['api_format']) {
             case 'json':
+                Json6_Data::set_offset((int) ($input['offset'] ?? 0));
+                Json6_Data::set_limit($input['limit'] ?? 0);
                 echo Json6_Data::bookmarks($results, $input['auth'], $include);
                 break;
             default:
+                Xml6_Data::set_offset((int) ($input['offset'] ?? 0));
+                Xml6_Data::set_limit($input['limit'] ?? 0);
                 echo Xml6_Data::bookmarks($results, $input['auth'], $include);
         }
 

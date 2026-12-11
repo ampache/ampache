@@ -83,6 +83,14 @@ final class SaveAsPlaylistAction implements ApplicationActionInterface
             : 'public';
 
         if (!empty($objects)) {
+            // a taken name, like a second save in the same minute, is numbered instead of emptying that playlist
+            $base_name = $playlist_name;
+            $copy      = 1;
+            while (Playlist::check($playlist_name, $playlist_type) > 0) {
+                ++$copy;
+                $playlist_name = sprintf('%s (%d)', $base_name, $copy);
+            }
+
             // create the playlist
             $playlist_id = (int)Playlist::create($playlist_name, $playlist_type);
             $playlist    = $this->modelFactory->createPlaylist($playlist_id);

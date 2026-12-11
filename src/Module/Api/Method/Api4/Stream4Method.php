@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api4;
 
 use Ampache\Module\Api\Api4;
 use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
@@ -93,6 +94,7 @@ final class Stream4Method
             $params .= '&frame=' . $timeOffset;
         }
 
+        $params .= Stream::get_user_session_param($user);
         $url = '';
         if ($type == 'song') {
             $media = new Song($fileid);
