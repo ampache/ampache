@@ -51,6 +51,7 @@ final class PlaylistQuery implements QueryInterface
 
     /** @var string[] $sorts */
     protected array $sorts = [
+        'creation_date',
         'date',
         'id',
         'last_count',
@@ -192,6 +193,9 @@ final class PlaylistQuery implements QueryInterface
             case 'name':
             case 'title':
                 $sql = "`playlist`.`name`, `playlist`.`id`";
+                break;
+            case 'creation_date':
+                $sql = '`playlist`.`date`';
                 break;
             case 'date':
             case 'id':

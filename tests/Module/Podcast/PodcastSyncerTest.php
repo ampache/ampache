@@ -26,7 +26,9 @@ namespace Ampache\Module\Podcast;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Util\WebFetcher\WebFetcherInterface;
+use Ampache\Repository\Model\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\PodcastRepositoryInterface;
@@ -82,5 +84,60 @@ class PodcastSyncerTest extends TestCase
             ->with($episode);
 
         $this->subject->syncEpisode($episode);
+    }
+
+    /**
+     * @return array<string, array{0: int|string|null, 1: int}>
+     */
+    public static function downloadLimitProvider(): array
+    {
+        // setting => episodes that should be fetched out of 5 pending
+        return [
+            'zero downloads all' => [0, 5],
+            'string zero downloads all' => ['0', 5],
+            'unset downloads all' => [null, 5],
+            'three newest' => [3, 3],
+            'string three newest' => ['3', 3],
+            'one newest' => [1, 1],
+            'more than pending' => [10, 5],
+            'minus one downloads none' => [-1, 0],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('downloadLimitProvider')]
+    public function testSyncForCatalogsHonoursDownloadLimit(int|string|null $setting, int $expected): void
+    {
+        $this->configContainer->method('get')->willReturn($setting);
+
+        $catalog = $this->createMock(Catalog::class);
+        $catalog->method('get_podcast_ids')->willReturn([1]);
+
+        $podcast = $this->createMock(Podcast::class);
+        $podcast->method('getFeedUrl')->willReturn(''); // sync() bails out without touching the DB
+        $podcast->method('getEpisodeIds')
+            ->with(PodcastEpisodeStateEnum::PENDING)
+            ->willReturn([50, 40, 30, 20, 10]); // newest first
+
+        $this->podcastRepository->method('findById')->willReturn($podcast);
+        $this->modelFactory->method('createPodcastEpisode')->willReturnCallback(
+            function (int $id): Podcast_Episode {
+                $episode = $this->createMock(Podcast_Episode::class);
+                $episode->method('getId')->willReturn($id);
+
+                return $episode;
+            }
+        );
+
+        $fetched = [];
+        $this->podcastEpisodeDownloader->method('fetch')->willReturnCallback(
+            function (Podcast_Episode $episode) use (&$fetched): bool {
+                $fetched[] = $episode->getId();
+
+                return true;
+            }
+        );
+
+        static::assertSame(5, $this->subject->syncForCatalogs([$catalog]));
+        static::assertSame(array_slice([50, 40, 30, 20, 10], 0, $expected), $fetched);
     }
 }

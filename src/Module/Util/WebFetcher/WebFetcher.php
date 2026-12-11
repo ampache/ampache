@@ -44,7 +44,7 @@ final class WebFetcher implements WebFetcherInterface
     private const TIMEOUT = 300;
 
     /** @var int How many redirects a fetch will follow, each one checked before it is followed */
-    private const MAX_REDIRECTS = 5;
+    private const MAX_REDIRECTS = 10;
 
     private ConfigContainerInterface $config;
 

@@ -2392,6 +2392,12 @@ class Song extends database_object implements
         Art::duplicate('album', $old_album, $new_album);
         Catalog::migrate_map('album', $old_album, $new_album);
 
+        // a disk number the new album already has is dropped below, so every song on it moves to the surviving disk first
+        $sql = "UPDATE `song` JOIN `album_disk` AS `old_disk` ON `song`.`album_disk` = `old_disk`.`id` AND `old_disk`.`album_id` = ? JOIN `album_disk` AS `new_disk` ON `new_disk`.`album_id` = ? AND `new_disk`.`disk` = `old_disk`.`disk` SET `song`.`album_disk` = `new_disk`.`id`";
+        if (Dba::write($sql, [$old_album, $new_album]) === null) {
+            return false;
+        }
+
         // update mapping tables
         $sql = "UPDATE IGNORE `album_disk` SET `album_id` = ? WHERE `album_id` = ?";
         if (Dba::write($sql, [$new_album, $old_album]) === null) {

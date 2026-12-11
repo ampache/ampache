@@ -76,9 +76,9 @@ final class UserCreate6Method
         if (!Api6::check_parameter($input, ['username', 'password', 'email'], self::ACTION)) {
             return false;
         }
-        $username             = $input['username'];
+        $username             = trim((string) $input['username']);
         $fullname             = $input['fullname'] ?? $username;
-        $email                = urldecode($input['email']);
+        $email                = trim(urldecode((string) $input['email']));
         $password             = $input['password'];
         $disable              = make_bool($input['disable'] ?? false);
         $catalog_filter_group = $input['group'] ?? 0;

@@ -72,7 +72,7 @@ final class Player6Method
      *
      * filter = (string) $object_id
      * type = (string)  $object_type ('song', 'podcast_episode', 'video'), DEFAULT 'song'//optional
-     * state = (string)  'play', 'stop', DEFAULT 'play' //optional
+     * state = (string)  'play', 'pause', 'stop', DEFAULT 'play' //optional
      * time = (integer) current song time in whole seconds, DEFAULT 0 //optional
      * client = (string)  $agent, DEFAULT 'api' //optional
      *
@@ -107,7 +107,7 @@ final class Player6Method
         }
 
         $state = strtolower((string) ($input['state'] ?? 'play'));
-        if (!in_array($state, ['play', 'stop'])) {
+        if (!in_array($state, ['play', 'pause', 'stop'])) {
             /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
             Api6::error(ErrorCodeEnum::BAD_REQUEST, sprintf('Bad Request: %s', $state), self::ACTION, 'state', $input['api_format']);
 
@@ -152,7 +152,7 @@ final class Player6Method
                 User::save_mediaplay($user, $media);
             }
         } else {
-            // A stop/paused state isn't playing. Remove it.
+            // paused or stopped: neither is playing, so there is nothing to show as now_playing until play resumes
             Stream::delete_now_playing((string) $user->username, $media->id, $type, $user->getId());
         }
 

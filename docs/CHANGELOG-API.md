@@ -1,5 +1,45 @@
 # API CHANGELOG
 
+## API 6.9.3 Build 1
+
+### Added (693001)
+
+* Existing objects return more of their own properties (API6)
+  * `playlist`: `creation_date`
+  * `song`: `addition_time`, `update_time`, `skipcount`
+  * `album`: `addition_time`, `playcount`, `skipcount`, `original_year`, `release_status`, `barcode`, `catalog_number`, `version`
+  * `artist`: `addition_time`, `last_update`, `playcount`, `skipcount`
+  * `podcast_episode`: `addition_time`, `update_time`, `guid`, `skipcount`
+  * `video`: `addition_time`, `update_time`, `release_date`, `skipcount`
+  * `label`: `creation_date`, `mbid`, `country`, `active`
+  * `podcast`: `episodecount`, `playcount`, `skipcount`
+* Browse sorts (API6)
+  * `playlist`: `creation_date` (alias of `date`)
+  * `album`, `artist`: `total_skip`
+  * `podcast`: `total_skip`
+  * `artist`: `last_update`
+
+* REST (API6)
+  * `GET localplay/songs` and `POST catalogs/{catalog_id}/(add|clean|verify)` are documented in `openapi-6.json`
+  * `localplay/songs` has its own rewrite rule, as in Ampache8
+
+### Fixed (693001)
+
+* `register`, `user_create` (API4, API5 and API6)
+  * Spaces around the `username` and `email` are trimmed, as in Ampache8
+* `playlist_add` (API6)
+  * Accepts `object_type`; `type` still works, as in Ampache8
+* `bookmarks` (API6)
+  * Accepts `limit` and `offset`, as in Ampache8
+* `player` (API6)
+  * `pause` is a valid `state`, as in Ampache8
+* `deleted_podcast_episodes` (API6)
+  * The XML response named the parent podcast id `<played>` instead of `<podcast>`
+* `stream`, `download` (API4, API5, API6)
+  * With `use_auth` and `require_session` on, the stream url binds its session to the user, as a bare `uid` no longer picks the stream user
+* `catalog_add`, `catalogs_create` (API6)
+  * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
+
 ## API 6.9.2 Build 6
 
 ### Changed (692006)
@@ -40,7 +80,7 @@ we will keep on 6.9.x and resume build number versioning until Ampache 8
 * API5
   * `ping`: `server_details` returned server-wide catalog counts scoped to user id `0` when the auth token didn't resolve to a real user, instead of being rejected. **NOTE** the same fix landed in Ampache8, which serves this version as well
 * `flag` (API4, API5, API6)
-  * A future `date` parameter pinned a favourite to the top of every newest list until real time caught up. **NOTE** the same fix landed in Ampache8, which serves these versions as well
+  * A future `date` parameter pinned a favorite to the top of every newest list until real time caught up. **NOTE** the same fix landed in Ampache8, which serves these versions as well
 * `playlist_add` (API6)
   * A private playlist or smartlist named as the source object was expanded into the caller's own playlist, leaking its songs; a non-public source you neither own nor collaborate on is now refused. **NOTE** the same fix landed in Ampache8, which serves this version as well
 * `search_group` (API6)

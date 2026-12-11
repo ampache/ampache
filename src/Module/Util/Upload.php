@@ -95,7 +95,16 @@ class Upload
                 }
 
                 if (Core::get_request('artist_id') !== '') {
-                    $options['artist_id'] = (int)Core::get_request('artist_id');
+                    $artist = new Artist((int)Core::get_request('artist_id'));
+                    if (
+                        $artist->isNew() ||
+                        ($artist->get_user_owner() && $artist->get_user_owner() != $options['user_upload'])
+                    ) {
+                        debug_event(self::class, "error: artist_id is not an artist this user can upload to.", 3);
+
+                        return self::rerror($targetfile);
+                    }
+                    $options['artist_id'] = $artist->getId();
                 }
                 // Try to create a new artist
                 if (Core::get_request('artist_name') !== '') {
@@ -118,7 +127,16 @@ class Upload
                 }
 
                 if (Core::get_request('album_id') !== '') {
-                    $options['album_id'] = (int)Core::get_request('album_id');
+                    $album = new Album((int)Core::get_request('album_id'));
+                    if (
+                        $album->isNew() ||
+                        ($album->get_user_owner() && $album->get_user_owner() != $options['user_upload'])
+                    ) {
+                        debug_event(self::class, "error: album_id is not an album this user can upload to.", 3);
+
+                        return self::rerror($targetfile);
+                    }
+                    $options['album_id'] = $album->getId();
                 }
                 // Try to create a new album
                 if (Core::get_request('album_name') !== '') {

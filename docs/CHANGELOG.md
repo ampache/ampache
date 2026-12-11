@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## Ampache 7.10.7
+
+### Changed (7.10.7)
+
+* PHPMailer 7.5 and the latest getID3, which fix security advisories
+
+### Fixed (7.10.7)
+
+* With `use_auth` and `require_session` on, a stream session with no user and a `uid` in the url no longer streams as that user
+* Uploading to an `artist_id` or `album_id` checks that you own it, and refuses ids that do not exist
+* Merging an album into another keeps its songs on a disk that exists, and keeps the year when none is sent
+* Updating a song from its file tags moves that song and its plays only, not the album's ratings, shares and genres
+* Beets catalogs load their database file or server uri again
+* Deleting a private message was refused: the form check ran on the confirmation page instead of the delete
+* Subsonic/OpenSubsonic JSON answers no longer fail on a tag with broken UTF-8
+* Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
+* LDAP login works against Active Directory or Samba with the domain root as search base
+* Another user's played songs leave out the catalogs you are not allowed to see
+* A smartlist with a metadata rule followed by another rule matches the right songs
+* More under a user's played songs lists that user's plays, not everyone's
+* Saving search results as a playlist twice in the same minute no longer empties the first one
+* Spotify art search stopped with an error on a rate limit, and found nothing when its hourly token had just expired
+* Garbage collection removes shares of deleted items and shouts of every item type
+* Deleting a play recorded with no agent removes it, taking back plays no longer gives an item a negative weight, and garbage collection removes the history of deleted album disks
+
 ## Ampache 7.10.6
 
 ### Added (7.10.6)
@@ -9,6 +34,7 @@
 
 ### Fixed (7.10.6)
 
+* Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
 * Adding, syncing or deleting a podcast or episode now updates the podcast totals, including each user's own totals
 * IP-based access control (`access_control`) could be bypassed by sending a spoofed `X-Forwarded-For` header; it is now only trusted from a configured `trusted_proxies` peer
 * Subsonic/OpenSubsonic `scrobble` without a `submission` parameter is a finished stream, not a now playing notification; it was never scrobbled to Last.fm/ListenBrainz (#4544)

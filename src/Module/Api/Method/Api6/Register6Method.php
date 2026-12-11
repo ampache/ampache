@@ -73,9 +73,9 @@ final class Register6Method
         if (!Api6::check_parameter($input, ['username', 'password', 'email'], self::ACTION)) {
             return false;
         }
-        $username             = $input['username'];
+        $username             = trim((string) $input['username']);
         $fullname             = $input['fullname'] ?? $username;
-        $email                = urldecode($input['email']);
+        $email                = trim(urldecode((string) $input['email']));
         $password             = $input['password'];
         $disable              = (bool) AmpConfig::get('admin_enable_required');
         $access               = AccessLevelEnum::fromTextual(AmpConfig::get('auto_user', 'guest'));
