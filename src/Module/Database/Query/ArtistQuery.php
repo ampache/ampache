@@ -42,6 +42,7 @@ final class ArtistQuery implements QueryInterface
         'exact_match',
         'genre',
         'id',
+        'last_update',
         'label',
         'like',
         'no_genre',
@@ -73,6 +74,7 @@ final class ArtistQuery implements QueryInterface
         'time',
         'title',
         'total_count',
+        'total_skip',
         'user_flag_rating',
         'user_flag',
         'userflag',
@@ -284,10 +286,12 @@ final class ArtistQuery implements QueryInterface
                 break;
             case 'album_count':
             case 'id':
+            case 'last_update':
             case 'placeformed':
             case 'song_count':
             case 'time':
             case 'total_count':
+            case 'total_skip':
             case 'yearformed':
                 $sql = "`artist`.`$field`";
                 break;

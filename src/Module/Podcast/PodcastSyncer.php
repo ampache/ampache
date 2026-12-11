@@ -193,9 +193,11 @@ final readonly class PodcastSyncer implements PodcastSyncerInterface
         foreach ($downloadEpisodes as $episode) {
             $episode->change_state(PodcastEpisodeStateEnum::PENDING);
             if ($gather) {
-                $this->podcastEpisodeDownloader->fetch($episode);
-
-                $change++;
+                if ($this->podcastEpisodeDownloader->fetch($episode)) {
+                    $change++;
+                } else {
+                    debug_event(self::class, 'Failed to download episode ' . $episode->getId() . ' of podcast ' . $podcast->getId(), 2);
+                }
             }
         }
 

@@ -101,10 +101,18 @@ final class ShoutRepository extends BaseRepository implements ShoutRepositoryInt
         ?int $objectId = null
     ): void {
         $types = [
+            'album_disk',
             'album',
             'artist',
             'label',
+            'live_stream',
+            'playlist',
+            'podcast_episode',
+            'podcast',
+            'search',
             'song',
+            'tag',
+            'video',
         ];
 
         if ($objectType !== null) {

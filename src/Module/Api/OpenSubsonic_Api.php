@@ -181,6 +181,7 @@ class OpenSubsonic_Api
         '_addXmlResponse',
         '_albumList',
         '_check_parameter',
+        '_encode',
         '_errorOutput',
         '_follow_stream',
         '_getAmpacheIdArrays',
@@ -4040,15 +4041,31 @@ class OpenSubsonic_Api
     }
 
     /**
+     * _encode
+     *
+     * A tag with broken UTF-8 becomes a replacement character instead of failing the whole response; anything else
+     * json_encode() refuses is logged, the client only ever sees a generic error.
+     * @param array{'subsonic-response': array<string, mixed>} $json
+     */
+    private static function _encode(array $json): string
+    {
+        $output = json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($output !== false) {
+            return $output;
+        }
+
+        debug_event(self::class, 'json_encode failed: ' . json_last_error_msg(), 1);
+
+        return json_encode(OpenSubsonic_Json_Data::addError(self::SSERROR_GENERIC, 'system'), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '';
+    }
+
+    /**
      * _jsonOutput
      * @param array{'subsonic-response': array<string, mixed>} $json
      */
     private static function _jsonOutput(array $json): void
     {
-        $output = json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-        if (!$output) {
-            $output = json_encode(OpenSubsonic_Json_Data::addError(self::SSERROR_GENERIC, 'system'), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '';
-        }
+        $output = self::_encode($json);
 
         header("Content-type: application/json; charset=" . AmpConfig::get('site_charset', 'UTF-8'));
         header("Access-Control-Allow-Origin: *");
@@ -4061,10 +4078,7 @@ class OpenSubsonic_Api
      */
     private static function _jsonpOutput(array $json, string $callback): void
     {
-        $output = json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-        if ($output === false) {
-            $output = json_encode(OpenSubsonic_Json_Data::addError(self::SSERROR_GENERIC, 'system'), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '';
-        }
+        $output = self::_encode($json);
 
         // the callback is echoed as javascript, so anything but a name lets a crafted link run script
         if (preg_match('/^[A-Za-z0-9_.]+$/', $callback) !== 1) {

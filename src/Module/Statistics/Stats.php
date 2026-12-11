@@ -94,7 +94,7 @@ class Stats
      */
     public static function garbage_collection(): void
     {
-        foreach (['album', 'artist', 'song', 'playlist', 'tag', 'live_stream', 'video', 'podcast', 'podcast_episode'] as $object_type) {
+        foreach (['album', 'album_disk', 'artist', 'song', 'playlist', 'tag', 'live_stream', 'video', 'podcast', 'podcast_episode'] as $object_type) {
             Dba::write("DELETE FROM `object_count` WHERE `object_type` = '$object_type' AND `object_count`.`object_id` NOT IN (SELECT `$object_type`.`id` FROM `$object_type`);");
         }
         // if deletes are copmleted you can have left over stuff
@@ -161,7 +161,7 @@ class Stats
             $db_results = Dba::read($sql, [$activity_id]);
             if ($row = Dba::fetch_assoc($db_results)) {
                 $params     = [$row['date'], $row['user'], $row['agent'], $row['count_type']];
-                $sql        = "SELECT `object_id`, `object_type` FROM `object_count` WHERE `object_count`.`date` = ? AND `object_count`.`user` = ? AND `object_count`.`agent` = ? AND `object_count`.`count_type` = ? AND `count_type` = 'stream'";
+                $sql        = "SELECT `object_id`, `object_type` FROM `object_count` WHERE `object_count`.`date` = ? AND `object_count`.`user` = ? AND `object_count`.`agent` = <=> ? AND `object_count`.`count_type` = ? AND `count_type` = 'stream'";
                 $db_results = Dba::read($sql, $params);
                 while ($row = Dba::fetch_assoc($db_results)) {
                     // reduce the counts for these objects too
@@ -170,7 +170,7 @@ class Stats
                     }
                 }
                 // delete the row and all related activities
-                $sql = "DELETE FROM `object_count` WHERE `object_count`.`date` = ? AND `object_count`.`user` = ? AND `object_count`.`agent` = ? AND `object_count`.`count_type` = ?";
+                $sql = "DELETE FROM `object_count` WHERE `object_count`.`date` = ? AND `object_count`.`user` = ? AND `object_count`.`agent` = <=> ? AND `object_count`.`count_type` = ?";
                 Dba::write($sql, $params);
             }
         }
@@ -190,7 +190,7 @@ class Stats
             case 'artist':
             case 'podcast':
                 $sql = ($count_type == 'down')
-                    ? "UPDATE `$type` SET `weight` = `weight` - 1, `total_count` = CASE WHEN `total_count` > 0 THEN `total_count` - 1 ELSE `total_count` END, `total_skip` = `total_skip` + 1 WHERE `id` = ?;"
+                    ? "UPDATE `$type` SET `weight` = GREATEST(`weight` - 1, 0), `total_count` = CASE WHEN `total_count` > 0 THEN `total_count` - 1 ELSE `total_count` END, `total_skip` = `total_skip` + 1 WHERE `id` = ?;"
                     : "UPDATE `$type` SET `total_count` = `total_count` + 1, `weight` = `weight` + 1 WHERE `id` = ?;";
                 Dba::write($sql, [$object_id]);
                 break;
@@ -748,7 +748,8 @@ class Stats
         $ordersql       = ($newest === true) ? 'DESC' : 'ASC';
         $user_sql       = ($user !== null) ? " AND `object_count`.`user` = '" . $user->getId() . "'" : '';
         $catalog_filter = (AmpConfig::get('catalog_filter'));
-        $filter_user    = ($user ?? Core::get_global('user'));
+        // the reader's catalogs, so another user's history never lists what the reader is not allowed to open
+        $filter_user = (Core::get_global('user') ?? $user);
 
         $sql = "SELECT `object_id` AS `id`, MAX(`date`) AS `date` FROM `object_count` WHERE `object_type` = '" . $type . "' AND `count_type` = 'stream'" . $user_sql;
         if ($input_type == 'album_disk') {
@@ -777,8 +778,8 @@ class Stats
             $sql = "SELECT `id`, `last_update` AS `date` FROM `playlist`";
             if ($user !== null) {
                 $sql .= " WHERE `user` = '" . $user->getId() . "'";
-                if ($catalog_filter) {
-                    $sql .= " AND" . Catalog::get_user_filter($type, $user->getId());
+                if ($catalog_filter && $filter_user !== null) {
+                    $sql .= " AND" . Catalog::get_user_filter($type, $filter_user->getId());
                 }
             }
             $sql .= " ORDER BY `last_update` " . $ordersql;

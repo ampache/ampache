@@ -167,10 +167,15 @@ final class SpotifyCollectorModule implements CollectorModuleInterface
                 $session = new SpotifySession($clientId, $clientSecret);
                 $session->requestCredentialsToken();
                 $accessToken = $session->getAccessToken();
-            } elseif ($error->getCode() == 429) {
+                $this->spotifyWebAPI->setAccessToken($accessToken);
+            } elseif ($error->isRateLimited()) {
                 $lastResponse = $this->spotifyWebAPI->getRequest()->getLastResponse();
-                $retryAfter   = $lastResponse['headers']['Retry-After'];
-                // Number of seconds to wait before sending another request
+                $retryAfter   = (int)($lastResponse['headers']['retry-after'] ?? 1);
+                // a banned app is sent a Retry-After of hours: give up rather than hang the whole art gather
+                if ($retryAfter > 60) {
+                    return $images;
+                }
+
                 sleep($retryAfter);
             }
             try {

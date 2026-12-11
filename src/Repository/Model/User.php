@@ -526,6 +526,7 @@ class User extends database_object
 
     public function update_username(string $new_username): void
     {
+        $new_username   = trim($new_username);
         $sql            = "UPDATE `user` SET `username` = ? WHERE `id` = ?";
         $this->username = $new_username;
 
@@ -551,6 +552,7 @@ class User extends database_object
 
     public function update_fullname(string $new_fullname): void
     {
+        $new_fullname = trim($new_fullname);
         $sql = "UPDATE `user` SET `fullname` = ? WHERE `id` = ?";
 
         debug_event(self::class, 'Updating fullname', 4);
@@ -569,6 +571,7 @@ class User extends database_object
 
     public function update_email(string $new_email): void
     {
+        $new_email = trim($new_email);
         $sql = "UPDATE `user` SET `email` = ? WHERE `id` = ?";
 
         debug_event(self::class, 'Updating email', 4);
@@ -578,7 +581,7 @@ class User extends database_object
 
     public function update_website(string $new_website): void
     {
-        $new_website = filter_var(urldecode($new_website), FILTER_VALIDATE_URL) ?: null;
+        $new_website = filter_var(trim(urldecode($new_website)), FILTER_VALIDATE_URL) ?: null;
         $new_website = (is_string($new_website))
             ? rtrim((string)$new_website, "/")
             : null;
@@ -591,6 +594,7 @@ class User extends database_object
 
     public function update_state(string $new_state): void
     {
+        $new_state = trim($new_state);
         $sql = "UPDATE `user` SET `state` = ? WHERE `id` = ?";
 
         debug_event(self::class, 'Updating state', 4);
@@ -600,6 +604,7 @@ class User extends database_object
 
     public function update_city(string $new_city): void
     {
+        $new_city = trim($new_city);
         $sql = "UPDATE `user` SET `city` = ? WHERE `id` = ?";
 
         debug_event(self::class, 'Updating city', 4);
@@ -812,6 +817,14 @@ class User extends database_object
         ?bool $disabled = false,
         ?bool $encrypted = false
     ): int {
+        // a stray space makes a second account of the same name, or an address no mail reaches
+        $username = trim($username);
+        $fullname = trim($fullname);
+        $email    = trim($email);
+        $website  = trim($website);
+        $state    = trim((string)$state);
+        $city     = trim((string)$city);
+
         // don't try to overwrite users that already exist
         if (
             in_array(strtolower($username), [strtolower(T_('System')), 'system']) ||
@@ -844,6 +857,11 @@ class User extends database_object
             debug_event(self::class, 'Checking for spambot: matched regex (' . $site_filter . '). Won\'t create user. ' . json_encode(['website' => $website, 'ip' => Core::get_user_ip() ]), 1);
 
             return 0;
+        }
+
+        // what update_website() would keep: an address, or nothing
+        if (filter_var($website, FILTER_VALIDATE_URL) === false) {
+            $website = '';
         }
 
         $website = rtrim((string)$website, "/");
