@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Ampache REST API (v6)",
-    "version": "6.9.2",
+    "version": "6.9.3",
     "description": "OpenAPI 3.0 specification for the Ampache REST API, pinned to API version 6. API6 is served by both Ampache7 and Ampache8 and describes only the surface both honor: the API8-only paths (/folder, /folders, /playlists/{playlist_id}/remove) are absent, as is /random (served by API6 on Ampache8 but not Ampache7). Unlike API version 8, API versions 3-6 always return HTTP 200 and carry any error in the response body, so only success responses are documented. Response schemas come from the Json6_Data builders. Maintained by hand and guarded by tests/Module/Api/Api6SpecConformanceTest.php, which fails if the running code drifts from this document. advanced_search/search with type=album_disk is not documented here: album disks have no API6 formatter, so API6 returns an empty result for that type rather than the song-shaped rows it used to emit. Album disks are API8 only.",
     "license": {
       "name": "AGPL-3.0",
@@ -1938,7 +1938,6 @@
     "/catalogs/{catalog_id}/action": "action=catalog_action&filter={catalog_id}",
     "/catalogs/{catalog_id}/add": "action=catalog_action&filter={catalog_id}&task=add_to_catalog",
     "/catalogs/{catalog_id}/clean": "action=catalog_action&filter={catalog_id}&task=clean_catalog",
-    "/catalogs/{catalog_id}/update": "action=catalog_action&filter={catalog_id}&task=update_catalog",
     "/catalogs/{catalog_id}/verify": "action=catalog_action&filter={catalog_id}&task=verify_catalog",
     "/catalogs/{catalog_id}/browse": "action=browse&filter={catalog_id}&type=catalog",
     "/catalogs/{catalog_id}/browse/albums/{album_id}": "action=browse&filter={album_id}&type=album&catalog={catalog_id}",
@@ -1977,6 +1976,7 @@
     "/localplay/play": "action=localplay&command=play",
     "/localplay/prev": "action=localplay&command=prev",
     "/localplay/skip": "action=localplay&command=skip",
+    "/localplay/songs": "action=localplay_songs",
     "/localplay/status": "action=localplay&command=status",
     "/localplay/stop": "action=localplay&command=stop",
     "/localplay/volume-down": "action=localplay&command=volume_down",
@@ -3746,6 +3746,22 @@
               ],
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -4349,6 +4365,99 @@
           }
         },
         "summary": "Kick off a catalog task (add/clean/verify/gather art) for the selected catalog",
+        "tags": [
+          "Catalogs"
+        ]
+      }
+    },
+    "/catalogs/{catalog_id}/add": {
+      "post": {
+        "description": "Convenience alias of `catalog_action` with `task=add_to_catalog`. The task is taken from the path, so no `task` parameter is sent.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "catalog_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "summary": "Run the add_to_catalog task on a catalog",
+        "tags": [
+          "Catalogs"
+        ]
+      }
+    },
+    "/catalogs/{catalog_id}/clean": {
+      "post": {
+        "description": "Convenience alias of `catalog_action` with `task=clean_catalog`. The task is taken from the path, so no `task` parameter is sent.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "catalog_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "summary": "Run the clean_catalog task on a catalog",
+        "tags": [
+          "Catalogs"
+        ]
+      }
+    },
+    "/catalogs/{catalog_id}/verify": {
+      "post": {
+        "description": "Convenience alias of `catalog_action` with `task=verify_catalog`. The task is taken from the path, so no `task` parameter is sent.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "catalog_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          }
+        },
+        "summary": "Run the verify_catalog task on a catalog",
         "tags": [
           "Catalogs"
         ]
@@ -6903,6 +7012,28 @@
         "summary": "Send skip command to localplay",
         "tags": [
           "Playback Control"
+        ]
+      }
+    },
+    "/localplay/songs": {
+      "get": {
+        "description": "Get the list of songs in your localplay instance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The current localplay playlist"
+          }
+        },
+        "summary": "Get the songs in the localplay instance",
+        "tags": [
+          "Localplay"
         ]
       }
     },

@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 use Generator;
+use Traversable;
 
 /**
  * Index `rating`, `user_flag`, `total_count` and `object_count` by type and date, and keep every object's average rating in `rating_average`, so the highest rated, flagged and most played lists read from an index
@@ -36,6 +37,26 @@ use Generator;
 final class Migration860006 extends AbstractMigration
 {
     protected array $changelog = ['Add `rating`, `user_flag`, `total_count` and `object_count` indexes and the `rating_average` table, so the stats and play history lists load faster'];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 860006) {
+            return;
+        }
+
+        yield 'index rating.rating_object_type_id_IDX' => 'ALTER TABLE `rating` ADD KEY `rating_object_type_id_IDX` (`object_type`, `object_id`, `rating`, `date`, `user`);';
+        yield 'index user_flag.user_flag_object_type_id_IDX' => 'ALTER TABLE `user_flag` ADD KEY `user_flag_object_type_id_IDX` (`object_type`, `object_id`, `date`);';
+        yield 'index object_count.object_count_count_type_date_IDX' => 'ALTER TABLE `object_count` ADD KEY `object_count_count_type_date_IDX` (`count_type`, `date`);';
+        yield 'index object_count.object_count_user_date_IDX' => 'ALTER TABLE `object_count` ADD KEY `object_count_user_date_IDX` (`user`, `count_type`, `object_type`, `date`, `object_id`);';
+        yield 'index song.song_catalog_time_size_IDX' => 'ALTER TABLE `song` ADD KEY `song_catalog_time_size_IDX` (`catalog`, `time`, `size`);';
+        yield 'index song.song_total_count_IDX' => 'ALTER TABLE `song` ADD KEY `song_total_count_IDX` (`total_count`);';
+        yield 'index album.album_total_count_IDX' => 'ALTER TABLE `album` ADD KEY `album_total_count_IDX` (`total_count`);';
+        yield 'index artist.artist_total_count_IDX' => 'ALTER TABLE `artist` ADD KEY `artist_total_count_IDX` (`total_count`);';
+
+        if (Dba::supports_generated_columns()) {
+            yield 'index song.song_weight_file_sort_IDX' => 'ALTER TABLE `song` ADD KEY `song_weight_file_sort_IDX` (`weight` DESC, `file_sort`);';
+        }
+    }
 
     public function getTableMigrations(
         string $collation,
@@ -72,7 +93,8 @@ final class Migration860006 extends AbstractMigration
             $this->updateDatabase('ALTER TABLE `object_count` ADD KEY `object_count_user_date_IDX` (`user`, `count_type`, `object_type`, `date`, `object_id`);');
         }
 
-        if (!Dba::has_index('song', 'song_weight_file_sort_IDX')) {
+        // `file_sort` only exists on a server with generated columns
+        if (Dba::has_column('song', 'file_sort') && !Dba::has_index('song', 'song_weight_file_sort_IDX')) {
             $this->updateDatabase('ALTER TABLE `song` ADD KEY `song_weight_file_sort_IDX` (`weight` DESC, `file_sort`);');
         }
 
