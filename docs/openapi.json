@@ -459,6 +459,38 @@
           },
           "catalog": {
             "type": "string"
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "last_played": {
+            "type": "string",
+            "nullable": true
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
+          "original_year": {
+            "type": "integer"
+          },
+          "release_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "catalog_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -480,7 +512,16 @@
           "averagerating",
           "mbid",
           "mbid_group",
-          "catalog"
+          "catalog",
+          "addition_time",
+          "last_played",
+          "playcount",
+          "skipcount",
+          "original_year",
+          "release_status",
+          "barcode",
+          "catalog_number",
+          "version"
         ],
         "additionalProperties": true
       },
@@ -686,6 +727,15 @@
             "type": "number",
             "nullable": true
           },
+          "addition_time": {
+            "type": "integer"
+          },
+          "update_time": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
           "metadata": {
             "type": "object",
             "additionalProperties": {
@@ -741,7 +791,10 @@
           "replaygain_track_gain",
           "replaygain_track_peak",
           "r128_album_gain",
-          "r128_track_gain"
+          "r128_track_gain",
+          "addition_time",
+          "update_time",
+          "skipcount"
         ],
         "additionalProperties": true
       },
@@ -868,6 +921,18 @@
           "placeformed": {
             "type": "string",
             "nullable": true
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "last_update": {
+            "type": "integer"
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
           }
         },
         "required": [
@@ -889,7 +954,11 @@
           "summary",
           "time",
           "yearformed",
-          "placeformed"
+          "placeformed",
+          "addition_time",
+          "last_update",
+          "playcount",
+          "skipcount"
         ],
         "additionalProperties": true
       },
@@ -983,6 +1052,20 @@
           },
           "user": {
             "type": "string"
+          },
+          "creation_date": {
+            "type": "integer"
+          },
+          "mbid": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -995,7 +1078,11 @@
           "category",
           "email",
           "website",
-          "user"
+          "user",
+          "creation_date",
+          "mbid",
+          "country",
+          "active"
         ],
         "additionalProperties": true
       },
@@ -1111,6 +1198,9 @@
             "type": "string",
             "nullable": true
           },
+          "creation_date": {
+            "type": "integer"
+          },
           "last_update": {
             "type": "integer",
             "nullable": true
@@ -1140,6 +1230,7 @@
           "rating",
           "averagerating",
           "md5",
+          "creation_date",
           "last_update",
           "time"
         ],
@@ -1272,6 +1363,19 @@
           },
           "played": {
             "type": "string"
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "update_time": {
+            "type": "integer"
+          },
+          "guid": {
+            "type": "string",
+            "nullable": true
+          },
+          "skipcount": {
+            "type": "integer"
           }
         },
         "required": [
@@ -1307,7 +1411,11 @@
           "averagerating",
           "playcount",
           "last_played",
-          "played"
+          "played",
+          "addition_time",
+          "update_time",
+          "guid",
+          "skipcount"
         ],
         "additionalProperties": true
       },
@@ -1369,6 +1477,15 @@
           "catalog": {
             "type": "string"
           },
+          "episodecount": {
+            "type": "integer"
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
           "podcast_episode": {
             "type": "array",
             "items": {
@@ -1394,6 +1511,9 @@
           "rating",
           "averagerating",
           "catalog",
+          "episodecount",
+          "playcount",
+          "skipcount",
           "podcast_episode"
         ],
         "additionalProperties": true
@@ -1452,6 +1572,18 @@
           "playcount": {
             "type": "integer"
           },
+          "addition_time": {
+            "type": "integer"
+          },
+          "update_time": {
+            "type": "integer"
+          },
+          "release_date": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
           "last_played": {
             "type": "string",
             "nullable": true
@@ -1475,6 +1607,10 @@
           "rating",
           "averagerating",
           "playcount",
+          "addition_time",
+          "update_time",
+          "release_date",
+          "skipcount",
           "last_played",
           "catalog"
         ],
@@ -3906,6 +4042,34 @@
           },
           "catalog": {
             "type": "string"
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
+          "original_year": {
+            "type": "integer"
+          },
+          "release_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "catalog_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -3929,7 +4093,15 @@
           "averagerating",
           "mbid",
           "mbid_group",
-          "catalog"
+          "catalog",
+          "addition_time",
+          "playcount",
+          "skipcount",
+          "original_year",
+          "release_status",
+          "barcode",
+          "catalog_number",
+          "version"
         ],
         "additionalProperties": true
       },
@@ -5099,6 +5271,12 @@
           "has_art": {
             "type": "boolean"
           },
+          "creation_date": {
+            "type": "integer"
+          },
+          "last_update": {
+            "type": "integer"
+          },
           "playlist_folder_id": {
             "type": "string"
           },
@@ -5113,7 +5291,9 @@
           "type",
           "object_type",
           "items",
-          "has_art"
+          "has_art",
+          "creation_date",
+          "last_update"
         ],
         "additionalProperties": true
       },
@@ -5196,6 +5376,12 @@
               "has_art": {
                 "type": "boolean"
               },
+              "creation_date": {
+                "type": "integer"
+              },
+              "last_update": {
+                "type": "integer"
+              },
               "playlist_folder_id": {
                 "type": "string"
               },
@@ -5217,6 +5403,8 @@
               "object_type",
               "items",
               "has_art",
+              "creation_date",
+              "last_update",
               "contents"
             ],
             "additionalProperties": true
@@ -5363,6 +5551,12 @@
           },
           "items": {
             "type": "integer"
+          },
+          "creation_date": {
+            "type": "integer"
+          },
+          "last_update": {
+            "type": "integer"
           }
         },
         "required": [
@@ -5372,7 +5566,9 @@
           "sort_order",
           "type",
           "hidden",
-          "items"
+          "items",
+          "creation_date",
+          "last_update"
         ],
         "additionalProperties": true
       },
@@ -5453,6 +5649,12 @@
               "items": {
                 "type": "integer"
               },
+              "creation_date": {
+                "type": "integer"
+              },
+              "last_update": {
+                "type": "integer"
+              },
               "contents": {
                 "type": "array",
                 "items": {
@@ -5468,6 +5670,8 @@
               "type",
               "hidden",
               "items",
+              "creation_date",
+              "last_update",
               "contents"
             ],
             "additionalProperties": true
@@ -7853,7 +8057,16 @@
                           "averagerating": null,
                           "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                           "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                          "catalog": "4"
+                          "catalog": "4",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -8011,7 +8224,16 @@
                           "averagerating": null,
                           "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                           "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                          "catalog": "4"
+                          "catalog": "4",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -8152,7 +8374,16 @@
                           "averagerating": null,
                           "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                           "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                          "catalog": "4"
+                          "catalog": "4",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         },
                         {
                           "id": "12",
@@ -8248,7 +8479,16 @@
                           "averagerating": null,
                           "mbid": null,
                           "mbid_group": null,
-                          "catalog": "1"
+                          "catalog": "1",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -8353,7 +8593,16 @@
                       "averagerating": 3.67,
                       "mbid": null,
                       "mbid_group": null,
-                      "catalog": "1"
+                      "catalog": "1",
+                      "addition_time": 1766102000,
+                      "last_played": null,
+                      "playcount": 0,
+                      "skipcount": 0,
+                      "original_year": 0,
+                      "release_status": null,
+                      "barcode": null,
+                      "catalog_number": null,
+                      "version": null
                     }
                   }
                 }
@@ -9035,7 +9284,10 @@
                           "replaygain_track_gain": 0,
                           "replaygain_track_peak": 0,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "77",
@@ -9110,7 +9362,10 @@
                           "replaygain_track_gain": 0,
                           "replaygain_track_peak": 0,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "74",
@@ -9185,7 +9440,10 @@
                           "replaygain_track_gain": 0,
                           "replaygain_track_peak": 0,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "76",
@@ -9260,7 +9518,10 @@
                           "replaygain_track_gain": 0,
                           "replaygain_track_peak": 0,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -9520,7 +9781,11 @@
                           "summary": "Formerly called DEFY CHRIST. CARNÚN were formed in 1995. Incorporating a mix of Black, Doom and Death Metal, and influenced by bands like BURZUM, DARKTHRONE, BATHORY, THOU ART LORD, IN THE WOODS…, early KATATONIA and PRIMORDIAL, who Mick would eventually go on to join full-time.\n\nThey released one demo, ‘Malkuth’, which was recorded in Connolly’s Of Leap, 4th January 1996 by Paddy McNicholl. The line-up for this recording was Marc (Bard Nocturnus) on Vocals, Damien on keyboards and Mick playing guitars, bass and drums. ",
                           "time": 3873,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "27",
@@ -9541,7 +9806,11 @@
                           "summary": null,
                           "time": 433,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "34",
@@ -9562,7 +9831,11 @@
                           "summary": null,
                           "time": 116,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "36",
@@ -9588,7 +9861,11 @@
                           "summary": "Comfort Fit’s(Boris Mezga) versatile influences range from early detroit techno and minimal electronica to jazz, broken beats and hip-hop. This makes it easy for him to invisibly switch between musical styles within a fingersnap, taking the listener onto long and exciting journies.\n\nWisely using music codes of genres such as hip-hop, dubstep and techno as a mere comic template, Comfort Fit has inspired hip-hop and techno artists around the world with his heavy beat techniques. ",
                           "time": 4248,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -9732,7 +10009,11 @@
                           "summary": "Formerly called DEFY CHRIST. CARNÚN were formed in 1995. Incorporating a mix of Black, Doom and Death Metal, and influenced by bands like BURZUM, DARKTHRONE, BATHORY, THOU ART LORD, IN THE WOODS…, early KATATONIA and PRIMORDIAL, who Mick would eventually go on to join full-time.\n\nThey released one demo, ‘Malkuth’, which was recorded in Connolly’s Of Leap, 4th January 1996 by Paddy McNicholl. The line-up for this recording was Marc (Bard Nocturnus) on Vocals, Damien on keyboards and Mick playing guitars, bass and drums. ",
                           "time": 3873,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "27",
@@ -9753,7 +10034,11 @@
                           "summary": null,
                           "time": 433,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "34",
@@ -9774,7 +10059,11 @@
                           "summary": null,
                           "time": 116,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "36",
@@ -9800,7 +10089,11 @@
                           "summary": "Comfort Fit’s(Boris Mezga) versatile influences range from early detroit techno and minimal electronica to jazz, broken beats and hip-hop. This makes it easy for him to invisibly switch between musical styles within a fingersnap, taking the listener onto long and exciting journies.\n\nWisely using music codes of genres such as hip-hop, dubstep and techno as a mere comic template, Comfort Fit has inspired hip-hop and techno artists around the world with his heavy beat techniques. ",
                           "time": 4248,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -9919,7 +10212,11 @@
                           "summary": "Comfort Fit’s(Boris Mezga) versatile influences range from early detroit techno and minimal electronica to jazz, broken beats and hip-hop. This makes it easy for him to invisibly switch between musical styles within a fingersnap, taking the listener onto long and exciting journies.\n\nWisely using music codes of genres such as hip-hop, dubstep and techno as a mere comic template, Comfort Fit has inspired hip-hop and techno artists around the world with his heavy beat techniques. ",
                           "time": 4248,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "21",
@@ -9940,7 +10237,11 @@
                           "summary": null,
                           "time": 252,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -10028,7 +10329,11 @@
                       "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                       "time": 4423,
                       "yearformed": 0,
-                      "placeformed": null
+                      "placeformed": null,
+                      "addition_time": 1766102000,
+                      "last_update": 1766102000,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -10155,7 +10460,16 @@
                           "averagerating": null,
                           "mbid": null,
                           "mbid_group": null,
-                          "catalog": "1"
+                          "catalog": "1",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -10752,7 +11066,11 @@
                           "summary": "Formerly called DEFY CHRIST. CARNÚN were formed in 1995. Incorporating a mix of Black, Doom and Death Metal, and influenced by bands like BURZUM, DARKTHRONE, BATHORY, THOU ART LORD, IN THE WOODS…, early KATATONIA and PRIMORDIAL, who Mick would eventually go on to join full-time.\n\nThey released one demo, ‘Malkuth’, which was recorded in Connolly’s Of Leap, 4th January 1996 by Paddy McNicholl. The line-up for this recording was Marc (Bard Nocturnus) on Vocals, Damien on keyboards and Mick playing guitars, bass and drums. ",
                           "time": 3873,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "27",
@@ -10773,7 +11091,11 @@
                           "summary": null,
                           "time": 433,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "34",
@@ -10794,7 +11116,11 @@
                           "summary": null,
                           "time": 116,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "36",
@@ -10820,7 +11146,11 @@
                           "summary": "Comfort Fit’s(Boris Mezga) versatile influences range from early detroit techno and minimal electronica to jazz, broken beats and hip-hop. This makes it easy for him to invisibly switch between musical styles within a fingersnap, taking the listener onto long and exciting journies.\n\nWisely using music codes of genres such as hip-hop, dubstep and techno as a mere comic template, Comfort Fit has inspired hip-hop and techno artists around the world with his heavy beat techniques. ",
                           "time": 4248,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -10967,7 +11297,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -11493,7 +11826,10 @@
                           "replaygain_track_gain": -4.32,
                           "replaygain_track_peak": 0.977,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -11661,7 +11997,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -11832,7 +12171,10 @@
                           "replaygain_track_gain": -4.32,
                           "replaygain_track_peak": 0.977,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -15628,7 +15970,16 @@
                           "averagerating": null,
                           "mbid": null,
                           "mbid_group": null,
-                          "catalog": "1"
+                          "catalog": "1",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -15724,7 +16075,11 @@
                           "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                           "time": 4423,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -15869,7 +16224,10 @@
                           "replaygain_track_gain": 0.94,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -18647,7 +19005,11 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true
                         },
                         {
                           "id": "1",
@@ -18659,7 +19021,11 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true
                         },
                         {
                           "id": "3",
@@ -18671,7 +19037,11 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true
                         },
                         {
                           "id": "4",
@@ -18683,7 +19053,11 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": ""
+                          "user": "",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true
                         }
                       ]
                     }
@@ -18805,7 +19179,11 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true
                         },
                         {
                           "id": "1",
@@ -18817,7 +19195,11 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true
                         },
                         {
                           "id": "3",
@@ -18829,7 +19211,11 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true
                         },
                         {
                           "id": "4",
@@ -18841,7 +19227,11 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": ""
+                          "user": "",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true
                         }
                       ]
                     }
@@ -18898,7 +19288,11 @@
                       "category": "tag_generated",
                       "email": null,
                       "website": null,
-                      "user": "4"
+                      "user": "4",
+                      "creation_date": 1766102000,
+                      "mbid": null,
+                      "country": null,
+                      "active": true
                     }
                   }
                 }
@@ -18999,7 +19393,11 @@
                           "summary": "Synthetic was formed in the late 90's by Steve Engler (formerly of Primitive Modern, Twitch Revolt & Domestic Violence), Synthetic is an eclectic act. Influences range from Aphex Twin to Frank Zappa and everything in between. Currently has 3 remixes on Bush-of-ghosts.com under artist names: AAASYNTHETIC and STEVEEDENVER. Has several remixes on RealWorldRemixed.com (Peter Gabriel's Label). Also is he represented on mp3unsigned.com as Synthetic. Synthetic has completed 5 LPs and 8-10 EPs. ",
                           "time": 4568,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -21759,7 +22157,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1751265759,
-                          "time": 4423
+                          "time": 4423,
+                          "creation_date": 1766102000
                         },
                         {
                           "id": "4",
@@ -21780,7 +22179,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1614054938,
-                          "time": 19721
+                          "time": 19721,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -21901,7 +22301,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 0
+                          "time": 0,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -22698,7 +23099,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1614054938,
-                          "time": 19721
+                          "time": 19721,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -22783,7 +23185,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 1614054938,
-                      "time": 19721
+                      "time": 19721,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -22925,7 +23328,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1614054938,
-                          "time": 19721
+                          "time": 19721,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -23039,7 +23443,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1614054938,
-                          "time": 19721
+                          "time": 19721,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -23109,7 +23514,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 1784539940,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -23175,7 +23581,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 1784539940,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -23291,7 +23698,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 1784539940,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -24291,7 +24699,10 @@
                           "replaygain_track_gain": -2.97,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "101",
@@ -24361,7 +24772,10 @@
                           "replaygain_track_gain": -9.56,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "62",
@@ -24436,7 +24850,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "89",
@@ -24515,7 +24932,10 @@
                           "replaygain_track_gain": 2.66,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -24726,7 +25146,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82858",
@@ -24763,7 +25187,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82859",
@@ -24800,7 +25228,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82860",
@@ -24837,7 +25269,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -80037,7 +80473,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82858",
@@ -80074,7 +80514,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82859",
@@ -80111,7 +80555,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82860",
@@ -80148,7 +80596,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -80278,7 +80730,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82858",
@@ -80315,7 +80771,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82859",
@@ -80352,7 +80812,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82860",
@@ -80389,7 +80853,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -80475,7 +80943,11 @@
                       "rating": null,
                       "averagerating": null,
                       "playcount": 0,
-                      "played": ""
+                      "played": "",
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "guid": null,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -80558,7 +81030,11 @@
                       "averagerating": null,
                       "playcount": 0,
                       "last_played": "2026-07-27T08:19:12+00:00",
-                      "played": ""
+                      "played": "",
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "guid": null,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -81759,7 +82235,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -81779,7 +82258,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -81861,7 +82343,10 @@
                       "rating": null,
                       "averagerating": null,
                       "catalog": "3",
-                      "podcast_episode": []
+                      "podcast_episode": [],
+                      "episodecount": 0,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -82002,7 +82487,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -82022,7 +82510,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -82135,7 +82626,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -82155,7 +82649,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -82224,7 +82721,10 @@
                       "rating": null,
                       "averagerating": null,
                       "catalog": "3",
-                      "podcast_episode": []
+                      "podcast_episode": [],
+                      "episodecount": 0,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -82300,7 +82800,10 @@
                       "rating": null,
                       "averagerating": null,
                       "catalog": "3",
-                      "podcast_episode": []
+                      "podcast_episode": [],
+                      "episodecount": 0,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -82413,7 +82916,10 @@
                       "rating": null,
                       "averagerating": null,
                       "catalog": "3",
-                      "podcast_episode": []
+                      "podcast_episode": [],
+                      "episodecount": 0,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -82771,7 +83277,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82858",
@@ -82808,7 +83318,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82859",
@@ -82845,7 +83359,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82860",
@@ -82882,7 +83400,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -85362,7 +85884,11 @@
                             "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                             "time": 4423,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "album": [
@@ -85460,7 +85986,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "10",
@@ -85503,7 +86038,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "21",
@@ -85551,7 +86095,16 @@
                             "averagerating": null,
                             "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                             "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                            "catalog": "4"
+                            "catalog": "4",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "8",
@@ -85603,7 +86156,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           }
                         ],
                         "artist": [
@@ -85626,7 +86188,11 @@
                             "summary": null,
                             "time": 116,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "14",
@@ -85656,7 +86222,11 @@
                             "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                             "time": 4423,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "26",
@@ -85677,7 +86247,11 @@
                             "summary": "There are 2 artists with this name:\n1) A crust band\n2) A hardcore band from Toronto\n\n1) Started as \"Hands That Mold\" later changed to \"Stress Builds Character\". We play grindy, sludgy, crusty, melodic, apocalyptic punk with a twist of power violence. We had a few practices, got a new 2nd vocalist (after Teagan left) and recorded our original demo. Joe was one of the lead vocalists for the first 4 shows and original demo until right after the 4th show when he left the band. ",
                             "time": 233,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "genre": [
@@ -85717,7 +86291,11 @@
                             "category": "tag_generated",
                             "email": null,
                             "website": null,
-                            "user": "4"
+                            "user": "4",
+                            "creation_date": 1766102000,
+                            "mbid": null,
+                            "country": null,
+                            "active": true
                           },
                           {
                             "id": "4",
@@ -85729,7 +86307,11 @@
                             "category": "tag_generated",
                             "email": null,
                             "website": null,
-                            "user": ""
+                            "user": "",
+                            "creation_date": 1766102000,
+                            "mbid": null,
+                            "country": null,
+                            "active": true
                           }
                         ],
                         "playlist": [
@@ -85752,7 +86334,8 @@
                             "averagerating": null,
                             "md5": null,
                             "last_update": 1751265759,
-                            "time": 4423
+                            "time": 4423,
+                            "creation_date": 1766102000
                           },
                           {
                             "id": "3",
@@ -85773,7 +86356,8 @@
                             "averagerating": null,
                             "md5": null,
                             "last_update": 1614054938,
-                            "time": 19721
+                            "time": 19721,
+                            "creation_date": 1766102000
                           },
                           {
                             "id": "2",
@@ -85794,7 +86378,8 @@
                             "averagerating": null,
                             "md5": null,
                             "last_update": 1614054896,
-                            "time": 19632
+                            "time": 19632,
+                            "creation_date": 1766102000
                           },
                           {
                             "id": "4",
@@ -85815,7 +86400,8 @@
                             "averagerating": null,
                             "md5": null,
                             "last_update": 1614054938,
-                            "time": 19721
+                            "time": 19721,
+                            "creation_date": 1766102000
                           }
                         ],
                         "podcast_episode": [
@@ -85854,7 +86440,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82858",
@@ -85891,7 +86481,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82859",
@@ -85928,7 +86522,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82861",
@@ -85965,7 +86563,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           }
                         ],
                         "podcast": [
@@ -85987,7 +86589,10 @@
                             "rating": null,
                             "averagerating": null,
                             "catalog": "3",
-                            "podcast_episode": []
+                            "podcast_episode": [],
+                            "episodecount": 0,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "song_artist": [
@@ -86010,7 +86615,11 @@
                             "summary": null,
                             "time": 116,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "14",
@@ -86040,7 +86649,11 @@
                             "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                             "time": 4423,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "26",
@@ -86061,7 +86674,11 @@
                             "summary": "There are 2 artists with this name:\n1) A crust band\n2) A hardcore band from Toronto\n\n1) Started as \"Hands That Mold\" later changed to \"Stress Builds Character\". We play grindy, sludgy, crusty, melodic, apocalyptic punk with a twist of power violence. We had a few practices, got a new 2nd vocalist (after Teagan left) and recorded our original demo. Joe was one of the lead vocalists for the first 4 shows and original demo until right after the 4th show when he left the band. ",
                             "time": 233,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "song": [
@@ -86133,7 +86750,10 @@
                             "replaygain_track_gain": -10.51,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "98",
@@ -86203,7 +86823,10 @@
                             "replaygain_track_gain": -9.7,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "99",
@@ -86273,7 +86896,10 @@
                             "replaygain_track_gain": -12.66,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "103",
@@ -86343,7 +86969,10 @@
                             "replaygain_track_gain": -12.21,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           }
                         ],
                         "user": [
@@ -86462,7 +87091,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "10",
@@ -86505,7 +87143,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "21",
@@ -86553,7 +87200,16 @@
                             "averagerating": null,
                             "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                             "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                            "catalog": "4"
+                            "catalog": "4",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "8",
@@ -86605,7 +87261,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           }
                         ],
                         "artist": [
@@ -86628,7 +87293,11 @@
                             "summary": null,
                             "time": 116,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "14",
@@ -86658,7 +87327,11 @@
                             "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                             "time": 4423,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "26",
@@ -86679,7 +87352,11 @@
                             "summary": "There are 2 artists with this name:\n1) A crust band\n2) A hardcore band from Toronto\n\n1) Started as \"Hands That Mold\" later changed to \"Stress Builds Character\". We play grindy, sludgy, crusty, melodic, apocalyptic punk with a twist of power violence. We had a few practices, got a new 2nd vocalist (after Teagan left) and recorded our original demo. Joe was one of the lead vocalists for the first 4 shows and original demo until right after the 4th show when he left the band. ",
                             "time": 233,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "song": [
@@ -86751,7 +87428,10 @@
                             "replaygain_track_gain": -10.51,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "98",
@@ -86821,7 +87501,10 @@
                             "replaygain_track_gain": -9.7,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "99",
@@ -86891,7 +87574,10 @@
                             "replaygain_track_gain": -12.66,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "103",
@@ -86961,7 +87647,10 @@
                             "replaygain_track_gain": -12.21,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           }
                         ]
                       }
@@ -86990,7 +87679,10 @@
                             "rating": null,
                             "averagerating": null,
                             "catalog": "3",
-                            "podcast_episode": []
+                            "podcast_episode": [],
+                            "episodecount": 0,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "podcast_episode": [
@@ -87029,7 +87721,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82858",
@@ -87066,7 +87762,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82859",
@@ -87103,7 +87803,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82861",
@@ -87140,7 +87844,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           }
                         ]
                       }
@@ -90813,7 +91521,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 317
+                          "time": 317,
+                          "creation_date": 1766102000
                         },
                         {
                           "id": "smart_14",
@@ -90834,7 +91543,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 600
+                          "time": 600,
+                          "creation_date": 1766102000
                         },
                         {
                           "id": "smart_13",
@@ -90855,7 +91565,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 4423
+                          "time": 4423,
+                          "creation_date": 1766102000
                         },
                         {
                           "id": "smart_12",
@@ -90876,7 +91587,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 592
+                          "time": 592,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -91048,7 +91760,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 0,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -91114,7 +91827,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 0,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -91830,7 +92544,10 @@
                           "replaygain_track_gain": -11.26,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "99",
@@ -91900,7 +92617,10 @@
                           "replaygain_track_gain": -12.66,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "101",
@@ -91970,7 +92690,10 @@
                           "replaygain_track_gain": -9.56,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "82",
@@ -92045,7 +92768,10 @@
                           "replaygain_track_gain": -2.57,
                           "replaygain_track_peak": 0.977,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -92303,7 +93029,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "107",
@@ -92378,7 +93107,10 @@
                           "replaygain_track_gain": -1.35,
                           "replaygain_track_peak": 0.881,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "118",
@@ -92453,7 +93185,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "85",
@@ -92532,7 +93267,10 @@
                           "replaygain_track_gain": 0.94,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -92711,7 +93449,10 @@
                       "replaygain_track_gain": -11.26,
                       "replaygain_track_peak": 1,
                       "r128_album_gain": null,
-                      "r128_track_gain": null
+                      "r128_track_gain": null,
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -92899,7 +93640,10 @@
                           "replaygain_track_gain": -7.48,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "103",
@@ -92969,7 +93713,10 @@
                           "replaygain_track_gain": -12.21,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "90",
@@ -93048,7 +93795,10 @@
                           "replaygain_track_gain": -3.05,
                           "replaygain_track_peak": 0.933,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "91",
@@ -93127,7 +93877,10 @@
                           "replaygain_track_gain": -2.97,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -93211,7 +93964,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "64",
@@ -93286,7 +94042,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "104",
@@ -93356,7 +94115,10 @@
                           "replaygain_track_gain": -11.26,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "96",
@@ -93426,7 +94188,10 @@
                           "replaygain_track_gain": -4.31,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -93686,7 +94451,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "107",
@@ -93761,7 +94529,10 @@
                           "replaygain_track_gain": -1.35,
                           "replaygain_track_peak": 0.881,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "118",
@@ -93836,7 +94607,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "85",
@@ -93915,7 +94689,10 @@
                           "replaygain_track_gain": 0.94,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -94083,7 +94860,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "126",
@@ -94158,7 +94938,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -94277,7 +95060,10 @@
                       "replaygain_track_gain": -4.32,
                       "replaygain_track_peak": 0.977,
                       "r128_album_gain": null,
-                      "r128_track_gain": null
+                      "r128_track_gain": null,
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -94395,7 +95181,10 @@
                       "replaygain_track_gain": -4.32,
                       "replaygain_track_peak": 0.977,
                       "r128_album_gain": null,
-                      "r128_track_gain": null
+                      "r128_track_gain": null,
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -99064,7 +99853,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 0
+                          "playcount": 0,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -99080,7 +99873,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 1
+                          "playcount": 1,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "1",
@@ -99096,7 +99893,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 3
+                          "playcount": 3,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -99285,7 +100086,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 0
+                          "playcount": 0,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -99301,7 +100106,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 1
+                          "playcount": 1,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "1",
@@ -99317,7 +100126,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 3
+                          "playcount": 3,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -99426,7 +100239,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 0
+                          "playcount": 0,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -99442,7 +100259,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 1
+                          "playcount": 1,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "1",
@@ -99458,7 +100279,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 3
+                          "playcount": 3,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -99525,7 +100350,11 @@
                       "averagerating": null,
                       "playcount": 0,
                       "last_played": "2026-07-27T08:19:12+00:00",
-                      "catalog": "2"
+                      "catalog": "2",
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "release_date": 0,
+                      "skipcount": 0
                     }
                   }
                 }

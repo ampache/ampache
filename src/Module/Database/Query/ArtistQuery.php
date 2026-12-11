@@ -84,6 +84,7 @@ final class ArtistQuery implements QueryInterface
         'album_count',
         'id',
         'last_played',
+        'last_update',
         'name',
         'placeformed',
         'play_count',
@@ -96,6 +97,7 @@ final class ArtistQuery implements QueryInterface
         'time',
         'title',
         'total_count',
+        'total_skip',
         'user_flag_rating',
         'user_flag',
         'userflag',
@@ -326,10 +328,12 @@ final class ArtistQuery implements QueryInterface
             case 'album_count':
             case 'id':
             case 'last_played':
+            case 'last_update':
             case 'placeformed':
             case 'song_count':
             case 'time':
             case 'total_count':
+            case 'total_skip':
             case 'yearformed':
                 $sql = sprintf('`artist`.`%s`', $field);
                 break;

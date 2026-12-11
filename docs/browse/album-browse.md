@@ -98,6 +98,7 @@ e.g. `sort=name,DESC`
 | `time`                    | Total running time of the album in seconds.                                                                                                   |
 | `title`                   | Alias of `name`.                                                                                                                              |
 | `total_count`             | How many times it has been played.                                                                                                            |
+| `total_skip`              | How many times it has been skipped.                                                                                                           |
 | `user_flag`               | When you added it to your favorites. This is a date, not a flag, so everything you have not favorited groups together.                        |
 | `user_flag_rating`        | When you added it to your favorites, then your rating.                                                                                        |
 | `userflag`                | Alias of `user_flag`.                                                                                                                         |

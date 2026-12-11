@@ -74,6 +74,7 @@ e.g. `sort=name,DESC`
 | `flag_date`        | When it was last added to favorites by the `flagged_by` user, or by anyone when that is not set.                                              |
 | `id`               | The artist id, which is the order they were created in.                                                                                       |
 | `last_played`      | When the artist's songs were last played.                                                                                                     |
+| `last_update`      | When it was last updated.                                                                                                                     |
 | `name`             | Artist name.                                                                                                                                  |
 | `placeformed`      | Where the artist was formed.                                                                                                                  |
 | `play_count`       | How many plays match `played_by` and `played_gt`, or the total play count when neither is set.                                                |
@@ -85,6 +86,7 @@ e.g. `sort=name,DESC`
 | `time`             | Total running time of the artist's songs in seconds.                                                                                          |
 | `title`            | Alias of `name`.                                                                                                                              |
 | `total_count`      | How many times the artist's songs have been played.                                                                                           |
+| `total_skip`       | How many times it has been skipped.                                                                                                           |
 | `user_flag`        | When you added it to your favorites. This is a date, not a flag, so everything you have not favorited groups together.                        |
 | `user_flag_rating` | When you added it to your favorites, then your rating.                                                                                        |
 | `userflag`         | Alias of `user_flag`.                                                                                                                         |

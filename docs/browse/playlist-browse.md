@@ -51,6 +51,7 @@ e.g. `sort=name,DESC`
 
 | Sort               | Description                                                                                                                                   |
 |--------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `creation_date`    | Alias of `date`.                                                                                                                              |
 | `date`             | When the playlist was created.                                                                                                                |
 | `flag_date`        | When it was last added to favorites by the `flagged_by` user, or by anyone when that is not set.                                              |
 | `id`               | The playlist id, which is the order they were created in.                                                                                     |

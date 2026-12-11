@@ -114,6 +114,7 @@ final class AlbumDiskQuery implements QueryInterface
         'time',
         'title',
         'total_count',
+        'total_skip',
         'user_flag_rating',
         'user_flag',
         'userflag',
@@ -401,6 +402,7 @@ final class AlbumDiskQuery implements QueryInterface
             case 'song_count':
             case 'time':
             case 'total_count':
+            case 'total_skip':
                 $sql   = sprintf('`album_disk`.`%s` %s, `album`.`name`, `album_disk`.`disk`', $field, $order);
                 $order = '';
                 break;

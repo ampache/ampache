@@ -24,7 +24,7 @@ This is passed as a type argument and will only return this object in results.
 * [podcast_episode](https://ampache.org/api/advanced-search/podcast-episode-advanced-search)
 * [genre](https://ampache.org/api/advanced-search/genre-advanced-search)
 * tag (*Alias of genre)
-* folder (**NOTE** API8 only; earlier versions have no folder formatter and return an empty result)
+* [folder](https://ampache.org/api/advanced-search/folder-advanced-search) (**NOTE** API8 only; earlier versions have no folder formatter and return an empty result)
 * [user](https://ampache.org/api/advanced-search/user-advanced-search)
 * [video](https://ampache.org/api/advanced-search/video-advanced-search)
 

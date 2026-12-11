@@ -256,6 +256,14 @@ final class Json6_Data
      *     "averagerating": float|null,
      *     "mbid": null|string,
      *     "mbid_group": null|string,
+     *     "addition_time": int,
+     *     "playcount": int,
+     *     "skipcount": int,
+     *     "original_year": int,
+     *     "release_status": string|null,
+     *     "barcode": string|null,
+     *     "catalog_number": string|null,
+     *     "version": string|null,
      * }> JSON Object "album"
      */
     public function albums_array(array $objects, array $include, User $user, string $auth, bool $encode = true): array
@@ -320,20 +328,28 @@ final class Json6_Data
                 ? $this->songs_array($this->songRepository->getByAlbum($album->id), $user, $auth)
                 : [];
 
-            $objArray['time']          = (int) $album->time;
-            $objArray['year']          = (int) $year;
-            $objArray['tracks']        = $songs;
-            $objArray['songcount']     = $album->song_count;
-            $objArray['diskcount']     = $album->disk_count;
-            $objArray['type']          = $album->release_type;
-            $objArray['genre']         = self::_genre_array($album->get_tags());
-            $objArray['art']           = $art_url;
-            $objArray['has_art']       = $album->has_art();
-            $objArray['flag']          = (bool) $flag->get_flag($user->getId());
-            $objArray['rating']        = $user_rating;
-            $objArray['averagerating'] = $rating->get_average_rating();
-            $objArray['mbid']          = $album->mbid;
-            $objArray['mbid_group']    = $album->mbid_group;
+            $objArray['time']           = (int) $album->time;
+            $objArray['year']           = (int) $year;
+            $objArray['tracks']         = $songs;
+            $objArray['songcount']      = $album->song_count;
+            $objArray['diskcount']      = $album->disk_count;
+            $objArray['type']           = $album->release_type;
+            $objArray['genre']          = self::_genre_array($album->get_tags());
+            $objArray['art']            = $art_url;
+            $objArray['has_art']        = $album->has_art();
+            $objArray['flag']           = (bool) $flag->get_flag($user->getId());
+            $objArray['rating']         = $user_rating;
+            $objArray['averagerating']  = $rating->get_average_rating();
+            $objArray['mbid']           = $album->mbid;
+            $objArray['mbid_group']     = $album->mbid_group;
+            $objArray['addition_time']  = (int) $album->addition_time;
+            $objArray['playcount']      = $album->total_count;
+            $objArray['skipcount']      = $album->total_skip;
+            $objArray['original_year']  = (int) $album->original_year;
+            $objArray['release_status'] = $album->release_status;
+            $objArray['barcode']        = $album->barcode;
+            $objArray['catalog_number'] = $album->catalog_number;
+            $objArray['version']        = $album->version;
 
             $JSON[] = $objArray;
         }
@@ -428,6 +444,10 @@ final class Json6_Data
      *     "time": int,
      *     "yearformed": int,
      *     "placeformed": null|string,
+     *     "addition_time": int,
+     *     "last_update": int,
+     *     "playcount": int,
+     *     "skipcount": int,
      * }>
      */
     public function artists_array(array $objects, array $include, User $user, string $auth, bool $encode = true): array
@@ -488,7 +508,11 @@ final class Json6_Data
                 "summary" => $artist->summary,
                 "time" => (int) $artist->time,
                 "yearformed" => (int) $artist->yearformed,
-                "placeformed" => $artist->placeformed
+                "placeformed" => $artist->placeformed,
+                "addition_time" => (int) $artist->addition_time,
+                "last_update" => (int) $artist->last_update,
+                "playcount" => $artist->total_count,
+                "skipcount" => $artist->total_skip
             ];
         }
 
@@ -1143,6 +1167,10 @@ final class Json6_Data
      *     "email": null|string,
      *     "website": null|string,
      *     "user": string,
+     *     "creation_date": int,
+     *     "mbid": null|string,
+     *     "country": null|string,
+     *     "active": bool,
      * }>
      */
     public function labels_array(array $objects): array
@@ -1172,6 +1200,10 @@ final class Json6_Data
                 "email" => $label->email,
                 "website" => $label->website,
                 "user" => (string) $label->user,
+                "creation_date" => (int) $label->creation_date,
+                "mbid" => $label->mbid,
+                "country" => $label->country,
+                "active" => (bool) $label->active,
             ];
         }
 
@@ -1408,6 +1440,7 @@ final class Json6_Data
      *     "rating": int|null,
      *     "averagerating": float|null,
      *     "md5": null|string,
+     *     "creation_date": int,
      *     "last_update": int|null,
      *     "time": int,
      * }>
@@ -1497,6 +1530,7 @@ final class Json6_Data
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
                 "md5" => $md5,
+                "creation_date" => (int) $playlist->date,
                 "last_update" => $last_update,
                 "time" => $duration ?: $last_duration,
             ];
@@ -1569,7 +1603,11 @@ final class Json6_Data
      *     "rating": int|null,
      *     "averagerating": float|null,
      *     "playcount": int,
-     *     "played": string
+     *     "played": string,
+     *     "addition_time": int,
+     *     "update_time": int,
+     *     "guid": null|string,
+     *     "skipcount": int
      * }>
      */
     public function podcast_episodes_array(array $objects, User $user, string $auth, bool $encode = true): array
@@ -1626,7 +1664,11 @@ final class Json6_Data
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
                 "playcount" => $episode->total_count,
-                "played" => (string) $episode->played
+                "played" => (string) $episode->played,
+                "addition_time" => (int) $episode->addition_time,
+                "update_time" => (int) $episode->update_time,
+                "guid" => $episode->guid,
+                "skipcount" => $episode->total_skip
             ];
         }
 
@@ -1684,6 +1726,9 @@ final class Json6_Data
      *     "flag": bool,
      *     "rating": int|null,
      *     "averagerating": float|null,
+     *     "episodecount": int,
+     *     "playcount": int,
+     *     "skipcount": int,
      *     "podcast_episode": array<int, array{
      *         "id": string,
      *         "title": null|string,
@@ -1775,6 +1820,9 @@ final class Json6_Data
                 "flag" => (bool) $flag->get_flag($user->getId()),
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
+                "episodecount" => $podcast->getEpisodeCount(),
+                "playcount" => $podcast->getTotalCount(),
+                "skipcount" => $podcast->getTotalSkip(),
                 "podcast_episode" => $podcast_episodes
             ];
         }
@@ -2135,7 +2183,10 @@ final class Json6_Data
      *     replaygain_track_gain: float|null,
      *     replaygain_track_peak: float|null,
      *     r128_album_gain: float|null,
-     *     r128_track_gain: float|null
+     *     r128_track_gain: float|null,
+     *     addition_time: int,
+     *     update_time: int,
+     *     skipcount: int
      * }>
      */
     public function songs_array(array $objects, User $user, string $auth, bool $encode = true): array
@@ -2255,6 +2306,9 @@ final class Json6_Data
             $objArray['replaygain_track_peak'] = $song->replaygain_track_peak;
             $objArray['r128_album_gain']       = $song->r128_album_gain;
             $objArray['r128_track_gain']       = $song->r128_track_gain;
+            $objArray['addition_time']         = (int) $song->addition_time;
+            $objArray['update_time']           = (int) $song->update_time;
+            $objArray['skipcount']             = $song->total_skip;
 
             /** @var Metadata $metadata */
             foreach ($song->getMetadata() as $metadata) {
@@ -2452,7 +2506,11 @@ final class Json6_Data
      *     "flag": bool,
      *     "rating": int|null,
      *     "averagerating": float|null,
-     *     "playcount": int
+     *     "playcount": int,
+     *     "addition_time": int,
+     *     "update_time": int,
+     *     "release_date": int,
+     *     "skipcount": int
      * }>
      */
     public function videos_array(array $objects, User $user, string $auth): array
@@ -2487,7 +2545,11 @@ final class Json6_Data
                 "flag" => (bool) $flag->get_flag($user->getId()),
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
-                "playcount" => $video->total_count
+                "playcount" => $video->total_count,
+                "addition_time" => (int) $video->addition_time,
+                "update_time" => (int) $video->update_time,
+                "release_date" => (int) $video->release_date,
+                "skipcount" => $video->total_skip
             ];
         }
 

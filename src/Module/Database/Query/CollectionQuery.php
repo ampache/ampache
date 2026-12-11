@@ -68,6 +68,7 @@ final class CollectionQuery implements QueryInterface
     protected array $sorts = [
         'play_count',
         'play_date',
+        'creation_date',
         'date',
         'id',
         'last_count',
@@ -219,6 +220,9 @@ final class CollectionQuery implements QueryInterface
             case 'name':
             case 'title':
                 $sql = "`collection`.`name`, `collection`.`id`";
+                break;
+            case 'creation_date':
+                $sql = '`collection`.`date`';
                 break;
             case 'date':
             case 'id':

@@ -102,6 +102,7 @@ e.g. `sort=name,DESC`
 | `time`                    | Running time of the disk in seconds, then album name and disk number.                                                                         |
 | `title`                   | Alias of `name`.                                                                                                                              |
 | `total_count`             | How many times the disk has been played, then album name and disk number.                                                                     |
+| `total_skip`              | How many times it has been skipped.                                                                                                           |
 | `user_flag`               | When you added it to your favorites. This is a date, not a flag, so everything you have not favorited groups together.                        |
 | `user_flag_rating`        | When you added it to your favorites, then your rating.                                                                                        |
 | `userflag`                | Alias of `user_flag`.                                                                                                                         |

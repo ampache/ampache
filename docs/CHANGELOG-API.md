@@ -17,6 +17,27 @@
   * REST: `POST /podcast-episodes/{episode_id}/sync`
 * `update_podcast` (API8)
   * Optional `download`: `0` refreshes the feed only, `1` also downloads every pending episode
+* Existing objects return more of their own properties (API6 and API8)
+  * `playlist`: `creation_date`
+  * `song`: `addition_time`, `update_time`, `skipcount`
+  * `album`: `addition_time`, `playcount`, `skipcount`, `original_year`, `release_status`, `barcode`, `catalog_number`, `version`
+  * `artist`: `addition_time`, `last_update`, `playcount`, `skipcount`
+  * `podcast_episode`: `addition_time`, `update_time`, `guid`, `skipcount`
+  * `video`: `addition_time`, `update_time`, `release_date`, `skipcount`
+  * `label`: `creation_date`, `mbid`, `country`, `active`
+  * `podcast`: `episodecount`, `playcount`, `skipcount`
+* Existing objects return more of their own properties (API8)
+  * `album`: `last_played`
+  * `album_disk`: `addition_time`, `playcount`, `skipcount`, `original_year`, `release_status`, `barcode`, `catalog_number`, `version`
+  * `collection`, `playlist_folder`: `creation_date`, `last_update`
+* Browse sorts (API6 and API8)
+  * `playlist`: `creation_date` (alias of `date`)
+  * `album`, `artist`: `total_skip`
+  * `podcast`: `total_skip`
+  * `artist`: `last_update`
+* Browse sorts (API8)
+  * `album_disk`: `total_skip`
+  * `collection`: `creation_date` (alias of `date`)
 
 ### Changed (860000)
 
