@@ -553,7 +553,7 @@ class User extends database_object
     public function update_fullname(string $new_fullname): void
     {
         $new_fullname = trim($new_fullname);
-        $sql = "UPDATE `user` SET `fullname` = ? WHERE `id` = ?";
+        $sql          = "UPDATE `user` SET `fullname` = ? WHERE `id` = ?";
 
         debug_event(self::class, 'Updating fullname', 4);
 
@@ -572,7 +572,7 @@ class User extends database_object
     public function update_email(string $new_email): void
     {
         $new_email = trim($new_email);
-        $sql = "UPDATE `user` SET `email` = ? WHERE `id` = ?";
+        $sql       = "UPDATE `user` SET `email` = ? WHERE `id` = ?";
 
         debug_event(self::class, 'Updating email', 4);
 
@@ -595,7 +595,7 @@ class User extends database_object
     public function update_state(string $new_state): void
     {
         $new_state = trim($new_state);
-        $sql = "UPDATE `user` SET `state` = ? WHERE `id` = ?";
+        $sql       = "UPDATE `user` SET `state` = ? WHERE `id` = ?";
 
         debug_event(self::class, 'Updating state', 4);
 
@@ -605,7 +605,7 @@ class User extends database_object
     public function update_city(string $new_city): void
     {
         $new_city = trim($new_city);
-        $sql = "UPDATE `user` SET `city` = ? WHERE `id` = ?";
+        $sql      = "UPDATE `user` SET `city` = ? WHERE `id` = ?";
 
         debug_event(self::class, 'Updating city', 4);
 
