@@ -67,6 +67,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses, with Popular still cron cached
 * `cleanup:consolidateStats` consolidates in batches of 250,000 plays, each in its own transaction
 * `debug_level` levels are renamed, and failures and job summaries log at levels 2 to 4 instead of 5
+* Web links in a private message are clickable
 * The recently played and skipped lists, RSS feed and slideshow read the play history browse
 * A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
 * Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon
