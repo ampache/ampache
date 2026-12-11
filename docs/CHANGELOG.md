@@ -8,6 +8,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
+* Translations 2026-12-11
 * Plugins
   * `slskd` plugin downloads accepted wanted albums through a slskd server, the only client supported
   * `slsk_url`, `slsk_api_key` and `slsk_prefer_flac` set the server and whether FLAC or MP3 is tried first

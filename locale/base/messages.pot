@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-10 09:10+1000\n"
+"POT-Creation-Date: 2026-12-11 12:00+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -411,6 +411,9 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
+msgid "Clear"
+msgstr ""
+
 msgid "Minimum Count"
 msgstr ""
 
@@ -490,6 +493,9 @@ msgid "Create License"
 msgstr ""
 
 msgid "Refresh"
+msgstr ""
+
+msgid "No recently played items found"
 msgstr ""
 
 msgid "Hidden"
@@ -1988,9 +1994,6 @@ msgstr ""
 msgid "Song Edit"
 msgstr ""
 
-msgid "Clear"
-msgstr ""
-
 msgid "User set"
 msgstr ""
 
@@ -2389,9 +2392,6 @@ msgstr ""
 msgid "Load Time: "
 msgstr ""
 
-msgid "No recently played items found"
-msgstr ""
-
 msgid "No similar artist found"
 msgstr ""
 
@@ -2485,7 +2485,7 @@ msgstr ""
 msgid "QuickConnect"
 msgstr ""
 
-msgid "Wanted Albums"
+msgid "Wanted"
 msgstr ""
 
 msgid "Uploads"
@@ -4112,9 +4112,6 @@ msgstr ""
 msgid "Clear Now Playing"
 msgstr ""
 
-msgid "Wanted"
-msgstr ""
-
 msgid "Shares"
 msgstr ""
 
@@ -5126,6 +5123,9 @@ msgstr ""
 msgid "Clean Expired Shared Objects"
 msgstr ""
 
+msgid "Wanted Albums"
+msgstr ""
+
 msgid "Update failed. Please check the logs for further information."
 msgstr ""
 
@@ -5646,6 +5646,12 @@ msgid "Update table mapping, counts and delete garbage data"
 msgstr ""
 
 msgid "Optimizing database tables"
+msgstr ""
+
+#, php-format
+msgid ""
+"%d items changed but garbage collection was skipped, run `run:updateCatalog "
+"-t` to update table mapping, counts and delete garbage data"
 msgstr ""
 
 msgid "The new path is invalid"
@@ -6336,6 +6342,9 @@ msgstr ""
 msgid "Optimizes database tables"
 msgstr ""
 
+msgid "Skip the garbage collection that follows an update"
+msgstr ""
+
 msgid "Scan Local Catalog folders for folder browsing"
 msgstr ""
 
@@ -6343,6 +6352,9 @@ msgid "Temporarily deactivates PHP memory limit"
 msgstr ""
 
 msgid "Update the local catalog called `some-catalog`"
+msgstr ""
+
+msgid "Options --garbage and --skip-garbage cannot be used together"
 msgstr ""
 
 msgid "Perform catalog actions for a single file"

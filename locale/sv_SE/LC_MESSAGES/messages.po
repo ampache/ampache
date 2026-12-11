@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-05 07:28+1000\n"
+"POT-Creation-Date: 2026-12-10 09:10+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -122,13 +122,13 @@ msgid "Play"
 msgstr "Spela"
 
 msgid "Play next"
-msgstr "Spela nästa"
+msgstr "Lägg till härnäst i kön"
 
 msgid "Play last"
-msgstr "Spela sist"
+msgstr "Lägg till sist i kön"
 
 msgid "Add to Temporary Playlist"
-msgstr "Lägg till i tillfällig spellista"
+msgstr "Lägg till i den tillfälliga spellistan"
 
 msgid "More"
 msgstr "Mer"
@@ -228,7 +228,7 @@ msgid "Update User"
 msgstr "Uppdatera användare"
 
 msgid "Random to Temporary Playlist"
-msgstr "Lägg till slumpmässigt i tillfällig spellista"
+msgstr "Lägg till slumpmässigt i den tillfälliga spellistan"
 
 msgid "RSS Feed"
 msgstr "RSS-flöde"
@@ -315,7 +315,7 @@ msgid "Play All"
 msgstr "Spela alla"
 
 msgid "Play All Next"
-msgstr "Spela alla härnäst"
+msgstr "Lägg alla härnäst i kön"
 
 msgid "Play All Last"
 msgstr "Lägg alla sist i kön"
@@ -435,9 +435,6 @@ msgstr "Katalog"
 
 msgid "All"
 msgstr "Alla"
-
-msgid "Toggle Artwork"
-msgstr "Visa eller dölj omslag"
 
 msgid "Add"
 msgstr "Lägg till"
@@ -571,8 +568,9 @@ msgstr "Exportera katalog"
 msgid "Format"
 msgstr "Format"
 
-msgid "Make it ready .."
-msgstr "Gör klart …"
+#, php-format
+msgid "Connect to %s"
+msgstr "Anslut till %s"
 
 msgid "Go"
 msgstr "Starta"
@@ -2155,6 +2153,9 @@ msgstr "Ingen låttext hittades."
 msgid "Primary"
 msgstr "Primär"
 
+msgid "Date Added"
+msgstr "Tillagd"
+
 msgid "Missing Artists"
 msgstr "Saknade artister"
 
@@ -2640,6 +2641,9 @@ msgstr "Konto"
 msgid "QuickConnect"
 msgstr "QuickConnect"
 
+msgid "Wanted Albums"
+msgstr "Önskade album"
+
 msgid "Uploads"
 msgstr "Uppladdningar"
 
@@ -2974,11 +2978,11 @@ msgid_plural "%d albums"
 msgstr[0] "%d album"
 msgstr[1] "%d album"
 
-msgid "Starts With"
-msgstr "Börjar med"
+msgid "starts with"
+msgstr "börjar med"
 
-msgid "Contains"
-msgstr "Innehåller"
+msgid "contains"
+msgstr "innehåller"
 
 msgid "Listeners"
 msgstr "Lyssnare"
@@ -3037,9 +3041,6 @@ msgstr "Offentlig URL"
 
 msgid "Sticky"
 msgstr "Fäst"
-
-msgid "Date Added"
-msgstr "Tillagd"
 
 msgid "Registration Date"
 msgstr "Registreringsdatum"
@@ -3301,6 +3302,15 @@ msgstr "4 stjärnor"
 
 msgid "5 Stars"
 msgstr "5 stjärnor"
+
+msgid "Private Message"
+msgstr "Privat meddelande"
+
+msgid "Email"
+msgstr "E-post"
+
+msgid "Private Message and E-Mail"
+msgstr "Privat meddelande och e-post"
 
 msgid "Never"
 msgstr "Aldrig"
@@ -4277,12 +4287,12 @@ msgstr ""
 
 msgid ""
 "Lets whoever uploaded a file edit its tags without being a content manager. "
-"They still cannot re-file it: the artist, album and owner fields are "
-"stripped from what they submit."
+"They can only re-file it under an artist and album of their own, and never "
+"hand it to another account."
 msgstr ""
-"Låt den som laddat upp en fil redigera dess taggar utan att vara "
-"innehållsansvarig. Uppladdaren kan inte flytta filen: artist-, album- och "
-"ägarfälten tas bort från det som skickas in."
+"Den som laddade upp filen får redigera dess taggar utan att vara "
+"innehållsansvarig. Hen kan bara koppla den till en artist och ett album som "
+"hen själv har lagt in och kan aldrig lämna över den till ett annat konto."
 
 msgid ""
 "Lets whoever uploaded a file delete it from disk without being a manager. "
@@ -4921,6 +4931,9 @@ msgstr ""
 msgid "Added to playlist"
 msgstr "Tillagd i spellistan"
 
+msgid "That name already exists"
+msgstr "Namnet finns redan"
+
 #, php-format
 msgid "Ampache version: %s"
 msgstr "Ampache-version: %s"
@@ -4937,7 +4950,7 @@ msgstr "Nästa låt har startat"
 msgid "The next song failed to start"
 msgstr "Det gick inte att starta nästa låt"
 
-msgid "UPnP"
+msgid "Upnp"
 msgstr "UPnP"
 
 msgid "IP Address version mismatch"
@@ -5043,9 +5056,6 @@ msgstr "iTunes"
 
 msgid "A filter name is required"
 msgstr "Du måste ange ett filternamn"
-
-msgid "That name already exists"
-msgstr "Namnet finns redan"
 
 msgid "The new filter was not created"
 msgstr "Det gick inte att skapa det nya filtret"
@@ -5350,6 +5360,9 @@ msgid_plural "%s and %d more items"
 msgstr[0] "%s och ytterligare %d objekt"
 msgstr[1] "%s och ytterligare %d objekt"
 
+msgid "Nothing to download"
+msgstr "Inget att hämta"
+
 msgid "Broadcast has been deleted"
 msgstr "Sändningen har tagits bort"
 
@@ -5422,6 +5435,9 @@ msgstr "Betyg"
 #, php-format
 msgid "%s - Now Playing"
 msgstr "%s – Spelas nu"
+
+msgid "This file is disabled"
+msgstr "Den här filen är inaktiverad"
 
 msgid "Playlist created"
 msgstr "Spellistan har skapats"
@@ -5762,56 +5778,84 @@ msgstr "Du har valt en fjärrkatalog, men sökvägen är inte en webbadress"
 msgid "Beets Server URI"
 msgstr "URI till Beets-servern"
 
-msgid "Invalid \"dropbox-path\": "
-msgstr "Ogiltig ”dropbox-path”: "
+msgid ""
+"Error: App key, App secret and Dropbox code Required for Dropbox Catalogs"
+msgstr ""
+"Fel: app-nyckel, app-hemlighet och Dropbox-kod krävs för Dropbox-kataloger"
 
 #, php-format
 msgid "Error: Catalog with %s already exists"
 msgstr "Fel: katalogen med %s finns redan"
 
-msgid "Error: API Key, Secret and Access Token Required for Dropbox Catalogs"
-msgstr ""
-"Fel: Dropbox-kataloger kräver en API-nyckel, en hemlighet och en "
-"åtkomsttoken"
+#, php-format
+msgid "Dropbox did not answer: %s"
+msgstr "Dropbox svarade inte: %s"
 
-msgid "Invalid \"API key\", \"secret\", or \"access token\": "
-msgstr "Ogiltig ”API key”, ”secret” eller ”access token”: "
+#, php-format
+msgid "Your Dropbox app folder has no folder %s"
+msgstr "Dropbox-appens mapp innehåller ingen mapp %s"
+
+#, php-format
+msgid "Dropbox did not take the code: %s"
+msgstr "Dropbox godkände inte koden: %s"
 
 msgid "Running Dropbox Remote Update"
 msgstr "Kör Dropbox-fjärruppdatering"
 
-msgid "Access Token"
-msgstr "Åtkomsttoken"
+#, php-format
+msgid "On %s, create an app with %s and %s"
+msgstr "Skapa en app med %s och %s på %s"
 
-msgid "Get chunked files on analyze"
-msgstr "Hämta uppdelade filer vid analys"
-
-msgid "API Error: cannot connect to Dropbox."
-msgstr "API-fel: Det går inte att ansluta till Dropbox."
-
-msgid "Go to https://www.dropbox.com/developers/apps/create"
-msgstr "Gå till https://www.dropbox.com/developers/apps/create"
-
-msgid "Select 'Dropbox API app'"
-msgstr "Välj ”Dropbox API app”"
-
-msgid "Select 'Full Dropbox'"
-msgstr "Välj ”Full Dropbox”"
-
-msgid "Give a name to your application and create it"
-msgstr "Ge programmet ett namn och skapa det"
-
-msgid "Click the 'Generate' button to create an Access Token"
-msgstr "Klicka på knappen ”Generate” för att skapa en åtkomsttoken"
-
+#, php-format
 msgid ""
-"Copy your App key and App secret and Access Token into the following fields."
-msgstr ""
-"Kopiera appnyckeln, apphemligheten och åtkomsttokenen till fälten nedan."
+"Your music then goes in %s of your Dropbox, and Path below is a folder "
+"inside it"
+msgstr "Lägg musiken i %s i Dropbox. Sökvägen nedan är en mapp inuti den"
+
+msgid "app name"
+msgstr "Appens namn"
+
+#, php-format
+msgid "In its %s tab, tick %s and %s, then %s"
+msgstr "Markera %s och %s på fliken %s och klicka sedan på %s"
+
+#, php-format
+msgid "In its %s tab, copy the App key and the App secret here"
+msgstr "Kopiera app-nyckeln och app-hemligheten från fliken %s hit"
+
+msgid "App key"
+msgstr "App-nyckel"
+
+msgid "App secret"
+msgstr "App-hemlighet"
+
+msgid "Paste the code Dropbox shows"
+msgstr "Klistra in koden som Dropbox visar"
+
+msgid "Dropbox code"
+msgstr "Dropbox-kod"
+
+msgid "The form expired, start again"
+msgstr "Formuläret har löpt ut. Börja om"
+
+msgid "Paste the code Dropbox shows after you allow Ampache"
+msgstr "Klistra in koden som Dropbox visar när du har godkänt Ampache"
+
+#, php-format
+msgid "Connect the Dropbox catalog \"%s\""
+msgstr "Anslut Dropbox-katalogen ”%s”"
+
+msgid "Connect"
+msgstr "Anslut"
 
 #, php-format
 msgid "Catalog Update Finished.  Total Media: [%s]"
 msgstr "Kataloguppdateringen är klar. Totalt antal medieobjekt: [%s]"
+
+#. HINT: filename (File path)
+#, php-format
+msgid "Removing song: \"%s\""
+msgstr "Tar bort låten ”%s”"
 
 #, php-format
 msgid "Updated song: \"%s\""
@@ -5821,10 +5865,33 @@ msgstr "Uppdaterade låten ”%s”"
 msgid "Song up to date: \"%s\""
 msgstr "Låten är uppdaterad: ”%s”"
 
-#. HINT: filename (File path)
 #, php-format
-msgid "Removing song: \"%s\""
-msgstr "Tar bort låten ”%s”"
+msgid "Click %s, sign in if asked, and click %s"
+msgstr "Klicka på %s, logga in om du blir ombedd och klicka sedan på %s"
+
+msgid "Allow Ampache on Dropbox"
+msgstr "Ge Ampache åtkomst i Dropbox"
+
+msgid "Allow"
+msgstr "Tillåt"
+
+msgid ""
+"This Dropbox catalog is not connected yet, click \"Connect to Dropbox\" on "
+"its row"
+msgstr ""
+"Dropbox-katalogen är inte ansluten. Klicka på ”Anslut till Dropbox” på dess "
+"rad"
+
+#, php-format
+msgid ""
+"Dropbox no longer accepts this catalog (%s), click \"Connect to Dropbox\" on"
+" its row to allow Ampache again"
+msgstr ""
+"Dropbox accepterar inte längre den här katalogen (%s). Klicka på ”Anslut "
+"till Dropbox” på dess rad för att ge Ampache åtkomst igen"
+
+msgid "API Error: cannot connect to Dropbox."
+msgstr "API-fel: Det går inte att ansluta till Dropbox."
 
 msgid "Path was not specified"
 msgstr "Sökväg har inte angetts"
@@ -6074,10 +6141,6 @@ msgstr ""
 "Standardvärdet är anpassat till Seafiles standardgräns för antal "
 "förfrågningar."
 
-msgid ""
-"After creating the Catalog, you must 'Make it ready' on the Catalog table."
-msgstr "När katalogen har skapats måste du välja ”Gör klar” i kataloglistan."
-
 #. HINT: filename (File path)
 #, php-format
 msgid "Could not add song: %s"
@@ -6206,6 +6269,37 @@ msgstr "Tar bort filen ”%s”"
 #, php-format
 msgid "Reading File: \"%s\""
 msgstr "Läser filen ”%s”"
+
+#. HINT: count of wanted albums
+#, php-format
+msgid "%d wanted album the library already holds was skipped"
+msgid_plural "%d wanted albums the library already holds were skipped"
+msgstr[0] "%d önskat album som redan finns i biblioteket hoppades över"
+msgstr[1] "%d önskade album som redan finns i biblioteket hoppades över"
+
+msgid "There are no download attempts yet"
+msgstr "Inga nedladdningsförsök har gjorts ännu"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Detail"
+msgstr "Detalj"
+
+msgid "Enable `wanted` in the config to scan"
+msgstr "Aktivera `wanted` i konfigurationen för att söka"
+
+#, php-format
+msgid "User %s was not found"
+msgstr "Användaren %s hittades inte"
+
+#, php-format
+msgid "Artists scanned: %d"
+msgstr "Antal genomsökta artister: %d"
+
+#, php-format
+msgid "Albums added: %d"
+msgstr "Antal tillagda album: %d"
 
 msgid "Create a local media catalog"
 msgstr "Skapa en lokal mediakatalog"
@@ -6940,6 +7034,34 @@ msgstr "Åtgärdade %s"
 msgid "Failed to fix %s"
 msgstr "Det gick inte att åtgärda %s"
 
+msgid "Skip the wanted albums the library already holds"
+msgstr "Hoppa över albumen på önskelistan som redan finns i biblioteket"
+
+msgid "Skip wanted albums already in the library"
+msgstr "Hoppa över album på önskelistan som redan finns i biblioteket"
+
+msgid "List the latest download attempts"
+msgstr "Visa de senaste nedladdningsförsöken"
+
+msgid "Show the last 20 download attempts"
+msgstr "Visa de 20 senaste nedladdningsförsöken"
+
+msgid ""
+"Add and accept the missing albums of favorite artists; nothing is searched "
+"or downloaded"
+msgstr ""
+"Lägg till och godkänn saknade album från favoritartister. Inget söks efter "
+"eller hämtas"
+
+msgid "Limit the scan to this username"
+msgstr "Begränsa genomsökningen till det här användarnamnet"
+
+msgid "Scan the favorite artists of every user"
+msgstr "Sök igenom alla användares favoritartister"
+
+msgid "Scan the favorite artists of one user"
+msgstr "Sök igenom en användares favoritartister"
+
 msgid "Collection Items"
 msgstr "Objekt i samlingen"
 
@@ -6954,9 +7076,6 @@ msgstr "Objekt i spellistan"
 
 msgid "Shoutbox Records"
 msgstr "Inlägg i chattrutan"
-
-msgid "Wanted Albums"
-msgstr "Önskade album"
 
 #, php-format
 msgid ""
@@ -7307,6 +7426,78 @@ msgstr "Nytt inlägg om ditt innehåll"
 msgid "by"
 msgstr "av"
 
+#, php-format
+msgid "Queuing %d accepted album that was never searched for"
+msgid_plural "Queuing %d accepted albums that were never searched for"
+msgstr[0] "Lägger %d godkänt album som aldrig har sökts efter i kön"
+msgstr[1] "Lägger %d godkända album som aldrig har sökts efter i kön"
+
+msgid "It did not finish within a week, so it was given up on."
+msgstr "Det blev inte klart inom en vecka och avbröts."
+
+#, php-format
+msgid "A file did not download (%s)."
+msgstr "En fil kunde inte hämtas (%s)."
+
+msgid "Waiting for MusicBrainz to give the number of tracks"
+msgstr "Väntar på att MusicBrainz ska ange antalet spår"
+
+#, php-format
+msgid "Searching for \"%s\""
+msgstr "Söker efter ”%s”"
+
+#, php-format
+msgid "Found by \"%1$s\": %2$s from %3$s, %4$s"
+msgstr "Hittades via ”%1$s”: %2$s från %3$s, %4$s"
+
+#, php-format
+msgid "Searched %s"
+msgstr "Sökning utförd: %s"
+
+msgid "Soulseek refused some of the files, so the album would be incomplete."
+msgstr ""
+"Soulseek avvisade några av filerna, så albumet skulle bli ofullständigt."
+
+#, php-format
+msgid ""
+"%1$d responses, %2$d audio folders, %3$d without flac or mp3, %4$d not "
+"naming \"%5$s\", %6$d with the wrong track count%7$s%8$s"
+msgstr ""
+"%1$d svar, %2$d ljudmappar, %3$d utan FLAC eller MP3, %4$d med namn som inte"
+" innehåller ”%5$s”, %6$d med fel antal spår%7$s%8$s"
+
+#, php-format
+msgid " (expected %s)"
+msgstr " (förväntat %s)"
+
+#, php-format
+msgid ", e.g. %s"
+msgstr ", till exempel %s"
+
+msgid "No flac or mp3"
+msgstr "Varken FLAC eller MP3"
+
+msgid "Wrong track count"
+msgstr "Fel antal spår"
+
+msgid "Too few files for an album"
+msgstr "För få filer för ett album"
+
+msgid "Name does not match"
+msgstr "Namnet stämmer inte"
+
+#, php-format
+msgid "%d files, as many as the release has"
+msgstr "%d filer, lika många som utgåvan har"
+
+#, php-format
+msgid "%1$d files, close to the %2$d the release has"
+msgstr "%1$d filer, nästan lika många som utgåvans %2$d spår"
+
+#, php-format
+msgid "%d files, the release track count is not known"
+msgstr "%d filer, utgåvans spårantal är okänt"
+
 msgid "Various Artists"
 msgstr "Diverse artister"
 
@@ -7506,9 +7697,6 @@ msgstr "Lösenordet har ändrats till: %s"
 msgid "You received a new private message from %s."
 msgstr "Du har fått ett nytt privat meddelande från %s."
 
-msgid "Private Message"
-msgstr "Privat meddelande"
-
 #. HINT: Ampache site_title
 #, php-format
 msgid "New User Registration at %s"
@@ -7523,11 +7711,11 @@ msgid ""
 msgstr "Spara det här e-postmeddelandet. Här är dina kontouppgifter:"
 
 msgid ""
-"To begin using your account, you must verify your e-mail address by vising "
-"the following link:"
+"To begin using your account, you must verify your e-mail address by visiting"
+" the following link:"
 msgstr ""
-"För att börja använda kontot måste du verifiera din e-postadress genom att "
-"besöka följande länk:"
+"Verifiera e-postadressen genom att öppna länken nedan för att börja använda "
+"kontot:"
 
 msgid "A new user has registered, the following values were entered:"
 msgstr "En ny användare har registrerat sig med följande uppgifter:"
@@ -7619,6 +7807,72 @@ msgstr "Lägg till i spellistan/samlingen"
 
 msgid "Unknown Artist"
 msgstr "Okänd artist"
+
+#, php-format
+msgid "%1$s by %2$s finished downloading from %3$s."
+msgstr "%1$s av %2$s har hämtats från %3$s."
+
+#. HINT: list of audio formats, e.g. "FLAC, MP3"
+#, php-format
+msgid ""
+"Warning: the files are not all FLAC or all MP3 (%s). They may play badly, so"
+" you may want to download it again."
+msgstr ""
+"Varning: filerna är inte alla i FLAC-format eller alla i MP3-format (%s). De"
+" kanske inte spelas upp korrekt, så du kan behöva hämta albumet igen."
+
+msgid ""
+"The album will be in your library after the next catalog update, and leaves "
+"your wanted list then."
+msgstr ""
+"Albumet visas i ditt bibliotek efter nästa kataloguppdatering och tas då "
+"bort från önskelistan."
+
+#, php-format
+msgid "Wanted album downloaded: %s"
+msgstr "Album på önskelistan har hämtats: %s"
+
+#, php-format
+msgid "The %3$s download of %1$s by %2$s did not finish."
+msgstr "%1$s av %2$s kunde inte hämtas från %3$s."
+
+#, php-format
+msgid "Wanted album download failed: %s"
+msgstr "Det gick inte att hämta albumet från önskelistan: %s"
+
+#, php-format
+msgid "No complete copy of %1$s by %2$s was found on %3$s."
+msgstr "Albumet %1$s av %2$s finns inte i komplett skick på %3$s."
+
+#, php-format
+msgid "Wanted album not found: %s"
+msgstr "Albumet på önskelistan hittades inte: %s"
+
+#, php-format
+msgid "To add it to the wanted list again, open: %s"
+msgstr "Öppna länken för att lägga till albumet på önskelistan igen: %s"
+
+#. HINT: count of albums
+#, php-format
+msgid ""
+"The scan of your favorite artists added %d missing album to the wanted list."
+msgid_plural ""
+"The scan of your favorite artists added %d missing albums to the wanted "
+"list."
+msgstr[0] ""
+"Genomsökningen av dina favoritartister lade till %d saknat album på "
+"önskelistan."
+msgstr[1] ""
+"Genomsökningen av dina favoritartister lade till %d saknade album på "
+"önskelistan."
+
+#. HINT: count of albums
+#, php-format
+msgid "And %d more."
+msgstr "Och %d till."
+
+msgid "Missing albums found for your favorite artists"
+msgstr "Saknade album hittades bland dina favoritartister"
 
 msgid "Sonic similarity from an AudioMuse-AI server"
 msgstr "Ljudlikhet från en AudioMuse-AI-server"
@@ -7939,6 +8193,96 @@ msgstr "Chattruta på startsidan"
 
 msgid "Shoutbox on homepage max items"
 msgstr "Maximalt antal inlägg i chattrutan på startsidan"
+
+msgid ""
+"Download accepted Wanted List albums through a slskd server, the Soulseek "
+"network daemon"
+msgstr ""
+"Hämta godkända album från önskelistan via en slskd-server, nätverksdemonen "
+"för Soulseek"
+
+msgid "Search for and download the accepted wanted albums with slskd"
+msgstr "Sök efter och hämta godkända album på önskelistan med slskd"
+
+msgid "Skip owned albums, then search and follow downloads (run it from cron)"
+msgstr ""
+"Hoppa över album som redan finns i biblioteket, sök sedan och följ "
+"nedladdningarna (körs med cron)"
+
+msgid "Search for every pending album"
+msgstr "Sök efter alla album som väntar"
+
+msgid "Most slskd searches in one run, 0 for no limit"
+msgstr "Högsta antal slskd-sökningar per körning, 0 betyder obegränsat"
+
+#, php-format
+msgid "Checked: %d"
+msgstr "Kontrollerade: %d"
+
+#, php-format
+msgid "Completed: %d"
+msgstr "Slutförda: %d"
+
+#, php-format
+msgid "Failed: %d"
+msgstr "Misslyckade: %d"
+
+#, php-format
+msgid "Not Found: %d"
+msgstr "Hittades inte: %d"
+
+#. HINT: count of albums
+#, php-format
+msgid "%d album is left for the next run"
+msgid_plural "%d albums are left for the next run"
+msgstr[0] "%d album återstår till nästa körning"
+msgstr[1] "%d album återstår till nästa körning"
+
+msgid ""
+"Show how slskd results for an album are judged, without downloading anything"
+msgstr "Visa hur slskd-resultat för ett album bedöms utan att hämta något"
+
+msgid "List every folder slskd found and why it is or is not used"
+msgstr ""
+"Visa varje mapp som slskd hittade och varför Ampache väljer eller väljer "
+"bort den"
+
+msgid "Also judge the track count"
+msgstr "Bedöm även antalet spår"
+
+msgid "Artist name"
+msgstr "Artistnamn"
+
+msgid "MusicBrainz release group id, to judge folders by its track count"
+msgstr ""
+"Ange MusicBrainz-utgåvegruppens ID för att jämföra antalet spår i mapparna"
+
+msgid "Search text to send to slskd instead of the artist and album"
+msgstr "Söktext som skickas till slskd i stället för artist och album"
+
+msgid "Use the slskd settings of this username"
+msgstr "Använd slskd-inställningarna för det här användarnamnet"
+
+msgid "Most folders to list, 0 for all"
+msgstr "Högsta antal mappar som visas, 0 betyder alla"
+
+msgid "Set the slskd URL and API key first"
+msgstr "Ange slskd-URL och API-nyckel först"
+
+msgid "Used"
+msgstr "Används"
+
+msgid "Verdict"
+msgstr "Bedömning"
+
+msgid "slskd URL"
+msgstr "slskd-URL"
+
+msgid "slskd API Key"
+msgstr "slskd-API-nyckel"
+
+msgid "slskd Prefer FLAC"
+msgstr "Föredra FLAC med slskd"
 
 msgid "Control bandwidth per user"
 msgstr "Begränsa bandbredd per användare"
@@ -8586,6 +8930,18 @@ msgstr "Kinesiska"
 msgid "Zulu"
 msgstr "Zulu"
 
+msgid "Downloading"
+msgstr "Hämtar"
+
+msgid "Not Found"
+msgstr "Hittades inte"
+
+msgid "ignored"
+msgstr "ignorerad"
+
+msgid "accepted"
+msgstr "godkänd"
+
 msgid "Accept"
 msgstr "Acceptera"
 
@@ -8745,10 +9101,6 @@ msgid "before (x) days ago"
 msgstr "för mindre än (x) dagar sedan"
 
 #: Search::BASE_TYPES
-msgid "contains"
-msgstr "innehåller"
-
-#: Search::BASE_TYPES
 msgid "does not contain"
 msgstr "innehåller inte"
 
@@ -8859,10 +9211,6 @@ msgstr "matchar reguljärt uttryck"
 #: Search::BASE_TYPES
 msgid "sounds like"
 msgstr "låter som"
-
-#: Search::BASE_TYPES
-msgid "starts with"
-msgstr "börjar med"
 
 # This file lists all translatable strings from the Ampache preference table
 # (descriptions and subcategories). It is generated from the source code by
@@ -9646,6 +9994,10 @@ msgid "Browse by Original Year for albums (falls back to Year)"
 msgstr "Bläddra bland album efter ursprungligt årtal (annars efter årtal)"
 
 #: Ampache preference description
+msgid "Wanted Notification Method"
+msgstr "Aviseringsmetod för önskelistan"
+
+#: Ampache preference description
 msgid "Use WebDAV backend"
 msgstr "Använd WebDAV-serverdelen"
 
@@ -9743,10 +10095,6 @@ msgstr "Sidofält"
 #: Ampache preference subcategory
 msgid "Transcoding"
 msgstr "Omkodning"
-
-#: Ampache preference subcategory
-msgid "Upnp"
-msgstr "UPnP"
 
 #: Ampache preference subcategory
 msgid "Vlc"
