@@ -3103,6 +3103,15 @@ table.tabledata tbody tr.withdrawn > td:first-child {
     box-shadow: inset 3px 0 0 #c33;
 }
 
+/* the song the web player is on, in whatever list shows it */
+table.tabledata tbody tr.now-playing > td {
+    background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent);
+}
+
+table.tabledata tbody tr.now-playing > td:first-child {
+    box-shadow: inset 3px 0 0 var(--amp-accent);
+}
+
 /* a disabled item never plays, so play, queue and add buttons that would silently do nothing are not offered */
 table.tabledata tbody tr.withdrawn > td.cel_play > *,
 table.tabledata tbody tr.withdrawn > td.cel_add > *,

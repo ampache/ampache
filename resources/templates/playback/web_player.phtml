@@ -116,6 +116,7 @@ $labels = $this->getLabels(); ?>
         if (typeof data.has_lyrics === 'boolean') {
             setLyricsAvailable(data.has_lyrics);
         }
+        markNowPlayingSong(false);
     }
 
     function clearNowPlayingArt()
@@ -134,6 +135,7 @@ $labels = $this->getLabels(); ?>
         clearNowPlayingArt();
         $('.playing_actions').html('');
         setLyricsAvailable(true);
+        markNowPlayingSong(false);
     }
 
     function scheduleNowPlayingExpiryCheck()
@@ -234,6 +236,20 @@ $labels = $this->getLabels(); ?>
         var mediaId = jpItemAttr($(".jp-playlist li").eq(jplaylist.current), 'data-media_id');
 
         return (mediaId !== '') ? {oid: mediaId, type: item['media_type']} : null;
+    }
+
+    // The page around the player marks the rows of the song it is on, and a stopped player marks none.
+    function markNowPlayingSong(stopped)
+    {
+        var page = window.parent || window;
+        var current = currentPlaybackObject();
+        page.AmpacheNowPlayingSong = null;
+        if (!stopped && current && current.type === 'song') {
+            page.AmpacheNowPlayingSong = current.oid;
+        }
+        if (typeof page.markNowPlaying === 'function') {
+            page.markNowPlaying();
+        }
     }
 
     // The server holds back the web player's scrobble, so it is sent from here once the song has played past the skip timer.
@@ -396,6 +412,7 @@ $labels = $this->getLabels(); ?>
         <?php if (!$this->isVideo() && !$this->isShare()) { ?>
         $('#jquery_jplayer_1').css('visibility', placeholder ? 'hidden' : '');
         <?php } ?>
+        markNowPlayingSong(false);
     }
 
     // now_playing is only written once the stream request reaches the server, well after `play` fires, so the first
@@ -736,6 +753,9 @@ if ($this->showSongPageTitle()) {
         $("#jquery_jplayer_1").bind($.jPlayer.event.durationchange, correctPlayerTimeline);
 
         $("#jquery_jplayer_1").bind($.jPlayer.event.loadstart, nowPlayingTrackChanged);
+        $(document).on("click", ".jp-stop", function () {
+            markNowPlayingSong(true);
+        });
 <?php if (!$this->isShare()) { ?>
         $("#jquery_jplayer_1").bind($.jPlayer.event.loadstart, scrobbleReset);
         $("#jquery_jplayer_1").bind($.jPlayer.event.timeupdate, function (event) {
