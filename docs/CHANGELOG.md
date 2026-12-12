@@ -46,6 +46,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
 * Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
+* The song playing in the web player is highlighted in song lists (#2697)
 * Browse
   * Recent, Popular, Newest, Highest and Userflag stats pages are sortable browses for every type
   * `played`, `played_by`, `played_days`, `played_gt`, `played_lt` and `unplayed` filters for types that record plays
@@ -77,6 +78,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Genre and mood rules suggest the existing names
   * New Search asks before clearing the form, and an empty search from the header bar opens the form
 * Date fields in search rules, graphs and the video edit form pick a date without a time
+* The preference filter matches the translated names and ignores accents
+* Catalog job summaries, and errors that stop a job, stay on screen until clicked (#1923)
 * On phones, number, email and url fields open the matching keyboard, and password managers fill login fields
 * The song lyrics page has Play, Play next and Play last actions
 * Generated art tiles are cached a day instead of an hour
@@ -124,12 +127,14 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Writing art into a FLAC or Ogg file keeps the type of the picture it already held
 * The installer gives the admin its user name as full name instead of `Administrator`
 * The installer no longer alters each table's charset from a stale hard-coded list (#4618)
+* The installer stops with the database error when a table cannot be created (#3349)
 * LDAP login works against Active Directory or Samba with the domain root as search base
 * User
   * Spaces around a name, email, website, state or city are trimmed when an account is created or saved
   * The account page refuses an invalid e-mail address
   * More under a user's played songs lists that user's plays, not everyone's
   * Another user's played songs leave out the catalogs you are not allowed to see
+  * "Not like", "not starts with" and "does not match" user filters list users where no name or email matches
 * A smartlist with a metadata rule followed by another rule matches the right songs
 * A missing artist's page shows Loading... while its albums come from MusicBrainz
 * The artist page's Songs, Top Tracks and Similar Songs tabs can be sorted by their column headers
@@ -137,8 +142,13 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Beets catalogs
   * Verifying no longer moves songs to the wrong artist or album when their name starts with a number
   * Beets catalogs load their database file or server uri again
+  * MusicBrainz ids, album artist, release type and status and catalog number are imported (#4054)
 * Playing a song from a Seafile catalog no longer leaves a copy of the whole file in the temporary folder
 * Kodi localplay connects with a password containing `@`, `/` or `#`
+* Localplay pages no longer fail when no controller is set
+* WebDAV no longer lists or serves disabled songs to users below manager
+* A plugin that throws no longer empties the plugin list
+* Artist info for an id with no artist returns nothing instead of an error
 * Dropbox catalog
   * Catalogs stopped 4 hours after setup; an existing one shows Connect to Dropbox on its row to reconnect
   * Verify and playback no longer leave files in the temporary folder, and a failed download no longer removes the song
@@ -177,6 +187,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
   * Adding, updating, verifying, cleaning and deleting are faster on a large library, as are genre and mood runs
   * Verifying or updating a song no longer waits on MusicBrainz for wanted releases
+  * A filename pattern with `%d` also matches albums with a single disk (#2295)
 * Playlist
   * Adding many songs to a playlist and renumbering its tracks is much faster
   * Saving search results as a playlist twice in the same minute no longer empties the first one
