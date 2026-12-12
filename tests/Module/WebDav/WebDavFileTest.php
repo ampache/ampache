@@ -39,6 +39,15 @@ class WebDavFileTest extends MockeryTestCase
     private bool $manager = false;
     private mixed $previousDic;
 
+    public function testADisabledSongIsHeldBackFromAUserOnly(): void
+    {
+        self::assertTrue(WebDavFile::isHeldBack($this->disabledSong()));
+
+        $this->manager = true;
+
+        self::assertFalse(WebDavFile::isHeldBack($this->disabledSong()));
+    }
+
     public function testADisabledSongIsNotServedToAUser(): void
     {
         $this->expectException(NotFound::class);

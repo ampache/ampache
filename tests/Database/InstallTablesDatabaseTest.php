@@ -36,7 +36,7 @@ use Mockery;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
-/** A table the server refused was skipped silently, and the install failed later on the missing table (#3349) */
+/** A table the server refused was skipped silently, the install failing later on the missing table (#3349) */
 class InstallTablesDatabaseTest extends DatabaseTestCase
 {
     private mixed $previousDic;
@@ -48,8 +48,6 @@ class InstallTablesDatabaseTest extends DatabaseTestCase
 
         self::assertFalse($this->install());
         self::assertStringStartsWith('Unable to create the tables: SQLSTATE[23000]', AmpError::get('general'));
-
-        Dba::write('DROP TABLE `install_blocker`');
     }
 
     public function testEveryTableOfTheDumpIsCreated(): void
@@ -71,6 +69,7 @@ class InstallTablesDatabaseTest extends DatabaseTestCase
 
     protected function tearDown(): void
     {
+        Dba::write('DROP TABLE IF EXISTS `install_blocker`');
         $GLOBALS['dic']   = $this->previousDic;
         AmpError::$errors = [];
         Mockery::close();

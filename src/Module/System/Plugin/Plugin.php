@@ -102,7 +102,7 @@ class Plugin
             return self::$_plugins_cache[$type];
         }
 
-        // the list is cached once complete, a plugin that throws while it is built would leave it empty for the process
+        // cached only once complete, so a plugin throwing midway cannot leave it empty for the process
         $plugins = [];
         foreach (array_keys(PluginEnum::LIST) as $name) {
             if ($type !== '') {

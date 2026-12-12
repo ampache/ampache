@@ -42,6 +42,16 @@ class WebDavFile extends File
     public function __construct(private readonly Media $libitem) {}
 
     /**
+     * A WebDAV read is a download: a disabled song is held back from all but a manager, as in play/
+     */
+    public static function isHeldBack(Media $media): bool
+    {
+        return $media instanceof WithdrawableInterface
+            && !$media->isEnabled()
+            && !WithdrawnFilter::seesWithdrawn(Core::get_global('user')?->getId() ?? -1);
+    }
+
+    /**
      * @return resource|null
      * @throws NotFound
      */
@@ -49,12 +59,7 @@ class WebDavFile extends File
     {
         //debug_event(self::class, 'File get ' . $this->libitem->file, 5);
         $user_id = Core::get_global('user')?->getId() ?? -1;
-        // a WebDAV read is a download of the file, so a disabled song is held back from all but a manager, as play/ does
-        if (
-            $this->libitem instanceof WithdrawableInterface
-            && !$this->libitem->isEnabled()
-            && !WithdrawnFilter::seesWithdrawn($user_id)
-        ) {
+        if (self::isHeldBack($this->libitem)) {
             throw new NotFound(self::class . ' The media is disabled');
         }
 

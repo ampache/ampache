@@ -182,7 +182,7 @@ final class UserQuery implements QueryInterface
     }
 
     /**
-     * A negative filter keeps an account only when no name field matches, an empty field counting as no match
+     * A negative filter keeps an account only when no name field matches, a NULL field counting as no match
      */
     private function _no_name_field_matches(string $condition): string
     {

@@ -238,17 +238,16 @@ $labels = $this->getLabels(); ?>
         return (mediaId !== '') ? {oid: mediaId, type: item['media_type']} : null;
     }
 
-    // The page around the player marks the rows of the song it is on, and a stopped player marks none.
+    // The page marks the rows of the song the player is on, and a stopped or finished player marks none.
     function markNowPlayingSong(stopped)
     {
-        var page = window.parent || window;
         var current = currentPlaybackObject();
-        page.AmpacheNowPlayingSong = null;
+        window.AmpacheNowPlayingSong = null;
         if (!stopped && current && current.type === 'song') {
-            page.AmpacheNowPlayingSong = current.oid;
+            window.AmpacheNowPlayingSong = current.oid;
         }
-        if (typeof page.markNowPlaying === 'function') {
-            page.markNowPlaying();
+        if (typeof window.markNowPlaying === 'function') {
+            window.markNowPlaying();
         }
     }
 
@@ -753,6 +752,12 @@ if ($this->showSongPageTitle()) {
         $("#jquery_jplayer_1").bind($.jPlayer.event.durationchange, correctPlayerTimeline);
 
         $("#jquery_jplayer_1").bind($.jPlayer.event.loadstart, nowPlayingTrackChanged);
+        $("#jquery_jplayer_1").bind($.jPlayer.event.play, function () {
+            markNowPlayingSong(false);
+        });
+        $("#jquery_jplayer_1").bind($.jPlayer.event.ended, function () {
+            markNowPlayingSong(true);
+        });
         $(document).on("click", ".jp-stop", function () {
             markNowPlayingSong(true);
         });

@@ -619,7 +619,7 @@ final readonly class InstallationHelper implements InstallationHelperInterface
             for ($count = 0; $count < $p_count; $count++) {
                 $pieces[$count] = trim((string) $pieces[$count]);
                 if (!in_array($pieces[$count], ['', '0', '#'], true) && !Dba::write($pieces[$count])) {
-                    // an old MySQL or MariaDB rejects some tables, stop here rather than fail later on a missing one
+                    // an old MySQL or MariaDB refuses some tables: stop here, not later on a missing one
                     AmpError::add('general', sprintf(T_('Unable to create the tables: %s'), Dba::error()));
 
                     return false;

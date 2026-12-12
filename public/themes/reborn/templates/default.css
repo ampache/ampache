@@ -3103,7 +3103,7 @@ table.tabledata tbody tr.withdrawn > td:first-child {
     box-shadow: inset 3px 0 0 #c33;
 }
 
-/* the song the web player is on, in whatever list shows it */
+/* the song the web player is on, in the song lists */
 table.tabledata tbody tr.now-playing > td {
     background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent);
 }

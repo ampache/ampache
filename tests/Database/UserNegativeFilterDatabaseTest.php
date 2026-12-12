@@ -28,7 +28,7 @@ namespace Ampache\Database;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * A negative filter on the user browse keeps only the accounts where no name field matches, a NULL field included.
+ * A negative filter on the user browse keeps only the accounts where no name field matches, NULL included.
  */
 class UserNegativeFilterDatabaseTest extends BrowseDatabaseTestCase
 {

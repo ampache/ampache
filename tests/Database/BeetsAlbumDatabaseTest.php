@@ -49,7 +49,7 @@ class BeetsAlbumDatabaseTest extends SongLibraryDatabaseTestCase
         yield 'album 1984' => ['Van Halen', '1984'];
     }
 
-    // the release id, album artist and type were read under names beets does not use, so they stayed empty (#4054)
+    // the release id, album artist and type were read under names beets does not use, so stayed empty (#4054)
     public function testABeetsSongKeepsItsReleaseIdAlbumArtistAndType(): void
     {
         $json = json_encode([

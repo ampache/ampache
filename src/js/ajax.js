@@ -347,7 +347,7 @@ function syncRowState() {
 } // syncRowState
 
 // markNowPlaying
-// The web player names the song it is on in window.AmpacheNowPlayingSong, and its rows in the lists are marked.
+// Marks the rows of the song the web player names in window.AmpacheNowPlayingSong.
 export function markNowPlaying() {
     $("tr.now-playing").removeClass("now-playing");
     if (window.AmpacheNowPlayingSong) {

@@ -37,7 +37,7 @@ class PluginTest extends MockeryTestCase
 {
     private mixed $previousDic;
 
-    // the list used to be cached before it was built, so one failure left it empty for the rest of the process
+    // the list was cached before it was built, so one failure left it empty for the rest of the process
     public function testAPluginThatThrowsDoesNotLeaveAnEmptyListCached(): void
     {
         $dic = Mockery::mock(ContainerInterface::class);

@@ -30,12 +30,30 @@ use PHPUnit\Framework\TestCase;
 /** A filename pattern with a disk number did not match the files of single disk albums (#2295) */
 class VaInfoPatternTest extends TestCase
 {
+    // a disk folder is not optional, or a missing one would move the artist and album onto the folders above
+    public function testADiskFolderIsStillRequired(): void
+    {
+        self::assertSame([], VaInfo::parse_pattern('/music/Artist/Album/03 - Song.mp3', '%a/%A/%d', '%T - %t'));
+
+        $results = VaInfo::parse_pattern('/music/Artist/Album/1/03 - Song.mp3', '%a/%A/%d', '%T - %t');
+
+        self::assertSame(['Artist', 'Album', '1'], [$results['artist'], $results['album'], $results['disk']]);
+    }
+
     public function testADiskNumberCanHaveTwoDigits(): void
     {
         $results = VaInfo::parse_pattern('/audio/Artist/2001 - Album/12-03 - Song.mp3', '%a/%y - %A', '%d-%T - %t');
 
         self::assertSame('12', $results['disk']);
         self::assertSame('03', $results['track']);
+    }
+
+    public function testASeparatorWithSpacesIsOptionalToo(): void
+    {
+        $results = VaInfo::parse_pattern('/audio/Artist/2001 - Album/03 - Song.mp3', '%a/%y - %A', '%d - %T - %t');
+
+        self::assertSame('03', $results['track']);
+        self::assertSame('Song', $results['title']);
     }
 
     public function testASingleDiskAlbumMatchesWithoutTheDiskNumber(): void

@@ -31,7 +31,7 @@ use Mockery;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
-/** The artist info asked for an id with no artist behind it, as an API client can, threw on an unset property */
+/** An API client asking the artist info of an id with no artist behind it hit an unset property */
 class ArtistInfoDatabaseTest extends DatabaseTestCase
 {
     private mixed $previousDic;

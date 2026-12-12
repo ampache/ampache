@@ -55,7 +55,7 @@ abstract class AbstractLocalPlayAction implements ApplicationActionInterface
     }
 
     /**
-     * The Localplay of the configured controller; an unset controller gives one with no player rather than a TypeError
+     * The Localplay of the configured controller; with none set yet, a Localplay with no player
      */
     protected function createLocalPlay(): LocalPlay
     {

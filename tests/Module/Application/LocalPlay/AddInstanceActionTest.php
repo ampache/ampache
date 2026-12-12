@@ -36,7 +36,7 @@ use Psr\Http\Message\ServerRequestInterface;
 
 class AddInstanceActionTest extends MockeryTestCase
 {
-    // the controller is a preference left unset until one is picked, and a null config value threw a TypeError
+    // the controller is a preference left unset until one is picked, and its null value threw a TypeError
     public function testAnUnsetControllerAddsNothingAndGoesBackToTheInstances(): void
     {
         $configContainer = Mockery::mock(ConfigContainerInterface::class);
