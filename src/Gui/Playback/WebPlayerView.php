@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Gui\View\AbstractView;
 use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Util\AjaxUriRetrieverInterface;
+use Ampache\Module\Util\Ui;
 use JsonException;
 use Override;
 
@@ -121,6 +122,7 @@ final class WebPlayerView extends AbstractView
             'repeaton' => T_('Repeat'),
             'repeatoff' => T_('Repeat Off'),
             'showalbum' => T_('Show Album'),
+            'addtolist' => Ui::get_add_to_list_label(),
         ];
     }
 

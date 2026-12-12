@@ -93,12 +93,17 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                             ? ($albumId > 0 ? $web_path . '/albums.php?action=show&album=' . $albumId : '')
                             : ($diskId > 0 ? $web_path . '/albums.php?action=show_disk&album_disk=' . $diskId : '');
 
-                        // per-song action row (album button + rating/flag placeholder) mirroring the regular
-                        // playlist flow in playback/web_player.phtml, which random/democratic streams skip
+                        // per-song action row (album, add to playlist, rating/flag placeholder) mirroring the
+                        // regular flow in playback/web_player.phtml, which random/democratic streams skip
                         $showAlbum = T_('Show Album');
                         $actions   = ($albumLink !== '')
                             ? '<a href="javascript:NavigateTo(\'' . $albumLink . '\')" title="' . $showAlbum . '">' . Ui::get_material_symbol('album', $showAlbum) . '</a> | '
                             : '';
+                        if ($user->has_access(AccessLevelEnum::USER)) {
+                            $addLabel = Ui::get_add_to_list_label();
+                            $actions .= '<a href="javascript:void(0);" onclick="showPlaylistDialog(event, \'song\', \'' . $media->id . '\')" title="' . $addLabel . '">' . Ui::get_material_symbol('playlist_add', $addLabel) . '</a> | ';
+                        }
+
                         $actions .= "<div id='action_buttons_" . $current['object_id'] . '_' . $current['object_type'] . "'></div>";
 
                         $media->fill_ext_info(Song::PARTIAL_FILTER);
