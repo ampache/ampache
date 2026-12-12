@@ -32,22 +32,22 @@ namespace Ampache\Module\Beets;
  */
 abstract class Handler
 {
-    /** Beets fields that Ampache reads under another name */
-    protected const array RENAMED_FIELDS = [
-        'mb_trackid' => 'mbid',
-        'albumtype' => 'release_type',
-        'albumstatus' => 'release_status',
-        'catalognum' => 'catalog_number',
-        'albumdisambig' => 'version',
-        'disctitle' => 'disksubtitle',
+    /** beets name => [Ampache name, sprintf format], or what beets names its own way never reaches Ampache */
+    protected const array FIELD_MAPPING = [
+        'disc' => ['disk', '%d'],
+        'length' => ['time', '%d'],
+        'comments' => ['comment', '%s'],
+        'bitrate' => ['bitrate', '%d'],
+        'mb_trackid' => ['mbid', '%s'],
+        'albumtype' => ['release_type', '%s'],
+        'albumstatus' => ['release_status', '%s'],
+        'catalognum' => ['catalog_number', '%s'],
+        'albumdisambig' => ['version', '%s'],
+        'disctitle' => ['disksubtitle', '%s'],
     ];
 
     // Seperator between command and arguments
     protected string $commandSeperator;
-
-    /** @var array<string, array{string, string}> */
-    protected array $fieldMapping = [];
-
     private Catalog $handler;
     private string $handlerCommand;
 
@@ -100,14 +100,9 @@ abstract class Handler
      */
     protected function mapFields(array $song): array
     {
-        foreach ($this->fieldMapping as $from => $to) {
-            [$key, $format] = $to;
-            $song[$key]     = sprintf($format, $song[$from]);
-        }
-
-        foreach (static::RENAMED_FIELDS as $from => $to) {
+        foreach (static::FIELD_MAPPING as $from => [$key, $format]) {
             if (isset($song[$from])) {
-                $song[$to] = $song[$from];
+                $song[$key] = sprintf($format, $song[$from]);
             }
         }
 

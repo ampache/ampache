@@ -34,14 +34,14 @@ use Override;
  */
 class JsonHandler extends Handler
 {
-    /** `beet ls -f` formats these (44kHz, gains to one digit, 0.0 for none), only beets web sends the raw numbers */
-    protected const array RENAMED_FIELDS = [
-        ...parent::RENAMED_FIELDS,
-        'samplerate' => 'rate',
-        'rg_track_gain' => 'replaygain_track_gain',
-        'rg_track_peak' => 'replaygain_track_peak',
-        'rg_album_gain' => 'replaygain_album_gain',
-        'rg_album_peak' => 'replaygain_album_peak',
+    /** `beet ls -f` turns these into 44kHz or one-digit gains, so only beets web brings their real values */
+    protected const array FIELD_MAPPING = [
+        ...parent::FIELD_MAPPING,
+        'samplerate' => ['rate', '%d'],
+        'rg_track_gain' => ['replaygain_track_gain', '%s'],
+        'rg_track_peak' => ['replaygain_track_peak', '%s'],
+        'rg_album_gain' => ['replaygain_album_gain', '%s'],
+        'rg_album_peak' => ['replaygain_album_peak', '%s'],
     ];
 
     /**
@@ -49,18 +49,6 @@ class JsonHandler extends Handler
      */
     #[Override]
     protected string $commandSeperator = '/';
-
-    /**
-     * Defines the differences between beets and ampache fields
-     * @var array<string, array{string, string}>
-     */
-    #[Override]
-    protected array $fieldMapping = [
-        'disc' => ['disk', '%d'],
-        'length' => ['time', '%d'],
-        'comments' => ['comment', '%s'],
-        'bitrate' => ['bitrate', '%d']
-    ];
 
     protected Catalog $handler;
 

@@ -68,8 +68,8 @@ class BeetsAlbumDatabaseTest extends SongLibraryDatabaseTestCase
         $album   = new ReflectionMethod($catalog, 'checkAlbum')->invoke($catalog, $song);
 
         self::assertSame(
-            ['9f8e7d6c-2222-4a3b-8c4d-1e2f3a4b5c6d', 'Live', 44100, -6.5, 0.98, -7.25, 0.99],
-            [$song['mbid'], $song['disksubtitle'], $song['rate'], $song['replaygain_track_gain'], $song['replaygain_track_peak'], $song['replaygain_album_gain'], $song['replaygain_album_peak']]
+            ['1', '200', '9f8e7d6c-2222-4a3b-8c4d-1e2f3a4b5c6d', 'Live', '44100', '-6.5', '0.98', '-7.25', '0.99'],
+            [$song['disk'], $song['time'], $song['mbid'], $song['disksubtitle'], $song['rate'], $song['replaygain_track_gain'], $song['replaygain_track_peak'], $song['replaygain_album_gain'], $song['replaygain_album_peak']]
         );
         self::assertSame(
             ['0c7a1b4e-1111-4b2b-9d3c-5a6f7e8d9c0b', 'album', 'official', 'CAT-01', 'Deluxe', 'Beets Album Artist'],
