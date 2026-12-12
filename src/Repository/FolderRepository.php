@@ -260,7 +260,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
 
     public function getByName(string $folderName, ?int $catalogId = null, ?int $parent = null): Folder|Podcast_Episode|Song|Video|null
     {
-        $sql    = 'SELECT `folder_map`.`object_id`, `folder_map`.`object_type` FROM `folder_map` WHERE `folder_map`.`name` = ?';
+        $sql    = 'SELECT `folder_map`.`object_id`, `folder_map`.`object_type` FROM `folder_map` WHERE `folder_map`.`name` = ? ';
         $params = [$folderName];
         if (($catalogId)) {
             $sql .= 'AND `folder_map`.`catalog` = ? ';
