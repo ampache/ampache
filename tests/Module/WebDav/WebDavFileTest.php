@@ -27,6 +27,7 @@ namespace Ampache\Module\WebDav;
 
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Repository\CatalogRepositoryInterface;
+use Ampache\Repository\FolderRepositoryInterface;
 use Ampache\Repository\Model\Song;
 use Mockery;
 use Mockery\Adapter\Phpunit\MockeryTestCase;
@@ -38,6 +39,22 @@ class WebDavFileTest extends MockeryTestCase
 {
     private bool $manager = false;
     private mixed $previousDic;
+
+    // Sabre asks childExists() before PUT, MKCOL, COPY or MOVE: a yes would confirm the disabled song is there
+    public function testADisabledSongDoesNotExistInItsFolderForAUserOnly(): void
+    {
+        $folder = Mockery::mock(WebDavDirectoryInterface::class);
+        $folder->shouldReceive('getCatalog')->andReturn(3);
+        $folder->shouldReceive('getId')->andReturn(5);
+        $directory = new WebDavDirectory($folder);
+
+        self::assertFalse($directory->childExists('a.mp3'));
+
+        $this->manager = true;
+
+        self::assertTrue($directory->childExists('a.mp3'));
+        self::assertFalse($directory->childExists('nope.mp3'));
+    }
 
     public function testADisabledSongIsHeldBackFromAUserOnly(): void
     {
@@ -71,10 +88,17 @@ class WebDavFileTest extends MockeryTestCase
         $privileges->shouldReceive('check')->andReturnUsing(fn(): bool => $this->manager);
         $catalogs = Mockery::mock(CatalogRepositoryInterface::class);
         $catalogs->shouldReceive('findType')->andReturn('');
+        $folders = Mockery::mock(FolderRepositoryInterface::class);
+        // a.mp3 is the disabled song, any other name is not in the folder
+        $folders->shouldReceive('getByName')->andReturnUsing(fn(string $name): ?Song => match ($name) {
+            'a.mp3' => $this->disabledSong(),
+            default => null,
+        });
         $dic = Mockery::mock(ContainerInterface::class);
         $dic->shouldReceive('get')->andReturnUsing(static fn(string $id): object => match ($id) {
             PrivilegeCheckerInterface::class => $privileges,
             CatalogRepositoryInterface::class => $catalogs,
+            FolderRepositoryInterface::class => $folders,
             default => new NullLogger(),
         });
 
@@ -92,6 +116,7 @@ class WebDavFileTest extends MockeryTestCase
     {
         $song = Mockery::mock(Song::class);
         $song->shouldReceive('isEnabled')->andReturnFalse();
+        $song->shouldReceive('getCatalogId')->andReturn(3);
         $song->catalog = 3;
 
         return $song;

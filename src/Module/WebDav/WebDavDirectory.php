@@ -68,15 +68,6 @@ class WebDavDirectory extends Collection
 
     /**
      * @param string $name
-     */
-    #[Override]
-    public function childExists($name): bool
-    {
-        return $this->libitem->has_children($name);
-    }
-
-    /**
-     * @param string $name
      * @throws NotFound
      */
     #[Override]
