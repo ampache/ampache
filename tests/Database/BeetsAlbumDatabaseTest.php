@@ -25,8 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Database;
 
+use Ampache\Module\Beets\JsonHandler;
 use Ampache\Module\Catalog\Catalog_beets;
 use Ampache\Module\Database\database_object;
+use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use ReflectionMethod;
@@ -45,6 +47,27 @@ class BeetsAlbumDatabaseTest extends SongLibraryDatabaseTestCase
         yield 'artist 10cc' => ['10cc', 'Sheet Music'];
         yield 'artist 2Pac' => ['2Pac', 'Me Against the World'];
         yield 'album 1984' => ['Van Halen', '1984'];
+    }
+
+    // the release id, album artist and type were read under names beets does not use, so they stayed empty (#4054)
+    public function testABeetsSongKeepsItsReleaseIdAlbumArtistAndType(): void
+    {
+        $json = json_encode([
+            'id' => 7, 'format' => 'MP3', 'disc' => 1, 'length' => 200.5, 'comments' => '', 'bitrate' => 320000, 'genre' => 'Rock',
+            'album' => 'Beets Release', 'year' => 2001, 'albumartist' => 'Beets Album Artist', 'mb_albumid' => '0c7a1b4e-1111-4b2b-9d3c-5a6f7e8d9c0b',
+            'mb_trackid' => '9f8e7d6c-2222-4a3b-8c4d-1e2f3a4b5c6d', 'albumtype' => 'album', 'albumstatus' => 'official', 'catalognum' => 'CAT-01',
+        ]);
+        $song            = new JsonHandler('http://beets.test')->parse((string) $json);
+        $song['catalog'] = 1;
+
+        $catalog = new ReflectionClass(Catalog_beets::class)->newInstanceWithoutConstructor();
+        $album   = new ReflectionMethod($catalog, 'checkAlbum')->invoke($catalog, $song);
+
+        self::assertSame('9f8e7d6c-2222-4a3b-8c4d-1e2f3a4b5c6d', $song['mbid']);
+        self::assertSame(
+            ['0c7a1b4e-1111-4b2b-9d3c-5a6f7e8d9c0b', 'album', 'official', 'CAT-01', 'Beets Album Artist'],
+            array_values(self::$pdo->query('SELECT `album`.`mbid`, `release_type`, `release_status`, `catalog_number`, `artist`.`name` FROM `album` LEFT JOIN `artist` ON `artist`.`id` = `album`.`album_artist` WHERE `album`.`id` = ' . $album)->fetch(PDO::FETCH_ASSOC))
+        );
     }
 
     public function testAStringOnlyBeetsSongFindsItsAlbum(): void

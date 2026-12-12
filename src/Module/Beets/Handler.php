@@ -32,6 +32,14 @@ namespace Ampache\Module\Beets;
  */
 abstract class Handler
 {
+    /** Beets fields that Ampache reads under another name */
+    private const array RENAMED_FIELDS = [
+        'mb_trackid' => 'mbid',
+        'albumtype' => 'release_type',
+        'albumstatus' => 'release_status',
+        'catalognum' => 'catalog_number',
+    ];
+
     // Seperator between command and arguments
     protected string $commandSeperator;
 
@@ -93,6 +101,12 @@ abstract class Handler
         foreach ($this->fieldMapping as $from => $to) {
             [$key, $format] = $to;
             $song[$key]     = sprintf($format, $song[$from]);
+        }
+
+        foreach (self::RENAMED_FIELDS as $from => $to) {
+            if (isset($song[$from])) {
+                $song[$to] = $song[$from];
+            }
         }
 
         $song['genre'] = preg_split('/[\s]?[,|;][\s?]/', (string) $song['genre']);
