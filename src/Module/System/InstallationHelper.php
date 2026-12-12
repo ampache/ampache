@@ -616,11 +616,13 @@ final readonly class InstallationHelper implements InstallationHelperInterface
 
             $pieces  = $this->split_sql($query);
             $p_count = count($pieces);
-            $errors  = [];
             for ($count = 0; $count < $p_count; $count++) {
                 $pieces[$count] = trim((string) $pieces[$count]);
                 if (!in_array($pieces[$count], ['', '0', '#'], true) && !Dba::write($pieces[$count])) {
-                    $errors[] = [Dba::error(), $pieces[$count]];
+                    // an old MySQL or MariaDB rejects some tables, stop here rather than fail later on a missing one
+                    AmpError::add('general', sprintf(T_('Unable to create the tables: %s'), Dba::error()));
+
+                    return false;
                 }
             }
         }
@@ -881,7 +883,8 @@ final readonly class InstallationHelper implements InstallationHelperInterface
     private function split_sql(string $sql): array
     {
         $sql = trim($sql);
-        $sql = (string) preg_replace("/\n--[^\n]*\n/", "\n", $sql);
+        // every comment line, the consecutive ones of the header too
+        $sql = (string) preg_replace('/^--.*$/m', '', $sql);
 
         $buffer    = [];
         $ret       = [];
