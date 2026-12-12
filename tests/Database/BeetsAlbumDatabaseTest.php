@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Database;
 
+use Ampache\Module\Beets\CliHandler;
 use Ampache\Module\Beets\JsonHandler;
 use Ampache\Module\Catalog\Catalog_beets;
 use Ampache\Module\Database\database_object;
@@ -32,6 +33,7 @@ use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use ReflectionMethod;
+use ReflectionProperty;
 
 /**
  * The beets command line hands every field over as a string, names included, and its songs still find their artist
@@ -49,13 +51,15 @@ class BeetsAlbumDatabaseTest extends SongLibraryDatabaseTestCase
         yield 'album 1984' => ['Van Halen', '1984'];
     }
 
-    // the release id, album artist and type were read under names beets does not use, so stayed empty (#4054)
-    public function testABeetsSongKeepsItsReleaseIdAlbumArtistAndType(): void
+    // beets names these fields its own way, so each stayed empty until mapped to its Ampache name (#4054)
+    public function testABeetsSongKeepsTheFieldsBeetsNamesItsOwnWay(): void
     {
         $json = json_encode([
             'id' => 7, 'format' => 'MP3', 'disc' => 1, 'length' => 200.5, 'comments' => '', 'bitrate' => 320000, 'genre' => 'Rock',
             'album' => 'Beets Release', 'year' => 2001, 'albumartist' => 'Beets Album Artist', 'mb_albumid' => '0c7a1b4e-1111-4b2b-9d3c-5a6f7e8d9c0b',
             'mb_trackid' => '9f8e7d6c-2222-4a3b-8c4d-1e2f3a4b5c6d', 'albumtype' => 'album', 'albumstatus' => 'official', 'catalognum' => 'CAT-01',
+            'albumdisambig' => 'Deluxe', 'disctitle' => 'Live', 'samplerate' => 44100, 'rg_track_gain' => -6.5, 'rg_track_peak' => 0.98,
+            'rg_album_gain' => -7.25, 'rg_album_peak' => 0.99,
         ]);
         $song            = new JsonHandler('http://beets.test')->parse((string) $json);
         $song['catalog'] = 1;
@@ -63,10 +67,13 @@ class BeetsAlbumDatabaseTest extends SongLibraryDatabaseTestCase
         $catalog = new ReflectionClass(Catalog_beets::class)->newInstanceWithoutConstructor();
         $album   = new ReflectionMethod($catalog, 'checkAlbum')->invoke($catalog, $song);
 
-        self::assertSame('9f8e7d6c-2222-4a3b-8c4d-1e2f3a4b5c6d', $song['mbid']);
         self::assertSame(
-            ['0c7a1b4e-1111-4b2b-9d3c-5a6f7e8d9c0b', 'album', 'official', 'CAT-01', 'Beets Album Artist'],
-            array_values(self::$pdo->query('SELECT `album`.`mbid`, `release_type`, `release_status`, `catalog_number`, `artist`.`name` FROM `album` LEFT JOIN `artist` ON `artist`.`id` = `album`.`album_artist` WHERE `album`.`id` = ' . $album)->fetch(PDO::FETCH_ASSOC))
+            ['9f8e7d6c-2222-4a3b-8c4d-1e2f3a4b5c6d', 'Live', 44100, -6.5, 0.98, -7.25, 0.99],
+            [$song['mbid'], $song['disksubtitle'], $song['rate'], $song['replaygain_track_gain'], $song['replaygain_track_peak'], $song['replaygain_album_gain'], $song['replaygain_album_peak']]
+        );
+        self::assertSame(
+            ['0c7a1b4e-1111-4b2b-9d3c-5a6f7e8d9c0b', 'album', 'official', 'CAT-01', 'Deluxe', 'Beets Album Artist'],
+            array_values(self::$pdo->query('SELECT `album`.`mbid`, `release_type`, `release_status`, `catalog_number`, `album`.`version`, `artist`.`name` FROM `album` LEFT JOIN `artist` ON `artist`.`id` = `album`.`album_artist` WHERE `album`.`id` = ' . $album)->fetch(PDO::FETCH_ASSOC))
         );
     }
 
@@ -78,6 +85,17 @@ class BeetsAlbumDatabaseTest extends SongLibraryDatabaseTestCase
         $catalog = new ReflectionClass(Catalog_beets::class)->newInstanceWithoutConstructor();
 
         self::assertSame($album, new ReflectionMethod($catalog, 'checkAlbum')->invoke($catalog, $song));
+    }
+
+    // `beet ls -f` sends 44100 as "44kHz" and a missing gain as "0.0", which read as a 44 Hz rate and a 0 dB gain
+    public function testTheBeetsCommandLineLeavesTheFormattedNumbersOut(): void
+    {
+        $handler = new ReflectionClass(CliHandler::class)->newInstanceWithoutConstructor();
+        new ReflectionProperty($handler, 'fields')->setValue($handler, ['path', 'disc', 'length', 'comments', 'bitrate', 'genre', 'disctitle', 'samplerate', 'rg_track_gain']);
+
+        $song = new ReflectionMethod($handler, 'parse')->invoke($handler, '/beets/a.mp3###1###200######320###Rock###Live###44kHz###0.0//EOS');
+
+        self::assertSame(['Live', false, false], [$song['disksubtitle'], isset($song['rate']), isset($song['replaygain_track_gain'])]);
     }
 
     // a name was taken for an id, so "10cc" re-filed the song onto artist 10 and "1984" onto album 1984

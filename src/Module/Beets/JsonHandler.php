@@ -34,6 +34,16 @@ use Override;
  */
 class JsonHandler extends Handler
 {
+    /** `beet ls -f` formats these (44kHz, gains to one digit, 0.0 for none), only beets web sends the raw numbers */
+    protected const array RENAMED_FIELDS = [
+        ...parent::RENAMED_FIELDS,
+        'samplerate' => 'rate',
+        'rg_track_gain' => 'replaygain_track_gain',
+        'rg_track_peak' => 'replaygain_track_peak',
+        'rg_album_gain' => 'replaygain_album_gain',
+        'rg_album_peak' => 'replaygain_album_peak',
+    ];
+
     /**
      * Seperator between command and arguments
      */

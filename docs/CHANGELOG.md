@@ -142,7 +142,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Beets catalogs
   * Verifying no longer moves songs to the wrong artist or album when their name starts with a number
   * Beets catalogs load their database file or server uri again
-  * MusicBrainz ids, album artist, release type and status and catalog number are imported (#4054)
+  * MusicBrainz ids, album artist, release type, status, version and catalog number are imported (#4054)
+  * Disk subtitles are imported, and from beets web the sample rates and ReplayGain values (#4054)
 * Playing a song from a Seafile catalog no longer leaves a copy of the whole file in the temporary folder
 * Kodi localplay connects with a password containing `@`, `/` or `#`
 * Localplay pages no longer fail when no controller is set
