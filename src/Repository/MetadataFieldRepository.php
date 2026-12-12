@@ -103,7 +103,7 @@ final readonly class MetadataFieldRepository implements MetadataFieldRepositoryI
     }
 
     /**
-     * Returns the list of available fields
+     * Returns the list of available fields, sorted by name
      *
      * Key is the primary key, value the name
      *
@@ -111,7 +111,7 @@ final readonly class MetadataFieldRepository implements MetadataFieldRepositoryI
      */
     public function getPropertyList(): Generator
     {
-        $result = $this->connection->query('SELECT `id`, `name` FROM `metadata_field`');
+        $result = $this->connection->query('SELECT `id`, `name` FROM `metadata_field` ORDER BY `name`');
 
         while ($data = $result->fetch(PDO::FETCH_ASSOC)) {
             yield (int) $data['id'] => (string) ($data['name'] ?? '');

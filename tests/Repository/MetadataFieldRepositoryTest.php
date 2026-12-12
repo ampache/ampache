@@ -173,7 +173,7 @@ class MetadataFieldRepositoryTest extends TestCase
 
         $this->connection->expects(static::once())
             ->method('query')
-            ->with('SELECT `id`, `name` FROM `metadata_field`')
+            ->with('SELECT `id`, `name` FROM `metadata_field` ORDER BY `name`')
             ->willReturn($result);
 
         $result->expects(static::exactly(2))
