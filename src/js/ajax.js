@@ -347,11 +347,12 @@ function syncRowState() {
 } // syncRowState
 
 // markNowPlaying
-// Marks the rows of the song the web player names in window.AmpacheNowPlayingSong.
+// Highlights the rows of the song the web player is on, in song lists as well as playlists and collections.
 export function markNowPlaying() {
     $("tr.now-playing").removeClass("now-playing");
     if (window.AmpacheNowPlayingSong) {
-        $("tr#song_" + window.AmpacheNowPlayingSong).addClass("now-playing");
+        var songId = window.AmpacheNowPlayingSong;
+        $("tr#song_" + songId + ", tr[data-object-type='song'][data-object-id='" + songId + "']").addClass("now-playing");
     }
 } // markNowPlaying
 
