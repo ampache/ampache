@@ -209,7 +209,7 @@ class Catalog_Seafile extends Catalog
                 return 0;
             });
 
-            Ui::update_text(T_('Catalog Updated'), /* HINT: count of songs updated */ sprintf(T_('Total Media: [%s]'), $count), 10000);
+            Ui::update_text(T_('Catalog Updated'), /* HINT: count of songs updated */ sprintf(T_('Total Media: [%s]'), $count), 0);
 
             if ($count < 1) {
                 AmpError::add('general', T_('No media was updated, did you respect the patterns?'));

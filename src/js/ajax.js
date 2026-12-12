@@ -346,6 +346,15 @@ function syncRowState() {
     }
 } // syncRowState
 
+// markNowPlaying
+// Marks the rows of the song the web player names in window.AmpacheNowPlayingSong.
+export function markNowPlaying() {
+    $("tr.now-playing").removeClass("now-playing");
+    if (window.AmpacheNowPlayingSong) {
+        $("tr#song_" + window.AmpacheNowPlayingSong).addClass("now-playing");
+    }
+} // markNowPlaying
+
 // processContents
 // Iterate over a response and do any updates we received.
 export function processContents(data) {
@@ -357,6 +366,7 @@ export function processContents(data) {
     // One response, several target elements, but only the first fragment to use an icon carries its
     // definition -- park them all somewhere no later update can delete.
     hoistMaterialSymbols();
+    markNowPlaying();
 } // processContents
 
 /* global jsWebPath */
@@ -403,6 +413,7 @@ export function loadContentData(data, status, jqXHR)
     });
     initTabs();
     scrollToHash();
+    markNowPlaying();
 }
 
 // The browser scrolls to a fragment on a real navigation, but an ajax swap replaces the content after

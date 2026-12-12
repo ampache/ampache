@@ -777,7 +777,7 @@ class Catalog_subsonic extends Catalog
                 '%s Songs added',
                 $songsadded
             ), $songsadded),
-            10000
+            0
         );
 
         debug_event('subsonic.catalog', 'Catalog updated.', 4);

@@ -124,11 +124,11 @@ final class PreferenceBoxView extends AbstractView
     }
 
     /**
-     * What the row is matched against when the visitor types in the filter box.
+     * What the filter box matches: the name, the label as shown and in English, and the help text
      */
     public function searchText(PreferenceItem $item): string
     {
-        return strtolower(trim($item->name . ' ' . $item->description . ' ' . ($item->help->text ?? '')));
+        return mb_strtolower(trim($item->name . ' ' . T_($item->description) . ' ' . $item->description . ' ' . ($item->help->text ?? '')));
     }
 
     /**

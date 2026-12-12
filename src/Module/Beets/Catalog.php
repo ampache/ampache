@@ -419,8 +419,8 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
                 ? sprintf('%d - %s', $count, scrub_out($this->getVirtualSongPath($song)))
                 : $count;
 
-            // ignoreTicker also marks the final, run-closing update, so give that one more time on screen
-            Ui::update_text($label, $value, $ignoreTicker ? 10000 : 5000);
+            // ignoreTicker also marks the final, run-closing update, which stays on screen until clicked away
+            Ui::update_text($label, $value, $ignoreTicker ? 0 : 5000);
         }
     }
 
@@ -430,8 +430,8 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
      */
     private function checkAlbum(array $song): int
     {
-        $album_artist_id = (isset($song['album_artist']))
-            ? Artist::check($song['album_artist'], $song['mb_albumartistid'] ?? null)
+        $album_artist_id = (isset($song['albumartist']) && $song['albumartist'] !== '')
+            ? Artist::check($song['albumartist'], $song['mb_albumartistid'] ?? null)
             : null;
         // the command line handler sends every field as a string, where Album::check takes typed arguments
         $text          = static fn(string $key): ?string => (isset($song[$key])) ? (string) $song[$key] : null;
@@ -440,7 +440,7 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
             $original_year = (int) $song['original_year'];
         }
 
-        return Album::check((int) $song['catalog'], (string) ($song['album'] ?? ''), (int) ($song['year'] ?? 0), $text('mbid'), $text('mb_releasegroupid'), $album_artist_id, $text('release_type'), $text('release_status'), $original_year, $text('barcode'), $text('catalog_number'), $text('version'));
+        return Album::check((int) $song['catalog'], (string) ($song['album'] ?? ''), (int) ($song['year'] ?? 0), $text('mb_albumid'), $text('mb_releasegroupid'), $album_artist_id, $text('release_type'), $text('release_status'), $original_year, $text('barcode'), $text('catalog_number'), $text('version'));
     }
 
     private function getMetadataManager(): MetadataManagerInterface
