@@ -637,7 +637,7 @@ class Catalog_local extends Catalog
         Ui::update_text(
             T_('Catalog Updated'),
             sprintf(T_('Total Time: [%s] Total Media: [%s] Media Per Second: [%s]'), date('i:s', $time_diff), $this->count, $rate),
-            10000
+            0
         );
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_bottom();
@@ -859,7 +859,7 @@ class Catalog_local extends Catalog
                 AmpError::add('general', T_('Catalog root unreadable, stopping check'));
                 echo AmpError::display('general');
             } elseif (defined('SSE_OUTPUT')) {
-                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping check'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping check'), 0);
             }
 
             return [];
@@ -911,7 +911,7 @@ class Catalog_local extends Catalog
                 AmpError::add('general', T_('Catalog root unreadable, stopping clean'));
                 echo AmpError::display('general');
             } elseif (defined('SSE_OUTPUT')) {
-                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping clean'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping clean'), 0);
             }
 
             return 0;

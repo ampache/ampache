@@ -419,8 +419,8 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
                 ? sprintf('%d - %s', $count, scrub_out($this->getVirtualSongPath($song)))
                 : $count;
 
-            // ignoreTicker also marks the final, run-closing update, so give that one more time on screen
-            Ui::update_text($label, $value, $ignoreTicker ? 10000 : 5000);
+            // ignoreTicker also marks the final, run-closing update, which stays on screen until clicked away
+            Ui::update_text($label, $value, $ignoreTicker ? 0 : 5000);
         }
     }
 
