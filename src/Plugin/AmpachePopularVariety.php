@@ -133,11 +133,11 @@ class AmpachePopularVariety extends AmpachePlugin implements PluginDisplayHomeIn
     #[Override]
     public function install(): bool
     {
-        if (!Preference::insert('popularvariety_max_items', T_('Popular variety max items'), 10, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('popularvariety_max_items', 'Popular variety max items', 10, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('popularvariety_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+        return Preference::insert('popularvariety_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
     }
 
     #[Override]

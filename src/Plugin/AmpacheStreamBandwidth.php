@@ -82,15 +82,15 @@ class AmpacheStreamBandwidth extends AmpachePlugin implements PluginStreamContro
      */
     public function install(): bool
     {
-        if (!Preference::insert('stream_control_bandwidth_max', T_('Stream control maximal bandwidth (month)'), 1024, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('stream_control_bandwidth_max', 'Stream control maximal bandwidth (month)', 1024, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('stream_control_bandwidth_days', T_('Stream control bandwidth history (days)'), 30, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('stream_control_bandwidth_days', 'Stream control bandwidth history (days)', 30, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('stream_control_bandwidth_ip_max', T_('Stream control maximal bandwidth per IP (month)'), -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name);
+        return Preference::insert('stream_control_bandwidth_ip_max', 'Stream control maximal bandwidth per IP (month)', -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name);
     }
 
     /**

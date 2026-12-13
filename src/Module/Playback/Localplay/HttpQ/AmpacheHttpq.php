@@ -355,7 +355,7 @@ class AmpacheHttpq extends localplay_controller
         Dba::query($sql);
 
         // Add an internal preference for the users current active instance
-        Preference::insert(self::ACTIVE_PREF, T_('HTTPQ Active Instance'), 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'httpq');
+        Preference::insert(self::ACTIVE_PREF, 'HTTPQ Active Instance', 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'httpq');
 
         return true;
     }

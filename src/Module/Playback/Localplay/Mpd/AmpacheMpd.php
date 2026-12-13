@@ -387,7 +387,7 @@ class AmpacheMpd extends localplay_controller
         Dba::query($sql);
 
         // Add an internal preference for the users current active instance
-        Preference::insert(self::ACTIVE_PREF, T_('MPD Active Instance'), 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'mpd');
+        Preference::insert(self::ACTIVE_PREF, 'MPD Active Instance', 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'mpd');
 
         return true;
     }

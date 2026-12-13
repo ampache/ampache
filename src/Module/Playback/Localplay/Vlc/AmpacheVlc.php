@@ -374,7 +374,7 @@ class AmpacheVlc extends localplay_controller
         Dba::query($sql);
 
         // Add an internal preference for the users current active instance
-        Preference::insert(self::ACTIVE_PREF, T_('VLC Active Instance'), 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'vlc');
+        Preference::insert(self::ACTIVE_PREF, 'VLC Active Instance', 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'vlc');
 
         return true;
     }

@@ -134,15 +134,15 @@ class AmpacheRSSView extends AmpachePlugin implements PluginDisplayHomeInterface
      */
     public function install(): bool
     {
-        if (!Preference::insert('rssview_feed_url', T_('RSS Feed URL'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::insert('rssview_feed_url', 'RSS Feed URL', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('rssview_max_items', T_('RSS Feed max items'), 5, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('rssview_max_items', 'RSS Feed max items', 5, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('rssview_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+        return Preference::insert('rssview_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
     }
 
     /**
@@ -193,7 +193,7 @@ class AmpacheRSSView extends AmpachePlugin implements PluginDisplayHomeInterface
         }
 
         if ($from_version < (int) $this->version) {
-            Preference::insert('rssview_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+            Preference::insert('rssview_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
         }
 
         return true;

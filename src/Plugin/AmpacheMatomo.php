@@ -106,11 +106,11 @@ class AmpacheMatomo extends AmpachePlugin implements PluginDisplayOnFooterInterf
      */
     public function install(): bool
     {
-        if (!Preference::insert('matomo_site_id', T_('Matomo Site ID'), '1', AccessLevelEnum::ADMIN->value, 'string', 'plugins', 'matomo')) {
+        if (!Preference::insert('matomo_site_id', 'Matomo Site ID', '1', AccessLevelEnum::ADMIN->value, 'string', 'plugins', 'matomo')) {
             return false;
         }
 
-        return Preference::insert('matomo_url', T_('Matomo URL'), AmpConfig::get_web_path() . '/matomo/', AccessLevelEnum::ADMIN->value, 'string', 'plugins', $this->name);
+        return Preference::insert('matomo_url', 'Matomo URL', AmpConfig::get_web_path() . '/matomo/', AccessLevelEnum::ADMIN->value, 'string', 'plugins', $this->name);
     }
 
     /**

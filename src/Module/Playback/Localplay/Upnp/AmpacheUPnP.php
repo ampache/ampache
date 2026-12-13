@@ -286,7 +286,7 @@ class AmpacheUPnP extends localplay_controller
         Dba::query($sql);
 
         // Add an internal preference for the users current active instance
-        Preference::insert(self::ACTIVE_PREF, T_('UPnP Active Instance'), 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'upnp');
+        Preference::insert(self::ACTIVE_PREF, 'UPnP Active Instance', 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'upnp');
 
         return true;
     }

@@ -363,7 +363,7 @@ class AmpacheXbmc extends localplay_controller
         Dba::query($sql);
 
         // Add an internal preference for the users current active instance
-        Preference::insert(self::ACTIVE_PREF, T_('XBMC Active Instance'), 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'xbmc');
+        Preference::insert(self::ACTIVE_PREF, 'XBMC Active Instance', 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'xbmc');
 
         return true;
     }
