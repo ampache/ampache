@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-10 09:10+1000\n"
+"POT-Creation-Date: 2026-12-11 12:00+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -418,6 +418,9 @@ msgstr "Filter"
 msgid "Name"
 msgstr "Namn"
 
+msgid "Clear"
+msgstr "Rensa"
+
 msgid "Minimum Count"
 msgstr "Minsta antal"
 
@@ -498,6 +501,9 @@ msgstr "Skapa licens"
 
 msgid "Refresh"
 msgstr "Uppdatera"
+
+msgid "No recently played items found"
+msgstr "Inget nyligen spelat hittades"
 
 msgid "Hidden"
 msgstr "Dold"
@@ -2135,9 +2141,6 @@ msgstr "Hämta låttexter"
 msgid "Song Edit"
 msgstr "Redigera låt"
 
-msgid "Clear"
-msgstr "Rensa"
-
 msgid "User set"
 msgstr "Användarinställd"
 
@@ -2545,9 +2548,6 @@ msgstr "Cacheträffar: "
 msgid "Load Time: "
 msgstr "Laddningstid: "
 
-msgid "No recently played items found"
-msgstr "Inget nyligen spelat hittades"
-
 msgid "No similar artist found"
 msgstr "Ingen liknande artist hittades"
 
@@ -2641,8 +2641,8 @@ msgstr "Konto"
 msgid "QuickConnect"
 msgstr "QuickConnect"
 
-msgid "Wanted Albums"
-msgstr "Önskade album"
+msgid "Wanted"
+msgstr "Önskade"
 
 msgid "Uploads"
 msgstr "Uppladdningar"
@@ -4646,9 +4646,6 @@ msgstr "Hantera chattrutan"
 msgid "Clear Now Playing"
 msgstr "Töm listan Spelas nu"
 
-msgid "Wanted"
-msgstr "Önskade"
-
 msgid "Shares"
 msgstr "Delningar"
 
@@ -5692,6 +5689,9 @@ msgstr "Låten tas bort"
 msgid "Clean Expired Shared Objects"
 msgstr "Rensa utgångna delade objekt"
 
+msgid "Wanted Albums"
+msgstr "Önskade album"
+
 msgid "Update failed. Please check the logs for further information."
 msgstr "Uppdateringen misslyckades. Kontrollera loggarna för mer information."
 
@@ -6236,6 +6236,15 @@ msgstr "Uppdaterar tabellmappningar och antal samt tar bort överblivna data"
 
 msgid "Optimizing database tables"
 msgstr "Optimerar databastabellerna"
+
+#, php-format
+msgid ""
+"%d items changed but garbage collection was skipped, run `run:updateCatalog "
+"-t` to update table mapping, counts and delete garbage data"
+msgstr ""
+"%d poster ändrades, men rensningen av överblivna data hoppades över. Kör "
+"`run:updateCatalog -t` för att uppdatera tabellmappningar och antal samt ta "
+"bort överblivna data."
 
 msgid "The new path is invalid"
 msgstr "Den nya sökvägen är ogiltig"
@@ -6955,6 +6964,9 @@ msgstr "Lägg till nya mediefiler och importera spellistfiler"
 msgid "Optimizes database tables"
 msgstr "Optimerar databastabellerna"
 
+msgid "Skip the garbage collection that follows an update"
+msgstr "Hoppa över rensningen av överblivna data efter en uppdatering."
+
 msgid "Scan Local Catalog folders for folder browsing"
 msgstr ""
 "Sök igenom den lokala katalogens mappar för att kunna bläddra bland dem"
@@ -6964,6 +6976,10 @@ msgstr "Inaktiverar tillfälligt PHP:s minnesgräns"
 
 msgid "Update the local catalog called `some-catalog`"
 msgstr "Uppdatera den lokala katalogen `some-catalog`"
+
+msgid "Options --garbage and --skip-garbage cannot be used together"
+msgstr ""
+"Alternativen `--garbage` och `--skip-garbage` kan inte användas samtidigt."
 
 msgid "Perform catalog actions for a single file"
 msgstr "Utför katalogåtgärder för en enskild fil"
