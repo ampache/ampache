@@ -1034,6 +1034,22 @@ class Preference extends database_object
     }
 
     /**
+     * The tab name of a preference category; the categories are database values that xgettext never sees
+     */
+    public static function get_category_label(string $category): string
+    {
+        return match ($category) {
+            'interface' => T_('Interface'),
+            'options' => T_('Options'),
+            'playlist' => T_('Playlist'),
+            'plugins' => T_('Plugins'),
+            'streaming' => T_('Streaming'),
+            'system' => T_('System'),
+            default => ucfirst($category),
+        };
+    }
+
+    /**
      * get_special_values
      * This returns an array of the values for special preferences which are not kept in the database
      * @return array<int|string>|null

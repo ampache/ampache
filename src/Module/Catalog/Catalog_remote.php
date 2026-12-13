@@ -1140,7 +1140,7 @@ class Catalog_remote extends Catalog
                                 debug_event('remote.catalog', 'Insert failed for ' . $old_url, 1);
                                 if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                                     /* HINT: Song Title */
-                                    AmpError::add('general', T_(sprintf('Unable to insert song - %s', $old_url)));
+                                    AmpError::add('general', sprintf(T_('Unable to insert song - %s'), $old_url));
                                     echo AmpError::display('general');
                                     flush();
                                 }

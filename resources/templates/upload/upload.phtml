@@ -57,11 +57,11 @@ Ui::show_box_top(T_('Upload')); ?>
         <?php echo $this->e(T_('Cut')); ?>
     </button>
     <button onclick="UUTCopy()">
-        <?php echo $this->raw(Ui::get_material_symbol('folder_copy')); ?>
+        <?php echo $this->raw(Ui::get_material_symbol('folder_copy', T_('Copy'))); ?>
         <?php echo $this->e(T_('Copy')); ?>
     </button>
     <button onclick="UUTPaste()">
-        <?php echo $this->raw(Ui::get_material_symbol('content_paste')); ?>
+        <?php echo $this->raw(Ui::get_material_symbol('content_paste', T_('Paste'))); ?>
         <?php echo $this->e(T_('Paste')); ?>
     </button>
 </div>
@@ -295,7 +295,7 @@ Ui::show_box_top(T_('Upload')); ?>
 <table class="tabledata">
 <tr class="upload_select_row">
     <small class="upload_select_row">
-        <?php echo $this->raw(Ui::get_material_symbol('info')); ?>
+        <?php echo $this->raw(Ui::get_material_symbol('info', T_('Information'))); ?>
         <?php echo $this->e(T_('Leave the artist and album fields blank to read file tags')); ?>
     </small>
 </tr>

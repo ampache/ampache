@@ -233,27 +233,22 @@ final class RecentlyPlayedView extends AbstractView
     private function getTimeString(int $date): string
     {
         $interval = time() - $date;
-        $units    = [
-            [60, 1, '%d second ago', '%d seconds ago'],
-            [3600, 60, '%d minute ago', '%d minutes ago'],
-            [86400, 3600, '%d hour ago', '%d hours ago'],
-            [604800, 86400, '%d day ago', '%d days ago'],
-            [2592000, 604800, '%d week ago', '%d weeks ago'],
-            [31556926, 2592000, '%d month ago', '%d months ago'],
-            [631138519, 31556926, '%d year ago', '%d years ago'],
+        // a unit's strings stay literal inside its own nT_(), or they never reach the translators' catalog
+        $units = [
+            [60, 1, static fn(int $value): string => nT_('%d second ago', '%d seconds ago', $value)],
+            [3600, 60, static fn(int $value): string => nT_('%d minute ago', '%d minutes ago', $value)],
+            [86400, 3600, static fn(int $value): string => nT_('%d hour ago', '%d hours ago', $value)],
+            [604800, 86400, static fn(int $value): string => nT_('%d day ago', '%d days ago', $value)],
+            [2592000, 604800, static fn(int $value): string => nT_('%d week ago', '%d weeks ago', $value)],
+            [31556926, 2592000, static fn(int $value): string => nT_('%d month ago', '%d months ago', $value)],
+            [631138519, 31556926, static fn(int $value): string => nT_('%d year ago', '%d years ago', $value)],
         ];
 
-        /**
-         * @var  int $ceiling
-         * @var  int $divisor
-         * @var  string $singular
-         * @var  string $plural
-         */
-        foreach ($units as [$ceiling, $divisor, $singular, $plural]) {
+        foreach ($units as [$ceiling, $divisor, $format]) {
             if ($interval < $ceiling) {
                 $value = (int) floor($interval / $divisor);
 
-                return sprintf(nT_($singular, $plural, $value), $value);
+                return sprintf($format($value), $value);
             }
         }
 

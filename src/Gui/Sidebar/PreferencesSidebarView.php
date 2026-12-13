@@ -62,7 +62,7 @@ final class PreferencesSidebarView extends AbstractSidebarView
                 continue;
             }
 
-            $categories[] = ['tab' => $name, 'label' => T_(ucfirst($name))];
+            $categories[] = ['tab' => $name, 'label' => Preference::get_category_label($name)];
         }
 
         return $categories;
