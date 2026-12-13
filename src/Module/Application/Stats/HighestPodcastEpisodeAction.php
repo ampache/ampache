@@ -60,6 +60,7 @@ final readonly class HighestPodcastEpisodeAction implements ApplicationActionInt
             $browse = $this->browseFactory->create();
             $browse->set_use_filters(false);
             $browse->set_type('podcast_episode');
+            $browse->set_simple_browse(true);
             $browse->set_filter('rated', 1);
             if ($by_user && $gatekeeper->getUser() instanceof User) {
                 $browse->set_filter('rated_by', $gatekeeper->getUser()->getId());

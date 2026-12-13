@@ -64,6 +64,7 @@ final readonly class HighestVideoAction implements ApplicationActionInterface
         ) {
             $browse = $this->browseFactory->create();
             $browse->set_type('video');
+            $browse->set_simple_browse(true);
             $browse->set_filter('rated', 1);
             if ($by_user && $gatekeeper->getUser() instanceof User) {
                 $browse->set_filter('rated_by', $gatekeeper->getUser()->getId());

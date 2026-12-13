@@ -67,6 +67,7 @@ final readonly class PopularVideoAction implements ApplicationActionInterface
             $browse = $this->browseFactory->create();
             $browse->set_threshold((string) $thresh_value);
             $browse->set_type('video');
+            $browse->set_simple_browse(true);
             $browse->set_filter('played_days', (int) $thresh_value);
             if ($by_user && $gatekeeper->getUser() instanceof User) {
                 $browse->set_filter('played_by', $gatekeeper->getUser()->getId());

@@ -68,6 +68,7 @@ final readonly class RecentVideoAction implements ApplicationActionInterface
 
             $browse = $this->browseFactory->create();
             $browse->set_type('video');
+            $browse->set_simple_browse(true);
             if ($user instanceof User) {
                 $browse->set_filter('played_by', $user->getId());
             } else {

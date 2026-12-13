@@ -58,6 +58,7 @@ final readonly class NewestPodcastEpisodeAction implements ApplicationActionInte
         $browse = $this->browseFactory->create();
         $browse->set_use_filters(false);
         $browse->set_type('podcast_episode');
+        $browse->set_simple_browse(true);
         $browse->set_filter('catalog_enabled', 1);
         $browse->set_sort('addition_time', 'DESC', false);
         $browse->show_objects();
