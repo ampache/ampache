@@ -45,8 +45,7 @@ class AmpacheVlc extends localplay_controller
     protected const string ACTIVE_PREF = 'vlc_active';
 
     private VlcPlayer $_vlc;
-    private string $description = 'Controls a VLC instance';
-    private string $version     = 'Beta 0.2';
+    private string $version = 'Beta 0.2';
 
     /**
      * add_instance
@@ -286,7 +285,7 @@ class AmpacheVlc extends localplay_controller
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Controls a VLC instance');
     }
 
     /**

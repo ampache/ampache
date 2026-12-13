@@ -129,7 +129,7 @@ echo $this->raw(AmpError::display('duplicate_user')); ?>
                         <?php echo $this->raw(AmpError::display('captcha_user')); ?>
                     </div>
                     <div class="registerfield center">
-                        <img src="<?php echo $this->e($this->getCaptchaImage()); ?>" alt="captcha"/>
+                        <img src="<?php echo $this->e($this->getCaptchaImage()); ?>" alt="<?php echo $this->e(T_('Captcha')); ?>"/>
                     </div>
                     <?php } ?>
 

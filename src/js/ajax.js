@@ -462,10 +462,10 @@ export function sse_worker(url) {
             }
         };
         sseSource.onopen = function() {
-            displayNotification("Connected through Server-Sent Events, processing...", 5000);
+            displayNotification(jsSseConnected, 5000);
         };
         sseSource.onerror = function() {
-            displayNotification("Server-Sent Events connection error. Re-connection...", 5000);
+            displayNotification(jsSseError, 5000);
         };
     } else {
         // Server-Sent Events not supported, call the update in ajax and the output result
@@ -483,5 +483,5 @@ export function stop_sse_worker() {
 }
 
 export function display_sse_error(error) {
-    displayNotification("ERROR: " + error, 10000);
+    displayNotification(jsErrorTitle + ": " + error, 10000);
 }

@@ -32,7 +32,7 @@ use Ampache\Module\Util\Ui;
 $pvmsg = $this->getMessage();
 Ui::show_box_top($this->e($pvmsg->getSubject()), 'info-box'); ?>
 <div>
-    <?php echo T_('Sent by') . ' ' . $this->raw($pvmsg->getSenderUserLink()) . ' at ' . $this->e($pvmsg->getCreationDateFormatted()); ?>
+    <?php echo sprintf(T_('Sent by %1$s at %2$s'), $this->raw($pvmsg->getSenderUserLink()), $this->e($pvmsg->getCreationDateFormatted())); ?>
 </div>
 <div id="information_actions">
     <h3><?php echo T_('Actions'); ?></h3>

@@ -93,4 +93,9 @@ $web_path = AmpConfig::get_web_path();
     var jsAddTmpPlaylist = "<?php echo addslashes(T_('Add to Temporary Playlist')); ?>";
     var jsAddPlaylist = "<?php echo addslashes(Ui::get_add_to_list_label()); ?>";
     var jsRowlistMore = "<?php echo addslashes(T_('More')); ?>";
+    var jsCloseTitle = "<?php echo addslashes(T_('Close')); ?>";
+    var jsErrorTitle = "<?php echo addslashes(T_('Error')); ?>";
+    var jsDialogFailed = "<?php echo addslashes(T_('Failed to open dialog')); ?>";
+    var jsSseConnected = "<?php echo addslashes(T_('Connected through Server-Sent Events, processing...')); ?>";
+    var jsSseError = "<?php echo addslashes(T_('Server-Sent Events connection error. Re-connection...')); ?>";
 </script>

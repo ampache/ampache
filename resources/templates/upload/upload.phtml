@@ -74,6 +74,7 @@ Ui::show_box_top(T_('Upload')); ?>
 (function() {
     const AJAXFS = <?php echo $this->raw($this->getTreeSourceJs()); ?>;
     const NEW_FOLDER = <?php echo $this->raw($this->getNewFolderLabelJs()); ?>;
+    const DELETE_CONFIRM = <?php echo $this->raw($this->getDeleteConfirmJs()); ?>;
 
     let nodeBeingCut;
     let nodeBeingCopied;
@@ -163,7 +164,7 @@ Ui::show_box_top(T_('Upload')); ?>
                 return response.json();
             })
             .then(async (d) => {
-                const newNode = await tree.findKey(d.id) || await getActiveNode().addNode({ title: 'New folder', key: d.id, children: [] }, 'prependChild');
+                const newNode = await tree.findKey(d.id) || await getActiveNode().addNode({ title: NEW_FOLDER, key: d.id, children: [] }, 'prependChild');
                 setTimeout(function () {
                     newNode.startEditTitle();
                 }, 100);
@@ -178,7 +179,7 @@ Ui::show_box_top(T_('Upload')); ?>
     function deleteNode() {
         if (getActiveNode().key === "/") return;
 
-        window.ampacheConfirm("Do you want to proceed with this action?").then(function (confirmed) {
+        window.ampacheConfirm(DELETE_CONFIRM).then(function (confirmed) {
             if (!confirmed) {
                 return;
             }

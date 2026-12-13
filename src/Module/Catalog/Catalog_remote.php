@@ -73,7 +73,6 @@ class Catalog_remote extends Catalog
     public string $uri = '';
     public string $username;
     private int $count                 = 0;
-    private string $description        = 'Ampache Remote Catalog';
     private ?AmpacheApi $remote_handle = null;
 
     // new servers support pulling tags from VaInfo
@@ -472,7 +471,7 @@ class Catalog_remote extends Catalog
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Ampache Remote Catalog');
     }
 
     /**

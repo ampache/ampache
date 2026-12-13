@@ -62,9 +62,8 @@ use Throwable;
  */
 class Catalog_local extends Catalog
 {
-    public string $path         = '';
-    private int $count          = 0;
-    private string $description = 'Local Catalog';
+    public string $path = '';
+    private int $count  = 0;
 
     /** @var int[] $songs_to_gather */
     private array $songs_to_gather = [];
@@ -1073,7 +1072,7 @@ class Catalog_local extends Catalog
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Local Catalog');
     }
 
     /**

@@ -52,8 +52,7 @@ class AmpacheHttpq extends localplay_controller
     protected const string ACTIVE_PREF = 'httpq_active';
 
     private HttpQPlayer $_httpq;
-    private string $description = "Controls an httpQ instance, requires Ampache's httpQ version";
-    private string $version     = '000002';
+    private string $version = '000002';
 
     /**
      * add_instance
@@ -267,7 +266,7 @@ class AmpacheHttpq extends localplay_controller
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_("Controls an httpQ instance, requires Ampache's httpQ version");
     }
 
     /**

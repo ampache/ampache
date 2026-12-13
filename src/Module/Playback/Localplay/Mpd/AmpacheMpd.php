@@ -49,11 +49,10 @@ class AmpacheMpd extends localplay_controller
 {
     protected const string ACTIVE_PREF = 'mpd_active';
 
-    public bool $block_clear    = false;
-    private int $_add_count     = 0;
-    private ?mpd $_mpd          = null;
-    private string $description = 'Controls an instance of MPD';
-    private string $version     = '000003';
+    public bool $block_clear = false;
+    private int $_add_count  = 0;
+    private ?mpd $_mpd       = null;
+    private string $version  = '000003';
 
     /**
      * add_instance
@@ -291,7 +290,7 @@ class AmpacheMpd extends localplay_controller
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Controls an instance of MPD');
     }
 
     /**

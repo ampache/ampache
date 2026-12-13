@@ -44,9 +44,8 @@ use stdClass;
  */
 class Catalog_Seafile extends Catalog
 {
-    private static string $description = 'Seafile Remote Catalog';
-    private static string $type        = 'seafile';
-    private static string $version     = '000001';
+    private static string $type    = 'seafile';
+    private static string $version = '000001';
     public string $library_name;
     public string $server_uri;
     private ?int $api_call_delay = null;
@@ -380,14 +379,7 @@ class Catalog_Seafile extends Catalog
      */
     public function get_create_help(): string
     {
-        $help = "<ul><li>" . T_("Install a Seafile server as described in the documentation") . "</li><li>" . T_("Enter URL to server (e.g. 'https://seafile.example.com') and library name (e.g. 'Music').") . "</li><li>" . T_("API Call Delay is the delay inserted between repeated requests to Seafile (such as during an Add or Clean action) to accommodate Seafile's Rate Limiting.") . "<br/>" . T_("The default is tuned towards Seafile's default rate limit settings.") . "</li></ul>";
-
-        return sprintf(
-            $help,
-            "<a target='_blank' href='https://www.seafile.com/'>https://www.seafile.com/</a>",
-            "<a href='https://forum.syncwerk.com/t/too-many-requests-when-using-web-api-status-code-429/2330'>",
-            "</a>"
-        );
+        return "<ul><li>" . T_("Install a Seafile server as described in the documentation") . " (<a target='_blank' href='https://www.seafile.com/'>https://www.seafile.com/</a>)</li><li>" . T_("Enter URL to server (e.g. 'https://seafile.example.com') and library name (e.g. 'Music').") . "</li><li>" . T_("API Call Delay is the delay inserted between repeated requests to Seafile (such as during an Add or Clean action) to accommodate Seafile's Rate Limiting.") . "<br/>" . T_("The default is tuned towards Seafile's default rate limit settings.") . "</li></ul>";
     }
 
     /**
@@ -396,7 +388,7 @@ class Catalog_Seafile extends Catalog
      */
     public function get_description(): string
     {
-        return self::$description;
+        return T_('Seafile Remote Catalog');
     }
 
     /**
