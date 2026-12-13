@@ -54,11 +54,10 @@ class Catalog_dropbox extends Catalog
     /** the refresh token Dropbox handed over when the catalog was connected */
     private string $authtoken = '';
 
-    private int $count          = 0;
-    private string $description = 'Dropbox Remote Catalog';
-    private string $secret      = '';
-    private string $type        = 'dropbox';
-    private string $version     = '000002';
+    private int $count      = 0;
+    private string $secret  = '';
+    private string $type    = 'dropbox';
+    private string $version = '000002';
 
     /**
      * Constructor
@@ -394,7 +393,7 @@ class Catalog_dropbox extends Catalog
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Dropbox Remote Catalog');
     }
 
     /**

@@ -73,7 +73,6 @@ class Catalog_remote extends Catalog
     public string $uri = '';
     public string $username;
     private int $count                 = 0;
-    private string $description        = 'Ampache Remote Catalog';
     private ?AmpacheApi $remote_handle = null;
 
     // new servers support pulling tags from VaInfo
@@ -472,7 +471,7 @@ class Catalog_remote extends Catalog
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Ampache Remote Catalog');
     }
 
     /**
@@ -1140,7 +1139,7 @@ class Catalog_remote extends Catalog
                                 debug_event('remote.catalog', 'Insert failed for ' . $old_url, 1);
                                 if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                                     /* HINT: Song Title */
-                                    AmpError::add('general', T_(sprintf('Unable to insert song - %s', $old_url)));
+                                    AmpError::add('general', sprintf(T_('Unable to insert song - %s'), $old_url));
                                     echo AmpError::display('general');
                                     flush();
                                 }

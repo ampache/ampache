@@ -202,7 +202,7 @@ class Preference extends database_object
         'rate_limit' => ['8192', 'Download Rate Limit', AccessLevelEnum::ADMIN->value, 'integer', 'streaming', 'transcoding'],
         'playlist_method' => ['default', 'Playlist Method', AccessLevelEnum::DEFAULT->value, 'string', 'playlist', null],
         'transcode' => ['default', 'Allow Transcoding', AccessLevelEnum::USER->value, 'string', 'streaming', 'transcoding'],
-        'show_lyrics' => ['1', 'Show lyrics', AccessLevelEnum::DEFAULT->value, 'boolean', 'interface', 'player'],
+        'show_lyrics' => ['1', 'Show Lyrics', AccessLevelEnum::DEFAULT->value, 'boolean', 'interface', 'player'],
         'lastfm_grant_link' => ['', 'Last.FM Grant URL', AccessLevelEnum::USER->value, 'string', 'plugins', 'last.fm'],
         'lastfm_challenge' => ['', 'Last.FM Submit Challenge', AccessLevelEnum::USER->value, 'string', 'internal', 'last.fm'],
         'now_playing_per_user' => ['1', 'Now Playing filtered per user', AccessLevelEnum::CONTENT_MANAGER->value, 'boolean', 'interface', 'home'],
@@ -1034,6 +1034,22 @@ class Preference extends database_object
     }
 
     /**
+     * The tab name of a preference category; the categories are database values that xgettext never sees
+     */
+    public static function get_category_label(string $category): string
+    {
+        return match ($category) {
+            'interface' => T_('Interface'),
+            'options' => T_('Options'),
+            'playlist' => T_('Playlist'),
+            'plugins' => T_('Plugins'),
+            'streaming' => T_('Streaming'),
+            'system' => T_('System'),
+            default => ucfirst($category),
+        };
+    }
+
+    /**
      * get_special_values
      * This returns an array of the values for special preferences which are not kept in the database
      * @return array<int|string>|null
@@ -1490,11 +1506,14 @@ class Preference extends database_object
             'api_force_version' => 'Force a specific API response no matter what version you send',
             'api_hidden_playlists' => 'Hide playlists in Subsonic and API clients that start with this string',
             'api_hide_dupe_searches' => 'Hide smartlists that match playlist names in Subsonic and API clients',
+            'audiomuse_site_url' => 'AudioMuse-AI server URL',
             'autoupdate_lastcheck' => 'AutoUpdate last check time',
             'autoupdate_lastversion_new' => 'AutoUpdate last version from last check is newer',
             'autoupdate_lastversion' => 'AutoUpdate last version from last check',
             'autoupdate' => 'Check for Ampache updates automatically',
             'bitly_api_key' => 'Bit.ly API key',
+            'bitly_group_guid' => 'Bit.ly Group GUID',
+            'bitly_token' => 'Bit.ly Token',
             'bitly_username' => 'Bit.ly Username',
             'bookmark_latest' => 'Only keep the latest media bookmark',
             'broadcast_by_default' => 'Broadcast web player by default',
@@ -1588,10 +1607,14 @@ class Preference extends database_object
             'libitem_browse_alpha' => 'Alphabet browsing by default for following library items (album,artist,...)',
             'libitem_contextmenu' => 'Library item context menu',
             'librefm_challenge' => 'Libre.FM Submit Challenge',
+            'librefm_grant_link' => 'Libre.FM Grant URL',
+            'listenbrainz_api_url' => 'ListenBrainz API URL',
             'listenbrainz_token' => 'ListenBrainz User Token',
             'localplay_controller' => 'Localplay Type',
             'localplay_level' => 'Localplay Access',
             'lock_songs' => 'Lock Songs',
+            'lrclib_site_url' => 'LrcLib site URL',
+            'lyrist_api_url' => 'Lyrist API URL',
             'matomo_site_id' => 'Matomo Site ID',
             'matomo_url' => 'Matomo URL',
             'max_bit_rate' => 'Maximum transcode bitrate for dynamic downsampling in bps (0 = disabled)',
@@ -1621,6 +1644,8 @@ class Preference extends database_object
             'podcast_keep' => '# latest episodes to keep',
             'podcast_new_download' => '# episodes to download when new episodes are available',
             'popular_threshold' => 'Popular Threshold',
+            'popularvariety_max_items' => 'Popular variety max items',
+            'popularvariety_order' => 'Plugin CSS order',
             'quickconnect_enable' => 'Enable QuickConnect service',
             'rate_limit' => 'Download Rate Limit',
             'rating_browse_filter' => 'Hide low rated albums and artists from browse, random picks and stats',
@@ -1633,6 +1658,7 @@ class Preference extends database_object
             'ratingmatch_star4_rule' => 'Match rule for 4 Stars',
             'ratingmatch_star5_rule' => 'Match rule for 5 Stars',
             'ratingmatch_stars' => 'Minimum star rating to match',
+            'ratingmatch_write_tags' => 'Save ratings to file tags when changed',
             'rightbar_always_show' => 'Always show the rightbar',
             'rotate_apikey_on_password_change' => 'Rotate the api key and stream token when the account password changes',
             'rssview_feed_url' => 'RSS Feed URL',

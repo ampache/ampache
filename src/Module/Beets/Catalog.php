@@ -45,7 +45,6 @@ use Ampache\Repository\Model\Video;
 abstract class Catalog extends \Ampache\Module\Catalog\Catalog
 {
     protected int $addedSongs = 0;
-    protected string $description;
 
     // command which provides the list of all songs
     protected string $listCommand;
@@ -199,15 +198,6 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
     }
 
     public function count_scan_folders(?Interactor $interactor = null): void {}
-
-    /**
-     * get_description
-     * This returns the description of this catalog
-     */
-    public function get_description(): string
-    {
-        return $this->description;
-    }
 
     /**
      * get_rel_path

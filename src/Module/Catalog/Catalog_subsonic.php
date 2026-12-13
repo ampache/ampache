@@ -48,7 +48,6 @@ class Catalog_subsonic extends Catalog
     public string $uri = '';
     public string $username;
     private int $count                = 0;
-    private string $description       = 'Subsonic Remote Catalog';
     private ?SubsonicClient $subsonic = null;
     private string $type              = 'subsonic';
     private string $version           = '000002';
@@ -353,7 +352,7 @@ class Catalog_subsonic extends Catalog
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Subsonic Remote Catalog');
     }
 
     /**

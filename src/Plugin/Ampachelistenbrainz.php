@@ -81,11 +81,11 @@ class Ampachelistenbrainz extends AmpachePlugin implements PluginSaveMediaplayIn
      */
     public function install(): bool
     {
-        if (!Preference::insert('listenbrainz_token', T_('ListenBrainz User Token'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::insert('listenbrainz_token', 'ListenBrainz User Token', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('listenbrainz_api_url', T_('ListenBrainz API URL'), 'api.listenbrainz.org', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('listenbrainz_api_url', 'ListenBrainz API URL', 'api.listenbrainz.org', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
     }
 
     /**
@@ -212,7 +212,7 @@ class Ampachelistenbrainz extends AmpachePlugin implements PluginSaveMediaplayIn
         }
 
         if ($from_version < 2) {
-            Preference::insert('listenbrainz_api_url', T_('ListenBrainz API URL'), 'api.listenbrainz.org', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+            Preference::insert('listenbrainz_api_url', 'ListenBrainz API URL', 'api.listenbrainz.org', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
         }
 
         return true;

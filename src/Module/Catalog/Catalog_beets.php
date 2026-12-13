@@ -40,9 +40,6 @@ class Catalog_beets extends Catalog
     protected string $beetsdb = '';
 
     #[Override]
-    protected string $description = 'Beets Catalog';
-
-    #[Override]
     protected string $listCommand = 'ls';
 
     #[Override]
@@ -129,7 +126,12 @@ class Catalog_beets extends Catalog
      */
     public function get_create_help(): string
     {
-        return "<ul><li>Fetch songs from beets command over CLI.</li><li>You have to ensure that the beets command ( beet ), the music directories and the Database file are accessible by the Webserver.</li></ul>";
+        return "<ul><li>" . T_('Fetch songs from beets command over CLI.') . "</li><li>" . T_('You have to ensure that the beets command ( beet ), the music directories and the Database file are accessible by the Webserver.') . "</li></ul>";
+    }
+
+    public function get_description(): string
+    {
+        return T_('Beets Catalog');
     }
 
     /**
