@@ -199,7 +199,7 @@ class Rating extends database_object
                     4 => T_('4 Stars'),
                     default => T_('5 Stars'),
                 };
-                $icon   = ($rate < $count)
+                $icon = ($rate < $count)
                     ? 'star'
                     : 'star-fill';
             }

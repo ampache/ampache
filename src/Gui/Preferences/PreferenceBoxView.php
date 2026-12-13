@@ -128,7 +128,7 @@ final class PreferenceBoxView extends AbstractView
      */
     public function searchText(PreferenceItem $item): string
     {
-        return strtolower(trim($item->name . ' ' . T_($item->description) . ' ' . ($item->help->text ?? '')));
+        return strtolower(trim($item->name . ' ' . $item->description . ' ' . ($item->help->text ?? '')));
     }
 
     /**

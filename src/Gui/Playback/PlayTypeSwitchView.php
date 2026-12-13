@@ -84,7 +84,7 @@ final class PlayTypeSwitchView extends AbstractView
     }
 
     /**
-     * The current type is shown alone when the user may not change it, so it needs the same label as its option
+     * The current type, shown alone when the user may not change it, reads the same as its option
      */
     private function getLabel(string $playType): string
     {
