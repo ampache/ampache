@@ -64,6 +64,7 @@ final readonly class RecentPodcastEpisodeAction implements ApplicationActionInte
             $browse = $this->browseFactory->create();
             $browse->set_use_filters(false);
             $browse->set_type('podcast_episode');
+            $browse->set_simple_browse(true);
             if ($user instanceof User) {
                 $browse->set_filter('played_by', $user->getId());
             } else {

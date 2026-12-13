@@ -58,6 +58,7 @@ final readonly class NewestPlaylistAction implements ApplicationActionInterface
         $browse = $this->browseFactory->create();
         $browse->set_use_filters(false);
         $browse->set_type('playlist');
+        $browse->set_simple_browse(true);
         $browse->set_sort('last_update', 'DESC', false);
         $browse->show_objects();
         $browse->store();

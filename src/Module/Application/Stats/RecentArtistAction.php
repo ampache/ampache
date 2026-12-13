@@ -60,6 +60,7 @@ final readonly class RecentArtistAction implements ApplicationActionInterface
         $browse = $this->browseFactory->create();
         $browse->set_use_filters(false);
         $browse->set_type('artist');
+        $browse->set_simple_browse(true);
         if ($user instanceof User) {
             $browse->set_filter('played_by', $user->getId());
         } else {
