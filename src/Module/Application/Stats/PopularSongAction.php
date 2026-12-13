@@ -61,6 +61,7 @@ final readonly class PopularSongAction implements ApplicationActionInterface
         $browse = $this->browseFactory->create();
         $browse->set_use_filters(false);
         $browse->set_type('song');
+        $browse->set_simple_browse(true);
         $browse->set_filter('played_days', (int) $thresh_value);
         if ($by_user && $gatekeeper->getUser() instanceof User) {
             $browse->set_filter('played_by', $gatekeeper->getUser()->getId());
