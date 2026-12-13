@@ -187,7 +187,7 @@ final readonly class LegacyLogger implements LoggerInterface
             && !defined('API')
             && !defined('AJAX_INCLUDE')
         ) {
-            echo sprintf(T_('Warning: Unable to write to log (%s) Please check your log_path variable in ampache.cfg.php'), $log_filename);
+            echo sprintf(T_('Warning: Unable to write to log (%s). Please check your log_path variable in ampache.cfg.php'), $log_filename);
         }
     }
 

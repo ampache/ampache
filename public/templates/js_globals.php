@@ -97,5 +97,5 @@ $web_path = AmpConfig::get_web_path();
     var jsErrorTitle = "<?php echo addslashes(T_('Error')); ?>";
     var jsDialogFailed = "<?php echo addslashes(T_('Failed to open dialog')); ?>";
     var jsSseConnected = "<?php echo addslashes(T_('Connected through Server-Sent Events, processing...')); ?>";
-    var jsSseError = "<?php echo addslashes(T_('Server-Sent Events connection error. Re-connection...')); ?>";
+    var jsSseError = "<?php echo addslashes(T_('Server-Sent Events connection error. Reconnecting...')); ?>";
 </script>
