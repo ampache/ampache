@@ -45,13 +45,29 @@ $webPath        = $this->getWebPath(); ?>
         });
         return checked.join(",");
     }
+    function pvmsgAct(url)
+    {
+        var selection = getSelectionArray();
+        if (selection !== "") {
+            NavigateTo(url + '&msgs=' + selection);
+        }
+    }
+    $(document).off('change.pvmsgSelectAll').on('change.pvmsgSelectAll', 'input.pvmsg_select_all', function () {
+        var state = this.checked;
+        $("input[name='pvmsg_select[]']").prop('checked', state);
+        $('input.pvmsg_select_all').prop('checked', state);
+    });
+    $(document).off('change.pvmsgSelectOne').on('change.pvmsgSelectOne', "input[name='pvmsg_select[]']", function () {
+        var all = $("input[name='pvmsg_select[]']").length === $("input[name='pvmsg_select[]']:checked").length;
+        $('input.pvmsg_select_all').prop('checked', all);
+    });
 </script>
 <div id="information_actions">
     <ul>
         <li><a href="<?php echo $this->e($webPath); ?>/pvmsg.php?action=show_add_message"><?php echo $this->raw(Ui::get_material_symbol('mail', T_('Compose'))); ?> <?php echo T_('Compose a New Message'); ?></a></li>
-        <li><a href="javascript:NavigateTo('<?php echo $this->e($webPath); ?>/pvmsg.php?action=set_is_read&read=1&msgs=' + getSelectionArray());"><?php echo T_('Mark as Read'); ?></a></li>
-        <li><a href="javascript:NavigateTo('<?php echo $this->e($webPath); ?>/pvmsg.php?action=set_is_read&read=0&msgs=' + getSelectionArray());"><?php echo T_('Mark as Unread'); ?></a></li>
-        <li><a href="javascript:NavigateTo('<?php echo $this->e($webPath); ?>/pvmsg.php?action=delete&msgs=' + getSelectionArray());"><?php echo $this->raw(Ui::get_material_symbol('close', T_('Delete'))); ?> <?php echo T_('Delete'); ?></a></li>
+        <li><a href="javascript:pvmsgAct('<?php echo $this->e($webPath); ?>/pvmsg.php?action=set_is_read&read=1');"><?php echo T_('Mark as Read'); ?></a></li>
+        <li><a href="javascript:pvmsgAct('<?php echo $this->e($webPath); ?>/pvmsg.php?action=set_is_read&read=0');"><?php echo T_('Mark as Unread'); ?></a></li>
+        <li><a href="javascript:pvmsgAct('<?php echo $this->e($webPath); ?>/pvmsg.php?action=delete');"><?php echo $this->raw(Ui::get_material_symbol('close', T_('Delete'))); ?> <?php echo T_('Delete'); ?></a></li>
     </ul>
 </div>
 <?php if ($browse->is_show_header()) {
@@ -62,9 +78,11 @@ $webPath        = $this->getWebPath(); ?>
         <tr class="th-top">
             <?php foreach ($columns as $column) { ?>
             <th class="<?php echo $this->e($column['class']); ?>"><?php
+                if ($column['class'] === $columns[0]['class']) { ?><input type="checkbox" class="pvmsg_select_all" title="<?php echo T_('Select'); ?>" /><?php } else {
                 echo ($column['sort'] === null)
                     ? $this->e($column['label'])
-                    : $this->raw(Ajax::text('?page=browse&action=set_sort&browse_id=' . $browse->id . '&type=pvmsg&sort=' . $column['sort'], $column['label'], 'pvmsg_sort_' . $column['sort'])); ?></th>
+                    : $this->raw(Ajax::text('?page=browse&action=set_sort&browse_id=' . $browse->id . '&type=pvmsg&sort=' . $column['sort'], $column['label'], 'pvmsg_sort_' . $column['sort']));
+                } ?></th>
             <?php } ?>
         </tr>
     </thead>
@@ -83,7 +101,10 @@ $webPath        = $this->getWebPath(); ?>
     <tfoot>
         <tr class="th-bottom">
             <?php foreach ($columns as $column) { ?>
-            <th class="<?php echo $this->e($column['class']); ?>"><?php echo $this->e($column['label']); ?></th>
+            <th class="<?php echo $this->e($column['class']); ?>"><?php
+                if ($column['class'] === $columns[0]['class']) { ?><input type="checkbox" class="pvmsg_select_all" title="<?php echo T_('Select'); ?>" /><?php } else {
+                    echo $this->e($column['label']);
+                } ?></th>
             <?php } ?>
         </tr>
     </tfoot>
