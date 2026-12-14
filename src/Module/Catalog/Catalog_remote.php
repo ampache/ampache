@@ -712,7 +712,7 @@ class Catalog_remote extends Catalog
 
             if (defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                 AmpError::add('general', T_('Failed to connect to the remote server'));
-                Ui::update_text(T_('There Was a Problem'), T_('Failed to connect to the remote server'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Failed to connect to the remote server'), 0);
             }
 
             $this->remote_handle = null;
@@ -743,7 +743,7 @@ class Catalog_remote extends Catalog
 
             if (defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                 AmpError::add('general', $exception->getMessage());
-                Ui::update_text(T_('There Was a Problem'), $exception->getMessage(), 10000);
+                Ui::update_text(T_('There Was a Problem'), $exception->getMessage(), 0);
             }
 
             $this->remote_handle = null;
@@ -760,7 +760,7 @@ class Catalog_remote extends Catalog
 
             if (defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                 AmpError::add('general', T_('Failed to connect to the remote server'));
-                Ui::update_text(T_('There Was a Problem'), T_('Failed to connect to the remote server'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Failed to connect to the remote server'), 0);
             }
 
             $this->remote_handle = null;
@@ -1239,7 +1239,7 @@ class Catalog_remote extends Catalog
             }
         }
 
-        Ui::update_text(T_("Updated"), T_("Completed updating remote Catalog(s)."), 10000);
+        Ui::update_text(T_("Updated"), T_("Completed updating remote Catalog(s)."), 0);
 
         // Update the last update value based on the action
         if ($action === 'verify') {

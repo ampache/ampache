@@ -3812,7 +3812,7 @@ abstract class Catalog extends database_object
             debug_event(self::class, sprintf('Catalog %d is already being processed, skipping', $catalog_id), 3);
             if (defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                 $name = $catalogRepository->findName($catalog_id) ?: (string) $catalog_id;
-                Ui::update_text($name, T_('Skipping catalog, already being processed'), 10000);
+                Ui::update_text($name, T_('Skipping catalog, already being processed'), 0);
             }
 
             return;
@@ -3910,7 +3910,7 @@ abstract class Catalog extends database_object
         Ui::update_text(
             T_("Catalog Cleaned"),
             sprintf(nT_("%d file removed.", "%d files removed.", $dead_total), $dead_total),
-            10000
+            0
         );
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_bottom();
@@ -4012,7 +4012,7 @@ abstract class Catalog extends database_object
         }
 
         // One last time for good measure
-        Ui::update_text(T_('Searched'), $search_count, 10000);
+        Ui::update_text(T_('Searched'), $search_count, 0);
 
         return true;
     }
@@ -4050,7 +4050,7 @@ abstract class Catalog extends database_object
         }
 
         // One last time for good measure
-        Ui::update_text(T_('Updated'), $search_count, 10000);
+        Ui::update_text(T_('Updated'), $search_count, 0);
     }
 
     /**
@@ -4669,7 +4669,7 @@ abstract class Catalog extends database_object
         Ui::update_text(
             T_("Catalog Verified"),
             sprintf(nT_('%d file updated.', '%d files updated.', $verified), $verified),
-            10000
+            0
         );
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_bottom();

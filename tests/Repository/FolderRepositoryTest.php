@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace Ampache\Repository;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\QueryFailedException;
 use Ampache\Repository\Model\Folder;
@@ -33,12 +34,14 @@ use PDOStatement;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 class FolderRepositoryTest extends TestCase
 {
     private DatabaseConnectionInterface&MockObject $connection;
     private LoggerInterface&MockObject $logger;
+    private mixed $previousDic;
     private FolderRepository $subject;
 
     /**
@@ -220,6 +223,26 @@ class FolderRepositoryTest extends TestCase
         $this->connection->expects(static::never())->method('query');
 
         self::assertSame([], $this->subject->getCatalogIdsWithFolderMap([]));
+    }
+
+    public function testGetCatalogRootChildrenHoldsBackDisabledSongsFromANonManager(): void
+    {
+        $result = $this->createMock(PDOStatement::class);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(
+                self::logicalAnd(
+                    self::stringContains("NOT `folder_map`.`object_type` <=> 'song' OR "),
+                    self::stringContains('`song_wd`.`enabled`')
+                ),
+                [7]
+            )
+            ->willReturn($result);
+
+        $result->method('fetch')->willReturn(false);
+
+        $this->subject->getCatalogRootChildren([7], 5);
     }
 
     /**
@@ -838,6 +861,20 @@ class FolderRepositoryTest extends TestCase
         $this->logger     = $this->createMock(LoggerInterface::class);
 
         $this->subject = new FolderRepository($this->connection, $this->logger);
+
+        // a non-manager, so the listing WebDAV reads keeps its withdrawn-song condition
+        $privilegeChecker = $this->createMock(PrivilegeCheckerInterface::class);
+        $privilegeChecker->method('check')->willReturn(false);
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturn($privilegeChecker);
+
+        $this->previousDic = $GLOBALS['dic'] ?? null;
+        $GLOBALS['dic']    = $dic;
+    }
+
+    protected function tearDown(): void
+    {
+        $GLOBALS['dic'] = $this->previousDic;
     }
 
     private function folderAt(int $id, string $pathName): Folder

@@ -36,6 +36,13 @@ use Ampache\Repository\UpdateInfoRepositoryInterface;
 class Plugin
 {
     /**
+     * The plugin names `get_plugins()` found, keyed by the method asked for
+     *
+     * @var array<string, array<string, string>>
+     */
+    private static array $_plugins_cache = [];
+
+    /**
      * Installed plugin versions, keyed `Plugin_<name>`, or null when not yet loaded
      *
      * A plain static rather than `database_object`'s cache, which is a no-op unless `memory_cache` is
@@ -91,14 +98,12 @@ class Plugin
     {
         $type = (string) $type?->value;
 
-        // make static cache for optimization when multiple call
-        static $plugins_list = [];
-        if (isset($plugins_list[$type])) {
-            return $plugins_list[$type];
+        if (isset(self::$_plugins_cache[$type])) {
+            return self::$_plugins_cache[$type];
         }
 
-        $plugins_list[$type] = [];
-
+        // cached only once complete, so a plugin throwing midway cannot leave it empty for the process
+        $plugins = [];
         foreach (array_keys(PluginEnum::LIST) as $name) {
             if ($type !== '') {
                 $plugin = new Plugin($name);
@@ -122,13 +127,14 @@ class Plugin
             }
 
             // It's a plugin record it
-            $plugins_list[$type][$name] = $name;
+            $plugins[$name] = $name;
         }
 
         // Little stupid but hey
-        ksort($plugins_list[$type]);
+        ksort($plugins);
+        self::$_plugins_cache[$type] = $plugins;
 
-        return $plugins_list[$type];
+        return $plugins;
     }
 
     /**

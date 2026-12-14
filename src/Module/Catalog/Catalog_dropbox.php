@@ -360,7 +360,7 @@ class Catalog_dropbox extends Catalog
         }
 
         // One last time for good measure
-        Ui::update_text(T_('Searched'), $search_count, 10000);
+        Ui::update_text(T_('Searched'), $search_count, 0);
 
         return true;
     }
@@ -683,7 +683,7 @@ class Catalog_dropbox extends Catalog
         /* Update the Catalog last_add */
         $this->update_last_add();
 
-        Ui::update_text('', sprintf(T_('Catalog Update Finished.  Total Media: [%s]'), $this->count), 10000);
+        Ui::update_text('', sprintf(T_('Catalog Update Finished.  Total Media: [%s]'), $this->count), 0);
 
         return $songsadded;
     }

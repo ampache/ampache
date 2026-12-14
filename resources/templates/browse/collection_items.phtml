@@ -75,7 +75,7 @@ if ($browse->is_show_header()) {
             <?php // `sortableplaylist_` is what `sortPlaylistRender()` looks for, so the drag handling is shared?>
             <tbody id="sortableplaylist_<?php echo $this->e($collectionId); ?>">
                 <?php foreach ($rows as $row) { ?>
-                <tr id="track_<?php echo $this->e($row['trackId']); ?>">
+                <tr id="track_<?php echo $this->e($row['trackId']); ?>" data-object-type="<?php echo $this->e($row['type']); ?>" data-object-id="<?php echo $this->e($row['item']->getId()); ?>">
                     <?php echo $this->raw($this->renderRow($row)); ?>
                 </tr>
                 <?php } ?>

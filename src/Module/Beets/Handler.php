@@ -32,12 +32,22 @@ namespace Ampache\Module\Beets;
  */
 abstract class Handler
 {
+    /** beets name => [Ampache name, sprintf format], or what beets names its own way never reaches Ampache */
+    protected const array FIELD_MAPPING = [
+        'disc' => ['disk', '%d'],
+        'length' => ['time', '%d'],
+        'comments' => ['comment', '%s'],
+        'bitrate' => ['bitrate', '%d'],
+        'mb_trackid' => ['mbid', '%s'],
+        'albumtype' => ['release_type', '%s'],
+        'albumstatus' => ['release_status', '%s'],
+        'catalognum' => ['catalog_number', '%s'],
+        'albumdisambig' => ['version', '%s'],
+        'disctitle' => ['disksubtitle', '%s'],
+    ];
+
     // Seperator between command and arguments
     protected string $commandSeperator;
-
-    /** @var array<string, array{string, string}> */
-    protected array $fieldMapping = [];
-
     private Catalog $handler;
     private string $handlerCommand;
 
@@ -90,9 +100,10 @@ abstract class Handler
      */
     protected function mapFields(array $song): array
     {
-        foreach ($this->fieldMapping as $from => $to) {
-            [$key, $format] = $to;
-            $song[$key]     = sprintf($format, $song[$from]);
+        foreach (static::FIELD_MAPPING as $from => [$key, $format]) {
+            if (isset($song[$from])) {
+                $song[$key] = sprintf($format, $song[$from]);
+            }
         }
 
         $song['genre'] = preg_split('/[\s]?[,|;][\s?]/', (string) $song['genre']);

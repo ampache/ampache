@@ -35,6 +35,12 @@ use Override;
  */
 class CliHandler extends Handler
 {
+    /** beets web leaves `path` out and streams by id, so only the command line has a file to read */
+    protected const array FIELD_MAPPING = [
+        ...parent::FIELD_MAPPING,
+        'path' => ['file', '%s'],
+    ];
+
     /**
      * Beets command
      */
@@ -50,19 +56,6 @@ class CliHandler extends Handler
      * Format string for the '-f' argument from 'beet ls'
      */
     protected string $fieldFormat = '$';
-
-    /**
-     * Defines the differences between beets and ampache fields
-     * @var array<string, array{string, string}>
-     */
-    #[Override]
-    protected array $fieldMapping = [
-        'disc' => ['disk', '%d'],
-        'path' => ['file', '%s'],
-        'length' => ['time', '%d'],
-        'comments' => ['comment', '%s'],
-        'bitrate' => ['bitrate', '%d']
-    ];
 
     /**
      * All stored beets fields

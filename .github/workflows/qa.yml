@@ -10,9 +10,10 @@ jobs:
   build:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: ['ubuntu-latest']
-        php: ['8.5']
+        php: ['8.5', '8.6']
     steps:
       - uses: actions/checkout@v7
 
@@ -47,9 +48,16 @@ jobs:
           command: composer install --no-interaction --no-progress --prefer-dist
 
       - name: Run test suite
+        if: matrix.php == '8.5'
         run: composer run-script qa
 
+      - name: Run syntax check and unit tests
+        # php-cs-fixer refuses to run above PHP 8.5 for now, the style check stays with the 8.5 run
+        if: matrix.php != '8.5'
+        run: composer run-script syntax && composer run-script tests
+
       - name: Run NPM audit (omit dev)
+        if: matrix.php == '8.5'
         run: npm audit --omit=dev
 
   stan:

@@ -71,8 +71,8 @@ trait RepositoryTestTrait
         );
 
         static::assertNotSame(
-            spl_object_hash($result),
-            spl_object_hash($this->subject->prototype())
+            $result,
+            $this->subject->prototype()
         );
     }
 }

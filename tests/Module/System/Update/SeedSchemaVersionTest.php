@@ -46,6 +46,12 @@ class SeedSchemaVersionTest extends TestCase
         );
     }
 
+    // a dump of a compressed database brings it back, and 32k/64k pages or innodb_file_per_table off refuse it
+    public function testSeedHasNoCompressedTable(): void
+    {
+        self::assertStringNotContainsString('ROW_FORMAT=COMPRESSED', (string) file_get_contents(self::SEED_FILE));
+    }
+
     public function testSeedVersionIsAKnownMigration(): void
     {
         $version = $this->getSeedVersion();

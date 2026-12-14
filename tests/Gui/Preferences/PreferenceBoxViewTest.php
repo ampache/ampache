@@ -25,7 +25,9 @@ declare(strict_types=1);
 
 namespace Ampache\Gui\Preferences;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Repository\Model\User;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class PreferenceBoxViewTest extends TestCase
@@ -102,6 +104,22 @@ class PreferenceBoxViewTest extends TestCase
         $this->assertSame(4, $this->view([])->getColumnCount());
         $this->assertTrue($this->view([], server: true)->showsAdminControls());
         $this->assertSame(6, $this->view([], server: true)->getColumnCount(), 'apply-to-all and level add two columns');
+    }
+
+    // the filter only knew the English label, so a French admin typing what the page shows found nothing
+    #[RunInSeparateProcess]
+    public function testTheFilterMatchesTheLabelAsTranslated(): void
+    {
+        AmpConfig::set('lang', 'fr_FR', true);
+        load_gettext();
+
+        $text = $this->view([])->searchText(
+            $this->item('page_title_icons', 'theme', null, 'Show an icon for the page type in the browser tab title')
+        );
+
+        $this->assertStringContainsString('icône', $text);
+        $this->assertStringContainsString('titre', $text);
+        $this->assertStringContainsString('browser tab title', $text, 'the English label still matches');
     }
 
     public function testTheFilterMatchesTheNameTheLabelAndTheHelp(): void
