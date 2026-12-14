@@ -365,6 +365,10 @@ final readonly class FolderRepository implements FolderRepositoryInterface
 
         $placeholders = implode(',', array_fill(0, count($catalogIds), '?'));
         $filterSql    = $this->catalogFilterSql('folder_map', $userId);
+        $withdrawnSql = WithdrawnFilter::conditionFor('song', '`folder_map`.`object_id`', $userId);
+        if ($withdrawnSql !== '') {
+            $filterSql .= " AND (NOT `folder_map`.`object_type` <=> 'song' OR " . $withdrawnSql . ')';
+        }
 
         $result = $this->connection->query(
             "SELECT `folder_map`.`object_id`, `folder_map`.`object_type` FROM `folder_map` INNER JOIN `folder` ON `folder`.`id` = `folder_map`.`folder_id` WHERE `folder`.`parent` IS NULL AND `folder`.`catalog` IN ({$placeholders}){$filterSql} ORDER BY `folder_map`.`name`;",

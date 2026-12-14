@@ -225,6 +225,26 @@ class FolderRepositoryTest extends TestCase
         self::assertSame([], $this->subject->getCatalogIdsWithFolderMap([]));
     }
 
+    public function testGetCatalogRootChildrenHoldsBackDisabledSongsFromANonManager(): void
+    {
+        $result = $this->createMock(PDOStatement::class);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(
+                self::logicalAnd(
+                    self::stringContains("NOT `folder_map`.`object_type` <=> 'song' OR "),
+                    self::stringContains('`song_wd`.`enabled`')
+                ),
+                [7]
+            )
+            ->willReturn($result);
+
+        $result->method('fetch')->willReturn(false);
+
+        $this->subject->getCatalogRootChildren([7], 5);
+    }
+
     /**
      * folder_map rows carry their own `catalog` column, so a folder listing must honor the opt-in
      * `catalog_filter` feature the same way every other browse type does -- folders were the one type

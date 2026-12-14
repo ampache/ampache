@@ -93,8 +93,7 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                             ? ($albumId > 0 ? $web_path . '/albums.php?action=show&album=' . $albumId : '')
                             : ($diskId > 0 ? $web_path . '/albums.php?action=show_disk&album_disk=' . $diskId : '');
 
-                        // per-song action row (album, add to playlist, rating/flag placeholder) mirroring the
-                        // regular flow in playback/web_player.phtml, which random/democratic streams skip
+                        // per-song action row (album, add to playlist, rating/flag) that random/democratic streams skip in web_player.phtml
                         $showAlbum = T_('Show Album');
                         $actions   = ($albumLink !== '')
                             ? '<a href="javascript:NavigateTo(\'' . $albumLink . '\')" title="' . $showAlbum . '">' . Ui::get_material_symbol('album', $showAlbum) . '</a> | '
