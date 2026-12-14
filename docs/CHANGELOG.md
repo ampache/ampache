@@ -218,6 +218,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * DAAP
   * Logging in no longer fails with a server error, and logging out ends the session
   * Songs stream when `use_auth` is on instead of answering an empty body
+* A web player or API transcode target no longer overrides `transcode_TYPE = false` for that format
 
 ## Ampache 8.5.0
 

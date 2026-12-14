@@ -567,8 +567,9 @@ class Stream
      */
     public static function get_stream_types_for_type(string $type, ?string $player = 'webplayer'): array
     {
-        $types     = [];
-        $transcode = self::_transcode_mode('transcode_' . $type, AmpConfig::get('transcode_' . $type));
+        $types         = [];
+        $transcode_raw = AmpConfig::get('transcode_' . $type);
+        $transcode     = self::_transcode_mode('transcode_' . $type, $transcode_raw);
         if ($player !== '') {
             $player_setting   = 'transcode_player_' . $player . '_' . $type;
             $player_transcode = AmpConfig::get($player_setting);
@@ -577,8 +578,8 @@ class Stream
                 // Override the default TYPE transcoding behavior on a per-player basis
                 // (e.g. transcode_player_webplayer_flac = "required")
                 $transcode = self::_transcode_mode($player_setting, $player_transcode);
-            } elseif ($player_encode) {
-                // an output format named for this player (e.g. encode_player_webplayer_target = "ogg") means transcoding to it is available
+            } elseif ($player_encode && ($transcode !== 'false' || in_array($transcode_raw, [null, ''], true))) {
+                // a player output format makes transcoding available, unless the type is explicitly set to false
                 $transcode = 'allowed';
             }
         }
