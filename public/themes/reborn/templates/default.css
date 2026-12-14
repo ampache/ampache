@@ -1886,7 +1886,7 @@ table.search-rules-table > tbody > tr:hover {
 
     .search-panel {
         border-right: 2px solid var(--amp-border);
-        flex: 0 0 280px;
+        flex: 0 0 380px;
         padding-right: 20px;
     }
 
