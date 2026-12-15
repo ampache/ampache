@@ -34,8 +34,8 @@ final class FollowerQuery implements QueryInterface
 
     protected string $base = "SELECT %%SELECT%% FROM `user_follower` ";
 
-    // a row is rendered and returned as the account doing the following, so the id has to be that user, not the follow
-    protected string $select = "`user_follower`.`follow_user` AS `id`";
+    // a row is returned as the account doing the following (`user`); `follow_user` is the account being followed
+    protected string $select = "`user_follower`.`user` AS `id`";
 
     /** @var string[] $sorts */
     protected array $sorts = [
@@ -109,9 +109,9 @@ final class FollowerQuery implements QueryInterface
             case 'create_date':
             case 'last_seen':
             case 'username':
-                // a row is rendered as the account doing the following, so these sort that account, not the follow
+                // a row is the account doing the following, so these sort that account, not the follow
                 $sql = sprintf('`user`.`%s`', $field);
-                $query->set_join('LEFT', '`user`', '`user`.`id`', '`user_follower`.`follow_user`', 100);
+                $query->set_join('LEFT', '`user`', '`user`.`id`', '`user_follower`.`user`', 100);
                 break;
             default:
                 $sql = '';

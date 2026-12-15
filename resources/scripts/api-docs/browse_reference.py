@@ -89,8 +89,8 @@ TYPES: dict[str, dict[str, object]] = {
         "items": "follows",
         "match": "nothing (this browse has no text filters)",
         "notes": [
-            "A row is one follow: `user` is the account being followed and `follow_user` is the account following them.",
-            "The `followers` method sets `user` for you, so a `cond` sent with it narrows that list further rather than replacing it.",
+            "A row is one follow: `user` is the account doing the following and `follow_user` is the account being followed; each row is returned as the `user` account.",
+            "The `followers` method sets `follow_user` for you, so a `cond` sent with it narrows that list further rather than replacing it.",
         ],
     },
     "genre": {
@@ -267,7 +267,7 @@ FILTERS: dict[str, tuple[str, str]] = {
     "enabled": ("0 or 1", "Send `1` for enabled {items}, `0` for disabled ones."),
     "equal": ("string", "{Match} is exactly this value. Matching is case insensitive."),
     "exact_match": ("string", "Alias of `equal`."),
-    "follow_user": ("user id", "Only follows made by this user."),
+    "follow_user": ("user id", "Only follows of this user, i.e. the people following them."),
     "fullname": ("string", "The full name contains this value."),
     "gather_type": ("string", "Only catalogs gathering this media type: `music`, `video` or `podcast`."),
     "gather_types": (
@@ -405,7 +405,7 @@ FILTER_OVERRIDES: dict[str, dict[str, tuple[str, str]]] = {
         "regex_not_match": ("regex", "Neither the folder name nor its full path matches this MySQL regular expression."),
     },
     "follower": {
-        "user": ("user id", "Only follows of this user, i.e. the people following them."),
+        "user": ("user id", "Only follows made by this user, i.e. the people they follow."),
     },
     "genre": {
         "genre": ("genre id", "Only this genre id."),
@@ -501,7 +501,7 @@ SORTS: dict[str, str] = {
     "expire": "How many days the share lasts.",
     "external_link": "The license URL.",
     "follow_date": "When the follow was made.",
-    "follow_user": "The id of the user doing the following.",
+    "follow_user": "The id of the user being followed.",
     "fullname": "The user's full name.",
     "fullname_public": "Whether the user shows their full name publicly.",
     "gather_types": "The media type the catalog gathers: `music`, `video` or `podcast`.",
@@ -621,8 +621,8 @@ SORT_OVERRIDES: dict[str, dict[str, str]] = {
         "username": "Username of the account doing the following.",
         "last_seen": "When the account doing the following was last seen.",
         "create_date": "When the account doing the following was created.",
-        "user": "The id of the account being followed.",
-        "follow_user": "The id of the account doing the following.",
+        "user": "The id of the account doing the following.",
+        "follow_user": "The id of the account being followed.",
         "follow_date": "When the follow was made.",
     },
     "genre": {
