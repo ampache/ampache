@@ -95,7 +95,7 @@ final class Followers6Method
 
         $browse->set_sort_order(html_entity_decode((string) ($input['sort'] ?? '')), ['follow_date','DESC']);
 
-        $browse->set_filter('user', $leadUser->getId());
+        $browse->set_filter('follow_user', $leadUser->getId());
 
         $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
 
