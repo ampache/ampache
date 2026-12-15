@@ -237,7 +237,7 @@ final class ApiHandler implements ApiHandlerInterface
             $input['auth'] = hash('sha256', $input['auth']);
             if (!Session::read($input['auth'])) {
                 // clear any stale row under this id before recreating it
-                Session::destroy($input['auth']);
+                Session::destroy_api($input['auth']);
                 Session::create([
                     'apikey' => $input['auth'],
                     'username' => $user->username,
