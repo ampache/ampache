@@ -129,7 +129,7 @@ abstract class AbstractToggleFollowMethod implements MethodInterface
         $this->userFollowToggler->toggle($leader, $user);
 
         $response->getBody()->write(
-            $output->success($apiVersion, 'follow toggled for: ' . $user->getId())
+            $output->success($apiVersion, 'follow toggled for: ' . $leader->getId())
         );
 
         return $response;

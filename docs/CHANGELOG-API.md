@@ -66,6 +66,8 @@
   * A song with custom metadata whose field name isn't a valid XML name (like `~length`) made the whole response unreadable; the name is now made valid
 * `stats` (API4, API5, API6 and API8)
   * `type=artist` with `filter=random` is faster
+* `toggle_follow` (API4, API5, API6 and API8)
+  * The success message gives the id of the user followed or unfollowed, not your own
 
 ## API 8.5.0
 
