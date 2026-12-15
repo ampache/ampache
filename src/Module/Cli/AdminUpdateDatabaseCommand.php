@@ -51,7 +51,7 @@ final class AdminUpdateDatabaseCommand extends Command
             ->usage('<bold>  admin:updateDatabase</end> <comment> ## ' . T_('Display database update information') . '</end><eol/>');
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         $updated    = false;
         $interactor = $this->io();
@@ -76,7 +76,7 @@ final class AdminUpdateDatabaseCommand extends Command
             );
             $interactor->eol();
 
-            return;
+            return 1;
         }
 
         // an empty or partial schema has no version to migrate from, so the installer is the only way forward
@@ -87,7 +87,7 @@ final class AdminUpdateDatabaseCommand extends Command
             );
             $interactor->eol();
 
-            return;
+            return 1;
         }
 
         /* HINT: db version string (e.g. 5.2.0 Build: 006) */
@@ -141,7 +141,7 @@ final class AdminUpdateDatabaseCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         // Downgrade higher versions to the correct version
@@ -167,6 +167,8 @@ final class AdminUpdateDatabaseCommand extends Command
                         ),
                         true
                     );
+
+                    return 1;
                 }
             } else {
                 $interactor->error(
@@ -175,7 +177,7 @@ final class AdminUpdateDatabaseCommand extends Command
                 );
                 $interactor->eol();
 
-                return;
+                return 1;
             }
         }
 
@@ -195,7 +197,7 @@ final class AdminUpdateDatabaseCommand extends Command
                         true
                     );
 
-                    return;
+                    return 1;
                 }
             } else {
                 $interactor->warn(
@@ -242,6 +244,8 @@ final class AdminUpdateDatabaseCommand extends Command
                 }
             }
         }
+
+        return 0;
     }
 
     #[Override]
