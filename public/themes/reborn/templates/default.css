@@ -998,6 +998,9 @@ span#sidebar-header-content::after {
 
 #rightbar #rb_action .submenu li {
     margin: 0;
+    width: auto;
+    display: block;
+    padding-bottom: 0;
 }
 
 #rightbar .submenu a {
