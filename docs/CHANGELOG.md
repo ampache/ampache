@@ -142,6 +142,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * A missing artist's page shows Loading... while its albums come from MusicBrainz
 * The artist page's Songs, Top Tracks and Similar Songs tabs can be sorted by their column headers
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
+* Upgrading on MySQL stopped at `Database 794004` with error 1093 (#4632)
+* `admin:updateDatabase` exits with 1 when the update fails or cannot run, so scripts and cron jobs see it (#4632)
+* On MySQL, a song moved to another artist stopped with error 1093 while the old artist's catalog map was cleaned
 * Beets catalogs
   * Verifying no longer moves songs to the wrong artist or album when their name starts with a number
   * Beets catalogs load their database file or server uri again
