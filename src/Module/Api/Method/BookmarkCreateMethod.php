@@ -100,7 +100,7 @@ final class BookmarkCreateMethod implements MethodInterface
         }
 
         $objectId = (int) $input['filter'];
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $position = (int) $input['position'];
         $comment  = (isset($input['client'])) ? scrub_in((string) $input['client']) : null;
         $time     = (isset($input['date'])) ? (int) $input['date'] : time();

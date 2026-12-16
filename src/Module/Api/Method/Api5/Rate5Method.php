@@ -99,7 +99,7 @@ final class Rate5Method implements MethodInterface
             }
         }
 
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $object_id = (int) $input['id'];
         $rating    = (string) $input['rating'];
 

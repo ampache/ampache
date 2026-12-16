@@ -54,7 +54,9 @@
 
 ### Fixed (860000)
 
-* `get_art` (ALL)
+* `rate`, `flag`, `get_bookmark`, `playlist_add`, `search_group`, `stats` and other methods taking `type` (ALL)
+  * A type in another case such as `Song` works instead of saving nothing or answering empty
+* `get_art` (API6 and API8)
   * A smartlist, an empty playlist or an unknown id answers 404 instead of a server error
 * `live_stream_create` (API6 and API8)
   * An invalid `site_url` is refused instead of a server error

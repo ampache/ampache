@@ -102,7 +102,7 @@ final class Flag5Method implements MethodInterface
             }
         }
 
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $object_id = (int) $input['id'];
         $flag      = filter_var($input['flag'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
 

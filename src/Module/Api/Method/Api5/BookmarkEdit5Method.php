@@ -100,7 +100,7 @@ final class BookmarkEdit5Method implements MethodInterface
         }
 
         $object_id = $input['filter'];
-        $type      = $input['type'];
+        $type      = strtolower((string) $input['type']);
         $position  = (int) filter_var($input['position'], FILTER_SANITIZE_NUMBER_INT);
         $comment   = (isset($input['client'])) ? scrub_in((string) $input['client']) : 'AmpacheAPI';
         $time      = (isset($input['date'])) ? (int) $input['date'] : time();

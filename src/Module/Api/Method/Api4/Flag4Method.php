@@ -81,7 +81,7 @@ final class Flag4Method implements MethodInterface
             return $response;
         }
         ob_end_clean();
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $object_id = $input['id'];
         $flag      = filter_var($input['flag'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
         $user_id   = null;

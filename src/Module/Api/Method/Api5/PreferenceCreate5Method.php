@@ -123,7 +123,7 @@ final class PreferenceCreate5Method implements MethodInterface
             return $this->writeBadRequest($response, $output, $apiVersion, $pref_name, 'filter');
         }
 
-        $type = (string) $input['type'];
+        $type = strtolower((string) $input['type']);
         if (!in_array(strtolower($type), ['boolean', 'integer', 'string', 'special'])) {
             return $this->writeBadRequest($response, $output, $apiVersion, $type, 'type');
         }

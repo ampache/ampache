@@ -113,7 +113,7 @@ abstract class AbstractRateMethod implements MethodInterface
             }
         }
 
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $objectId = (int) $filter;
         $rating   = (string) $input['rating'];
 

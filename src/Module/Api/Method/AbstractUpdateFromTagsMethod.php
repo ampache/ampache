@@ -113,7 +113,7 @@ abstract class AbstractUpdateFromTagsMethod implements MethodInterface
             );
         }
 
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $objectId = (int) $filter;
 
         // confirm the correct data

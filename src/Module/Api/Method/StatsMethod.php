@@ -119,7 +119,7 @@ final class StatsMethod implements MethodInterface
             );
         }
 
-        $type   = (string) $input['type'];
+        $type   = strtolower((string) $input['type']);
         $offset = max(0, (int) ($input['offset'] ?? 0));
         $limit  = max(0, (int) ($input['limit'] ?? 0));
         if ($limit === 0) {

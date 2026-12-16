@@ -90,7 +90,7 @@ final class GetExternalMetadataMethod implements MethodInterface
             }
         }
 
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $objectId = (int) $input['filter'];
 
         // confirm the correct data

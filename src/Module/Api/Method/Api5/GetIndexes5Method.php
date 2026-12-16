@@ -105,8 +105,8 @@ final class GetIndexes5Method implements MethodInterface
             );
         }
 
-        $albumArtist = ((string) $input['type'] == 'album_artist');
-        $type        = ($albumArtist) ? 'artist' : (string) $input['type'];
+        $albumArtist = (strtolower((string) $input['type']) == 'album_artist');
+        $type        = ($albumArtist) ? 'artist' : strtolower((string) $input['type']);
 
         if (
             !$this->configContainer->get(ConfigurationKeyEnum::ALLOW_VIDEO)

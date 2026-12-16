@@ -85,7 +85,7 @@ final class SearchRulesMethod implements MethodInterface
             );
         }
 
-        $type = (string) $input['filter'];
+        $type = strtolower((string) $input['filter']);
 
         // confirm the correct data
         if (!in_array(strtolower($type), Search::VALID_TYPES)) {

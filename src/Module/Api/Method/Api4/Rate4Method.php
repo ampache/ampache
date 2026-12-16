@@ -77,7 +77,7 @@ final class Rate4Method implements MethodInterface
             return $response;
         }
         ob_end_clean();
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $object_id = (int) $input['id'];
         $rating    = (string) $input['rating'];
         // confirm the correct data

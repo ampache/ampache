@@ -123,7 +123,7 @@ abstract class AbstractGetArtMethod implements MethodInterface
             );
         }
 
-        $type = (string) $input['type'];
+        $type = strtolower((string) $input['type']);
 
         $this->checkTypeIsEnabled($type);
 

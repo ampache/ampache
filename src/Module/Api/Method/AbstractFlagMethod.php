@@ -117,7 +117,7 @@ abstract class AbstractFlagMethod implements MethodInterface
             }
         }
 
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $objectId = (int) $filter;
         $flag     = filter_var($input['flag'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
         $date     = (int) ($input['date'] ?? time());

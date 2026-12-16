@@ -76,7 +76,7 @@ final class GetSimilarMethod implements MethodInterface
             }
         }
 
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $objectId = (int) $input['filter'];
 
         // confirm the correct data

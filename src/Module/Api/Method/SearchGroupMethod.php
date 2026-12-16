@@ -133,7 +133,7 @@ final class SearchGroupMethod implements MethodInterface
         }
 
         // REST route `GET /search/{search_type}/groups` delivers {search_type} as `filter`, not `type`
-        $type = $input['filter'] ?? $input['type'] ?? 'all';
+        $type = strtolower((string) ($input['filter'] ?? $input['type'] ?? 'all'));
 
         if (
             $type === 'video'
