@@ -6,7 +6,7 @@ This page lists the filters and sorts the `user` browse accepts. Refer to the ma
 
 ## API methods using this browse
 
-`users`
+`followers`, `following`, `users`
 
 ## Available browse filters
 
@@ -22,6 +22,8 @@ e.g. `cond=starts_with,a`
 | `email`           | string  | The email address contains this value.                                                                                              |
 | `equal`           | string  | The full name, username or email is exactly this value.                                                                             |
 | `exact_match`     | string  | Alias of `equal`.                                                                                                                   |
+| `followed_by`     | user id | Only accounts this user follows.                                                                                                    |
+| `follower_of`     | user id | Only accounts that follow this user.                                                                                                |
 | `fullname`        | string  | The full name contains this value.                                                                                                  |
 | `id`              | array   | Only these user ids. It takes a list, which `cond` cannot send, so `cond=id,1` builds an empty list and the browse returns nothing. |
 | `like`            | string  | The full name, username or email contains this value.                                                                               |
@@ -46,6 +48,7 @@ e.g. `sort=access,DESC`
 | `create_date`     | When the account was created.                                                                                    |
 | `disabled`        | Disabled accounts group together.                                                                                |
 | `email`           | Email address.                                                                                                   |
+| `follow_date`     | When the follow was made.                                                                                        |
 | `fullname`        | The user's full name.                                                                                            |
 | `fullname_public` | Whether the user shows their full name publicly.                                                                 |
 | `id`              | The user id, which is the order the accounts were created in.                                                    |

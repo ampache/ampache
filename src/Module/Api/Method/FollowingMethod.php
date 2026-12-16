@@ -30,8 +30,8 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\User;
-use Ampache\Repository\UserFollowerRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -48,7 +48,7 @@ final class FollowingMethod implements MethodInterface
 
     public function __construct(
         private ConfigContainerInterface $configContainer,
-        private UserFollowerRepositoryInterface $userFollowerRepository,
+        private BrowseFactoryInterface $browseFactory,
     ) {}
 
     /**
@@ -62,12 +62,16 @@ final class FollowingMethod implements MethodInterface
      * username = (string) $username //optional
      * offset   = (integer) //optional
      * limit    = (integer) //optional
+     * cond     = (string) Apply additional filters to the browse using ';' separated comma string pairs //optional
+     * sort     = (string) sort name or comma separated key pair. Order default 'follow_date,DESC' //optional
      *
      * @param array{
      *     filter?: int|string,
      *     username?: string,
      *     offset?: int,
      *     limit?: int,
+     *     cond?: string,
+     *     sort?: string,
      *     api_format: string,
      *     auth: string,
      * } $input
@@ -121,7 +125,14 @@ final class FollowingMethod implements MethodInterface
             return $response;
         }
 
-        $results = $this->userFollowerRepository->getFollowing($leader);
+        $browse = $this->browseFactory->create(null, false);
+        $browse->set_user_id($user);
+        $browse->set_type('user');
+        $browse->set_sort_order(html_entity_decode((string) ($input['sort'] ?? '')), ['follow_date', 'DESC']);
+        $browse->set_filter('followed_by', $leader->getId());
+        $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
+
+        $results = $browse->get_objects();
         if ($results === []) {
             $response->getBody()->write(
                 $output->writeEmpty($apiVersion, 'user')

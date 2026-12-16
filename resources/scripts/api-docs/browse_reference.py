@@ -454,6 +454,8 @@ FILTER_OVERRIDES: dict[str, dict[str, tuple[str, str]]] = {
         "regex_match": ("regex", "The full name, username or email matches this MySQL regular expression."),
         "regex_not_match": ("regex", "None of the full name, username or email matches this MySQL regular expression."),
         "disabled": ("0 or 1", "Send `1` for disabled accounts, `0` for active ones."),
+        "follower_of": ("user id", "Only accounts that follow this user."),
+        "followed_by": ("user id", "Only accounts this user follows."),
     },
     "video": {
         "add_gt": ("UNIX timestamp", "Only videos added to the catalog at or after this time."),

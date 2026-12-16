@@ -99573,6 +99573,12 @@
           },
           {
             "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cond"
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
           }
         ],
         "responses": {

@@ -2472,12 +2472,14 @@ Get a list of people that this user follows
 
 **NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent. A numeric `filter` is an id, but `username` is always a name.
 
-| Input      | Type    | Description                                           | Optional |
-|------------|---------|-------------------------------------------------------|---------:|
-| 'filter'   | string  | User id or username of the user to get following list |      YES |
-| 'username' | string  | Alias of `filter`                                     |      YES |
-| 'offset'   | integer | Return results starting from this index position      |      YES |
-| 'limit'    | integer | Maximum number of results to return                   |      YES |
+| Input      | Type    | Description                                                                   | Optional |
+|------------|---------|-------------------------------------------------------------------------------|---------:|
+| 'filter'   | string  | User id or username of the user to get following list                         |      YES |
+| 'username' | string  | Alias of `filter`                                                             |      YES |
+| 'offset'   | integer | Return results starting from this index position                              |      YES |
+| 'limit'    | integer | Maximum number of results to return                                           |      YES |
+| 'cond'     | string  | Apply additional filters to the browse using ';' separated comma string pairs |      YES |
+| 'sort'     | string  | Sort name or comma separated key pair. Default 'follow_date,DESC'             |      YES |
 
 * return array
 

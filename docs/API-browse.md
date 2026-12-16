@@ -57,7 +57,7 @@ Each page lists every filter and sort that browse accepts, and what each one doe
 | [Artist Browse](https://ampache.org/api/browse/artist-browse)                   | `artist`          | `artists`, `browse`, `genre_artists`, `label_artists`                                                |
 | [Catalog Browse](https://ampache.org/api/browse/catalog-browse)                 | `catalog`         | `browse`, `catalogs`                                                                                 |
 | [Folder Browse](https://ampache.org/api/browse/folder-browse)                   | `folder`          | `folders`                                                                                            |
-| [Follower Browse](https://ampache.org/api/browse/follower-browse)               | `follower`        | `followers`                                                                                          |
+| [Follower Browse](https://ampache.org/api/browse/follower-browse)               | `follower`        | -                                                                                                    |
 | [Genre Browse](https://ampache.org/api/browse/genre-browse)                     | `tag`             | `genres`                                                                                             |
 | [Label Browse](https://ampache.org/api/browse/label-browse)                     | `label`           | `labels`                                                                                             |
 | [License Browse](https://ampache.org/api/browse/license-browse)                 | `license`         | `licenses`                                                                                           |
@@ -69,7 +69,7 @@ Each page lists every filter and sort that browse accepts, and what each one doe
 | [Share Browse](https://ampache.org/api/browse/share-browse)                     | `share`           | `shares`                                                                                             |
 | [Smartlist Browse](https://ampache.org/api/browse/smartplaylist-browse)         | `smartplaylist`   | `smartlists`, `user_smartlists`                                                                      |
 | [Song Browse](https://ampache.org/api/browse/song-browse)                       | `song`            | `album_disk_songs`, `album_songs`, `artist_songs`, `browse`, `genre_songs`, `license_songs`, `songs` |
-| [User Browse](https://ampache.org/api/browse/user-browse)                       | `user`            | `users`                                                                                              |
+| [User Browse](https://ampache.org/api/browse/user-browse)                       | `user`            | `followers`, `following`, `users`                                                                    |
 | [Video Browse](https://ampache.org/api/browse/video-browse)                     | `video`           | `browse`, `videos`                                                                                   |
 
 **NOTE** A browse usually maps to one database table. `playlist_search` is the exception: it reads
@@ -113,6 +113,8 @@ A filter sent to a browse that does not list it is ignored, and logged as an unk
 | `flagged_gt`          | `album`, `album_disk`, `artist`, `playlist`, `podcast_episode`, `song`, `video`                                                                                                                                  |
 | `flagged_lt`          | `album`, `album_disk`, `artist`, `playlist`, `podcast_episode`, `song`, `video`                                                                                                                                  |
 | `follow_user`         | `follower`                                                                                                                                                                                                       |
+| `followed_by`         | `user`                                                                                                                                                                                                           |
+| `follower_of`         | `user`                                                                                                                                                                                                           |
 | `fullname`            | `user`                                                                                                                                                                                                           |
 | `gather_type`         | `catalog`                                                                                                                                                                                                        |
 | `gather_types`        | `catalog`                                                                                                                                                                                                        |

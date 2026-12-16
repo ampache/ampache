@@ -6,10 +6,6 @@ This page lists the filters and sorts the `follower` browse accepts. Refer to th
 
 **NOTE** The `followers` method sets `follow_user` for you, so a `cond` sent with it narrows that list further rather than replacing it.
 
-## API methods using this browse
-
-`followers`
-
 ## Available browse filters
 
 Send filters in the `cond` parameter as `filter,value` pairs, separated by `;`

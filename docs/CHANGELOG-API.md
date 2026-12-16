@@ -7,7 +7,9 @@
 * `users`, `following`, `timeline`, `friends_timeline`, `last_shouts`, `now_playing`, `democratic`, `user_preferences`, `system_preferences` (API8)
   * Lists carry `total_count` and `md5` beside the items, and an empty list carries them too
 * `following` (API8)
-  * Accepts `offset` and `limit`
+  * Accepts `offset`, `limit`, `cond` and `sort`
+* `followers`, `following`, `user` browse (API8)
+  * Both lists take every user filter and sort, plus `follow_date`; new `follower_of` and `followed_by` filters
 * `api_force_version` preference (ALL)
   * `Block API access` refuses every API request from an account, for users who don't need the API
 * `play_queue_save`, `play_queue`, `play_queues`, `play_queue_edit`, `play_queue_remove`, `play_queue_delete` (API8)

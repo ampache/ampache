@@ -36,6 +36,8 @@ final class UserQuery implements QueryInterface
         'email',
         'equal',
         'exact_match',
+        'followed_by',
+        'follower_of',
         'fullname',
         'id',
         'like',
@@ -58,6 +60,7 @@ final class UserQuery implements QueryInterface
         'create_date',
         'disabled',
         'email',
+        'follow_date',
         'fullname_public',
         'fullname',
         'id',
@@ -153,6 +156,14 @@ final class UserQuery implements QueryInterface
             case 'not_starts_with':
                 $filter_sql = $this->_no_name_field_matches("NOT LIKE '" . Dba::escape($value) . "%'");
                 break;
+            case 'follower_of':
+                // accounts following this user
+                $query->set_join_and('INNER', '`user_follower`', '`user_follower`.`user`', '`user`.`id`', '`user_follower`.`follow_user`', (string) (int) $value, 100);
+                break;
+            case 'followed_by':
+                // accounts this user follows
+                $query->set_join_and('INNER', '`user_follower`', '`user_follower`.`follow_user`', '`user`.`id`', '`user_follower`.`user`', (string) (int) $value, 100);
+                break;
             case 'access':
             case 'disabled':
                 $filter_sql = sprintf(' `user`.`%s` = ', $filter) . (int) $value . " AND ";
@@ -169,7 +180,10 @@ final class UserQuery implements QueryInterface
      */
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
-        $sql = match ($field) {
+        // the follow date only exists once a follow filter has joined the follow
+        $followed = $query->get_filter('follower_of') !== null || $query->get_filter('followed_by') !== null;
+        $sql      = match ($field) {
+            'follow_date' => ($followed) ? '`user_follower`.`follow_date`' : '',
             'access', 'city', 'create_date', 'disabled', 'email', 'fullname_public', 'fullname', 'id', 'last_seen', 'state', 'username', 'website' => sprintf('`user`.`%s`', $field),
             default => '',
         };

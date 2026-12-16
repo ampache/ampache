@@ -619,6 +619,8 @@ class Query
             case 'season_lg':
             case 'season_lt':
             case 'song_artist':
+            case 'followed_by':
+            case 'follower_of':
             case 'to_user':
             case 'top50':
             case 'unplayed':
