@@ -72,4 +72,10 @@ class UserFollowDatabaseTest extends BrowseDatabaseTestCase
         self::assertSame([self::$third], $this->browse('user', ['follower_of' => self::$first]));
         self::assertSame([self::$first], $this->browse('user', ['follower_of' => self::$second]));
     }
+
+    public function testTheOldFollowerFiltersAreAliases(): void
+    {
+        self::assertSame([self::$third], $this->browse('user', ['follow_user' => self::$first]));
+        self::assertEqualsCanonicalizing([self::$second, self::$third], $this->browse('user', ['user' => self::$first]));
+    }
 }

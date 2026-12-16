@@ -4,6 +4,8 @@ This page lists the filters and sorts the `user` browse accepts. Refer to the ma
 
 **NOTE** Users have no rating or favorite of their own, so this browse has no `user_flag` or `user_rating` filters.
 
+**NOTE** The `follower` browse type is an alias of this one, with `follow_user` and `user` as aliases of `follower_of` and `followed_by`.
+
 ## API methods using this browse
 
 `followers`, `following`, `users`
@@ -22,6 +24,7 @@ e.g. `cond=starts_with,a`
 | `email`           | string  | The email address contains this value.                                                                                              |
 | `equal`           | string  | The full name, username or email is exactly this value.                                                                             |
 | `exact_match`     | string  | Alias of `equal`.                                                                                                                   |
+| `follow_user`     | user id | Alias of `follower_of`.                                                                                                             |
 | `followed_by`     | user id | Only accounts this user follows.                                                                                                    |
 | `follower_of`     | user id | Only accounts that follow this user.                                                                                                |
 | `fullname`        | string  | The full name contains this value.                                                                                                  |
@@ -33,6 +36,7 @@ e.g. `cond=starts_with,a`
 | `regex_match`     | regex   | The full name, username or email matches this MySQL regular expression.                                                             |
 | `regex_not_match` | regex   | None of the full name, username or email matches this MySQL regular expression.                                                     |
 | `starts_with`     | string  | The full name, username or email starts with this value.                                                                            |
+| `user`            | user id | Alias of `followed_by`.                                                                                                             |
 | `username`        | string  | The username contains this value.                                                                                                   |
 
 ## Available browse sorts

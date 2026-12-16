@@ -36,6 +36,7 @@ final class UserQuery implements QueryInterface
         'email',
         'equal',
         'exact_match',
+        'follow_user',
         'followed_by',
         'follower_of',
         'fullname',
@@ -47,6 +48,7 @@ final class UserQuery implements QueryInterface
         'regex_match',
         'regex_not_match',
         'starts_with',
+        'user',
         'username',
     ];
 
@@ -156,10 +158,12 @@ final class UserQuery implements QueryInterface
             case 'not_starts_with':
                 $filter_sql = $this->_no_name_field_matches("NOT LIKE '" . Dba::escape($value) . "%'");
                 break;
+            case 'follow_user':
             case 'follower_of':
                 // accounts following this user
                 $query->set_join_and('INNER', '`user_follower`', '`user_follower`.`user`', '`user`.`id`', '`user_follower`.`follow_user`', (string) (int) $value, 100);
                 break;
+            case 'user':
             case 'followed_by':
                 // accounts this user follows
                 $query->set_join_and('INNER', '`user_follower`', '`user_follower`.`follow_user`', '`user`.`id`', '`user_follower`.`user`', (string) (int) $value, 100);
@@ -181,7 +185,7 @@ final class UserQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         // the follow date only exists once a follow filter has joined the follow
-        $followed = $query->get_filter('follower_of') !== null || $query->get_filter('followed_by') !== null;
+        $followed = array_any(['follower_of', 'follow_user', 'followed_by', 'user'], static fn(string $name): bool => $query->get_filter($name) !== null);
         $sql      = match ($field) {
             'follow_date' => ($followed) ? '`user_follower`.`follow_date`' : '',
             'access', 'city', 'create_date', 'disabled', 'email', 'fullname_public', 'fullname', 'id', 'last_seen', 'state', 'username', 'website' => sprintf('`user`.`%s`', $field),

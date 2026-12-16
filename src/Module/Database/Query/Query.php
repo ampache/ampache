@@ -208,7 +208,6 @@ class Query
             'collection_items' => CollectionItemsQuery::FILTERS,
             'democratic' => DemocraticQuery::FILTERS,
             'folder' => FolderQuery::FILTERS,
-            'follower' => FollowerQuery::FILTERS,
             'label' => LabelQuery::FILTERS,
             'license', 'license_hidden' => LicenseQuery::FILTERS,
             'live_stream' => LiveStreamQuery::FILTERS,
@@ -619,6 +618,7 @@ class Query
             case 'season_lg':
             case 'season_lt':
             case 'song_artist':
+            case 'follow_user':
             case 'followed_by':
             case 'follower_of':
             case 'to_user':
@@ -980,9 +980,6 @@ class Query
                 break;
             case 'folder':
                 $this->queryType = new FolderQuery();
-                break;
-            case 'follower':
-                $this->queryType = new FollowerQuery();
                 break;
             case 'label':
                 $this->queryType = new LabelQuery();
