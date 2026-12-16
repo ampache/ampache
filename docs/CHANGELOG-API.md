@@ -44,6 +44,7 @@
 
 ### Changed (860000)
 
+* `playlist_remove_song`, `podcast_update` and `catalog_create` stay as permanent aliases, not scheduled for removal in API9
 * `collection`, `collection_create`, `collection_edit`, `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)
   * A single item is now one object, as for the other types, not a one-element list under `collection` or `playlist_folder`
 * XML (API8)

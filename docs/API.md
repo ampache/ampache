@@ -300,7 +300,7 @@ All Data methods return HTTP 200 on success; see [API Errors](https://ampache.or
 * catalog
 * catalog_action
 * catalog_add
-* catalog_create (alias for catalog_add)
+* catalog_create (a permanent alias for catalog_add)
 * catalog_delete
 * catalog_file
 * catalog_folder
@@ -370,7 +370,7 @@ All Data methods return HTTP 200 on success; see [API Errors](https://ampache.or
 * playlist_generate
 * playlist_hash **Ampache 6.6.0+**
 * playlist_remove (Replaces playlist_remove_song) **Ampache 8.0.0+**
-* playlist_remove_song (**Deprecated**, will be removed in **API9** — use playlist_remove)
+* playlist_remove_song (use playlist_remove; this name stays as a permanent alias)
 * playlist_songs
 * podcasts
 * podcast
@@ -415,7 +415,7 @@ All Data methods return HTTP 200 on success; see [API Errors](https://ampache.or
 * update_art
 * update_artist_info
 * update_from_tags
-* update_podcast
+* update_podcast (`podcast_update` stays as a permanent alias)
 * upload **Ampache 8.0.0+**
 * url_to_song
 * user
