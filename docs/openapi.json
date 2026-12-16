@@ -101544,7 +101544,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "name of the queue, normally the client that saved it"
+            "description": "id of the queue; the name of the client that saved it also works"
           }
         ],
         "responses": {
@@ -101590,7 +101590,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "name of the queue, normally the client that saved it"
+            "description": "id of the queue; the name of the client that saved it also works"
           },
           {
             "in": "query",
@@ -101679,7 +101679,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "name of the queue, normally the client that saved it"
+            "description": "id of the queue; the name of the client that saved it also works"
           }
         ],
         "responses": {
@@ -101727,7 +101727,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "name of the queue, normally the client that saved it"
+            "description": "id of the queue; the name of the client that saved it also works"
           },
           {
             "in": "query",

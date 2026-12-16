@@ -53,7 +53,7 @@ final class PlayQueue8Method implements MethodInterface
      *
      * A saved queue in play order, with the item and the second to resume from.
      *
-     * filter = (string) name of the queue; the most recently saved queue when omitted //optional
+     * filter = (string) id of the queue, or the name of the client that saved it; the most recently saved queue when omitted //optional
      *
      * @param array{
      *     filter?: string,

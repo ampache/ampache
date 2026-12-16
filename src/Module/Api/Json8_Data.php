@@ -2402,6 +2402,7 @@ final class Json8_Data
      * A list of saved play queues, or one queue with its contents.
      *
      * @param array<int, array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,
@@ -2427,6 +2428,7 @@ final class Json8_Data
      * play_queues_array
      *
      * @param array<int, array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,
@@ -2454,7 +2456,7 @@ final class Json8_Data
         $JSON = [];
         foreach ($queues as $queue) {
             $row = [
-                'id' => $queue['client'],
+                'id' => (string) $queue['id'],
                 'client' => $queue['client'],
                 'name' => $queue['name'],
                 'time' => $queue['time'],

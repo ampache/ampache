@@ -90,6 +90,16 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
         }
     }
 
+    public function getClientById(int $userId, int $queueId): ?string
+    {
+        $client = $this->connection->fetchOne(
+            'SELECT `client` FROM `user_playlist_queue` WHERE `user` = ? AND `id` = ?',
+            [$userId, $queueId]
+        );
+
+        return ($client === false || $client === null) ? null : (string) $client;
+    }
+
     public function getCount(int $userId, string $client): int
     {
         return (int) $this->connection->fetchOne(
@@ -149,6 +159,19 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
         return (in_array($name, [false, null, ''], true)) ? null : (string) $name;
     }
 
+    public function getQueueId(int $userId, string $client): int
+    {
+        $this->connection->query(
+            'INSERT IGNORE INTO `user_playlist_queue` (`user`, `client`) VALUES (?, ?)',
+            [$userId, $client]
+        );
+
+        return (int) $this->connection->fetchOne(
+            'SELECT `id` FROM `user_playlist_queue` WHERE `user` = ? AND `client` = ?',
+            [$userId, $client]
+        );
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -168,7 +191,7 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
     }
 
     /**
-     * @return list<array{client: string, name: ?string, time: int, count: int}>
+     * @return list<array{id: int, client: string, name: ?string, time: int, count: int}>
      */
     public function getQueues(int $userId, bool $withStreams = false): array
     {
@@ -177,9 +200,12 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
             [$userId]
         );
 
+        $rows = $result->fetchAll(PDO::FETCH_ASSOC);
+
         $queues = [];
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
+        foreach ($rows as $row) {
             $queues[] = [
+                'id' => $this->getQueueId($userId, (string) $row['client']),
                 'client' => (string) $row['client'],
                 'name' => ($row['name'] === null || $row['name'] === '') ? null : (string) $row['name'],
                 'time' => (int) $row['time'],

@@ -25,8 +25,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
   * `run:updateCatalog -k` and `run:updateCatalogFolder -k` skip garbage collection; run `-t` once at the end
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
-* Database 860006
-  * New `rating_average`, `musicbrainz_cache` and `wanted_download` tables
+* Database 860007
+  * New `rating_average`, `musicbrainz_cache`, `wanted_download` and `user_playlist_queue` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
   * New `song`.`file_sort`, `user_playlist`.`name` and `random_type` columns, and `tmp_playlist_data`.`random_type`
   * `random` items allowed in `tmp_playlist_data`, and `random` and `democratic` in `user_playlist`.`object_type`

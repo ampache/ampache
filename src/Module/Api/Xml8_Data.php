@@ -1373,6 +1373,7 @@ final class Xml8_Data
      * A list of saved play queues, or one queue with its contents.
      *
      * @param array<int, array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,
@@ -1390,7 +1391,7 @@ final class Xml8_Data
 
         $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
         foreach ($queues as $queue) {
-            $string .= "<play_queue id=\"" . htmlspecialchars($queue['client'], ENT_QUOTES) . "\">\n"
+            $string .= "<play_queue id=\"" . $queue['id'] . "\">\n"
                 . "\t<client><![CDATA[" . $queue['client'] . "]]></client>\n"
                 . "\t<name><![CDATA[" . ($queue['name'] ?? '') . "]]></name>\n"
                 . "\t<time>" . $queue['time'] . "</time>\n"

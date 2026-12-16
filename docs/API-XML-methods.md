@@ -2281,7 +2281,7 @@ One saved queue in play order, with the item and the second to resume from. `cur
 
 | Input    | Type   | Description                                                | Optional |
 |----------|--------|------------------------------------------------------------|---------:|
-| 'filter' | string | Name of the queue (Default: the most recently saved queue) |      YES |
+| 'filter' | string | Id of the queue   (Default: the most recently saved queue) |      YES |
 
 * return
 
@@ -2362,7 +2362,7 @@ Rename a saved queue, or change the item and the second it resumes from. An empt
 
 | Input      | Type    | Description                                       | Optional |
 |------------|---------|---------------------------------------------------|---------:|
-| 'filter'   | string  | Name of the queue                                 |       NO |
+| 'filter'   | string  | Id of the queue                                   |       NO |
 | 'name'     | string  | Display name of the queue                         |      YES |
 | 'current'  | integer | 1-based position of the item to resume            |      YES |
 | 'position' | integer | Seconds played of the current item, 65535 at most |      YES |
@@ -2402,7 +2402,7 @@ Remove the item at a position; the items after it move up by one. Removing the l
 
 | Input    | Type    | Description                            | Optional |
 |----------|---------|----------------------------------------|---------:|
-| 'filter' | string  | Name of the queue                      |       NO |
+| 'filter' | string  | Id of the queue                        |       NO |
 | 'track'  | integer | 1-based position of the item to remove |       NO |
 
 * return object
@@ -2420,9 +2420,9 @@ Remove the item at a position; the items after it move up by one. Removing the l
 
 Delete a saved queue. The objects in it are untouched.
 
-| Input    | Type   | Description       | Optional |
-|----------|--------|-------------------|---------:|
-| 'filter' | string | Name of the queue |       NO |
+| Input    | Type   | Description     | Optional |
+|----------|--------|-----------------|---------:|
+| 'filter' | string | Id of the queue |       NO |
 
 * return object
 

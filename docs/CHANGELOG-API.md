@@ -8,6 +8,7 @@
   * Save the queue a client is playing with its current item and second, and restore it from any client, as Subsonic `savePlayQueue` does
   * A queue can be named and held per client, with no limit on its size
   * REST: `/play-queues`, `/play-queues/{play_queue_id}` and `/play-queues/{play_queue_id}/items`
+  * Every queue has a numeric `id`; `filter` takes it, or the name of the client that saved the queue
 * `smartlist_create`, `smartlist_edit` (API8)
   * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
   * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`

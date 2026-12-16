@@ -547,6 +547,7 @@ final class XmlOutput implements ApiOutputInterface
      *
      * @param 8 $apiVersion
      * @param array<int, array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,

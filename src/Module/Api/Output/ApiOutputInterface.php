@@ -405,6 +405,7 @@ interface ApiOutputInterface
      * Saved play queues, as a list or as one queue with its contents. API8 only.
      *
      * @param array<int, array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,

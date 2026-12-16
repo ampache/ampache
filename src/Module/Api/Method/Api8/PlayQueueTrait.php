@@ -59,6 +59,7 @@ trait PlayQueueTrait
      * One saved queue with its contents.
      *
      * @return array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,
@@ -90,6 +91,7 @@ trait PlayQueueTrait
         }
 
         return [
+            'id' => $this->playQueueRepository->getQueueId($userId, $client),
             'client' => $client,
             'name' => $this->playQueueRepository->getName($userId, $client),
             'time' => $this->playQueueRepository->getTime($userId, $client) ?? time(),
@@ -111,7 +113,12 @@ trait PlayQueueTrait
     private function queueKey(array $input, int $userId, bool $required = true): string
     {
         if (isset($input['filter']) && (string) $input['filter'] !== '') {
-            return substr(scrub_in((string) $input['filter']), 0, 254);
+            $filter = substr(scrub_in((string) $input['filter']), 0, 254);
+
+            // a number names a queue by its id; a client with a numeric name is still found by passing the id of its queue
+            return (ctype_digit($filter))
+                ? ($this->playQueueRepository->getClientById($userId, (int) $filter) ?? $filter)
+                : $filter;
         }
 
         if ($required) {
