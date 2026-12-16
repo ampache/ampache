@@ -135,6 +135,20 @@ class Stream
     }
 
     /**
+     * find_now_playing_id
+     *
+     * Returns the id a play of this item is already recorded under, so a client reports into that row instead of adding its own.
+     */
+    public static function find_now_playing_id(int $object_id, string $type, int $uid): ?string
+    {
+        $sql = "SELECT `id` FROM `now_playing` WHERE `object_id` = ? AND `object_type` = ? AND `user` = ? ORDER BY `expire` DESC LIMIT 1;";
+        $id  = Dba::read($sql, [$object_id, strtolower($type), $uid]);
+        $row = Dba::fetch_assoc($id);
+
+        return isset($row['id']) ? (string) $row['id'] : null;
+    }
+
+    /**
      * garbage_collection
      *
      * This will garbage collect the Now Playing data,

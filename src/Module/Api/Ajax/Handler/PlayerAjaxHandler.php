@@ -228,6 +228,8 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                     if (!$media->isNew()) {
                         $sid      = (string) ($user->streamtoken ?: session_id());
                         $time     = time();
+                        // the stream already recorded this play under its own session, so report into that row
+                        $nowId    = Stream::find_now_playing_id($objectId, $type, $user->getId()) ?? $sid;
                         $position = max(0, (int) $this->requestParser->getFromRequest('time'));
 
                         if ($action === 'play') {
@@ -246,10 +248,10 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
 
                             // resume is a fresh now_playing row, same as a first play: no partial-length math to get wrong
                             Stream::garbage_collection();
-                            Stream::insert_now_playing($objectId, $user->getId(), $media->time, $sid, $type, null, null, null, 'playing');
+                            Stream::insert_now_playing($objectId, $user->getId(), $media->time, $nowId, $type, null, null, null, 'playing');
                         } else {
                             // pause and stop are both "not playing": clear now_playing until play resumes
-                            Stream::delete_now_playing($sid, $objectId, $type, $user->getId());
+                            Stream::delete_now_playing($nowId, $objectId, $type, $user->getId());
                         }
 
                         $success = true;

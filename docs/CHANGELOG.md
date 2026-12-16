@@ -129,6 +129,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Writing art into a FLAC or Ogg file keeps the type of the picture it already held
 * The installer gives the admin its user name as full name instead of `Administrator`
 * The installer no longer alters each table's charset from a stale hard-coded list (#4618)
+* The web player reports a play into the stream's now playing row, so the home page shows a song once
 * A label name longer than its column is cut and logged as an error instead of failing the insert
 * The installer stops with the database error when a table cannot be created (#3349)
 * A fresh install creates `object_count_archive` with 32k/64k InnoDB pages or `innodb_file_per_table` off
