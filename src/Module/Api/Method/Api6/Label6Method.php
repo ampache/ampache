@@ -79,10 +79,10 @@ final class Label6Method
         ob_end_clean();
         switch ($input['api_format']) {
             case 'json':
-                echo Json6_Data::labels([$object_id], false);
+                echo Json6_Data::labels([$object_id], false, $input['auth']);
                 break;
             default:
-                echo Xml6_Data::labels([$object_id], $user);
+                echo Xml6_Data::labels([$object_id], $user, $input['auth']);
         }
 
         return true;

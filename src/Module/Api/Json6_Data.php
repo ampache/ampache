@@ -1045,7 +1045,7 @@ class Json6_Data
                 $results = self::videos($objects, $user, $auth);
                 break;
             case 'live_stream':
-                $results = self::live_streams($objects);
+                $results = self::live_streams($objects, true, $auth);
                 break;
             default:
                 /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
@@ -1062,11 +1062,11 @@ class Json6_Data
      * @param bool $object (whether to return as a named object array or regular array)
      * @return string JSON Object "label"
      */
-    public static function labels(array $objects, bool $object = true): string
+    public static function labels(array $objects, bool $object = true, string $auth = ''): string
     {
         self::$count = self::$count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $JSON        = self::labels_array($objects);
+        $JSON        = self::labels_array($objects, $auth);
 
         if ($object) {
             $output = [
@@ -1100,9 +1100,11 @@ class Json6_Data
      *     "mbid": null|string,
      *     "country": null|string,
      *     "active": bool,
+     *     "art": null|string,
+     *     "has_art": bool
      * }>
      */
-    public static function labels_array(array $objects): array
+    public static function labels_array(array $objects, string $auth = ''): array
     {
         self::$count = self::$count ?: count($objects);
         $objects     = Api::filter_objects($objects, self::$count, self::$offset, self::$limit);
@@ -1132,6 +1134,8 @@ class Json6_Data
                 "mbid" => $label->mbid,
                 "country" => $label->country,
                 "active" => (bool) $label->active,
+                "art" => Art::url((int) $label_id, 'label', $auth),
+                "has_art" => $label->has_art(),
             ];
         }
 
@@ -1225,11 +1229,11 @@ class Json6_Data
      * @param array<int|string> $objects
      * @param bool $object (whether to return as a named object array or regular array)
      */
-    public static function live_streams(array $objects, bool $object = true): string
+    public static function live_streams(array $objects, bool $object = true, string $auth = ''): string
     {
         self::$count = self::$count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $JSON        = self::live_streams_array($objects);
+        $JSON        = self::live_streams_array($objects, $auth);
 
         if ($object) {
             $output = [
@@ -1254,10 +1258,12 @@ class Json6_Data
      *     "url": null|string,
      *     "codec": null|string,
      *     "catalog": string,
-     *     "site_url": null|string
+     *     "site_url": null|string,
+     *     "art": null|string,
+     *     "has_art": bool
      * }>
      */
-    public static function live_streams_array(array $objects): array
+    public static function live_streams_array(array $objects, string $auth = ''): array
     {
         self::$count = self::$count ?: count($objects);
         $objects     = Api::filter_objects($objects, self::$count, self::$offset, self::$limit);
@@ -1275,7 +1281,9 @@ class Json6_Data
                 "url" => $live_stream->url,
                 "codec" => $live_stream->codec,
                 "catalog" => (string) $live_stream->catalog,
-                "site_url" => $live_stream->site_url
+                "site_url" => $live_stream->site_url,
+                "art" => Art::url((int) $live_stream_id, 'live_stream', $auth),
+                "has_art" => $live_stream->has_art(),
             ];
         }
 

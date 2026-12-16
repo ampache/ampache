@@ -114,10 +114,10 @@ final class LiveStreamCreate6Method
         ob_end_clean();
         switch ($input['api_format']) {
             case 'json':
-                echo Json6_Data::live_streams([(int) $results], false);
+                echo Json6_Data::live_streams([(int) $results], false, $input['auth']);
                 break;
             default:
-                echo Xml6_Data::live_streams([(int) $results], $user);
+                echo Xml6_Data::live_streams([(int) $results], $user, true, $input['auth']);
         }
 
         return true;
