@@ -114,6 +114,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Per-user library totals
+  * Live streams, playlists, shares, genres, labels, licenses and users update each user's counts as they change
+  * With `catalog_filter` on, only users who can see the catalog are changed
 * Remote catalogs
   * A remote server on your own network is allowed; loopback and metadata addresses stay refused
   * The catalog settings page sets the username and password a remote catalog logs in with

@@ -68,7 +68,7 @@ class PodcastDeleterTest extends TestCase
         $this->subject->deleteEpisode([$episode]);
     }
 
-    public function testDeleteEpisodeRefreshesTheEpisodeAndUserCounts(): void
+    public function testDeleteEpisodeRecountsTheEpisodes(): void
     {
         $episode = $this->createMock(Podcast_Episode::class);
         $episode->method('getId')->willReturn(42);
@@ -77,12 +77,12 @@ class PodcastDeleterTest extends TestCase
         $this->catalogCounter->expects(static::once())
             ->method('count')
             ->with(CountableTableEnum::PODCAST_EPISODE);
-        $this->userRepository->expects(static::once())->method('getAllIds')->willReturn([]);
+        $this->userRepository->expects(static::never())->method('getAllIds')->willReturn([]);
 
         $this->subject->deleteEpisode([$episode]);
     }
 
-    public function testDeleteRefreshesBothCountsAndUserCountsOnce(): void
+    public function testDeleteRecountsPodcastsAndEpisodes(): void
     {
         $podcast = $this->createMock(Podcast::class);
         $podcast->method('getId')->willReturn(21);
@@ -97,7 +97,7 @@ class PodcastDeleterTest extends TestCase
 
                 return 0;
             });
-        $this->userRepository->expects(static::once())->method('getAllIds')->willReturn([]);
+        $this->userRepository->expects(static::never())->method('getAllIds')->willReturn([]);
 
         $this->subject->delete($podcast);
 

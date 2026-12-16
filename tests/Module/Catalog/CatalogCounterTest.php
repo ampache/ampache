@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Catalog;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Repository\UpdateInfoRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
@@ -40,6 +41,23 @@ class CatalogCounterTest extends TestCase
     private UpdateInfoRepositoryInterface&MockObject $updateInfoRepository;
     private UserRepositoryInterface&MockObject $userRepository;
 
+    public function testAdjustCopiesTheStoredTotalToEveryUserWhenNoFilterApplies(): void
+    {
+        $this->updateInfoRepository->method('getAllCounts')->willReturn(['live_stream' => 4]);
+
+        $copied = [];
+        $this->userRepository->method('setUserDataForAll')
+            ->willReturnCallback(function (string $key, float|int|string $value) use (&$copied): void {
+                $copied[$key] = $value;
+            });
+        $this->userRepository->expects(static::never())->method('countForUser');
+        $this->userRepository->expects(static::never())->method('adjustUserDataForCatalog');
+
+        $this->subject->adjust(CountableTableEnum::LIVE_STREAM, -1);
+
+        self::assertSame(['live_stream' => 4], $copied);
+    }
+
     public function testAdjustDoesNothingWhenEveryDeltaIsZero(): void
     {
         $this->connection->expects(static::never())->method('query');
@@ -47,6 +65,34 @@ class CatalogCounterTest extends TestCase
         $this->updateInfoRepository->expects(static::never())->method('setCountByKey');
 
         $this->subject->adjust(CountableTableEnum::SONG, 0);
+    }
+
+    public function testAdjustMovesOnlyTheUsersWhoSeeTheCatalogWhenFiltered(): void
+    {
+        AmpConfig::set('catalog_filter', true, true);
+
+        $this->updateInfoRepository->method('getAllFloatCounts')->willReturn([
+            'song' => 41.0,
+            'song_time' => 400.0,
+            'song_size' => 8.5,
+            'video_time' => 0.0,
+            'podcast_episode_time' => 0.0,
+        ]);
+
+        $moved = [];
+        $this->userRepository->method('adjustUserDataForCatalog')
+            ->willReturnCallback(function (string $key, float|int $delta, int $catalogId) use (&$moved): void {
+                $moved[$key] = [$delta, $catalogId];
+            });
+        $this->userRepository->expects(static::never())->method('countForUser');
+        $this->userRepository->expects(static::never())->method('getAllIds');
+
+        $this->subject->adjust(CountableTableEnum::SONG, -1, -200, -4.0, 7);
+
+        self::assertSame(
+            ['song' => [-1, 7], 'items' => [-1, 7], 'time' => [-200, 7], 'size' => [-4.0, 7]],
+            $moved
+        );
     }
 
     public function testAdjustMovesTheStoredTotalsWithoutReadingAnyTable(): void
@@ -108,6 +154,21 @@ class CatalogCounterTest extends TestCase
         self::assertSame(0.0, $stored['song_size']);
     }
 
+    public function testAdjustRecountsWhenFilteredAndTheCatalogIsUnknown(): void
+    {
+        AmpConfig::set('catalog_filter', true, true);
+
+        $this->userRepository->expects(static::never())->method('adjustUserDataForCatalog');
+        $this->userRepository->expects(static::once())->method('getAllIds')->willReturn([5]);
+        $this->userRepository->expects(static::once())
+            ->method('countForUser')
+            ->with('live_stream', 5, true)
+            ->willReturn(3);
+        $this->userRepository->expects(static::once())->method('setUserData')->with(5, 'live_stream', 3);
+
+        $this->subject->adjust(CountableTableEnum::LIVE_STREAM, 1);
+    }
+
     public function testCountCatalogReachesPodcastEpisodesThroughTheirPodcast(): void
     {
         $this->connection->expects(static::once())
@@ -134,6 +195,18 @@ class CatalogCounterTest extends TestCase
             ['items' => 0, 'time' => 0, 'size' => 0],
             $this->subject->countCatalog(0, 'music')
         );
+    }
+
+    public function testCountCopiesTheServerTotalToEveryUserWhenNoFilterApplies(): void
+    {
+        $this->connection->method('fetchOne')->willReturn(6);
+        $this->updateInfoRepository->method('getAllCounts')->willReturn(['live_stream' => 6]);
+
+        $this->userRepository->expects(static::once())
+            ->method('setUserDataForAll')
+            ->with('live_stream', 6);
+
+        self::assertSame(6, $this->subject->count(CountableTableEnum::LIVE_STREAM));
     }
 
     public function testCountForCatalogAllowsEveryTableThatCarriesOne(): void
@@ -342,6 +415,27 @@ class CatalogCounterTest extends TestCase
         self::assertSame(5, $counts['album']);
     }
 
+    public function testRefreshUserCountsCountsEachFilteredTablePerUser(): void
+    {
+        AmpConfig::set('catalog_filter', true, true);
+
+        $this->userRepository->method('getAllIds')->willReturn([5, 9]);
+        $this->userRepository->method('countForUser')->willReturnCallback(
+            static fn(string $table, int $userId, bool $filtered): int => $userId * 10 + (int) $filtered
+        );
+
+        $written = [];
+        $this->userRepository->method('setUserData')
+            ->willReturnCallback(function (int $userId, string $key, float|int|string $value) use (&$written): void {
+                $written[$userId][$key] = $value;
+            });
+
+        $this->subject->refreshUserCounts([CountableTableEnum::LIVE_STREAM, CountableTableEnum::SEARCH]);
+
+        self::assertSame(['live_stream' => 51, 'search' => 50], $written[5]);
+        self::assertSame(['live_stream' => 91, 'search' => 90], $written[9]);
+    }
+
     public function testSetStoredCountIsWhatTheReadCacheFollows(): void
     {
         $this->updateInfoRepository->expects(static::once())
@@ -358,6 +452,7 @@ class CatalogCounterTest extends TestCase
 
     protected function setUp(): void
     {
+        AmpConfig::set('catalog_filter', false, true);
         $this->connection           = $this->createMock(DatabaseConnectionInterface::class);
         $this->updateInfoRepository = $this->createMock(UpdateInfoRepositoryInterface::class);
         $this->userRepository       = $this->createMock(UserRepositoryInterface::class);
@@ -367,5 +462,10 @@ class CatalogCounterTest extends TestCase
             $this->updateInfoRepository,
             $this->userRepository
         );
+    }
+
+    protected function tearDown(): void
+    {
+        AmpConfig::set('catalog_filter', false, true);
     }
 }
