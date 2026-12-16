@@ -54,11 +54,15 @@
 
 ### Fixed (860000)
 
+* `flag` (API4, API5, API6 and API8)
+  * A `flag` that is not a boolean is refused, and `flag=false` removes the flag in API4
+* `playlist_create` (API6 and API8)
+  * An unknown `type` or an empty `name` is refused instead of creating a public or nameless playlist
 * `share_edit` (API4, API5, API6 and API8)
   * `stream=true` and `download=true` are read as true, and the description is stored as typed
-* `live_stream_edit` (ALL)
+* `live_stream_edit` (API6 and API8)
   * The name is stored as typed instead of as html entities
-* `preference_edit` (ALL)
+* `preference_edit` (API5, API6 and API8)
   * A value that does not fit the preference type is refused
 * `bookmark_create` (API6 and API8)
   * Returns the bookmark it created, not the newest one that matches

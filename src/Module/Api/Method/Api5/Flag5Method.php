@@ -104,7 +104,21 @@ final class Flag5Method implements MethodInterface
 
         $type      = (string) $input['type'];
         $object_id = (int) $input['id'];
-        $flag      = make_bool($input['flag']);
+        $flag      = filter_var($input['flag'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+        if ($flag === null) {
+            return $response->withBody(
+                $this->streamFactory->createStream(
+                    $output->error(
+                        $apiVersion,
+                        ErrorCodeEnum::BAD_REQUEST,
+                        sprintf('Bad Request: %s', (string) $input['flag']),
+                        self::ACTION,
+                        'flag'
+                    )
+                )
+            );
+        }
 
         // confirm the correct data
         if (!Userflag::is_valid(strtolower($type))) {

@@ -83,11 +83,17 @@ final class Flag4Method implements MethodInterface
         ob_end_clean();
         $type      = (string) $input['type'];
         $object_id = $input['id'];
-        $flag      = (bool) $input['flag'];
+        $flag      = filter_var($input['flag'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
         $user_id   = null;
         if ($user->id > 0) {
             $user_id = $user->id;
         }
+        if ($flag === null) {
+            Api4::message('error', 'Bad Request: flag', '400', $input['api_format']);
+
+            return $response;
+        }
+
         // confirm the correct data
         if (!Userflag::is_valid(strtolower($type))) {
             Api4::message('error', 'Incorrect object type' . ' ' . $type, '401', $input['api_format']);

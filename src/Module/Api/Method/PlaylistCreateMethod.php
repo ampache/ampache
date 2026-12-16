@@ -72,10 +72,20 @@ final class PlaylistCreateMethod implements MethodInterface
             );
         }
 
-        $name = (string) $input['name'];
+        $name = trim((string) $input['name']);
         $type = $input['type'] ?? 'private';
-        if ($type !== 'private') {
-            $type = 'public';
+        if ($name === '' || !in_array($type, ['private', 'public'], true)) {
+            $response->getBody()->write(
+                $output->error(
+                    $apiVersion,
+                    ErrorCodeEnum::BAD_REQUEST,
+                    sprintf('Bad Request: %s', ($name === '') ? 'name' : $type),
+                    self::ACTION,
+                    ($name === '') ? 'name' : 'type'
+                )
+            );
+
+            return $response;
         }
 
         $objectId = Playlist::create($name, $type, $user->getId(), false);

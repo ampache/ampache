@@ -119,8 +119,22 @@ abstract class AbstractFlagMethod implements MethodInterface
 
         $type     = (string) $input['type'];
         $objectId = (int) $filter;
-        $flag     = make_bool($input['flag']);
+        $flag     = filter_var($input['flag'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
         $date     = (int) ($input['date'] ?? time());
+
+        if ($flag === null) {
+            $response->getBody()->write(
+                $output->error(
+                    $apiVersion,
+                    ErrorCodeEnum::BAD_REQUEST,
+                    sprintf('Bad Request: %s', (string) $input['flag']),
+                    static::ACTION,
+                    'flag'
+                )
+            );
+
+            return $response;
+        }
 
         // confirm the correct data
         if (!Userflag::is_valid(strtolower($type))) {

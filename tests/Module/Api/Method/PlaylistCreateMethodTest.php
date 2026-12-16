@@ -27,12 +27,14 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\User;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 
 /**
  * Creating the playlist goes through the Playlist::create() database static, so only the missing
@@ -53,6 +55,45 @@ class PlaylistCreateMethodTest extends MockeryTestCase
             'api6' => [6],
             'api8' => [8],
         ];
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string, 3: string}>
+     */
+    public static function refusedInputProvider(): array
+    {
+        return [
+            'unknown type' => ['Mix', 'bogus', 'Bad Request: bogus', 'type'],
+            'empty name' => ['', 'private', 'Bad Request: name', 'name'],
+            'blank name' => ['   ', 'public', 'Bad Request: name', 'name'],
+        ];
+    }
+
+    #[DataProvider(methodName: 'refusedInputProvider')]
+    public function testHandleRefusesAnUnknownTypeAndAnEmptyName(string $name, string $type, string $message, string $field): void
+    {
+        $output = $this->mock(ApiOutputInterface::class);
+        $output->shouldReceive('error')
+            ->with(8, ErrorCodeEnum::BAD_REQUEST, $message, 'playlist_create', $field)
+            ->once()
+            ->andReturn('refused');
+
+        $body = $this->mock(StreamInterface::class);
+        $body->shouldReceive('write')->with('refused')->once();
+        $response = $this->mock(ResponseInterface::class);
+        $response->shouldReceive('getBody')->andReturn($body);
+
+        $this->assertSame(
+            $response,
+            $this->subject->handle(
+                $this->mock(GatekeeperInterface::class),
+                $response,
+                $output,
+                ['name' => $name, 'type' => $type, 'api_format' => 'json', 'auth' => 'some-auth'],
+                $this->mock(User::class),
+                8
+            )
+        );
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
