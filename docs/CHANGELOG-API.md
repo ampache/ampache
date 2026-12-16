@@ -54,6 +54,10 @@
 
 ### Fixed (860000)
 
+* `user_edit` (API6 and API8)
+  * `disable=0` re-enables the edited account, not the caller's
+  * An invalid `email` or `website` is refused instead of reported as updated
+  * An empty `fullname`, `email`, `website`, `state` or `city` clears the field
 * `search_group` (API6 and API8), `random` (API8)
   * Labels, and any other type whose feature is disabled, are left out or refused instead of returned
 * `handshake` (ALL)

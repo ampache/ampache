@@ -156,11 +156,18 @@ abstract class AbstractUserEditMethod implements MethodInterface
             return $this->writeBadRequest($response, $output, $apiVersion, (string) $username);
         }
 
+        // a field that is present is written, so an empty value clears it; one that is invalid is refused before anything is changed
         $fullname = $input['fullname'] ?? null;
-        $email    = (array_key_exists('email', $input)) ? urldecode($input['email']) : null;
-        $website  = (isset($input['website']))
-            ? filter_var(urldecode($input['website']), FILTER_VALIDATE_URL) ?: null
-            : null;
+        $email    = (array_key_exists('email', $input)) ? trim(urldecode($input['email'])) : null;
+        if ($email !== null && $email !== '' && !Mailer::validate_address($email)) {
+            return $this->writeBadRequest($response, $output, $apiVersion, 'email');
+        }
+
+        $website = (isset($input['website'])) ? trim(urldecode($input['website'])) : null;
+        if ($website !== null && $website !== '' && !filter_var($website, FILTER_VALIDATE_URL)) {
+            return $this->writeBadRequest($response, $output, $apiVersion, 'website');
+        }
+
         $state              = $input['state'] ?? null;
         $city               = $input['city'] ?? null;
         $disable            = (isset($input['disable'])) ? (int) $input['disable'] : null;
@@ -175,29 +182,29 @@ abstract class AbstractUserEditMethod implements MethodInterface
             $updateUser->update_password('', $password);
         }
 
-        if ($fullname) {
+        if ($fullname !== null) {
             $updateUser->update_fullname($fullname);
         }
 
-        if ($email && Mailer::validate_address($email)) {
+        if ($email !== null) {
             $updateUser->update_email($email);
         }
 
-        if ($website) {
+        if ($website !== null) {
             $updateUser->update_website($website);
         }
 
-        if ($state) {
+        if ($state !== null) {
             $updateUser->update_state($state);
         }
 
-        if ($city) {
+        if ($city !== null) {
             $updateUser->update_city($city);
         }
 
-        if ((int) $user->disabled === 0 && $disable === 1) {
+        if ((int) $updateUser->disabled === 0 && $disable === 1) {
             $this->userStateToggler->disable($updateUser);
-        } elseif ((int) $user->disabled === 1 && $disable === 0) {
+        } elseif ((int) $updateUser->disabled === 1 && $disable === 0) {
             $this->userStateToggler->enable($updateUser);
         }
 
