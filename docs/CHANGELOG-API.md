@@ -61,10 +61,9 @@
   * A missing object is 4704 in `get_lyrics`, `get_external_metadata`, `user_edit` and `user_delete`, not 4710
   * A refused right is 4742, not 4703 or 4710, in `user_edit`, `user_delete`, `collection_delete`, `upload`, `download` and playlist folders
   * A missing parameter is reported by its name as `errorType`, not `system`
+  * An error written by a method now sets its HTTP status, as an exception already did; API6 and older still answer 200
 * `quickconnect_initiate` (API8)
   * `app_version` carries the app version; `version` selects the API version and is no longer read as the app version
-* Errors (API8)
-  * An error written by a method now sets its HTTP status, as an exception already did; API6 and older still answer 200
 * `playlist_create` (API6 and API8), `smartlist_create` and `collection_create` (API8)
   * A guest cannot create a list, as in the web interface
 * `cond=flagged_by`, `rated_by` and `played_by` (ALL)
