@@ -61,6 +61,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Changed (8.6.0)
 
+* The podcast RSS feed gives an album's MusicBrainz release as `href` on `podcast:season` instead of a separate `atom:link`
 * Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses; Popular stays cron cached
 * `cleanup:consolidateStats` consolidates in batches of 250,000 plays, each in its own transaction
 * `debug_level` levels are renamed, and failures and job summaries log at levels 2 to 4 instead of 5

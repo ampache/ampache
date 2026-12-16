@@ -80,10 +80,7 @@ foreach ($item->getMedias() as $media) { ?>
 <?php   } ?>
             <itunes:duration><?php echo $this->e($media['length']); ?></itunes:duration>
 <?php   if (!empty($media['season'])) { ?>
-            <podcast:season<?php echo (!empty($media['season_name'])) ? ' name="' . $this->e($media['season_name']) . '"' : ''; ?>><?php echo $this->e($media['season']); ?></podcast:season>
-<?php   }
-    if (!empty($media['release_url'])) { ?>
-            <atom:link rel="related" type="text/html" href="<?php echo $this->e($media['release_url']); ?>"/>
+            <podcast:season<?php echo (!empty($media['season_name'])) ? ' name="' . $this->e($media['season_name']) . '"' : ''; ?><?php echo (!empty($media['release_url'])) ? ' href="' . $this->e($media['release_url']) . '"' : ''; ?>><?php echo $this->e($media['season']); ?></podcast:season>
 <?php   }
     if (!empty($media['episode'])) { ?>
             <podcast:episode><?php echo $this->e($media['episode']); ?></podcast:episode>
