@@ -56,6 +56,9 @@ class Api
     ];
 
     public const int DEFAULT_VERSION = 8; // AMPACHE_VERSION
+
+    /** The `api_force_version` value that closes the API to an account */
+    public const int FORCE_VERSION_BLOCKED = -1;
     /**
      * This dict contains all known api-methods (key) and their respective handler (value)
      *

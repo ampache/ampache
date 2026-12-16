@@ -1068,7 +1068,7 @@ class Preference extends database_object
             ],
             'lang' => array_keys(get_languages()),
             'localplay_controller' => array_keys(LocalPlayTypeEnum::TYPE_MAPPING),
-            'api_force_version' => [0, ...Api::API_VERSIONS],
+            'api_force_version' => [Api::FORCE_VERSION_BLOCKED, 0, ...Api::API_VERSIONS],
             'ratingmatch_stars' => [
                 '0',
                 '1',

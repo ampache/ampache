@@ -201,6 +201,28 @@ final class ApiHandler implements ApiHandlerInterface
             : null;
         $userId      = $user->id ?? -1;
         $api_version = (int) Preference::get_by_user($userId, 'api_force_version');
+        // -1 closes the API to this account, whatever version it asks for
+        if ($api_version === Api::FORCE_VERSION_BLOCKED && $user instanceof User) {
+            $this->logger->warning(
+                'API access is disabled for user ' . $userId,
+                [LegacyLogger::CONTEXT_TYPE => self::class]
+            );
+
+            return $response
+                ->withStatus(403)
+                ->withBody(
+                    $this->streamFactory->createStream(
+                        $output->error(
+                            Api::DEFAULT_VERSION,
+                            ErrorCodeEnum::ACCESS_CONTROL_NOT_ENABLED,
+                            'Access Denied',
+                            $action,
+                            'system'
+                        )
+                    )
+                );
+        }
+
         // a forced version must still be enabled, or any user could reopen an api the admin turned off
         if (
             !in_array($api_version, Api::API_VERSIONS)

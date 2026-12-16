@@ -38,6 +38,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Trim the spaces around user names, emails, websites, states and cities, and drop websites that are no address
 * API
   * `podcast_episode_update` downloads an episode, and `update_podcast` takes `download` to fetch all pending ones
+  * `api_force_version` can block API access for an account
 * Play queue
   * The web player saves its queue and position as the `Ampache Web` play queue, with random items kept as streams
   * The queue and position are saved on play, pause, stop and closing the tab, not continuously

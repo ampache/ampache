@@ -35,6 +35,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
+use Ampache\Module\System\Preference;
 use Ampache\Module\System\Session;
 use Ampache\Module\User\Tracking\UserTrackerInterface;
 use Ampache\Repository\Model\User;
@@ -205,6 +206,19 @@ abstract class AbstractHandshakeMethod implements MethodInterface
                 if (!hash_equals(hash('sha256', $timestamp . $realpwd), $passphrase)) {
                     $client = null;
                 }
+            }
+
+            // the password has matched, so saying the account is closed to the API tells nothing a stranger could use
+            if ($client instanceof User && (int) Preference::get_by_user($userId, 'api_force_version') === Api::FORCE_VERSION_BLOCKED) {
+                debug_event(static::class, 'Login Failed: API access is disabled', 1);
+
+                return $this->writeInvalidHandshake(
+                    $response,
+                    $output,
+                    $apiVersion,
+                    'Received Invalid Handshake - API access is disabled for this account',
+                    'account'
+                );
             }
 
             if ($client instanceof User) {

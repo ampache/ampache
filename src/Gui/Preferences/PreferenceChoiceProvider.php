@@ -132,7 +132,7 @@ final readonly class PreferenceChoiceProvider implements PreferenceChoiceProvide
      */
     private function getApiVersions(): array
     {
-        $choices = [0 => T_('Off')];
+        $choices = [Api::FORCE_VERSION_BLOCKED => T_('Block API access'), 0 => T_('Off')];
         foreach (Api::API_VERSIONS as $version) {
             /* HINT: API version number */
             $choices[$version] = sprintf(T_('Allow API%s Only'), $version);

@@ -4,6 +4,8 @@
 
 ### Added (860000)
 
+* `api_force_version` preference (ALL)
+  * `Block API access` refuses every API request from an account, for users who don't need the API
 * `play_queue_save`, `play_queue`, `play_queues`, `play_queue_edit`, `play_queue_remove`, `play_queue_delete` (API8)
   * Save the queue a client is playing with its current item and second, and restore it from any client, as Subsonic `savePlayQueue` does
   * A queue can be named and held per client, with no limit on its size
