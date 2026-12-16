@@ -194,7 +194,7 @@ final class SearchGroup6Method
                             $output['search'][$key] = Json6_Data::artists_array($search, [], $user, $input['auth'], false);
                             break;
                         case 'label':
-                            $output['search'][$key] = Json6_Data::labels_array($search);
+                            $output['search'][$key] = Json6_Data::labels_array($search, $input['auth']);
                             break;
                         case 'playlist':
                             $output['search'][$key] = Json6_Data::playlists_array($search, $user, $input['auth']);

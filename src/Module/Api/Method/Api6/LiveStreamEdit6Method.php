@@ -135,10 +135,10 @@ final class LiveStreamEdit6Method
         ob_end_clean();
         switch ($input['api_format']) {
             case 'json':
-                echo Json6_Data::live_streams([$results], false);
+                echo Json6_Data::live_streams([$results], false, $input['auth']);
                 break;
             default:
-                echo Xml6_Data::live_streams([$results], $user);
+                echo Xml6_Data::live_streams([$results], $user, true, $input['auth']);
         }
 
         return true;

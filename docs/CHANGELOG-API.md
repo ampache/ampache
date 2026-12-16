@@ -4,6 +4,8 @@
 
 ### Added (693001)
 
+* `label`, `live_stream` objects (API6)
+  * Return `art` and `has_art`, as albums and artists do
 * Existing objects return more of their own properties (API6)
   * `playlist`: `creation_date`
   * `song`: `addition_time`, `update_time`, `skipcount`

@@ -132,7 +132,7 @@ final class AdvancedSearch6Method
                         echo Json6_Data::artists($results, [], $user, $input['auth']);
                         break;
                     case 'label':
-                        echo Json6_Data::labels($results);
+                        echo Json6_Data::labels($results, true, $input['auth']);
                         break;
                     case 'playlist':
                         echo Json6_Data::playlists($results, $user, $input['auth']);
@@ -172,7 +172,7 @@ final class AdvancedSearch6Method
                         echo Xml6_Data::artists($results, [], $user, $input['auth']);
                         break;
                     case 'label':
-                        echo Xml6_Data::labels($results, $user);
+                        echo Xml6_Data::labels($results, $user, $input['auth']);
                         break;
                     case 'playlist':
                         echo Xml6_Data::playlists($results, $user, $input['auth']);
