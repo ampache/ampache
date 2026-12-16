@@ -54,6 +54,8 @@
 
 ### Fixed (860000)
 
+* `playlist_create` (API6 and API8), `smartlist_create` and `collection_create` (API8)
+  * A guest cannot create a list, as in the web interface
 * `cond=flagged_by`, `rated_by` and `played_by` (ALL)
   * Another user's activity is only listed to an admin or when that user allows `allow_personal_info_recent`
 * `users` (API6 and API8)

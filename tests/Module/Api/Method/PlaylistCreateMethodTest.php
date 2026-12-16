@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\User;
@@ -69,6 +70,20 @@ class PlaylistCreateMethodTest extends MockeryTestCase
         ];
     }
 
+    public function testHandleRefusesAGuest(): void
+    {
+        $this->expectException(AccessFailedException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['name' => 'Mix', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->userWithAccess(5),
+            8
+        );
+    }
+
     #[DataProvider(methodName: 'refusedInputProvider')]
     public function testHandleRefusesAnUnknownTypeAndAnEmptyName(string $name, string $type, string $message, string $field): void
     {
@@ -90,7 +105,7 @@ class PlaylistCreateMethodTest extends MockeryTestCase
                 $response,
                 $output,
                 ['name' => $name, 'type' => $type, 'api_format' => 'json', 'auth' => 'some-auth'],
-                $this->mock(User::class),
+                $this->userWithAccess(25),
                 8
             )
         );
@@ -102,7 +117,7 @@ class PlaylistCreateMethodTest extends MockeryTestCase
         $gatekeeper = $this->mock(GatekeeperInterface::class);
         $response   = $this->mock(ResponseInterface::class);
         $output     = $this->mock(ApiOutputInterface::class);
-        $user       = $this->mock(User::class);
+        $user       = $this->userWithAccess(25);
 
         $this->expectException(RequestParamMissingException::class);
         $this->expectExceptionMessage(sprintf(T_('Bad Request: %s'), 'name'));
@@ -121,5 +136,13 @@ class PlaylistCreateMethodTest extends MockeryTestCase
     protected function setUp(): void
     {
         $this->subject = new PlaylistCreateMethod();
+    }
+
+    private function userWithAccess(int $access): User
+    {
+        $user         = $this->mock(User::class);
+        $user->access = $access;
+
+        return $user;
     }
 }

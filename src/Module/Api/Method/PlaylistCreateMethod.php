@@ -27,8 +27,10 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -56,7 +58,7 @@ final class PlaylistCreateMethod implements MethodInterface
      *     api_format: string,
      *     auth: string,
      * } $input
-     * @throws RequestParamMissingException
+     * @throws AccessFailedException|RequestParamMissingException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -66,6 +68,11 @@ final class PlaylistCreateMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
+        // a guest cannot create a list, as in the web interface
+        if ($user->access < AccessLevelEnum::USER->value) {
+            throw new AccessFailedException(sprintf('Require: %s', AccessLevelEnum::USER->value));
+        }
+
         if (!array_key_exists('name', $input)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'name')
