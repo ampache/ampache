@@ -102,6 +102,9 @@ final class GenreSongsMethod implements MethodInterface
 
         $browse->set_filter('tag', $objectId);
 
+        // Filter out disabled songs
+        $browse->set_filter('enabled', 1);
+
         $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
 
         $results = $browse->get_objects();

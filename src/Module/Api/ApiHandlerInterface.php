@@ -31,11 +31,15 @@ use Psr\Http\Message\ServerRequestInterface;
 
 interface ApiHandlerInterface
 {
+    public function applyRestVerb(string $action, string $method, ?string $type = null): string;
+
     public function handle(
         ServerRequestInterface $request,
         ResponseInterface $response,
         ApiOutputInterface $output,
     ): ?ResponseInterface;
+
+    public function isListEditAction(string $action): bool;
 
     public function normalizeAction(
         string $action,

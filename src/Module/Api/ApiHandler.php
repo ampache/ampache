@@ -99,6 +99,34 @@ final class ApiHandler implements ApiHandlerInterface
         $this->userRepository  = $userRepository;
     }
 
+    /**
+     * Adds the http verb to a REST action: DELETE, PATCH and PUT name the `_delete`, `_edit` and `_create` methods
+     */
+    public function applyRestVerb(string $action, string $method, ?string $type = null): string
+    {
+        // an empty action is handled by the api handler as a ping; don't let the http verb turn it into a suffix
+        if ($action === '') {
+            return $action;
+        }
+
+        // the preference methods are not named after the `user_preference` resource the path resolves to
+        if ($action === 'user_preference' && ($method === 'DELETE' || $method === 'PATCH')) {
+            return ($method === 'DELETE') ? 'preference_delete' : 'preference_edit';
+        }
+
+        // `bookmark` alone is the bookmark by its id; the media's own bookmark is what get_bookmark reads
+        if ($action === 'bookmark' && ($type === 'song' || $type === 'video' || $type === 'podcast_episode') && $method === 'GET') {
+            return 'get_bookmark';
+        }
+
+        return match ($method) {
+            'DELETE' => $action . '_delete',
+            'PATCH' => $action . '_edit',
+            'PUT' => $action . '_create',
+            default => $action,
+        };
+    }
+
     public function handle(
         ServerRequestInterface $request,
         ResponseInterface $response,
@@ -236,7 +264,13 @@ final class ApiHandler implements ApiHandlerInterface
             $header_auth
             && $user instanceof User
         ) {
+            $rawAuth       = $input['auth'];
             $input['auth'] = hash('sha256', $input['auth']);
+            // the hashed row is only a stand-in, so ending the session has to end the one the token names too
+            if ($action === 'goodbye') {
+                Session::destroy_api($rawAuth);
+            }
+
             if (!Session::read($input['auth'])) {
                 // clear any stale row under this id before recreating it
                 Session::destroy_api($input['auth']);
@@ -590,6 +624,14 @@ final class ApiHandler implements ApiHandlerInterface
     }
 
     /**
+     * The playlist add and remove paths bind the playlist as `filter`, so the item's own `type` must not be overwritten by the path
+     */
+    public function isListEditAction(string $action): bool
+    {
+        return in_array($action, ['playlist_add', 'playlist_add_song', 'playlist_remove', 'playlist_remove_song'], true);
+    }
+
+    /**
      * REST action handling
      */
     public function normalizeAction(
@@ -763,6 +805,12 @@ final class ApiHandler implements ApiHandlerInterface
             }
         }
 
+        $tail = rtrim($path, '/');
+        if (str_ends_with($tail, '/quickconnect/initiate') || str_ends_with($tail, '/quickconnect/status')) {
+            $input['action'] = 'quickconnect_' . substr($tail, strrpos($tail, '/') + 1);
+            unset($input['filter']);
+        }
+
         return $input;
     }
 
@@ -780,6 +828,7 @@ final class ApiHandler implements ApiHandlerInterface
             'bookmarks' => 'bookmark',
             'catalogs' => 'catalog',
             'collections' => 'collection',
+            'folders' => 'folder',
             'genres', 'tags' => 'genre',
             'labels' => 'label',
             'licenses' => 'license',
