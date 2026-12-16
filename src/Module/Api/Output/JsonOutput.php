@@ -40,6 +40,8 @@ use ArrayIterator;
 
 final class JsonOutput implements ApiOutputInterface
 {
+    private ?int $errorCode = null;
+
     public function __construct(
         private Json4_Data $json4Data,
         private Json5_Data $json5Data,
@@ -253,6 +255,9 @@ final class JsonOutput implements ApiOutputInterface
      */
     public function error(int $apiVersion, int $code, string $message, string $action = '', string $type = ''): string
     {
+        // only version 8 reports a failure in the http status; earlier versions always answered 200
+        $this->errorCode = ($apiVersion === 8) ? $code : $this->errorCode;
+
         return match ($apiVersion) {
             3 => '',
             4 => Json4_Data::error((string) $code, $message),
@@ -307,6 +312,11 @@ final class JsonOutput implements ApiOutputInterface
             6 => $this->json6Data->genres($genres, $asObject),
             8 => $this->json8Data->genres($genres, $asObject),
         };
+    }
+
+    public function getErrorCode(): ?int
+    {
+        return $this->errorCode;
     }
 
     /**

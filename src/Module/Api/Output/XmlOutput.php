@@ -42,6 +42,8 @@ use ArrayIterator;
 
 final class XmlOutput implements ApiOutputInterface
 {
+    private ?int $errorCode = null;
+
     public function __construct(
         private Xml3_Data $xml3Data,
         private Xml4_Data $xml4Data,
@@ -263,6 +265,9 @@ final class XmlOutput implements ApiOutputInterface
      */
     public function error(int $apiVersion, int $code, string $message, string $action = '', string $type = ''): string
     {
+        // only version 8 reports a failure in the http status; earlier versions always answered 200
+        $this->errorCode = ($apiVersion === 8) ? $code : $this->errorCode;
+
         return match ($apiVersion) {
             3 => Xml3_Data::error($code, $message),
             4 => Xml4_Data::error((string) $code, $message),
@@ -318,6 +323,11 @@ final class XmlOutput implements ApiOutputInterface
             6 => $this->xml6Data->genres($genres, $user),
             8 => $this->xml8Data->genres($genres, $user, list: $asObject),
         };
+    }
+
+    public function getErrorCode(): ?int
+    {
+        return $this->errorCode;
     }
 
     /**

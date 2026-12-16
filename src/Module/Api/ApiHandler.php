@@ -911,7 +911,12 @@ final class ApiHandler implements ApiHandlerInterface
 
                 $gatekeeper->extendSession($input['auth']);
 
-                return $response;
+                // an error written straight to the output still has to reach the client as a status
+                $errorCode = ($api_version >= 8) ? $output->getErrorCode() : null;
+
+                return ($errorCode !== null)
+                    ? $response->withStatus(Api::getHttpCode($errorCode))
+                    : $response;
             }
             $params = [$input];
 

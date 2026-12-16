@@ -54,6 +54,8 @@
 
 ### Fixed (860000)
 
+* Errors (API8)
+  * An error written by a method now sets its HTTP status, as an exception already did; API6 and older still answer 200
 * `playlist_create` (API6 and API8), `smartlist_create` and `collection_create` (API8)
   * A guest cannot create a list, as in the web interface
 * `cond=flagged_by`, `rated_by` and `played_by` (ALL)

@@ -233,6 +233,11 @@ interface ApiOutputInterface
     ): string;
 
     /**
+     * The code of the last API8 error written, null when this output wrote none
+     */
+    public function getErrorCode(): ?int;
+
+    /**
      * Generate an index of object ids for a single object type
      *
      * @param array<int|string> $objects
