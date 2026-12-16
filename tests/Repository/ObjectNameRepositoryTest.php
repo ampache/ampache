@@ -45,6 +45,7 @@ class ObjectNameRepositoryTest extends TestCase
     {
         return [
             [ObjectNameTypeEnum::ALBUM, '`album`.`prefix`'],
+            [ObjectNameTypeEnum::ALBUM_DISK, 'FROM `album_disk`'],
             [ObjectNameTypeEnum::ARTIST, '`artist`.`prefix`'],
             [ObjectNameTypeEnum::ALBUM_ARTIST, 'FROM `artist`'],
             [ObjectNameTypeEnum::SONG_ARTIST, 'FROM `artist`'],

@@ -54,7 +54,15 @@
 
 ### Fixed (860000)
 
-* `playlists`, `smartlists`, `collections`, `browse` (ALL)
+* `albums` (API6 and API8)
+  * `include` accepts a comma separated list, as `artists` does
+* `list` (API8)
+  * `type=album_disk` returns the album disks instead of nothing
+* `playlist_edit` (API6 and API8)
+  * An `owner` that is not an account is refused instead of being ignored
+* `smartlist_songs` (API6 and API8)
+  * `random=1` keeps the smartlist's own limit
+* `playlists` (API4, API6 and API8), `smartlists` (API6 and API8), `collections` (API8)
   * `sort=name,DESC` sorts descending instead of being ignored
 * `smartlist` (API6 and API8)
   * A bare number names the smartlist, not the playlist with that id

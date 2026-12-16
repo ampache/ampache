@@ -182,7 +182,7 @@ final class PlaylistEditMethod implements MethodInterface
         $owner = $input['owner'] ?? $playlist->user;
         if ((int) $owner === 0) {
             $lookup = User::get_from_username((string) $owner);
-            $owner  = $lookup->id ?? $playlist->user;
+            $owner  = $lookup->id ?? 0;
         }
 
         // handing a list's ownership to somebody else is an admin's call, not the current owner's to make
@@ -193,6 +193,11 @@ final class PlaylistEditMethod implements MethodInterface
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
             );
+        }
+
+        // a named owner must be a real account, or the System user (-1)
+        if (isset($input['owner']) && (int) $owner !== -1 && ((int) $owner === 0 || $this->modelFactory->createUser((int) $owner)->isNew())) {
+            throw new ResultEmptyException((string) $input['owner']);
         }
 
         // update name/type

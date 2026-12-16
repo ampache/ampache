@@ -48,6 +48,7 @@ final readonly class ObjectNameRepository implements ObjectNameRepositoryInterfa
         // every branch is a literal, so no table or column name is ever built from the type
         $select = match ($type) {
             ObjectNameTypeEnum::ALBUM => "SELECT `album`.`id`, LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) AS `name` FROM `album` WHERE `id` IN ",
+            ObjectNameTypeEnum::ALBUM_DISK => "SELECT `album_disk`.`id`, CONCAT(LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)), IF(`album_disk`.`disk_count` > 1, CONCAT(' [Disk ', `album_disk`.`disk`, ']'), '')) AS `name` FROM `album_disk` INNER JOIN `album` ON `album`.`id` = `album_disk`.`album_id` WHERE `album_disk`.`id` IN ",
             ObjectNameTypeEnum::ARTIST,
             ObjectNameTypeEnum::ALBUM_ARTIST,
             ObjectNameTypeEnum::SONG_ARTIST => "SELECT `artist`.`id`, LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) AS `name` FROM `artist` WHERE `id` IN ",

@@ -87,6 +87,10 @@ class PlaylistEditMethodTest extends MockeryTestCase
             ->once()
             ->andReturnTrue();
 
+        $newOwner = $this->mock(User::class);
+        $newOwner->shouldReceive('isNew')->andReturnFalse();
+        $this->modelFactory->shouldReceive('createUser')->with(1)->andReturn($newOwner);
+
         $playlist->shouldReceive('update')
             ->with([
                 'name' => 'some-name',
@@ -147,6 +151,37 @@ class PlaylistEditMethodTest extends MockeryTestCase
                 'api_format' => 'json',
                 'auth' => 'some-auth',
             ],
+            $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesAnOwnerThatDoesNotExist(int $apiVersion): void
+    {
+        $user     = $this->mock(User::class);
+        $playlist = $this->mock(Playlist::class);
+
+        $this->mockPlaylist($playlist, $user, 666, true, false);
+        $playlist->name = 'some-name';
+        $playlist->type = 'private';
+        $playlist->user = 42;
+        $playlist->shouldNotReceive('update');
+
+        $user->shouldReceive('getId')->andReturn(7);
+        $this->privilegeChecker->shouldReceive('check')->andReturnTrue();
+
+        $nobody = $this->mock(User::class);
+        $nobody->shouldReceive('isNew')->andReturnTrue();
+        $this->modelFactory->shouldReceive('createUser')->with(9999)->andReturn($nobody);
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'owner' => '9999', 'api_format' => 'json', 'auth' => 'some-auth'],
             $user,
             $apiVersion
         );

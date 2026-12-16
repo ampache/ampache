@@ -941,6 +941,11 @@ class Search extends playlist_object
             $sql .= ' HAVING ' . $sqltbl['having_sql'];
         }
 
+        // a smartlist keeps its own limit when the caller names none
+        if (empty($limit) && $this->limit > 0) {
+            $limit = (string) $this->limit;
+        }
+
         $sql .= " ORDER BY RAND()";
         $sql .= (empty($limit))
             ? ""
