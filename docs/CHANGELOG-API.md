@@ -4,6 +4,12 @@
 
 ### Added (860000)
 
+* `index` (API8)
+  * The JSON response carries `total_count` and `md5` beside the ids, as the XML already did
+* `user_create` (API8)
+  * Returns the new user object, with the full account details, instead of a success message
+* `search_group` (API8)
+  * The XML includes `album_artist`, `song_artist`, `genre`, `label` and `user`, and each object is the full object, as in JSON
 * `users`, `following`, `timeline`, `friends_timeline`, `last_shouts`, `now_playing`, `democratic`, `user_preferences`, `system_preferences` (API8)
   * Lists carry `total_count` and `md5` beside the items, and an empty list carries them too
 * `following` (API8)

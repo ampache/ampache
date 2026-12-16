@@ -1867,6 +1867,7 @@ final class Json8_Data
     public function index(array $objects, string $type, User $user, bool $include = false): string
     {
         $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
         $output = [];
@@ -1985,7 +1986,7 @@ final class Json8_Data
         } else {
             $output = array_map('strval', $objects);
         }
-        $output = json_encode([$type => $output], JSON_PRETTY_PRINT);
+        $output = json_encode(['total_count' => $this->count, 'md5' => $md5, $type => $output], JSON_PRETTY_PRINT);
         if ($output !== false) {
             return $output;
         }

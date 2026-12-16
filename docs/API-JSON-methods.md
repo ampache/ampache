@@ -6714,8 +6714,10 @@ Create a new user. (Requires the username, password and email.)
 
 * return object
 
+The new user, as returned by `user`. API6 returns a `success` message.
+
 ```JSON
-"success": ""
+"user": {}
 ```
 
 * throws object

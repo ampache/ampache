@@ -136,8 +136,13 @@ final class UserCreateMethod implements MethodInterface
         if ($userId > 0) {
             Catalog::count_table(CountableTableEnum::USER);
 
+            // API8 answers with the new account, as the creator is an admin and sees the full user
+            $created = ($apiVersion === 8) ? User::get_from_id($userId) : null;
+
             $response->getBody()->write(
-                $output->success($apiVersion, 'successfully created: ' . $username)
+                ($created instanceof User)
+                    ? $output->user($apiVersion, $created, true, $input['auth'], false)
+                    : $output->success($apiVersion, 'successfully created: ' . $username)
             );
 
             return $response;

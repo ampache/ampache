@@ -135,6 +135,27 @@ class Xml8DataTotalCountTest extends MockeryTestCase
         self::assertStringContainsString('<total_count>3</total_count>', $xml);
     }
 
+    public function testIndexReportsTheWholeResultBesideThePagedIds(): void
+    {
+        $subject = new Json8_Data(
+            $this->mock(AlbumRepositoryInterface::class),
+            $this->mock(BookmarkRepositoryInterface::class),
+            $this->mock(LabelRepositoryInterface::class),
+            $this->mock(LicenseRepositoryInterface::class),
+            $this->mock(PlaylistFolderRepositoryInterface::class),
+            $this->mock(PodcastRepositoryInterface::class),
+            $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
+        );
+        $subject->set_limit(2);
+
+        $json = json_decode($subject->index([4, 5, 6], 'song', $this->mock(User::class)), true);
+
+        self::assertSame(3, $json['total_count']);
+        self::assertSame(md5(serialize([4, 5, 6])), $json['md5']);
+        self::assertSame(['4', '5'], $json['song']);
+    }
+
     public function testListReportsTheSizeOfTheResultNotTheLibrary(): void
     {
         $subject  = $this->buildSubject();

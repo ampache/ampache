@@ -7393,7 +7393,8 @@ Create a new user. (Requires the username, password and email.)
 
 ```XML
 <root>
-    <success>
+    <user id="">
+    </user>
 </root>
 ```
 
