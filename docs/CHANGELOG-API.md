@@ -54,6 +54,12 @@
 
 ### Fixed (860000)
 
+* `album_disk`, `album_disk_songs` (API8)
+  * A disk of an album hidden from you, or in a catalog you cannot access, answers like an id that does not exist
+* `album_disks`, `album_disk` with `include=songs` (API8)
+  * Disabled songs are left out
+* `song_tags`, `url_to_song` (API3, API4, API5, API6 and API8)
+  * A disabled song, or one in a catalog you cannot access, answers like an id that does not exist
 * `download` (API4, API5, API6 and API8)
   * The url identifies its user, so a manager can download a disabled song
 * `download` with `zip=1` (API8)

@@ -68,6 +68,10 @@ class AlbumDiskSongs8MethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $parent->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnTrue();
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)
@@ -146,6 +150,10 @@ class AlbumDiskSongs8MethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $parent->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnTrue();
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)
@@ -235,6 +243,31 @@ class AlbumDiskSongs8MethodTest extends MockeryTestCase
             $response,
             $output,
             ['filter' => (string) $objectId, 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            8
+        );
+    }
+
+    public function testHandleThrowsExceptionIfAlbumDiskIsNotShownToTheUser(): void
+    {
+        $albumDisk = $this->mock(AlbumDisk::class);
+        $user      = $this->mock(User::class);
+
+        $this->modelFactory->shouldReceive('createAlbumDisk')
+            ->with(666)
+            ->once()
+            ->andReturn($albumDisk);
+
+        $albumDisk->shouldReceive('isNew')->withNoArgs()->once()->andReturnFalse();
+        $albumDisk->shouldReceive('isShownTo')->with($user)->once()->andReturnFalse();
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'auth' => 'stringauth'],
             $user,
             8
         );
