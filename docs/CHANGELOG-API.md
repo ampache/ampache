@@ -58,6 +58,11 @@
 
 ### Fixed (860000)
 
+* REST
+  * A value in the path wins over the same name in the query string or body, such as `GET albums/{id}?filter=other` or `?action=genres`
+* `user`, `followers`, `following`, `user_edit`, `user_delete`, `toggle_follow` (API8)
+  * `filter` is an id when numeric; `username` is always a name, so an account named `22` can be reached
+  * `filter` is read before `username`, so `DELETE users/{id}?username=other` no longer targets `other`
 * Errors (API8)
   * A missing object is 4704 in `get_lyrics`, `get_external_metadata`, `user_edit` and `user_delete`, not 4710
   * A refused right is 4742, not 4703 or 4710, in `user_edit`, `user_delete`, `collection_delete`, `upload`, `download` and playlist folders

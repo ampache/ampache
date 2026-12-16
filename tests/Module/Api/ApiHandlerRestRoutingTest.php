@@ -174,6 +174,18 @@ class ApiHandlerRestRoutingTest extends TestCase
         );
     }
 
+    public function testThePathsValuesComeFirstWhenTheQueryRepeatsThem(): void
+    {
+        static::assertSame(
+            ['version' => '8', 'action' => 'albums', 'filter' => '10032'],
+            $this->subject->pathBoundParameters('version=8&action=albums&filter=10032&filter=2655&action=genres&limit=5')
+        );
+        static::assertSame(
+            ['version' => '8', 'action' => 'albums', 'filter' => 'a b'],
+            $this->subject->pathBoundParameters('version=8&action=albums&filter=a%20b&offset=2')
+        );
+    }
+
     #[DataProvider('verbProvider')]
     public function testVerbDecidesTheMethodAnActionResolvesTo(string $action, string $method, ?string $type, string $expected): void
     {

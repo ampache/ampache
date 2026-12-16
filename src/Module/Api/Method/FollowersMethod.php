@@ -42,6 +42,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class FollowersMethod implements MethodInterface
 {
+    use UserParameterTrait;
+
     public const string ACTION = 'followers';
 
     public function __construct(
@@ -97,12 +99,14 @@ final class FollowersMethod implements MethodInterface
             return $response;
         }
 
-        $username = $input['filter'] ?? $input['username'] ?? null;
+        $parameter = $this->userParameter($input, $apiVersion);
+        $username  = $parameter['value'] ?? null;
         if (empty($username)) {
-            $username = $user->username;
+            $username  = $user->username;
+            $parameter = null;
         }
 
-        $leadUser = (is_numeric($username))
+        $leadUser = (!($parameter['byName'] ?? false) && is_numeric($username))
             ? User::get_from_id((int) $username)
             : User::get_from_username((string) $username);
         if ($leadUser === null) {

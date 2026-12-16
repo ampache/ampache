@@ -873,6 +873,25 @@ final class ApiHandler implements ApiHandlerInterface
     }
 
     /**
+     * The first value of each key the REST rewrite binds from the path, which is the path's own value when the query string repeats it
+     *
+     * @return array<string, string>
+     */
+    public function pathBoundParameters(string $query): array
+    {
+        $bound = [];
+        foreach (explode('&', $query) as $pair) {
+            [$key, $value] = array_pad(explode('=', $pair, 2), 2, '');
+            $key           = urldecode($key);
+            if (in_array($key, ['version', 'action', 'type', 'filter', 'catalog'], true) && !array_key_exists($key, $bound)) {
+                $bound[$key] = urldecode($value);
+            }
+        }
+
+        return $bound;
+    }
+
+    /**
      * Run the default API handler with exception handling
      *
      * @param 3|4|5|6|8 $api_version resolved and validated against Api::API_VERSIONS by the caller

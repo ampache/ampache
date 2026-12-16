@@ -52,6 +52,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 abstract class AbstractUserEditMethod implements MethodInterface
 {
+    use UserParameterTrait;
+
     public const string ACTION = 'user_edit';
 
     public const string REST_ACTION = 'users_edit';
@@ -129,15 +131,17 @@ abstract class AbstractUserEditMethod implements MethodInterface
             );
         }
 
-        $username = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($username === null) {
+        $parameter = $this->userParameter($input, $apiVersion, true);
+        if ($parameter === null) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );
         }
 
+        $username = $parameter['value'];
+
         // identify the user to modify
-        $updateUser = (is_numeric($username))
+        $updateUser = (!$parameter['byName'] && is_numeric($username))
             ? User::get_from_id((int) $username)
             : User::get_from_username((string) $username);
         if ($updateUser === null) {

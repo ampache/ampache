@@ -56,4 +56,9 @@ interface ApiHandlerInterface
     public function normalizeType(
         string $type,
     ): string;
+
+    /**
+     * @return array<string, string>
+     */
+    public function pathBoundParameters(string $query): array;
 }

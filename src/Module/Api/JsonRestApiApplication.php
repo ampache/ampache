@@ -68,7 +68,9 @@ final class JsonRestApiApplication implements ApiApplicationInterface
 
         $request = $this->serverRequestCreator->fromGlobals();
         $method  = strtoupper($request->getMethod());
-        $input   = $this->apiHandler->normalizeRestInput($request->getQueryParams(), $request->getUri()->getPath());
+        // the rewrite writes the path's values first, so they win over a query string or body that names the same keys
+        $bound   = $this->apiHandler->pathBoundParameters($request->getUri()->getQuery());
+        $input   = $this->apiHandler->normalizeRestInput(array_merge($request->getQueryParams(), $bound), $request->getUri()->getPath());
         $request = $request->withQueryParams($input);
 
         // normalize input types (REST paths)
@@ -122,6 +124,7 @@ final class JsonRestApiApplication implements ApiApplicationInterface
             array_merge(
                 $request->getQueryParams(),
                 $post,
+                array_intersect_key($bound, ['filter' => true, 'catalog' => true]),
                 $parameters
             )
         );

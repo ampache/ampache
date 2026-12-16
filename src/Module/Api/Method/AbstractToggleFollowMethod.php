@@ -46,6 +46,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 abstract class AbstractToggleFollowMethod implements MethodInterface
 {
+    use UserParameterTrait;
+
     public const string ACTION = 'toggle_follow';
 
     // the alias the version prefers when both names are supplied; overridden per version
@@ -95,12 +97,14 @@ abstract class AbstractToggleFollowMethod implements MethodInterface
             );
         }
 
-        $username = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($username === null) {
+        $parameter = $this->userParameter($input, $apiVersion, true);
+        if ($parameter === null) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );
         }
+
+        $username = $parameter['value'];
 
         if (empty($username)) {
             $response->getBody()->write(
@@ -116,7 +120,7 @@ abstract class AbstractToggleFollowMethod implements MethodInterface
             return $response;
         }
 
-        $leader = (is_numeric($username))
+        $leader = (!$parameter['byName'] && is_numeric($username))
             ? User::get_from_id((int) $username)
             : User::get_from_username((string) $username);
 
