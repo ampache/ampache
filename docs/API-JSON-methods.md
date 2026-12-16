@@ -4208,7 +4208,7 @@ Returns a single object.
 Remove objects from a playlist using track number in the list or object id and type.
 Using clear will empty the entire list.
 
-**NOTE** this replaces `playlist_remove_song` in API8; the old name still works and is kept as a permanent alias
+**NOTE** this replaces `playlist_remove_song` in API8; the old name still works until it is removed in **API9**
 
 **NOTE** `type` is **DEPRECATED**, use `object_type` instead. Will be removed in API9. REST callers
 should always use `object_type`: the path `playlists/{playlist_id}/remove` already binds `type` to
