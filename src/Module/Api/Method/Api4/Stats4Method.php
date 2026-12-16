@@ -160,7 +160,7 @@ final class Stats4Method implements MethodInterface
                     : $user->get_recently_played($type, $limit, $offset, $newest);
                 break;
             case 'flagged':
-                $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset);
+                $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset, 0, 0, true);
                 break;
             case 'random':
             default:

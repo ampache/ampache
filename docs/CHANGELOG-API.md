@@ -54,6 +54,16 @@
 
 ### Fixed (860000)
 
+* `stats` (API4, API5, API6 and API8)
+  * `filter=flagged` lists the flags of the user asked about, not everyone's
+* `last_shouts` (ALL)
+  * Pinned shouts follow the user filter
+* `last_shouts` (API6 and API8)
+  * `filter` is optional, as documented
+* `playlist_generate` (API5, API6 and API8)
+  * An unknown `album` or `artist` returns nothing instead of the whole library
+  * `album` and `artist` match by id, so albums sharing a name are not merged
+  * `offset` is applied before `limit`
 * `playlist_songs`, `smartlist_songs` (API8)
   * `playlisttrack` continues across pages instead of restarting at 1
 * `collection_items` (API8)

@@ -126,6 +126,46 @@ class StatsMethodTest extends MockeryTestCase
         );
     }
 
+    public function testHandleListsOnlyTheFlagsOfTheUserTheRequestIsAbout(): void
+    {
+        $viewer   = $this->mock(User::class);
+        $response = $this->mock(ResponseInterface::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+        $builder  = $this->mock(StatsListBuilderInterface::class);
+
+        $viewer->shouldReceive('getId')->andReturn(1);
+        $viewer->shouldReceive('isNew')->andReturnFalse();
+        $this->configContainer->shouldReceive('getInt')->with(ConfigurationKeyEnum::POPULAR_THRESHOLD)->andReturn(10);
+
+        $builder->shouldReceive('flagged')
+            ->with('song', $viewer, 10, 0, 0, 0, true)
+            ->once()
+            ->andReturn([]);
+
+        $output->shouldReceive('writeEmpty')->with(8, 'song')->andReturn('empty-result');
+        $response->shouldReceive('getBody')->andReturn($stream);
+        $stream->shouldReceive('write')->with('empty-result')->once();
+
+        $subject = new StatsMethod(
+            $this->albumRepository,
+            $this->artistRepository,
+            $this->configContainer,
+            $this->modelFactory,
+            $this->browseFactory,
+            $builder
+        );
+
+        $subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['type' => 'song', 'filter' => 'flagged', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $viewer,
+            8
+        );
+    }
+
     public function testHandleRendersNothingForAUserWhoKeepsRecentPrivate(): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);

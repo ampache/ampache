@@ -30,8 +30,11 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Search;
+use Ampache\Repository\Model\Album;
+use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\SongRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -43,13 +46,16 @@ final class PlaylistGenerateMethod implements MethodInterface
 
     private ConfigContainerInterface $configContainer;
     private ModelFactoryInterface $modelFactory;
+    private SongRepositoryInterface $songRepository;
 
     public function __construct(
         ConfigContainerInterface $configContainer,
         ModelFactoryInterface $modelFactory,
+        SongRepositoryInterface $songRepository,
     ) {
         $this->configContainer = $configContainer;
         $this->modelFactory    = $modelFactory;
+        $this->songRepository  = $songRepository;
     }
 
     /**
@@ -101,17 +107,38 @@ final class PlaylistGenerateMethod implements MethodInterface
 
         debug_event(self::class, 'playlist_generate ' . $mode, 5);
 
-        $data = $this->buildRules($mode, $input);
+        // an album or artist that does not exist has no songs, so it must not widen the result to the library
+        $album  = array_key_exists('album', $input) ? $this->modelFactory->createAlbum((int) $input['album']) : null;
+        $artist = array_key_exists('artist', $input) ? $this->modelFactory->createArtist((int) $input['artist']) : null;
+        if (($album !== null && $album->isNew()) || ($artist !== null && $artist->isNew())) {
+            $response->getBody()->write(
+                $output->writeEmpty($apiVersion, $format)
+            );
+
+            return $response;
+        }
+
+        $data = $this->buildRules($mode, $input, $album, $artist);
 
         // get db data
         $results = Search::query(Search::prepare($data, $user))['results'];
+
+        // the name rules also match a same named album or artist, so the ids settle which songs are kept
+        if ($album !== null) {
+            $results = array_values(array_intersect($results, $this->songRepository->getIdsByAlbums([$album->id])));
+        }
+
+        if ($artist !== null) {
+            $results = array_values(array_intersect($results, $this->songRepository->getIdsByArtists([$artist->id])));
+        }
+
         shuffle($results);
 
         $totalCount = count($results);
 
-        // slice the array if there is a limit
-        if ($limit > 0) {
-            $results = array_slice($results, 0, $limit);
+        // the page is cut here, so the output must not apply the offset to it again
+        if ($limit > 0 || $offset > 0) {
+            $results = array_slice($results, max(0, $offset), ($limit > 0) ? $limit : null);
         }
 
         if (empty($results)) {
@@ -123,7 +150,7 @@ final class PlaylistGenerateMethod implements MethodInterface
         }
 
         $output->setCount($apiVersion, $totalCount);
-        $output->setOffset($apiVersion, $offset);
+        $output->setOffset($apiVersion, 0);
         $output->setLimit($apiVersion, $limit);
 
         $response->getBody()->write(
@@ -141,7 +168,7 @@ final class PlaylistGenerateMethod implements MethodInterface
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */
-    private function buildRules(string $mode, array $input): array
+    private function buildRules(string $mode, array $input, ?Album $album, ?Artist $artist): array
     {
         $ruleCount = 1;
         $data      = ['type' => 'song'];
@@ -185,16 +212,14 @@ final class PlaylistGenerateMethod implements MethodInterface
             $ruleCount++;
         }
 
-        $album = $this->modelFactory->createAlbum((int) ($input['album'] ?? 0));
-        if (array_key_exists('album', $input) && $album->id == $input['album']) {
+        if ($album !== null) {
             $data['rule_' . $ruleCount]               = 'album';
             $data['rule_' . $ruleCount . '_input']    = $album->get_fullname(true);
             $data['rule_' . $ruleCount . '_operator'] = 4;
             $ruleCount++;
         }
 
-        $artist = $this->modelFactory->createArtist((int) ($input['artist'] ?? 0));
-        if (array_key_exists('artist', $input) && $artist->id == $input['artist']) {
+        if ($artist !== null) {
             $data['rule_' . $ruleCount]               = 'artist';
             $data['rule_' . $ruleCount . '_input']    = $artist->get_fullname();
             $data['rule_' . $ruleCount . '_operator'] = 4;
