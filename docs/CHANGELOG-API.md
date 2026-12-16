@@ -9,14 +9,14 @@
 * `user_create` (API8)
   * Returns the new user object, with the full account details, instead of a success message
 * `search_group` (API8)
-  * The XML includes `album_artist`, `song_artist`, `genre`, `label` and `user`, and each object is the full object, as in JSON
-* `users`, `following`, `timeline`, `friends_timeline`, `last_shouts`, `now_playing`, `democratic`, `user_preferences`, `system_preferences` (API8)
-  * Lists carry `total_count` and `md5` beside the items, and an empty list carries them too
-* `following` (API8)
-  * Accepts `offset`, `limit`, `cond` and `sort`
-* `followers`, `following`, `user` browse (API8)
-  * Both lists take every user filter and sort, plus `follow_date`; new `follower_of` and `followed_by` filters
-  * Non-admins no longer see disabled accounts, and `access` and `disabled` conditions are ignored for them, as in `users`
+  * XML adds `album_artist`, `song_artist`, `genre`, `label` and `user`, and returns full objects, as JSON does
+* Lists (API8)
+  * `users`, `following`, `timeline`, `friends_timeline`, `last_shouts` and `now_playing` carry `total_count` and `md5`
+  * `democratic`, `user_preferences` and `system_preferences` carry them too, and an empty list does as well
+* `followers`, `following` (API8)
+  * `following` accepts `offset`, `limit`, `cond` and `sort`, as `followers` does
+  * Both take every user filter and sort, plus `follow_date`; `user` browse gains `follower_of` and `followed_by`
+  * Non-admins no longer see disabled accounts, and their `access` and `disabled` conditions are ignored
 * `api_force_version` preference (ALL)
   * `Block API access` refuses every API request from an account, for users who don't need the API
 * `play_queue_save`, `play_queue`, `play_queues`, `play_queue_edit`, `play_queue_remove`, `play_queue_delete` (API8)
@@ -27,7 +27,6 @@
 * `smartlist_create`, `smartlist_edit` (API8)
   * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
   * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`
-
 * `podcast_episode_update` (API8)
   * Download one podcast episode, whatever its state; the episode is returned once its file exists
   * REST: `POST /podcast-episodes/{episode_id}/sync`
@@ -57,7 +56,7 @@
 
 ### Changed (860000)
 
-* `playlist_remove_song`, `podcast_update` and `catalog_create` stay as permanent aliases, not scheduled for removal in API9
+* `playlist_remove_song`, `podcast_update` and `catalog_create` stay as permanent aliases, not removed in API9
 * `collection`, `collection_create`, `collection_edit`, `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)
   * A single item is now one object, as for the other types, not a one-element list under `collection` or `playlist_folder`
 * XML (API8)
@@ -72,17 +71,17 @@
 ### Fixed (860000)
 
 * `bookmark` (API8), `share` (API8), `get_art` (API8)
-  * A bookmark that is missing or not yours, a share you may not see and art that does not exist answer 404 with an error body, not `[]` or an empty body
+  * A missing or foreign bookmark, a share you may not see and missing art answer 404 with an error body
 * REST
-  * A value in the path wins over the same name in the query string or body, such as `GET albums/{id}?filter=other` or `?action=genres`
+  * A value in the path wins over the same name in the query string, such as `albums/{id}?filter=other`
 * `user`, `followers`, `following`, `user_edit`, `user_delete`, `toggle_follow` (API8)
   * `filter` is an id when numeric; `username` is always a name, so an account named `22` can be reached
   * `filter` is read before `username`, so `DELETE users/{id}?username=other` no longer targets `other`
 * Errors (API8)
   * A missing object is 4704 in `get_lyrics`, `get_external_metadata`, `user_edit` and `user_delete`, not 4710
-  * A refused right is 4742, not 4703 or 4710, in `user_edit`, `user_delete`, `collection_delete`, `upload`, `download` and playlist folders
+  * A refused right is 4742, not 4703 or 4710, in `user_edit`, `user_delete`, `collection_delete`, `upload` and `download`
   * A missing parameter is reported by its name as `errorType`, not `system`
-  * An error written by a method now sets its HTTP status, as an exception already did; API6 and older still answer 200
+  * An error a method writes sets its HTTP status, as an exception does; API6 and older still answer 200
 * `quickconnect_initiate` (API8)
   * `app_version` carries the app version; `version` selects the API version and is no longer read as the app version
 * `playlist_create` (API6 and API8), `smartlist_create` and `collection_create` (API8)
