@@ -113,7 +113,7 @@ No authentication. Starts a QuickConnect pairing request: a device with no sessi
 | 'device_name' | string | Shown to the approving user alongside the code                              |      YES |
 | 'client'      | string | The app name, shown to the approving user                                   |      YES |
 | 'app_version' | string | The app version, shown to the approving user                                |      YES |
-| 'version'     | string | The old name of app_version, kept for existing clients                      |      YES |
+| 'version'     | string | Selects the API version; it is not the app version, use app_version         |      YES |
 
 * return object
 

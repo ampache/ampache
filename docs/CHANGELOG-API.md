@@ -55,7 +55,7 @@
 ### Fixed (860000)
 
 * `quickconnect_initiate` (API8)
-  * `app_version` carries the app version, as `version` also selects the API version; `version` still works
+  * `app_version` carries the app version; `version` selects the API version and is no longer read as the app version
 * Errors (API8)
   * An error written by a method now sets its HTTP status, as an exception already did; API6 and older still answer 200
 * `playlist_create` (API6 and API8), `smartlist_create` and `collection_create` (API8)

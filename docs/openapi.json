@@ -5948,7 +5948,7 @@
           },
           "version": {
             "type": "string",
-            "description": "The old name of app_version, kept for existing clients."
+            "description": "Selects the API version; it is not the app version, use app_version."
           }
         },
         "additionalProperties": true
@@ -101271,7 +101271,7 @@
             "in": "query",
             "name": "version",
             "required": false,
-            "description": "The old name of app_version, kept for existing clients.",
+            "description": "Selects the API version; it is not the app version, use app_version.",
             "schema": {
               "type": "string"
             }
