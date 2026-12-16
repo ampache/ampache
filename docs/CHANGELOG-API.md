@@ -54,6 +54,10 @@
 
 ### Fixed (860000)
 
+* `playlists`, `index`, `list` (ALL)
+  * `cond=playlist_open,<id>` cannot list the playlists another user can see
+* `user_playlists` (ALL)
+  * `cond=playlist_user,<id>` cannot list the playlists of another user, and the total and md5 only count your own
 * `rate`, `flag` (API3, API4, API5, API6 and API8)
   * A private playlist or smartlist you cannot see answers like an id that does not exist
 * `collection_add` (API8)

@@ -553,7 +553,8 @@ class Query
     {
         foreach ((explode(';', $cond)) as $condition) {
             $filter = (explode(',', $condition));
-            if (!empty($filter[0])) {
+            // a condition cannot swap the viewer a list is opened as
+            if (!empty($filter[0]) && !in_array(strtolower($filter[0]), ['collection_open', 'playlist_open'], true)) {
                 $this->set_filter(strtolower($filter[0]), (($filter[1] ?? '') ?: null));
             }
         }
