@@ -132,6 +132,24 @@ abstract class AbstractHandshakeMethod implements MethodInterface
             );
         }
 
+        // a password login with a stale timestamp is refused before the account is looked up, so it says nothing about who exists
+        if (
+            $username
+            && !Session::exists('api', (string) ($input['auth'] ?? ''))
+            && (($timestamp < ($nowTime - 1800)) || ($timestamp > ($nowTime + 1800)))
+        ) {
+            debug_event(static::class, 'Login Failed: timestamp out of range ' . $timestamp . '/' . $nowTime, 1);
+            AmpError::add('api', 'Login failed, timestamp is out of range');
+
+            return $this->writeInvalidHandshake(
+                $response,
+                $output,
+                $apiVersion,
+                'Received Invalid Handshake - Login failed, timestamp is out of range (timestamp: ' . $timestamp . ' Server: ' . $nowTime . ')',
+                'account'
+            );
+        }
+
         $exists = false;
         $userId = -1;
 
@@ -169,23 +187,6 @@ abstract class AbstractHandshakeMethod implements MethodInterface
         ) {
             // Authentication with user/password, we still need to check the password
             if ($username) {
-                // If the timestamp isn't within 30 minutes sucks to be them
-                if (
-                    ($timestamp < ($nowTime - 1800))
-                    || ($timestamp > ($nowTime + 1800))
-                ) {
-                    debug_event(static::class, 'Login Failed: timestamp out of range ' . $timestamp . '/' . $nowTime, 1);
-                    AmpError::add('api', 'Login failed, timestamp is out of range');
-
-                    return $this->writeInvalidHandshake(
-                        $response,
-                        $output,
-                        $apiVersion,
-                        'Received Invalid Handshake - Login failed, timestamp is out of range (timestamp: ' . $timestamp . ' Server: ' . $nowTime . ')',
-                        'account'
-                    );
-                }
-
                 // Now we're sure there is an ACL line matching this user, pull their password
                 $realpwd = $this->userRepository->retrievePasswordFromUser($client->getId());
                 if (!$realpwd) {
@@ -196,7 +197,7 @@ abstract class AbstractHandshakeMethod implements MethodInterface
                         $response,
                         $output,
                         $apiVersion,
-                        'Received Invalid Handshake - Login failed, timestamp is out of range',
+                        'Received Invalid Handshake - Incorrect username or password',
                         'account'
                     );
                 }

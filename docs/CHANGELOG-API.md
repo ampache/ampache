@@ -54,8 +54,10 @@
 
 ### Fixed (860000)
 
-* `search_group`, `random` (ALL)
+* `search_group` (API6 and API8), `random` (API8)
   * Labels, and any other type whose feature is disabled, are left out or refused instead of returned
+* `handshake` (ALL)
+  * A password login with a stale timestamp is refused the same way for an unknown and an existing account
 * `playlists`, `index`, `list` (ALL)
   * `cond=playlist_open,<id>` cannot list the playlists another user can see
 * `user_playlists` (ALL)
