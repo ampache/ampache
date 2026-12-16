@@ -57,11 +57,14 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Genre, podcast, live stream and collection browses gain the played filters and sorts
   * `stats.php?action=play_history` lists every play of any media type, honoring play privacy
   * Song, video, podcast episode, artist, album and album disk "Played" counts link to the plays behind them
-* Config version 106
+* Config version 107
   * The `debug_level` levels are renamed in the comments; the values are unchanged
+  * `cache_age` sets the days a cache file may go unplayed and unchanged before `run:cacheProcess -c` deletes it
 
 ### Changed (8.6.0)
 
+* A transcode cache file is named `{song id}_{kbps}.{cache_target}`, so each streaming rate is cached once and shared by every user
+  * Existing plain named cache files are renamed to their rate on the next `run:cacheProcess`, with or without `-c`
 * The podcast RSS feed gives an album's MusicBrainz release as `href` on `podcast:season` instead of a separate `atom:link`
 * Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses; Popular stays cron cached
 * `cleanup:consolidateStats` consolidates in batches of 250,000 plays, each in its own transaction

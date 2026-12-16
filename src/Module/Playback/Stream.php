@@ -290,6 +290,20 @@ class Stream
     }
 
     /**
+     * The rate in kbps a transcode of this media will have, which names its cache file.
+     *
+     * @param array<string, mixed> $options
+     */
+    public static function get_cache_bitrate(Podcast_Episode|Video|Song $media, ?string $target, array $options = [], ?string $player = null): int
+    {
+        $settings = $media->get_transcode_settings($target, $player, $options);
+
+        return ($settings === [])
+            ? 0
+            : (int) round(self::get_transcode_bitrate($media, $settings, $options, $player) / 1000);
+    }
+
+    /**
      * get_format_max_bitrate
      *
      * The ceiling a transcode target can encode at, or 0 when the format has no meaningful limit.
@@ -992,7 +1006,7 @@ class Stream
      * This is a rather complex function that starts the transcoding or
      * resampling of a media and returns the opened file handle.
      * @param array{format?: string, command?: string} $transcode_settings
-     * @param array{bitrate?: float|int, maxbitrate?: int, subtitle?: string, resolution?: string, quality?: int, frame?: float, duration?: float}|string $options
+     * @param array{bitrate?: float|int, maxbitrate?: int, subtitle?: string, resolution?: string, quality?: int, frame?: float, duration?: float, out_file?: string}|string $options
      * @return array{
      *     handle?: resource|null,
      *     process?: resource|null,
@@ -1010,6 +1024,10 @@ class Stream
         if (is_string($options)) {
             $out_file = $options;
             $options  = [];
+        } elseif (isset($options['out_file'])) {
+            // an array can carry the file too, so a cached transcode can ask for its own rate
+            $out_file = (string) $options['out_file'];
+            unset($options['out_file']);
         }
 
         // Bail out early if we're unutterably broken
