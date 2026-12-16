@@ -30,9 +30,12 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Playback\Stream_Url;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -47,6 +50,7 @@ final class UrlToSong5Method implements MethodInterface
     public function __construct(
         private ConfigContainerInterface $configContainer,
         private StreamFactoryInterface $streamFactory,
+        private ModelFactoryInterface $modelFactory,
     ) {}
 
     /**
@@ -94,6 +98,12 @@ final class UrlToSong5Method implements MethodInterface
                     )
                 )
             );
+        }
+
+        // a disabled or catalog-filtered song is refused like an id that was never there
+        $song = $this->modelFactory->createSong((int) $url_data['id']);
+        if ($song->isNew() || !$song->isVisible($user) || !Catalog::has_access($song->getCatalogId(), $user->getId())) {
+            throw new ResultEmptyException((string) $url_data['id']);
         }
 
         return $response->withBody(
