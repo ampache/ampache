@@ -362,6 +362,7 @@ interface ApiOutputInterface
         array $xmlItems,
         string $item,
         string $objectType = '',
+        bool $list = false,
     ): string;
 
     /**

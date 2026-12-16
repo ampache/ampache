@@ -485,6 +485,7 @@ final class JsonOutput implements ApiOutputInterface
         array $xmlItems,
         string $item,
         string $objectType = '',
+        bool $list = false,
     ): string {
         return (string) json_encode($jsonPayload, JSON_PRETTY_PRINT);
     }

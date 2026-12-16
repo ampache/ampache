@@ -2663,7 +2663,7 @@ Returns a single object.
 
 This gets the followers for the requested username
 
-**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent.
+**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent. A numeric `filter` is an id, but `username` is always a name.
 
 | Input      | Type    | Description                                                                   | Optional |
 |------------|---------|-------------------------------------------------------------------------------|---------:|
@@ -2711,12 +2711,14 @@ Each `user` entry ([UserSummaryObject](#users)):
 
 Get a list of people that this user follows
 
-**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent.
+**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent. A numeric `filter` is an id, but `username` is always a name.
 
-| Input      | Type   | Description                                                    | Optional |
-|------------|--------|----------------------------------------------------------------|---------:|
-| 'filter'   | string | User id or username of the user for whom to get following list |      YES |
-| 'username' | string | Alias of `filter`                                              |      YES |
+| Input      | Type    | Description                                                    | Optional |
+|------------|---------|----------------------------------------------------------------|---------:|
+| 'filter'   | string  | User id or username of the user for whom to get following list |      YES |
+| 'username' | string  | Alias of `filter`                                              |      YES |
+| 'offset'   | integer | Return results starting from this index position               |      YES |
+| 'limit'    | integer | Maximum number of results to return                            |      YES |
 
 * return
 

@@ -60,10 +60,14 @@ final class FollowingMethod implements MethodInterface
      *
      * filter   = (integer|string) filter by user id OR username //optional
      * username = (string) $username //optional
+     * offset   = (integer) //optional
+     * limit    = (integer) //optional
      *
      * @param array{
      *     filter?: int|string,
      *     username?: string,
+     *     offset?: int,
+     *     limit?: int,
      *     api_format: string,
      *     auth: string,
      * } $input
@@ -125,6 +129,9 @@ final class FollowingMethod implements MethodInterface
 
             return $response;
         }
+
+        $output->setOffset($apiVersion, $input['offset'] ?? 0);
+        $output->setLimit($apiVersion, $input['limit'] ?? 0);
 
         $response->getBody()->write(
             $output->users($apiVersion, $results)

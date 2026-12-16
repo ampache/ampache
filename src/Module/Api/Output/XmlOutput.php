@@ -490,8 +490,9 @@ final class XmlOutput implements ApiOutputInterface
         array $xmlItems,
         string $item,
         string $objectType = '',
+        bool $list = false,
     ): string {
-        return Api::object_array($xmlItems, $item, $objectType);
+        return Api::object_array($xmlItems, $item, $objectType, $list);
     }
 
     /**

@@ -76,14 +76,6 @@ use SimpleXMLElement;
  */
 final class Xml8_Data
 {
-    // Types whose populated response has no total_count/md5, so their empty response must not invent one either
-    private const array BARE_ENVELOPE_TYPES = [
-        'activity',
-        'now_playing',
-        'shout',
-        'user',
-    ];
-
     private int $count  = 0;
     private ?int $limit = 5000;
     private int $offset = 0;
@@ -110,7 +102,7 @@ final class Xml8_Data
         header(sprintf('Content-type: text/xml; charset=%s', AmpConfig::get('site_charset')));
         header('Content-Disposition: inline; filename=information.xml');
 
-        $header = (!empty($type) && !in_array($type, self::BARE_ENVELOPE_TYPES, true))
+        $header = (!empty($type))
             ? "<total_count>0</total_count>\n<md5>" . md5(serialize([])) . "</md5>\n"
             : '';
 
@@ -698,7 +690,7 @@ final class Xml8_Data
     {
         $democratic = Democratic::get_current_playlist($user);
 
-        $string = '';
+        $string = "<total_count>" . count($object_ids) . "</total_count>\n<md5>" . md5(serialize($object_ids)) . "</md5>\n";
         foreach ($object_ids as $data) {
             $className = ObjectTypeToClassNameMapper::map($data['object_type']->value);
             /** @var Song $song */
@@ -1353,7 +1345,7 @@ final class Xml8_Data
      */
     public function now_playing(array $results): string
     {
-        $string = "";
+        $string = "<total_count>" . count($results) . "</total_count>\n<md5>" . md5(serialize(array_map(static fn($row): array => [$row['media']->getId(), $row['client']->getId(), $row['expire']], $results))) . "</md5>\n";
 
         foreach ($results as $now_playing) {
             $user = $now_playing['client'];
@@ -1858,7 +1850,7 @@ final class Xml8_Data
      */
     public function shouts(array $shouts): string
     {
-        $string = "";
+        $string = "<total_count>" . count($shouts) . "</total_count>\n<md5>" . md5(serialize(array_map(static fn($shout): int => $shout->getId(), $shouts))) . "</md5>\n";
 
         foreach ($shouts as $shout) {
             $user = $shout->getUser();
@@ -2115,7 +2107,7 @@ final class Xml8_Data
      */
     public function timeline(array $activities): string
     {
-        $string = "";
+        $string = "<total_count>" . count($activities) . "</total_count>\n<md5>" . md5(serialize($activities)) . "</md5>\n";
         foreach ($activities as $activity_id) {
             $activity = new Useractivity($activity_id);
             $user     = new User($activity->user);
@@ -2160,10 +2152,11 @@ final class Xml8_Data
     public function users(array $objects): string
     {
         $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
         User::build_cache($objects);
-        $string = "";
+        $string = "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n";
         foreach ($objects as $user_id) {
             $user = new User((int) $user_id);
             if ($user->isNew() === false) {

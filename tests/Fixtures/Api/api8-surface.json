@@ -1808,6 +1808,8 @@
         "GET /users/{user_id}/followers query:offset": "optional integer",
         "GET /users/{user_id}/followers query:sort": "optional string",
         "GET /users/{user_id}/following path:user_id": "required string",
+        "GET /users/{user_id}/following query:limit": "optional integer",
+        "GET /users/{user_id}/following query:offset": "optional integer",
         "GET /users/{user_id}/timeline path:user_id": "required string",
         "GET /users/{user_id}/timeline query:limit": "optional integer",
         "GET /users/{user_id}/timeline query:since": "optional integer",
