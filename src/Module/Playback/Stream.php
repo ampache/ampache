@@ -457,7 +457,9 @@ class Stream
             $sql .= "INNER JOIN (SELECT MAX(`insertion`) AS `max_insertion`, `user` FROM `now_playing` GROUP BY `user`) `np2` ON `np`.`user` = `np2`.`user` AND `np`.`insertion` = `np2`.`max_insertion` ";
         }
 
-        $sql .= "WHERE `np`.`object_type` IN ('song', 'video') ";
+        // a row past its expiry stays in the table until the garbage collection, but nothing is playing from it
+        $sql .= "WHERE `np`.`object_type` IN ('song', 'video') AND `np`.`expire` > ? ";
+        $params[] = time();
 
         // We need to check only for users which have allowed view of personal info
         if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN) && Core::get_global('user') instanceof User) {

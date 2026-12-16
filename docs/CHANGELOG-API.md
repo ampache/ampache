@@ -54,6 +54,14 @@
 
 ### Fixed (860000)
 
+* `smartlist` (API6 and API8)
+  * A bare number names the smartlist, not the playlist with that id
+* `folders` (API8)
+  * `exact=0` finds a partial name
+* `ping` (API5, API6 and API8)
+  * A ping without `version` leaves the session's API version alone
+* `now_playing` (API6 and API8)
+  * `offset` and `limit` apply, and entries past their expiry are left out
 * `stats` (API4, API5, API6 and API8)
   * `filter=flagged` lists the flags of the user asked about, not everyone's
 * `last_shouts` (ALL)
