@@ -30,6 +30,7 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -130,7 +131,17 @@ final class FollowingMethod implements MethodInterface
         $browse->set_type('user');
         $browse->set_sort_order(html_entity_decode((string) ($input['sort'] ?? '')), ['follow_date', 'DESC']);
         $browse->set_filter('followed_by', $leader->getId());
-        $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
+        // only an admin may list accounts by access level or see disabled ones
+        $cond = html_entity_decode((string) ($input['cond'] ?? ''));
+        if ($user->access < AccessLevelEnum::ADMIN->value) {
+            $browse->set_filter('disabled', 0);
+            $cond = implode(';', array_filter(
+                explode(';', $cond),
+                static fn(string $part): bool => !in_array(strtolower(explode(',', $part)[0]), ['access', 'disabled'], true)
+            ));
+        }
+
+        $browse->set_conditions($cond);
 
         $results = $browse->get_objects();
         if ($results === []) {

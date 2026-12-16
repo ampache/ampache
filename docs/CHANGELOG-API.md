@@ -10,6 +10,7 @@
   * Accepts `offset`, `limit`, `cond` and `sort`
 * `followers`, `following`, `user` browse (API8)
   * Both lists take every user filter and sort, plus `follow_date`; new `follower_of` and `followed_by` filters
+  * Non-admins no longer see disabled accounts, and `access` and `disabled` conditions are ignored for them, as in `users`
 * `api_force_version` preference (ALL)
   * `Block API access` refuses every API request from an account, for users who don't need the API
 * `play_queue_save`, `play_queue`, `play_queues`, `play_queue_edit`, `play_queue_remove`, `play_queue_delete` (API8)
