@@ -76,6 +76,11 @@ final readonly class ObjectNameRepository implements ObjectNameRepositoryInterfa
             ];
         }
 
+        if (!str_contains($sql, 'ORDER BY')) {
+            $position = array_flip(array_map(strval(...), $objectIds));
+            usort($names, static fn(array $a, array $b): int => ($position[(string) $a['id']] ?? 0) <=> ($position[(string) $b['id']] ?? 0));
+        }
+
         return $names;
     }
 
@@ -90,12 +95,12 @@ final readonly class ObjectNameRepository implements ObjectNameRepositoryInterfa
 
         $direction = ($order === 'DESC') ? 'DESC' : 'ASC';
 
+        // any other sort is a column of another table, so the ids keep the order the browse gave them
         return match ($sort) {
+            'name' => ' ORDER BY `name` ' . $direction . ';',
             'name_year' => ' ORDER BY `name` ' . $direction . ', `year` ' . $direction . ';',
             'name_original_year' => ' ORDER BY `name` ' . $direction . ', `original_year` ' . $direction . ';',
-            default => (preg_match('/^[a-z][a-z0-9_]*$/', $sort) === 1)
-                ? ' ORDER BY `' . $sort . '` ' . $direction . ';'
-                : ';',
+            default => ';',
         };
     }
 }

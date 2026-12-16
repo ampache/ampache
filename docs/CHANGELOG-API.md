@@ -54,6 +54,12 @@
 
 ### Fixed (860000)
 
+* `get_art` (ALL)
+  * A smartlist, an empty playlist or an unknown id answers 404 instead of a server error
+* `live_stream_create` (API6 and API8)
+  * An invalid `site_url` is refused instead of a server error
+* `list`, `browse` (API6 and API8)
+  * A sort by `rating` or `user_flag` no longer gives a server error
 * `playlist_edit` (API4, API5, API6 and API8)
   * A song in `items` that does not exist is refused before any track is replaced
 * `collection_edit`, `play_queue_save`, `playlist_folder_add` (API8)

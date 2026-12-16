@@ -110,6 +110,10 @@ final class LiveStreamCreateMethod implements MethodInterface
         $url       = filter_var(urldecode((string) $input['url']), FILTER_VALIDATE_URL) ?: null;
         $codec     = (string) preg_replace("/[^a-z0-9]/", "", strtolower((string) $input['codec']));
         $siteUrl   = (isset($input['site_url'])) ? filter_var(urldecode($input['site_url']), FILTER_VALIDATE_URL) : null;
+        $badSite   = ($siteUrl === false);
+        if ($siteUrl === false) {
+            $siteUrl = null;
+        }
         $catalogId = (int) filter_var($input['catalog'], FILTER_SANITIZE_NUMBER_INT);
 
         // Make sure it's a real catalog
@@ -120,14 +124,14 @@ final class LiveStreamCreateMethod implements MethodInterface
             );
         }
 
-        if (!$url) {
+        if (!$url || $badSite) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
                     ErrorCodeEnum::BAD_REQUEST,
-                    sprintf('Bad Request: %s', $url),
+                    sprintf('Bad Request: %s', ($badSite) ? (string) ($input['site_url'] ?? '') : $url),
                     self::ACTION,
-                    'url'
+                    ($badSite) ? 'site_url' : 'url'
                 )
             );
 

@@ -127,9 +127,11 @@ abstract class AbstractGetArtMethod implements MethodInterface
 
         $this->checkTypeIsEnabled($type);
 
-        $objectId = (int) $filter;
-        $size     = (string) ($input['size'] ?? 'original');
-        $fallback = (array_key_exists('fallback', $input) && (int) $input['fallback'] === 1);
+        // a smartlist id carries a smart_ prefix, which a playlist request may also use
+        $isSmartlist = in_array($type, ['playlist', 'search', 'smartlist'], true) && str_starts_with((string) $filter, 'smart_');
+        $objectId    = (int) str_replace('smart_', '', (string) $filter);
+        $size        = (string) ($input['size'] ?? 'original');
+        $fallback    = (array_key_exists('fallback', $input) && (int) $input['fallback'] === 1);
 
         // confirm the correct data (album_disk is api version 8 only)
         if (
@@ -149,7 +151,7 @@ abstract class AbstractGetArtMethod implements MethodInterface
             return $response;
         }
 
-        $art = $this->resolveArt($type, $objectId, $user);
+        $art = $this->resolveArt(($isSmartlist) ? 'search' : $type, $objectId, $user);
 
         $image = $art->getImage($size, $fallback);
         if ($image === null) {
@@ -203,12 +205,15 @@ abstract class AbstractGetArtMethod implements MethodInterface
         }
 
         if ($type === 'search' || $type === 'smartlist') {
-            $objectId  = (int) str_replace('smart_', '', (string) $objectId);
             $smartlist = $this->modelFactory->createSmartlist($objectId, $user);
             $listitems = $smartlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
+            if ($listitems === []) {
+                return new Art($objectId, $type);
+            }
 
-            if (!Art::has_db($objectId, 'song')) {
+            $item = $listitems[array_rand($listitems)];
+
+            if (!Art::has_db($item['object_id'], 'song')) {
                 $song = $this->modelFactory->createSong($item['object_id']);
 
                 return new Art($song->album, 'album');
@@ -227,8 +232,12 @@ abstract class AbstractGetArtMethod implements MethodInterface
         if ($type === 'playlist' && !Art::has_db($objectId, $type)) {
             $playlist  = $this->modelFactory->createPlaylist($objectId);
             $listitems = $playlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $song      = $this->modelFactory->createSong($item['object_id']);
+            if ($listitems === []) {
+                return new Art($objectId, $type);
+            }
+
+            $item = $listitems[array_rand($listitems)];
+            $song = $this->modelFactory->createSong($item['object_id']);
 
             return new Art($song->album, 'album');
         }

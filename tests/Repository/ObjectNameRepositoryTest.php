@@ -116,6 +116,28 @@ class ObjectNameRepositoryTest extends TestCase
         $this->subject->findNames(ObjectNameTypeEnum::SONG, [1], 'name', 'DESC; DROP TABLE `song`');
     }
 
+    public function testFindNamesKeepsTheGivenOrderForASortThatIsNotAColumnOfTheTable(): void
+    {
+        $result = $this->createMock(PDOStatement::class);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(self::logicalNot(self::stringContains('ORDER BY')), [3, 1, 2])
+            ->willReturn($result);
+
+        $result->method('fetch')->willReturnOnConsecutiveCalls(
+            ['id' => '1', 'name' => 'one'],
+            ['id' => '2', 'name' => 'two'],
+            ['id' => '3', 'name' => 'three'],
+            false
+        );
+
+        self::assertSame(
+            [['id' => '3', 'name' => 'three'], ['id' => '1', 'name' => 'one'], ['id' => '2', 'name' => 'two']],
+            $this->subject->findNames(ObjectNameTypeEnum::ALBUM, [3, 1, 2], 'rating', 'ASC')
+        );
+    }
+
     public function testFindNamesOrdersByBothColumnsOfACompoundSort(): void
     {
         $result = $this->createMock(PDOStatement::class);
