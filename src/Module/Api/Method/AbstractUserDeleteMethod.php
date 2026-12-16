@@ -120,10 +120,17 @@ abstract class AbstractUserDeleteMethod implements MethodInterface
             || $deleteUser->access >= AccessLevelEnum::ADMIN->value
             || !$deleteUser->delete()
         ) {
+            $code = ErrorCodeEnum::BAD_REQUEST;
+            if ($apiVersion === 8 && $deleteUser === null) {
+                $code = ErrorCodeEnum::NOT_FOUND;
+            } elseif ($apiVersion === 8 && ($deleteUser->username === $user->username || $deleteUser->access >= AccessLevelEnum::ADMIN->value)) {
+                $code = ErrorCodeEnum::FAILED_ACCESS_CHECK;
+            }
+
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
-                    ErrorCodeEnum::BAD_REQUEST,
+                    $code,
                     sprintf('Bad Request: %s', $username),
                     static::ACTION,
                     'system'

@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method\Api8;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
+use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
@@ -83,7 +84,7 @@ final class Download8Method implements MethodInterface
      *     api_format: string,
      *     auth: string,
      * } $input
-     * @throws AccessDeniedException|RequestParamMissingException|ResultEmptyException
+     * @throws AccessDeniedException|AccessFailedException|RequestParamMissingException|ResultEmptyException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -163,7 +164,7 @@ final class Download8Method implements MethodInterface
     /**
      * Builds a zip response for a whole container object (album, artist, playlist, podcast, ...)
      *
-     * @throws AccessDeniedException|ResultEmptyException
+     * @throws AccessDeniedException|AccessFailedException|ResultEmptyException
      */
     private function downloadZip(
         ResponseInterface $response,
@@ -185,13 +186,13 @@ final class Download8Method implements MethodInterface
         }
 
         if ($libItem instanceof playlist_object && !$libItem->isVisible($user)) {
-            throw new AccessDeniedException();
+            throw new AccessFailedException();
         }
 
         $mediaIds = $libItem->get_medias();
 
         if (!User::stream_control($mediaIds, $user)) {
-            throw new AccessDeniedException();
+            throw new AccessFailedException();
         }
 
         $files = $this->zipHandler->getMediaFiles($mediaIds, $user->getId());

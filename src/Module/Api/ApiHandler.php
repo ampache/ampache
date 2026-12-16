@@ -34,6 +34,7 @@ use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Api8\Handshake8Method;
 use Ampache\Module\Api\Method\Api8\QuickConnectInitiate8Method;
 use Ampache\Module\Api\Method\Api8\QuickConnectStatus8Method;
+use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\LostPasswordMethod;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Method\PingMethod;
@@ -1007,7 +1008,8 @@ final class ApiHandler implements ApiHandlerInterface
                                     $error->getCode(),
                                     $error->getMessage(),
                                     $action,
-                                    $error->getType()
+                                    // a missing parameter names itself, as the error rules ask
+                                    ($error instanceof RequestParamMissingException) ? $error->getParameter() : $error->getType()
                                 )
                             )
                         );

@@ -141,19 +141,19 @@ abstract class AbstractUserEditMethod implements MethodInterface
             ? User::get_from_id((int) $username)
             : User::get_from_username((string) $username);
         if ($updateUser === null) {
-            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username);
+            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username, ($apiVersion === 8) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST);
         }
 
         $password = $input['password'] ?? null;
 
         // an admin password cannot be changed through the api
         if ($password && $updateUser->access === AccessLevelEnum::ADMIN->value) {
-            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username);
+            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username, ($apiVersion === 8) ? ErrorCodeEnum::FAILED_ACCESS_CHECK : ErrorCodeEnum::BAD_REQUEST);
         }
 
         $userId = $updateUser->getId();
         if ($userId === 0) {
-            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username);
+            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username, ($apiVersion === 8) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST);
         }
 
         // a field that is present is written, so an empty value clears it; one that is invalid is refused before anything is changed
@@ -248,11 +248,12 @@ abstract class AbstractUserEditMethod implements MethodInterface
         ApiOutputInterface $output,
         int $apiVersion,
         string $username,
+        int $code = ErrorCodeEnum::BAD_REQUEST,
     ): ResponseInterface {
         $response->getBody()->write(
             $output->error(
                 $apiVersion,
-                ErrorCodeEnum::BAD_REQUEST,
+                $code,
                 sprintf('Bad Request: %s', $username),
                 static::ACTION,
                 'system'

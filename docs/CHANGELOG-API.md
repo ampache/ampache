@@ -57,6 +57,10 @@
 
 ### Fixed (860000)
 
+* Errors (API8)
+  * A missing object is 4704 in `get_lyrics`, `get_external_metadata`, `user_edit` and `user_delete`, not 4710
+  * A refused right is 4742, not 4703 or 4710, in `user_edit`, `user_delete`, `collection_delete`, `upload`, `download` and playlist folders
+  * A missing parameter is reported by its name as `errorType`, not `system`
 * `quickconnect_initiate` (API8)
   * `app_version` carries the app version; `version` selects the API version and is no longer read as the app version
 * Errors (API8)

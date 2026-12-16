@@ -155,7 +155,7 @@ final class GetExternalMetadataMethod implements MethodInterface
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
-                    ErrorCodeEnum::BAD_REQUEST,
+                    ($apiVersion === 8 && isset($libitem) && $libitem->isNew()) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST,
                     sprintf('Bad Request: %s', $type),
                     self::ACTION,
                     'filter'
