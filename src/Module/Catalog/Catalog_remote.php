@@ -130,9 +130,9 @@ class Catalog_remote extends Catalog
             return false;
         }
 
-        // refuses a uri naming the loopback interface, a private network or another address the server must not
-        // be made to request on an administrator's behalf; the same check runs again before every connection
-        if (!self::getUrlValidator()->isPublicHttpUrl($uri)) {
+        // refuses a uri naming the loopback interface, a metadata address or another reserved range; a lan host is allowed
+        // because the remote server is chosen by an administrator, and the same check runs again before every connection
+        if (!self::getUrlValidator()->isPublicHttpUrl($uri, true)) {
             AmpError::add('general', T_('Failed to connect to the remote server'));
 
             return false;
@@ -704,7 +704,7 @@ class Catalog_remote extends Catalog
 
         // the remote client below has no address policy of its own, so the check that ran at catalog creation
         // runs again here: the uri's dns answer isn't guaranteed to still be a public address at connect time
-        if (!self::getUrlValidator()->isPublicHttpUrl($this->uri)) {
+        if (!self::getUrlValidator()->isPublicHttpUrl($this->uri, true)) {
             debug_event('remote.catalog', 'Refusing to connect to ' . $this->uri, 1);
             if (defined('CLI')) {
                 echo T_('Failed to connect to the remote server') . "\n";
@@ -732,7 +732,7 @@ class Catalog_remote extends Catalog
                     'api_format' => 'xml',
                     // the remote server may be older than this one and ApiHandler only rolls a version up, so 6 is the highest all of them answer
                     'server_version' => 6,
-                    'url_validator' => static fn(string $url): bool => self::getUrlValidator()->isPublicHttpUrl($url),
+                    'url_validator' => static fn(string $url): bool => self::getUrlValidator()->isPublicHttpUrl($url, true),
                 ]
             );
         } catch (Exception $exception) {

@@ -110,6 +110,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Remote catalogs
+  * A remote server on your own network is allowed; loopback and metadata addresses stay refused
+  * The catalog settings page sets the username and password a remote catalog logs in with
 * Upload
   * Editing your own upload lets you move it to an artist and album of your own (#4622)
   * With `upload_allow_edit` off, uploaders can no longer edit or update their songs, albums and artists
