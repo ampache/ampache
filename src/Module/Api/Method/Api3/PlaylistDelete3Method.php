@@ -58,6 +58,12 @@ final class PlaylistDelete3Method implements MethodInterface
     ): ResponseInterface {
         ob_end_clean();
         $playlist = new Playlist((int) $input['filter']);
+        if ($playlist->isNew()) {
+            echo Xml3_Data::error(404, 'Library item not found.');
+
+            return $response;
+        }
+
         if (!$playlist->has_access()) {
             echo Xml3_Data::error(401, 'Access denied to this playlist.');
         } else {

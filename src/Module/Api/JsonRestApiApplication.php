@@ -68,7 +68,9 @@ final class JsonRestApiApplication implements ApiApplicationInterface
 
         $request = $this->serverRequestCreator->fromGlobals();
         $method  = strtoupper($request->getMethod());
-        $input   = $this->apiHandler->normalizeRestInput($request->getQueryParams(), $request->getUri()->getPath());
+        // the rewrite writes the path's values first, so they win over a query string or body that names the same keys
+        $bound   = $this->apiHandler->pathBoundParameters($request->getUri()->getQuery());
+        $input   = $this->apiHandler->normalizeRestInput(array_merge($request->getQueryParams(), $bound), $request->getUri()->getPath());
         $request = $request->withQueryParams($input);
 
         // normalize input types (REST paths)
@@ -91,15 +93,7 @@ final class JsonRestApiApplication implements ApiApplicationInterface
 
         // normalize input actions (REST paths)
         $action = $this->apiHandler->normalizeAction((string) ($input['action'] ?? ''), $type, isset($input['filter']));
-        // an empty action is handled by the api handler as a ping; don't let the http verb turn it into a suffix
-        $action = ($action === '')
-            ? $action
-            : match ($method) {
-                'DELETE' => $action . '_delete',
-                'PATCH' => $action . '_edit',
-                'PUT' => $action . '_create',
-                default => $action,
-            };
+        $action = $this->apiHandler->applyRestVerb($action, $method, $type);
 
         // filter out bad requests
         if ($action === 'register' && $method !== 'POST') {
@@ -115,9 +109,14 @@ final class JsonRestApiApplication implements ApiApplicationInterface
             $parameters['task'] = $task;
         }
 
+        // the path's type names the playlist, not the item added to or removed from it
+        if ($this->apiHandler->isListEditAction($action)) {
+            $request = $request->withQueryParams(array_diff_key($request->getQueryParams(), ['type' => true]));
+        }
+
         $post = $this->parseRequestBody($request);
 
-        if (($type !== null && $type !== '') && !array_key_exists('type', $post)) {
+        if (($type !== null && $type !== '') && !array_key_exists('type', $post) && !$this->apiHandler->isListEditAction($action)) {
             $parameters['type'] = $type;
         }
 
@@ -125,6 +124,7 @@ final class JsonRestApiApplication implements ApiApplicationInterface
             array_merge(
                 $request->getQueryParams(),
                 $post,
+                array_intersect_key($bound, ['filter' => true, 'catalog' => true]),
                 $parameters
             )
         );

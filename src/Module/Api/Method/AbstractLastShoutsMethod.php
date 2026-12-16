@@ -29,7 +29,6 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
-use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\ShoutRepositoryInterface;
@@ -79,7 +78,7 @@ abstract class AbstractLastShoutsMethod implements MethodInterface
      *     api_format: string,
      *     auth: string,
      * } $input
-     * @throws AccessDeniedException|RequestParamMissingException
+     * @throws AccessDeniedException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -95,12 +94,7 @@ abstract class AbstractLastShoutsMethod implements MethodInterface
             );
         }
 
-        $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($filter === null) {
-            throw new RequestParamMissingException(
-                sprintf('Bad Request: %s', static::FILTER_KEY)
-            );
-        }
+        $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? '';
 
         $limit = (int) ($input['limit'] ?? 0);
         if ($limit < 1) {

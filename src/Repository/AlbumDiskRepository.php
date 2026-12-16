@@ -180,8 +180,8 @@ final readonly class AlbumDiskRepository implements AlbumDiskRepositoryInterface
     public function getSongs(AlbumDisk $albumDisk): array
     {
         $sql = ($this->configContainer->get(ConfigurationKeyEnum::CATALOG_DISABLE))
-            ? "SELECT DISTINCT `song`.`id` FROM `song` LEFT JOIN `catalog` ON `catalog`.`id` = `song`.`catalog` WHERE `song`.`album` = ? AND `song`.`disk` = ? AND `catalog`.`enabled` = '1'"
-            : 'SELECT DISTINCT `song`.`id` FROM `song` WHERE `song`.`album` = ? AND `song`.`disk` = ?';
+            ? "SELECT DISTINCT `song`.`id` FROM `song` LEFT JOIN `catalog` ON `catalog`.`id` = `song`.`catalog` WHERE `song`.`album` = ? AND `song`.`disk` = ? AND `song`.`enabled` = 1 AND `catalog`.`enabled` = '1'"
+            : 'SELECT DISTINCT `song`.`id` FROM `song` WHERE `song`.`album` = ? AND `song`.`disk` = ? AND `song`.`enabled` = 1';
 
         $result = $this->connection->query($sql, [$albumDisk->album_id, $albumDisk->disk]);
 

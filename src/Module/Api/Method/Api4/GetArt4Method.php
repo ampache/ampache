@@ -74,7 +74,7 @@ final class GetArt4Method implements MethodInterface
             return $response;
         }
         $object_id = (int) $input['id'];
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $size      = (string) ($input['size'] ?? 'original');
 
         // confirm the correct data

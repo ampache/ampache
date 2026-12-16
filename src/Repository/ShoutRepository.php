@@ -147,7 +147,12 @@ final readonly class ShoutRepository extends BaseRepository implements ShoutRepo
      */
     public function getTop(int $limit, ?string $username = null): Generator
     {
-        $result = $this->connection->query('SELECT * FROM `user_shout` WHERE `sticky` = 1 ORDER BY `date` DESC');
+        $result = ($username !== null)
+            ? $this->connection->query(
+                'SELECT `user_shout`.* FROM `user_shout` JOIN `user` ON `user`.`id` = `user_shout`.`user` WHERE `user_shout`.`sticky` = 1 AND `user`.`username` = ? ORDER BY `user_shout`.`date` DESC',
+                [$username]
+            )
+            : $this->connection->query('SELECT * FROM `user_shout` WHERE `sticky` = 1 ORDER BY `date` DESC');
 
         $result->setFetchMode(PDO::FETCH_CLASS, Shoutbox::class, $this->getPrototypeParameters());
 
@@ -210,7 +215,9 @@ final readonly class ShoutRepository extends BaseRepository implements ShoutRepo
      */
     public function getTopById(int $limit, ?int $userId = null): Generator
     {
-        $result = $this->connection->query('SELECT * FROM `user_shout` WHERE `sticky` = 1 ORDER BY `date` DESC');
+        $result = ($userId !== null)
+            ? $this->connection->query('SELECT * FROM `user_shout` WHERE `sticky` = 1 AND `user` = ? ORDER BY `date` DESC', [$userId])
+            : $this->connection->query('SELECT * FROM `user_shout` WHERE `sticky` = 1 ORDER BY `date` DESC');
 
         $result->setFetchMode(PDO::FETCH_CLASS, Shoutbox::class, $this->getPrototypeParameters());
 

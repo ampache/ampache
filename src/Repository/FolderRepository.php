@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\Model\Folder;
 use Ampache\Repository\Model\LibraryItemEnum;
@@ -259,7 +260,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
 
     public function getByName(string $folderName, ?int $catalogId = null, ?int $parent = null): Folder|Podcast_Episode|Song|Video|null
     {
-        $sql    = 'SELECT `folder_map`.`object_id`, `folder_map`.`object_type` FROM `folder_map` WHERE `folder_map`.`name` = ?';
+        $sql    = 'SELECT `folder_map`.`object_id`, `folder_map`.`object_type` FROM `folder_map` WHERE `folder_map`.`name` = ? ';
         $params = [$folderName];
         if (($catalogId)) {
             $sql .= 'AND `folder_map`.`catalog` = ? ';
@@ -364,6 +365,10 @@ final readonly class FolderRepository implements FolderRepositoryInterface
 
         $placeholders = implode(',', array_fill(0, count($catalogIds), '?'));
         $filterSql    = $this->catalogFilterSql('folder_map', $userId);
+        $withdrawnSql = WithdrawnFilter::conditionFor('song', '`folder_map`.`object_id`', $userId);
+        if ($withdrawnSql !== '') {
+            $filterSql .= " AND (NOT `folder_map`.`object_type` <=> 'song' OR " . $withdrawnSql . ')';
+        }
 
         $result = $this->connection->query(
             "SELECT `folder_map`.`object_id`, `folder_map`.`object_type` FROM `folder_map` INNER JOIN `folder` ON `folder`.`id` = `folder_map`.`folder_id` WHERE `folder`.`parent` IS NULL AND `folder`.`catalog` IN ({$placeholders}){$filterSql} ORDER BY `folder_map`.`name`;",
@@ -382,6 +387,11 @@ final readonly class FolderRepository implements FolderRepositoryInterface
     public function getChildren(?int $folderId, int $userId = -1): array
     {
         $filterSql = $this->catalogFilterSql('folder_map', $userId);
+        // WebDAV lists these rows, a disabled song there would still show to someone who may not download it
+        $withdrawnSql = WithdrawnFilter::conditionFor('song', '`folder_map`.`object_id`', $userId);
+        if ($withdrawnSql !== '') {
+            $filterSql .= " AND (NOT `folder_map`.`object_type` <=> 'song' OR " . $withdrawnSql . ')';
+        }
 
         $result = ($folderId === null)
             ? $this->connection->query("SELECT `object_id`, `object_type` FROM `folder_map` WHERE `folder_id` IS NULL{$filterSql} ORDER BY `name`;")

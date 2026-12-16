@@ -998,6 +998,9 @@ span#sidebar-header-content::after {
 
 #rightbar #rb_action .submenu li {
     margin: 0;
+    width: auto;
+    display: block;
+    padding-bottom: 0;
 }
 
 #rightbar .submenu a {
@@ -1886,7 +1889,7 @@ table.search-rules-table > tbody > tr:hover {
 
     .search-panel {
         border-right: 2px solid var(--amp-border);
-        flex: 0 0 280px;
+        flex: 0 0 380px;
         padding-right: 20px;
     }
 
@@ -3101,6 +3104,15 @@ table.tabledata tbody tr.withdrawn > td {
 
 table.tabledata tbody tr.withdrawn > td:first-child {
     box-shadow: inset 3px 0 0 #c33;
+}
+
+/* the song the web player is on, in the song lists */
+table.tabledata tbody tr.now-playing > td {
+    background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent);
+}
+
+table.tabledata tbody tr.now-playing > td:first-child {
+    box-shadow: inset 3px 0 0 var(--amp-accent);
 }
 
 /* a disabled item never plays, so play, queue and add buttons that would silently do nothing are not offered */

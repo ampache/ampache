@@ -34,23 +34,21 @@ use Override;
  */
 class JsonHandler extends Handler
 {
+    /** `beet ls -f` turns these into 44kHz or one-digit gains, so only beets web brings their real values */
+    protected const array FIELD_MAPPING = [
+        ...parent::FIELD_MAPPING,
+        'samplerate' => ['rate', '%d'],
+        'rg_track_gain' => ['replaygain_track_gain', '%s'],
+        'rg_track_peak' => ['replaygain_track_peak', '%s'],
+        'rg_album_gain' => ['replaygain_album_gain', '%s'],
+        'rg_album_peak' => ['replaygain_album_peak', '%s'],
+    ];
+
     /**
      * Seperator between command and arguments
      */
     #[Override]
     protected string $commandSeperator = '/';
-
-    /**
-     * Defines the differences between beets and ampache fields
-     * @var array<string, array{string, string}>
-     */
-    #[Override]
-    protected array $fieldMapping = [
-        'disc' => ['disk', '%d'],
-        'length' => ['time', '%d'],
-        'comments' => ['comment', '%s'],
-        'bitrate' => ['bitrate', '%d']
-    ];
 
     protected Catalog $handler;
 

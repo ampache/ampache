@@ -90,7 +90,7 @@ final class GetLyricsMethod implements MethodInterface
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
-                    ErrorCodeEnum::BAD_REQUEST,
+                    ($apiVersion === 8) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST,
                     sprintf('Bad Request: %s', $objectId),
                     self::ACTION,
                     'filter'

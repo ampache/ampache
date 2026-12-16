@@ -38,7 +38,6 @@ use Ampache\Module\Util\WebFetcher\WebFetcherInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
-use Ampache\Repository\Model\User;
 use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\PodcastRepositoryInterface;
 use DateTime;
@@ -159,9 +158,6 @@ final readonly class PodcastSyncer implements PodcastSyncerInterface
         }
 
         $this->addEpisodes($podcast, $xml->channel->item, $podcast->getLastSyncDate(), $gather);
-
-        // a full sync touches every user's cached totals, not just the server-wide ones addEpisodes() refreshed
-        User::update_counts();
 
         return true;
     }

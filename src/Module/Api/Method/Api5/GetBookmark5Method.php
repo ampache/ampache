@@ -95,7 +95,7 @@ final class GetBookmark5Method implements MethodInterface
         }
 
         $object_id = (int) $input['filter'];
-        $type      = $input['type'];
+        $type      = strtolower((string) $input['type']);
 
         if (
             !$this->configContainer->get(ConfigurationKeyEnum::ALLOW_VIDEO)

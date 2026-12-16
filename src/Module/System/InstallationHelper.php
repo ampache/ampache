@@ -616,11 +616,13 @@ final readonly class InstallationHelper implements InstallationHelperInterface
 
             $pieces  = $this->split_sql($query);
             $p_count = count($pieces);
-            $errors  = [];
             for ($count = 0; $count < $p_count; $count++) {
                 $pieces[$count] = trim((string) $pieces[$count]);
                 if (!in_array($pieces[$count], ['', '0', '#'], true) && !Dba::write($pieces[$count])) {
-                    $errors[] = [Dba::error(), $pieces[$count]];
+                    // an old MySQL or MariaDB refuses some tables: stop here, not later on a missing one
+                    AmpError::add('general', sprintf(T_('Unable to create the tables: %s'), Dba::error()));
+
+                    return false;
                 }
             }
         }
@@ -629,10 +631,9 @@ final readonly class InstallationHelper implements InstallationHelperInterface
             $sql = "ALTER DATABASE `" . $database . sprintf('` DEFAULT CHARACTER SET %s COLLATE ', $charset) . $collation;
             Dba::write($sql);
             // if you've set a custom collation we need to change it
-            $tables = ["access_list", "album", "artist", "bookmark", "broadcast", "cache_object_count", "cache_object_count_run", "catalog", "catalog_local", "catalog_remote", "channel", "daap_session", "democratic", "image", "ip_history", "label", "label_asso", "license", "live_stream", "localplay_httpq", "localplay_mpd", "metadata", "metadata_field", "now_playing", "object_count", "player_control", "playlist", "playlist_data", "podcast", "podcast_episode", "preference", "rating", "recommendation", "recommendation_item", "search", "session", "session_remember", "session_stream", "share", "song", "song_data", "song_preview", "stream_playlist", "tag", "tag_map", "tag_merge", "tmp_browse", "tmp_playlist", "tmp_playlist_data", "update_info", "user", "user_activity", "user_catalog", "user_flag", "user_follower", "user_preference", "user_pvmsg", "user_shout", "user_vote", "video", "wanted"];
-            foreach ($tables as $table_name) {
-                $sql = "ALTER TABLE `" . $table_name . sprintf('` CHARACTER SET %s COLLATE ', $charset) . $collation;
-                Dba::write($sql);
+            $result = Dba::read('SHOW TABLES');
+            while ($row = Dba::fetch_row($result)) {
+                Dba::write(sprintf('ALTER TABLE `%s` CHARACTER SET %s COLLATE %s', $row[0], $charset, $collation));
             }
         }
 
@@ -881,7 +882,8 @@ final readonly class InstallationHelper implements InstallationHelperInterface
     private function split_sql(string $sql): array
     {
         $sql = trim($sql);
-        $sql = (string) preg_replace("/\n--[^\n]*\n/", "\n", $sql);
+        // every comment line, the consecutive ones of the header too
+        $sql = (string) preg_replace('/^--.*$/m', '', $sql);
 
         $buffer    = [];
         $ret       = [];

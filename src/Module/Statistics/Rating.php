@@ -192,9 +192,13 @@ class Rating extends database_object
                 $icon   = 'hide_source';
             } else {
                 $action = $count;
-                $alt    = ($count === 1)
-                    ? T_('1 Star')
-                    : T_($count . ' Stars');
+                $alt    = match ($count) {
+                    1 => T_('1 Star'),
+                    2 => T_('2 Stars'),
+                    3 => T_('3 Stars'),
+                    4 => T_('4 Stars'),
+                    default => T_('5 Stars'),
+                };
                 $icon = ($rate < $count)
                     ? 'star'
                     : 'star-fill';

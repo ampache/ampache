@@ -97,7 +97,7 @@ final class BookmarkDelete5Method implements MethodInterface
         }
 
         $object_id = $input['filter'];
-        $type      = $input['type'];
+        $type      = strtolower((string) $input['type']);
         $comment   = (isset($input['client'])) ? scrub_in((string) $input['client']) : 'AmpacheAPI';
 
         if (

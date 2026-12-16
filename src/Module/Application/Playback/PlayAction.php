@@ -736,8 +736,24 @@ final readonly class PlayAction implements ApplicationActionInterface
             $cache_path   = (string) AmpConfig::get('cache_path', '');
             $cache_target = AmpConfig::get('cache_target', '');
             // ReplayGain (_rg/_car) output is normalized per-source and must never be cached
-            $file_target  = (!empty($cache_target) && $cache_target === $transcode_to && !in_array($transcode_to, Stream::NON_CACHEABLE_FORMATS, true))
-                ? Catalog::get_cache_path($media->id, $mediaCatalogId, $cache_path, $cache_target)
+            $cacheable    = (!empty($cache_target) && $cache_target === $transcode_to && !in_array($transcode_to, Stream::NON_CACHEABLE_FORMATS, true));
+            $cache_rate   = 0;
+            $cache_opts   = [];
+            if ($cacheable && $catalog instanceof Catalog_local) {
+                // a local transcode is cached per rate, so every user asking for that rate shares the file
+                if ($bitrate !== 0) {
+                    $cache_opts['bitrate'] = ($maxbitrate > 0 && $maxbitrate < $bitrate) ? $maxbitrate : $bitrate;
+                }
+
+                if ($maxbitrate > 0) {
+                    $cache_opts['maxbitrate'] = $maxbitrate;
+                }
+
+                $cache_rate = Stream::get_cache_bitrate($media, (string) $cache_target, $cache_opts, $player);
+            }
+
+            $file_target = ($cacheable)
+                ? Catalog::get_cache_path($media->id, $mediaCatalogId, $cache_path, $cache_target, $cache_rate)
                 : null;
 
             $has_cache = ($file_target !== null && is_file($file_target));
@@ -757,7 +773,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                     && $file_target
                     && AmpConfig::get('cache_' . $cache_target, false)
                 ) {
-                    $catalog->cache_catalog_file($file_target, $media, $cache_target);
+                    $catalog->cache_catalog_file($file_target, $media, $cache_target, $cache_opts);
                 }
             }
 
@@ -774,13 +790,14 @@ final readonly class PlayAction implements ApplicationActionInterface
             if (
                 $transcode_cfg != 'never'
                 && $transcode_to
-                && ($bitrate === 0 || $bitrate === Stream::get_player_bitrate($player))
                 && $has_cache
             ) {
                 $this->logger->debug(
                     'Found pre-cached file {' . $file_target . '}',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
+                // a played file stays fresh for the cache_age clean up
+                touch($file_target);
                 $cache_file   = true;
                 $original     = true;
                 $transcode_to = null;

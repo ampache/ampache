@@ -99,7 +99,7 @@ final class Upload8Method implements MethodInterface
         $accessLevel = (int) AmpConfig::get(ConfigurationKeyEnum::UPLOAD_ACCESS_LEVEL, AccessLevelEnum::USER->value);
         if ($user->access < $accessLevel) {
             $response->getBody()->write(
-                $output->error($apiVersion, ErrorCodeEnum::ACCESS_DENIED, 'Access Denied', self::ACTION, 'account')
+                $output->error($apiVersion, ErrorCodeEnum::FAILED_ACCESS_CHECK, 'Access Denied', self::ACTION, 'account')
             );
 
             return $response;

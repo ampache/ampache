@@ -93,12 +93,16 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                             ? ($albumId > 0 ? $web_path . '/albums.php?action=show&album=' . $albumId : '')
                             : ($diskId > 0 ? $web_path . '/albums.php?action=show_disk&album_disk=' . $diskId : '');
 
-                        // per-song action row (album button + rating/flag placeholder) mirroring the regular
-                        // playlist flow in playback/web_player.phtml, which random/democratic streams skip
+                        // per-song action row (album, add to playlist, rating/flag) that random/democratic streams skip in web_player.phtml
                         $showAlbum = T_('Show Album');
                         $actions   = ($albumLink !== '')
                             ? '<a href="javascript:NavigateTo(\'' . $albumLink . '\')" title="' . $showAlbum . '">' . Ui::get_material_symbol('album', $showAlbum) . '</a> | '
                             : '';
+                        if ($user->has_access(AccessLevelEnum::USER)) {
+                            $addLabel = Ui::get_add_to_list_label();
+                            $actions .= '<a href="javascript:void(0);" onclick="showPlaylistDialog(event, \'song\', \'' . $media->id . '\')" title="' . $addLabel . '">' . Ui::get_material_symbol('playlist_add', $addLabel) . '</a> | ';
+                        }
+
                         $actions .= "<div id='action_buttons_" . $current['object_id'] . '_' . $current['object_type'] . "'></div>";
 
                         $media->fill_ext_info(Song::PARTIAL_FILTER);
@@ -224,6 +228,8 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                     if (!$media->isNew()) {
                         $sid      = (string) ($user->streamtoken ?: session_id());
                         $time     = time();
+                        // the stream already recorded this play under its own session, so report into that row
+                        $nowId    = Stream::find_now_playing_id($objectId, $type, $user->getId()) ?? $sid;
                         $position = max(0, (int) $this->requestParser->getFromRequest('time'));
 
                         if ($action === 'play') {
@@ -242,10 +248,10 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
 
                             // resume is a fresh now_playing row, same as a first play: no partial-length math to get wrong
                             Stream::garbage_collection();
-                            Stream::insert_now_playing($objectId, $user->getId(), $media->time, $sid, $type, null, null, null, 'playing');
+                            Stream::insert_now_playing($objectId, $user->getId(), $media->time, $nowId, $type, null, null, null, 'playing');
                         } else {
                             // pause and stop are both "not playing": clear now_playing until play resumes
-                            Stream::delete_now_playing($sid, $objectId, $type, $user->getId());
+                            Stream::delete_now_playing($nowId, $objectId, $type, $user->getId());
                         }
 
                         $success = true;

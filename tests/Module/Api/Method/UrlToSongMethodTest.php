@@ -31,7 +31,10 @@ use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Mockery\MockInterface;
 use Override;
@@ -42,6 +45,7 @@ use Psr\Http\Message\StreamInterface;
 class UrlToSongMethodTest extends MockeryTestCase
 {
     private ConfigContainerInterface|MockInterface|null $configContainer;
+    private ModelFactoryInterface|MockInterface|null $modelFactory;
     private ?UrlToSongMethod $subject;
 
     /**
@@ -55,6 +59,62 @@ class UrlToSongMethodTest extends MockeryTestCase
             'api6' => [6],
             'api8' => [8],
         ];
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesASongTheCallerCannotSee(int $apiVersion): void
+    {
+        $song = $this->mock(Song::class);
+        $user = $this->mock(User::class);
+
+        $this->configContainer->shouldReceive('get')->with(ConfigurationKeyEnum::SITE_CHARSET)->andReturn('UTF-8');
+        $this->modelFactory->shouldReceive('createSong')->with(666)->once()->andReturn($song);
+        $song->shouldReceive('isNew')->withNoArgs()->once()->andReturnFalse();
+        $song->shouldReceive('isVisible')->with($user)->once()->andReturnFalse();
+
+        $this->expectException(ResultEmptyException::class);
+        $this->expectExceptionMessage('666');
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['url' => 'http://localhost/play/index.php?ssid=abc&type=song&oid=666&uid=1', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleReturnsASongTheCallerCanSee(int $apiVersion): void
+    {
+        $song     = $this->mock(Song::class);
+        $user     = $this->mock(User::class);
+        $response = $this->mock(ResponseInterface::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+
+        $this->configContainer->shouldReceive('get')->with(ConfigurationKeyEnum::SITE_CHARSET)->andReturn('UTF-8');
+        $this->modelFactory->shouldReceive('createSong')->with(666)->once()->andReturn($song);
+        $song->shouldReceive('isNew')->withNoArgs()->once()->andReturnFalse();
+        $song->shouldReceive('isVisible')->with($user)->once()->andReturnTrue();
+        $song->shouldReceive('getCatalogId')->withNoArgs()->andReturn(1);
+        $user->shouldReceive('getId')->withNoArgs()->andReturn(5);
+        $output->shouldReceive('songs')->with($apiVersion, [666], $user, 'some-auth', true, false)->once()->andReturn('songs-result');
+        $response->shouldReceive('getBody')->withNoArgs()->once()->andReturn($stream);
+        $stream->shouldReceive('write')->with('songs-result')->once();
+
+        $this->assertSame(
+            $response,
+            $this->subject->handle(
+                $this->mock(GatekeeperInterface::class),
+                $response,
+                $output,
+                ['url' => 'http://localhost/play/index.php?ssid=abc&type=song&oid=666&uid=1', 'api_format' => 'json', 'auth' => 'some-auth'],
+                $user,
+                $apiVersion
+            )
+        );
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
@@ -130,9 +190,11 @@ class UrlToSongMethodTest extends MockeryTestCase
     protected function setUp(): void
     {
         $this->configContainer = $this->mock(ConfigContainerInterface::class);
+        $this->modelFactory    = $this->mock(ModelFactoryInterface::class);
 
         $this->subject = new UrlToSongMethod(
-            $this->configContainer
+            $this->configContainer,
+            $this->modelFactory
         );
     }
 }

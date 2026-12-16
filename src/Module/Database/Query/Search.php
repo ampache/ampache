@@ -44,6 +44,7 @@ use Ampache\Module\Database\Search\SongSearch;
 use Ampache\Module\Database\Search\TagSearch;
 use Ampache\Module\Database\Search\UserSearch;
 use Ampache\Module\Database\Search\VideoSearch;
+use Ampache\Module\Metadata\MetadataManagerInterface;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Dba;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -938,6 +939,11 @@ class Search extends playlist_object
 
         if (!empty($sqltbl['having_sql'])) {
             $sql .= ' HAVING ' . $sqltbl['having_sql'];
+        }
+
+        // a smartlist keeps its own limit when the caller names none
+        if (empty($limit) && $this->limit > 0) {
+            $limit = (string) $this->limit;
         }
 
         $sql .= " ORDER BY RAND()";
@@ -2327,7 +2333,11 @@ class Search extends playlist_object
                 'name' => 'metadata',
                 'label' => 'Metadata',
                 'type' => 'multiple',
-                'subtypes' => iterator_to_array($this->getMetadataFieldRepository()->getPropertyList()),
+                // what the song edit form shows: a disabled or private field is not offered either
+                'subtypes' => array_diff(
+                    iterator_to_array($this->getMetadataFieldRepository()->getPropertyList(true)),
+                    $this->getMetadataManager()->getDisabledMetadataFields()
+                ),
                 'widget' => [
                     'subtypes',
                     [
@@ -2654,6 +2664,16 @@ class Search extends playlist_object
         global $dic;
 
         return $dic->get(MetadataFieldRepositoryInterface::class);
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
+    private function getMetadataManager(): MetadataManagerInterface
+    {
+        global $dic;
+
+        return $dic->get(MetadataManagerInterface::class);
     }
 
     /**

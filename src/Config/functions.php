@@ -903,7 +903,7 @@ function show_license_select(string $name, ?int $license_id = 0, ?int $song_id =
     }
 
     echo "</select>\n";
-    echo "<a href=\"javascript:show_selected_license_link('" . $key . "');\"><br>" . T_('View License') . " " . Ui::get_material_symbol('exit_to_app') . "</a>";
+    echo "<a href=\"javascript:show_selected_license_link('" . $key . "');\"><br>" . T_('View License') . " " . Ui::get_material_symbol('exit_to_app', T_('View License')) . "</a>";
 }
 
 /**

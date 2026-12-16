@@ -296,19 +296,19 @@ class AmpacheCatalogFavorites extends AmpachePlugin implements PluginDisplayHome
      */
     public function install(): bool
     {
-        if (!Preference::insert('catalogfav_max_items', T_('Catalog favorites max items'), 5, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('catalogfav_max_items', 'Catalog favorites max items', 5, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('catalogfav_gridview', T_('Catalog favorites grid view display'), '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name)) {
+        if (!Preference::insert('catalogfav_gridview', 'Catalog favorites grid view display', '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('catalogfav_order', T_('Plugin CSS order'), '5', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('catalogfav_order', 'Plugin CSS order', '5', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('catalogfav_compact', T_('Catalog favorites media row display'), '1', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+        return Preference::insert('catalogfav_compact', 'Catalog favorites media row display', '1', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
     }
 
     /**
@@ -358,12 +358,12 @@ class AmpacheCatalogFavorites extends AmpachePlugin implements PluginDisplayHome
         }
 
         if ($from_version < 3) {
-            Preference::insert('catalogfav_gridview', T_('Catalog favorites grid view display'), '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
-            Preference::insert('catalogfav_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+            Preference::insert('catalogfav_gridview', 'Catalog favorites grid view display', '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+            Preference::insert('catalogfav_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
         }
 
         if ($from_version < (int) $this->version) {
-            Preference::insert('catalogfav_compact', T_('Catalog favorites media row display'), '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+            Preference::insert('catalogfav_compact', 'Catalog favorites media row display', '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
         }
 
         return true;

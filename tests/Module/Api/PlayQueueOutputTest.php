@@ -45,8 +45,9 @@ class PlayQueueOutputTest extends MockeryTestCase
         $decoded = json_decode($this->json()->play_queues($this->queues()), true);
 
         self::assertSame(2, $decoded['total_count']);
-        self::assertSame(['web', 'phone'], array_column($decoded['play_queue'], 'id'));
+        self::assertSame(['7', '3'], array_column($decoded['play_queue'], 'id'));
         self::assertSame([3, 1], array_column($decoded['play_queue'], 'items'));
+        self::assertSame(['web', 'phone'], array_column($decoded['play_queue'], 'client'));
         self::assertArrayNotHasKey('contents', $decoded['play_queue'][0]);
         self::assertNull($decoded['play_queue'][1]['name']);
     }
@@ -56,7 +57,7 @@ class PlayQueueOutputTest extends MockeryTestCase
         $decoded = json_decode($this->json()->play_queues([$this->withContents()], false), true);
 
         self::assertArrayNotHasKey('total_count', $decoded);
-        self::assertSame(['web', 2, 40], [$decoded['id'], $decoded['current_track'], $decoded['current_time']]);
+        self::assertSame(['7', 'web', 2, 40], [$decoded['id'], $decoded['client'], $decoded['current_track'], $decoded['current_time']]);
         self::assertSame(['10', '20'], array_column($decoded['contents'], 'id'));
         self::assertSame([false, true], array_column($decoded['contents'], 'current'));
     }
@@ -67,7 +68,7 @@ class PlayQueueOutputTest extends MockeryTestCase
         $single = $this->xml()->play_queues([$this->withContents()], list: false);
 
         self::assertStringContainsString('<total_count>2</total_count>', $list);
-        self::assertStringContainsString('<play_queue id="web">', $list);
+        self::assertStringContainsString('<play_queue id="7">', $list);
         self::assertStringNotContainsString('<contents', $list);
         self::assertStringNotContainsString('total_count', $single);
         self::assertStringContainsString('<current_track>2</current_track>', $single);
@@ -86,8 +87,8 @@ class PlayQueueOutputTest extends MockeryTestCase
     private function queues(): array
     {
         return [
-            ['client' => 'web', 'name' => 'Road trip', 'time' => 200, 'count' => 3],
-            ['client' => 'phone', 'name' => null, 'time' => 100, 'count' => 1],
+            ['id' => 7, 'client' => 'web', 'name' => 'Road trip', 'time' => 200, 'count' => 3],
+            ['id' => 3, 'client' => 'phone', 'name' => null, 'time' => 100, 'count' => 1],
         ];
     }
 
@@ -114,6 +115,7 @@ class PlayQueueOutputTest extends MockeryTestCase
     private function withContents(): array
     {
         return [
+            'id' => 7,
             'client' => 'web',
             'name' => 'Road trip',
             'time' => 200,

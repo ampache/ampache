@@ -346,6 +346,16 @@ function syncRowState() {
     }
 } // syncRowState
 
+// markNowPlaying
+// Highlights the rows of the song the web player is on, in song lists as well as playlists and collections.
+export function markNowPlaying() {
+    $("tr.now-playing").removeClass("now-playing");
+    if (window.AmpacheNowPlayingSong) {
+        var songId = window.AmpacheNowPlayingSong;
+        $("tr#song_" + songId + ", tr[data-object-type='song'][data-object-id='" + songId + "']").addClass("now-playing");
+    }
+} // markNowPlaying
+
 // processContents
 // Iterate over a response and do any updates we received.
 export function processContents(data) {
@@ -357,6 +367,7 @@ export function processContents(data) {
     // One response, several target elements, but only the first fragment to use an icon carries its
     // definition -- park them all somewhere no later update can delete.
     hoistMaterialSymbols();
+    markNowPlaying();
 } // processContents
 
 /* global jsWebPath */
@@ -403,6 +414,7 @@ export function loadContentData(data, status, jqXHR)
     });
     initTabs();
     scrollToHash();
+    markNowPlaying();
 }
 
 // The browser scrolls to a fragment on a real navigation, but an ajax swap replaces the content after
@@ -462,10 +474,10 @@ export function sse_worker(url) {
             }
         };
         sseSource.onopen = function() {
-            displayNotification("Connected through Server-Sent Events, processing...", 5000);
+            displayNotification(jsSseConnected, 5000);
         };
         sseSource.onerror = function() {
-            displayNotification("Server-Sent Events connection error. Re-connection...", 5000);
+            displayNotification(jsSseError, 5000);
         };
     } else {
         // Server-Sent Events not supported, call the update in ajax and the output result
@@ -483,5 +495,5 @@ export function stop_sse_worker() {
 }
 
 export function display_sse_error(error) {
-    displayNotification("ERROR: " + error, 10000);
+    displayNotification(jsErrorTitle + ": " + error, 10000);
 }

@@ -204,9 +204,9 @@ class AmpacheSlskd extends AmpachePlugin implements PluginCliInterface, PluginPr
      */
     public function install(): bool
     {
-        return Preference::insert('slsk_url', T_('slskd URL'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)
-            && Preference::insert('slsk_api_key', T_('slskd API Key'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)
-            && Preference::insert('slsk_prefer_flac', T_('slskd Prefer FLAC'), '1', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+        return Preference::insert('slsk_url', 'slskd URL', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)
+            && Preference::insert('slsk_api_key', 'slskd API Key', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)
+            && Preference::insert('slsk_prefer_flac', 'slskd Prefer FLAC', '1', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
     }
 
     /**
@@ -277,7 +277,7 @@ class AmpacheSlskd extends AmpachePlugin implements PluginCliInterface, PluginPr
         }
 
         if ($from_version < 3) {
-            Preference::insert('slsk_prefer_flac', T_('slskd Prefer FLAC'), '1', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+            Preference::insert('slsk_prefer_flac', 'slskd Prefer FLAC', '1', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
         }
 
         return true;

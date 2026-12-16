@@ -72,7 +72,7 @@ final class SongSorter implements SongSorterInterface
 
         if ($various_artist_override !== null) {
             $interactor->info(
-                T_(sprintf('Setting Various Artists name to: %s', $various_artist_override)),
+                sprintf(T_('Setting Various Artists name to: %s'), $various_artist_override),
                 true
             );
 
@@ -247,7 +247,7 @@ final class SongSorter implements SongSorterInterface
         };
 
         $interactor->info(
-            T_(sprintf('Sort: %s', $path)),
+            sprintf(T_('Sort: %s'), $path),
             true
         );
 

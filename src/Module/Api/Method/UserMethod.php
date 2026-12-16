@@ -41,6 +41,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class UserMethod implements MethodInterface
 {
+    use UserParameterTrait;
+
     public const string ACTION = 'user';
 
     public function __construct(
@@ -71,14 +73,15 @@ final class UserMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        $username = $input['filter'] ?? $input['username'] ?? null;
+        $parameter = $this->userParameter($input, $apiVersion);
 
         // if the username is omitted, use the current users context to retrieve its own data
-        if ($username === null) {
+        if ($parameter === null) {
             $checkUser = $user;
             $fullInfo  = true;
         } else {
-            $checkUser = (is_numeric($username))
+            $username  = $parameter['value'];
+            $checkUser = (!$parameter['byName'] && is_numeric($username))
                 ? $this->userRepository->findById((int) $username)
                 : $this->userRepository->findByUsername((string) $username);
 

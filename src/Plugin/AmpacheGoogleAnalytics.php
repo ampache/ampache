@@ -86,7 +86,7 @@ class AmpacheGoogleAnalytics extends AmpachePlugin implements PluginDisplayOnFoo
      */
     public function install(): bool
     {
-        return Preference::insert('googleanalytics_tracking_id', T_('Google Analytics Tracking ID'), '', AccessLevelEnum::ADMIN->value, 'string', 'plugins', $this->name);
+        return Preference::insert('googleanalytics_tracking_id', 'Google Analytics Tracking ID', '', AccessLevelEnum::ADMIN->value, 'string', 'plugins', $this->name);
     }
 
     /**

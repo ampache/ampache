@@ -109,9 +109,14 @@ final readonly class MetadataFieldRepository implements MetadataFieldRepositoryI
      *
      * @return Generator<int, string>
      */
-    public function getPropertyList(): Generator
+    public function getPropertyList(bool $publicOnly = false): Generator
     {
-        $result = $this->connection->query('SELECT `id`, `name` FROM `metadata_field`');
+        $sql = 'SELECT `id`, `name` FROM `metadata_field`';
+        if ($publicOnly) {
+            $sql .= ' WHERE `public` = 1';
+        }
+
+        $result = $this->connection->query($sql);
 
         while ($data = $result->fetch(PDO::FETCH_ASSOC)) {
             yield (int) $data['id'] => (string) ($data['name'] ?? '');

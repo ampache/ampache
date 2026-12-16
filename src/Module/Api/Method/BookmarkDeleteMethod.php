@@ -96,7 +96,7 @@ final class BookmarkDeleteMethod implements MethodInterface
         }
 
         $objectId = (int) $input['filter'];
-        $type     = (string) ($input['type'] ?? 'bookmark');
+        $type     = strtolower((string) ($input['type'] ?? 'bookmark'));
         $comment  = (isset($input['client'])) ? scrub_in((string) $input['client']) : null;
 
         if (

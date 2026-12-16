@@ -160,7 +160,12 @@ class Recommendation
             'megaphoto' => null,
         ];
 
-        if ($artist->isNew() === false && Art::isPublic()) {
+        // an id with no artist behind it has nothing to show and no name to ask last.fm about
+        if ($artist->isNew()) {
+            return $results;
+        }
+
+        if (Art::isPublic()) {
             $results['largephoto']  = Art::url($artist->id, 'artist', null, 174);
             $results['smallphoto']  = Art::url($artist->id, 'artist', null, 34);
             $results['mediumphoto'] = Art::url($artist->id, 'artist', null, 64);
@@ -207,11 +212,7 @@ class Recommendation
             ? (int) $xml->artist->bio->yearformed
             : null;
 
-        if (
-            $artist->isNew() === false
-            && $results['summary'] !== ''
-            && $results['summary'] !== '0'
-        ) {
+        if ($results['summary'] !== '' && $results['summary'] !== '0') {
             $artist->update_artist_info($results['summary'], $results['placeformed'], $results['yearformed'], false, $results['lastfm_url']);
         }
 

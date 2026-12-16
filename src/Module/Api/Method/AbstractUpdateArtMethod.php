@@ -121,7 +121,7 @@ abstract class AbstractUpdateArtMethod implements MethodInterface
             );
         }
 
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $objectId  = (int) $filter;
         // Catalog::gather_art_item() takes `db_art_first`, i.e. the inverse: keep the art we already have
         $db_art_first = array_key_exists('overwrite', $input) && (int) $input['overwrite'] === 0;

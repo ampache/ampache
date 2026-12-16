@@ -54,6 +54,22 @@ final readonly class UserRepository implements UserRepositoryInterface
         );
     }
 
+    public function adjustUserDataForAll(string $key, float|int $delta): void
+    {
+        $this->connection->query(
+            'UPDATE `user_data` SET `value` = GREATEST(0, `value` + ?) WHERE `key` = ?;',
+            [$delta, $key]
+        );
+    }
+
+    public function adjustUserDataForCatalog(string $key, float|int $delta, int $catalogId): void
+    {
+        $this->connection->query(
+            'UPDATE `user_data` SET `value` = GREATEST(0, `value` + ?) WHERE `key` = ? AND `user` IN (SELECT `id` FROM `user` WHERE `catalog_filter_group` IN (SELECT `group_id` FROM `catalog_filter_group_map` WHERE `catalog_id` = ? AND `enabled` = 1));',
+            [$delta, $key, $catalogId]
+        );
+    }
+
     /**
      * Remove details for users that no longer exist.
      */

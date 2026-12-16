@@ -344,7 +344,7 @@ class AlbumDiskRepositoryTest extends TestCase
 
         $this->connection->expects(static::once())
             ->method('query')
-            ->with(self::stringContains('`catalog`.`enabled`'), [21, 2])
+            ->with(self::logicalAnd(self::stringContains('`catalog`.`enabled`'), self::stringContains('`song`.`enabled` = 1')), [21, 2])
             ->willReturn($result);
 
         $result->expects(static::exactly(3))
@@ -371,7 +371,7 @@ class AlbumDiskRepositoryTest extends TestCase
         $this->connection->expects(static::once())
             ->method('query')
             ->with(
-                'SELECT DISTINCT `song`.`id` FROM `song` WHERE `song`.`album` = ? AND `song`.`disk` = ?',
+                'SELECT DISTINCT `song`.`id` FROM `song` WHERE `song`.`album` = ? AND `song`.`disk` = ? AND `song`.`enabled` = 1',
                 [21, 2]
             )
             ->willReturn($result);

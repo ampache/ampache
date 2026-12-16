@@ -341,7 +341,7 @@ class AmpacheMusicBrainz extends AmpachePlugin implements PluginGetMetadataInter
     public function install(): bool
     {
         // musicbrainz_server/musicbrainz_throttle are system preferences (see Migration810012), not this plugin's own
-        return Preference::insert('mb_overwrite_name', T_('Overwrite Artist names that match an mbid'), '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+        return Preference::insert('mb_overwrite_name', 'Overwrite Artist names that match an mbid', '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
     }
 
     /**
@@ -388,7 +388,7 @@ class AmpacheMusicBrainz extends AmpachePlugin implements PluginGetMetadataInter
 
         if (Preference::exists('mb_overwrite_name') === 0) {
             // this wasn't installed correctly only upgraded so may be missing
-            Preference::insert('mb_overwrite_name', T_('Overwrite Artist names that match an mbid'), '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+            Preference::insert('mb_overwrite_name', 'Overwrite Artist names that match an mbid', '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
         }
 
         // musicbrainz_server/musicbrainz_throttle are system preferences (see Migration810012), not this plugin's own

@@ -151,7 +151,7 @@ class AmpacheGoogleMaps extends AmpachePlugin implements PluginLocationInterface
      */
     public function install(): bool
     {
-        return Preference::insert('gmaps_api_key', T_('Google Maps API key'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('gmaps_api_key', 'Google Maps API key', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
     }
 
     /**

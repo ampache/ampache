@@ -177,8 +177,15 @@ final class Folders8Method implements MethodInterface
             return $this->folderRepository->findById((int) $filter);
         }
 
-        return ($filter === '/')
+        if ($filter === '/') {
+            return new Folder(-1);
+        }
+
+        $folder = $this->folderRepository->getByPathName(rtrim($filter, '/'));
+
+        // a loose name matches on the path later, so it need not be a folder itself
+        return ($folder === null && array_key_exists('exact', $input) && (int) $input['exact'] === 0)
             ? new Folder(-1)
-            : $this->folderRepository->getByPathName(rtrim($filter, '/'));
+            : $folder;
     }
 }

@@ -112,7 +112,7 @@ final class CatalogAddMethod implements MethodInterface
 
         $path          = (string) $input['path'];
         $name          = (string) $input['name'];
-        $type          = (string) ($input['type'] ?? 'local');
+        $type          = strtolower((string) ($input['type'] ?? 'local'));
         $renamePattern = (string) ($input['file_pattern'] ?? '%T - %t');
         $sortPattern   = (string) ($input['folder_pattern'] ?? '%a/%A');
         $username      = (isset($input['username'])) ? (string) $input['username'] : null;

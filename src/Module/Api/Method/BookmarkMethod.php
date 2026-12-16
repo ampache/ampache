@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\Model\User;
@@ -61,7 +62,7 @@ final class BookmarkMethod implements MethodInterface
      *     auth: string,
      * } $input
      * @param 6|8 $apiVersion
-     * @throws RequestParamMissingException
+     * @throws RequestParamMissingException|ResultEmptyException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -82,6 +83,10 @@ final class BookmarkMethod implements MethodInterface
             $bookmark === null
             || !$bookmark->ownedByUser($user)
         ) {
+            if ($apiVersion === 8) {
+                throw new ResultEmptyException((string) $input['filter']);
+            }
+
             $response->getBody()->write(
                 $output->writeEmpty($apiVersion, null)
             );

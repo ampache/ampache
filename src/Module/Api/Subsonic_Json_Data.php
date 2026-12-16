@@ -2609,8 +2609,8 @@ class Subsonic_Json_Data
         if (AmpConfig::get('transcode', 'default') != 'never') {
             $cache_path     = (string) AmpConfig::get('cache_path', '');
             $cache_target   = (string) AmpConfig::get('cache_target', '');
-            $file_target    = Catalog::get_cache_path($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
-            $transcode_type = ($file_target !== null && is_file($file_target))
+            $file_target    = Catalog::get_cached_file($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
+            $transcode_type = ($file_target !== null)
                 ? $cache_target
                 : Stream::get_transcode_format($song->type, null, 'api');
 

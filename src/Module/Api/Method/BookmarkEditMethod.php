@@ -100,7 +100,7 @@ final class BookmarkEditMethod implements MethodInterface
         }
 
         $objectId = (int) $input['filter'];
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $position = (int) filter_var($input['position'], FILTER_SANITIZE_NUMBER_INT);
         $comment  = (isset($input['client'])) ? scrub_in((string) $input['client']) : null;
         $time     = (isset($input['date'])) ? (int) $input['date'] : time();

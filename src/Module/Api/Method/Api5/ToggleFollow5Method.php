@@ -101,7 +101,7 @@ final class ToggleFollow5Method implements MethodInterface
 
                 return $response->withBody(
                     $this->streamFactory->createStream(
-                        $output->success($apiVersion, 'follow toggled for: ' . $user->id)
+                        $output->success($apiVersion, 'follow toggled for: ' . $leader->id)
                     )
                 );
             }

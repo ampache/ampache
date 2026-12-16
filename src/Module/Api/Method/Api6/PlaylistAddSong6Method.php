@@ -31,6 +31,7 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
@@ -103,6 +104,10 @@ final class PlaylistAddSong6Method implements MethodInterface
 
         $playlist = $this->modelFactory->createPlaylist((int) $input['filter']);
         $songId   = (int) $song;
+
+        if ($playlist->isNew()) {
+            throw new ResultEmptyException((string) $input['filter']);
+        }
 
         if (!$playlist->has_collaborate($user)) {
             throw new AccessFailedException(

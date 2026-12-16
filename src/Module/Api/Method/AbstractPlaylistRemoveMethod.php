@@ -29,6 +29,7 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -111,6 +112,10 @@ abstract class AbstractPlaylistRemoveMethod implements MethodInterface
         }
 
         $playlist = $this->modelFactory->createPlaylist((int) $input['filter']);
+        if ($playlist->isNew()) {
+            throw new ResultEmptyException((string) $input['filter']);
+        }
+
         if (!$playlist->has_collaborate($user)) {
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
@@ -149,7 +154,9 @@ abstract class AbstractPlaylistRemoveMethod implements MethodInterface
             return $this->writeRemoved($response, $output, $apiVersion, $playlist);
         }
 
-        return $response;
+        throw new RequestParamMissingException(
+            sprintf('Bad Request: %s', static::ITEM_KEY)
+        );
     }
 
     /**

@@ -58,6 +58,29 @@ class SongTagsMethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesASongTheCallerCannotSee(int $apiVersion): void
+    {
+        $song = $this->mock(Song::class);
+        $user = $this->mock(User::class);
+
+        $this->modelFactory->shouldReceive('createSong')->with(666)->once()->andReturn($song);
+        $song->shouldReceive('isNew')->withNoArgs()->once()->andReturnFalse();
+        $song->shouldReceive('isVisible')->with($user)->once()->andReturnFalse();
+
+        $this->expectException(ResultEmptyException::class);
+        $this->expectExceptionMessage('666');
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsResult(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
@@ -79,6 +102,16 @@ class SongTagsMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $song->shouldReceive('isVisible')
+            ->with($user)
+            ->once()
+            ->andReturnTrue();
+        $song->shouldReceive('getCatalogId')
+            ->withNoArgs()
+            ->andReturn(1);
+        $user->shouldReceive('getId')
+            ->withNoArgs()
+            ->andReturn(5);
 
         // the resolved api version must reach the output untouched
         $output->shouldReceive('songTags')

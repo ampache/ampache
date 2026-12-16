@@ -79,7 +79,7 @@ final readonly class ShowAction implements ApplicationActionInterface
         // a group's own "add rule" link, built client-side so it survives both a fresh group and a reloaded one
         $content .= 'addRuleIcon = ' . json_encode(sprintf(
             '<a href="javascript:void(0)">%s %s</a>',
-            Ui::get_material_symbol('add_circle'),
+            Ui::get_material_symbol('add_circle', T_('Add Another Rule')),
             scrub_out(T_('Add Another Rule'))
         )) . ";\n";
         $content .= 'matchLabel = ' . json_encode(T_('Match')) . ";\n";

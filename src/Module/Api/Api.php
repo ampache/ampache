@@ -56,6 +56,9 @@ class Api
     ];
 
     public const int DEFAULT_VERSION = 8; // AMPACHE_VERSION
+
+    /** The `api_force_version` value that closes the API to an account */
+    public const int FORCE_VERSION_BLOCKED = -1;
     /**
      * This dict contains all known api-methods (key) and their respective handler (value)
      *
@@ -502,9 +505,10 @@ class Api
      *       <data></data>
      * @param array<int, array<string, mixed>> $array
      */
-    public static function object_array(array $array, string $item, string $object_type = ''): string
+    public static function object_array(array $array, string $item, string $object_type = '', bool $list = false): string
     {
-        $string = ($object_type == '') ? '' : "<$object_type>\n";
+        $string = ($list) ? "<total_count>" . count($array) . "</total_count>\n<md5>" . md5(serialize($array)) . "</md5>\n" : '';
+        $string .= ($object_type == '') ? '' : "<$object_type>\n";
         // Foreach it
         foreach ($array as $object) {
             $string .= "\t<$item id=\"" . ($object['id'] ?? $object['name']) . "\">\n";

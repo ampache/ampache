@@ -437,6 +437,7 @@ class PlaylistFolderRepositoryTest extends TestCase
 
     public function testPlaceAtTheRootWithoutAPositionRemovesTheRow(): void
     {
+        $this->connection->method('fetchOne')->willReturn(12);
         $this->connection->expects(static::once())
             ->method('query')
             ->with(
@@ -449,10 +450,22 @@ class PlaylistFolderRepositoryTest extends TestCase
 
     public function testPlaceRefusesAFolderBelongingToAnotherUser(): void
     {
+        $this->connection->expects(static::exactly(2))
+            ->method('fetchOne')
+            ->willReturnOnConsecutiveCalls(12, null);
+
+        $this->connection->expects(static::never())
+            ->method('query');
+
+        self::assertFalse($this->subject->place($this->user, 12, 'playlist', 3));
+    }
+
+    public function testPlaceRefusesAnObjectThatDoesNotExist(): void
+    {
         $this->connection->expects(static::once())
             ->method('fetchOne')
+            ->with('SELECT `id` FROM `playlist` WHERE `id` = ?;', [12])
             ->willReturn(null);
-
         $this->connection->expects(static::never())
             ->method('query');
 
@@ -469,13 +482,9 @@ class PlaylistFolderRepositoryTest extends TestCase
 
     public function testPlaceUpsertsSoASecondFilingMovesRatherThanDuplicates(): void
     {
-        $this->connection->expects(static::once())
+        $this->connection->expects(static::exactly(2))
             ->method('fetchOne')
-            ->with(
-                'SELECT `id` FROM `playlist_folder` WHERE `id` = ? AND `user` = ?;',
-                [3, self::USER_ID]
-            )
-            ->willReturn('3');
+            ->willReturnOnConsecutiveCalls(12, '3');
 
         $this->connection->expects(static::once())
             ->method('query')

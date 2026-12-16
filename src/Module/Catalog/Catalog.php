@@ -39,6 +39,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\GarbageCollector\CatalogGarbageCollectorInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\Exception\DatabaseException;
+use Ampache\Module\Label\LabelNameFilter;
 use Ampache\Module\Label\LabelNameFilterInterface;
 use Ampache\Module\Metadata\MetadataEnabledInterface;
 use Ampache\Module\Metadata\MetadataManagerInterface;
@@ -105,6 +106,7 @@ use Ampache\Repository\VideoRepositoryInterface;
 use Ampache\Repository\WantedRepositoryInterface;
 use DateTime;
 use Exception;
+use FilesystemIterator;
 use Generator;
 use Override;
 use RecursiveDirectoryIterator;
@@ -202,6 +204,7 @@ abstract class Catalog extends database_object
     {
         $cache_path   = (string) AmpConfig::get('cache_path', '');
         $cache_target = (string) AmpConfig::get('cache_target', '');
+        $cache_age    = AmpConfig::get_int('cache_age', 0);
         // need a destination and target filetype
         if (is_dir($cache_path) && Core::is_readable($cache_path)) {
             $catalogs = self::get_all_catalogs('music');
@@ -240,6 +243,38 @@ abstract class Catalog extends database_object
                         break;
                     }
 
+                    // only walk this catalog's own cache directory
+                    $catalog_cache_dir = rtrim(trim($cache_path), '/') . '/' . $catalogid;
+
+                    // a plain named file is a transcode at the default rate, so rename it unless that rate already exists
+                    if ($catalog instanceof Catalog_local && is_dir($catalog_cache_dir)) {
+                        $plain_files = [];
+                        $plain_regex = new RegexIterator(
+                            new RecursiveIteratorIterator(new RecursiveDirectoryIterator($catalog_cache_dir, FilesystemIterator::SKIP_DOTS)),
+                            '/\/\d+\.' . preg_quote($cache_target, '/') . '$/'
+                        );
+                        foreach ($plain_regex as $plain_file) {
+                            $plain_files[] = (string) $plain_file;
+                        }
+
+                        foreach ($plain_files as $plain_file) {
+                            $song_id = (int) pathinfo($plain_file, PATHINFO_FILENAME);
+                            $media   = new Song($song_id);
+                            if ($media->isNew()) {
+                                continue;
+                            }
+
+                            $renamed = self::get_cache_path($song_id, $catalogid, $cache_path, $cache_target, Stream::get_cache_bitrate($media, $cache_target));
+                            if ($renamed !== null && $renamed !== $plain_file && !is_file($renamed) && rename($plain_file, $renamed)) {
+                                debug_event(self::class, 'cache_catalogs: renamed {' . $plain_file . '} to {' . $renamed . '}', 4);
+                                $interactor?->info(
+                                    sprintf('cache_catalogs: renamed {%s} to {%s}', $plain_file, $renamed),
+                                    true
+                                );
+                            }
+                        }
+                    }
+
                     // don't cache everything when cleaning
                     if ($cleanup === false) {
                         debug_event(self::class, 'cache_catalogs: ' . $catalogid, 5);
@@ -251,8 +286,6 @@ abstract class Catalog extends database_object
                         $catalog->cache_catalog_proc();
                     }
 
-                    // only walk this catalog's own cache directory
-                    $catalog_cache_dir = rtrim(trim($cache_path), '/') . '/' . $catalogid;
                     if (!is_dir($catalog_cache_dir)) {
                         continue;
                     }
@@ -311,6 +344,31 @@ abstract class Catalog extends database_object
                                 true
                             );
                             continue;
+                        }
+
+                        // a transcode is cached per rate, so a plain name is from before that and is rebuilt
+                        if (!$remote_catalog && preg_match('/^\d+_\d+$/', $pathinfo['filename']) !== 1) {
+                            unlink($file);
+                            debug_event(self::class, 'cache_catalogs: removed (no bitrate in name) {' . $file . '}', 4);
+                            $interactor?->info(
+                                sprintf('cache_catalogs: removed (no bitrate in name) {%s}', $file),
+                                true
+                            );
+                            continue;
+                        }
+
+                        // only a clean run drops files nobody has played or changed for cache_age days
+                        if ($cache_age > 0 && $cleanup) {
+                            $last_used = max((int) filemtime($file), (int) fileatime($file));
+                            if ($last_used < time() - ($cache_age * 86400)) {
+                                unlink($file);
+                                debug_event(self::class, 'cache_catalogs: removed (not used for ' . $cache_age . ' days) {' . $file . '}', 4);
+                                $interactor?->info(
+                                    sprintf('cache_catalogs: removed (not used for %d days) {%s}', $cache_age, $file),
+                                    true
+                                );
+                                continue;
+                            }
                         }
 
                         if ($remote_catalog && $remote_cache === false) {
@@ -1094,7 +1152,7 @@ abstract class Catalog extends database_object
     /**
      * Return full path of the cached music file.
      */
-    public static function get_cache_path(int $object_id, int $catalog_id, string $path = '', string $target = ''): ?string
+    public static function get_cache_path(int $object_id, int $catalog_id, string $path = '', string $target = '', int $bitrate = 0): ?string
     {
         // need a destination and target filetype
         if (!is_dir($path) || empty($target)) {
@@ -1112,7 +1170,29 @@ abstract class Catalog extends database_object
             mkdir($path, 0775, true);
         }
 
-        return rtrim(trim($path), '/') . '/' . $object_id . '.' . $target;
+        return rtrim(trim($path), '/') . '/' . $object_id . ($bitrate > 0 ? '_' . $bitrate : '') . '.' . $target;
+    }
+
+    /**
+     * The existing cache file of an item: the one at this rate, or any rate when the bitrate is 0.
+     */
+    public static function get_cached_file(int $object_id, int $catalog_id, string $path = '', string $target = '', int $bitrate = 0): ?string
+    {
+        $dir = rtrim(trim($path), '/') . '/' . $catalog_id . '/' . substr((string) $object_id, -1, 1) . '/' . substr((string) $object_id, -2, 1);
+        if ($target === '' || !is_dir($dir)) {
+            return null;
+        }
+
+        $pattern = ($bitrate > 0)
+            ? '/^' . $object_id . '_' . $bitrate . '\.' . preg_quote($target, '/') . '$/'
+            : '/^' . $object_id . '(_\d+)?\.' . preg_quote($target, '/') . '$/';
+        foreach (scandir($dir) ?: [] as $file) {
+            if (preg_match($pattern, $file) === 1) {
+                return $dir . '/' . $file;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -3179,7 +3259,7 @@ abstract class Catalog extends database_object
 
         // read the label from the file tags, not the database, or a label added to a file is never picked up
         $label_names = ($new_song->label && AmpConfig::get('label'))
-            ? self::getLabelNameFilter()->filter(array_filter(array_map(trim(...), explode(';', $new_song->label))))
+            ? self::getLabelNameFilter()->filter(LabelNameFilter::split($new_song->label))
             : [];
         if ($label_names !== []) {
             $labelRepository = self::getLabelRepository();
@@ -3812,7 +3892,7 @@ abstract class Catalog extends database_object
             debug_event(self::class, sprintf('Catalog %d is already being processed, skipping', $catalog_id), 3);
             if (defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                 $name = $catalogRepository->findName($catalog_id) ?: (string) $catalog_id;
-                Ui::update_text($name, T_('Skipping catalog, already being processed'), 10000);
+                Ui::update_text($name, T_('Skipping catalog, already being processed'), 0);
             }
 
             return;
@@ -3910,7 +3990,7 @@ abstract class Catalog extends database_object
         Ui::update_text(
             T_("Catalog Cleaned"),
             sprintf(nT_("%d file removed.", "%d files removed.", $dead_total), $dead_total),
-            10000
+            0
         );
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_bottom();
@@ -4012,7 +4092,7 @@ abstract class Catalog extends database_object
         }
 
         // One last time for good measure
-        Ui::update_text(T_('Searched'), $search_count, 10000);
+        Ui::update_text(T_('Searched'), $search_count, 0);
 
         return true;
     }
@@ -4050,7 +4130,7 @@ abstract class Catalog extends database_object
         }
 
         // One last time for good measure
-        Ui::update_text(T_('Updated'), $search_count, 10000);
+        Ui::update_text(T_('Updated'), $search_count, 0);
     }
 
     /**
@@ -4669,7 +4749,7 @@ abstract class Catalog extends database_object
         Ui::update_text(
             T_("Catalog Verified"),
             sprintf(nT_('%d file updated.', '%d files updated.', $verified), $verified),
-            10000
+            0
         );
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_bottom();

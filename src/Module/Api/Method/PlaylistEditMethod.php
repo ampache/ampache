@@ -119,6 +119,13 @@ final class PlaylistEditMethod implements MethodInterface
             );
         }
 
+        // the type is a column enum, so anything else would reach the database
+        if (isset($input['type']) && !in_array($input['type'], ['private', 'public'], true)) {
+            throw new RequestParamMissingException(
+                sprintf('Bad Request: %s', 'type')
+            );
+        }
+
         $hasAccess = $playlist->has_access($user);
         $hasCollab = $playlist->has_collaborate($user);
 
@@ -130,6 +137,15 @@ final class PlaylistEditMethod implements MethodInterface
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
             );
+        }
+
+        // every song must exist before a track is replaced, so a bad id cannot cost the list a track
+        if ($hasCollab) {
+            foreach ($playlistEdit as $track => $song) {
+                if ($song > 0 && $track > 0 && $this->modelFactory->createSong((int) $song)->isNew()) {
+                    throw new ResultEmptyException((string) $song, 'items');
+                }
+            }
         }
 
         $changeMade = false;
@@ -166,7 +182,7 @@ final class PlaylistEditMethod implements MethodInterface
         $owner = $input['owner'] ?? $playlist->user;
         if ((int) $owner === 0) {
             $lookup = User::get_from_username((string) $owner);
-            $owner  = $lookup->id ?? $playlist->user;
+            $owner  = $lookup->id ?? 0;
         }
 
         // handing a list's ownership to somebody else is an admin's call, not the current owner's to make
@@ -177,6 +193,11 @@ final class PlaylistEditMethod implements MethodInterface
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
             );
+        }
+
+        // a named owner must be a real account, or the System user (-1)
+        if (isset($input['owner']) && (int) $owner !== -1 && ((int) $owner === 0 || $this->modelFactory->createUser((int) $owner)->isNew())) {
+            throw new ResultEmptyException((string) $input['owner']);
         }
 
         // update name/type

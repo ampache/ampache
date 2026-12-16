@@ -133,7 +133,7 @@ final class SearchGroupMethod implements MethodInterface
         }
 
         // REST route `GET /search/{search_type}/groups` delivers {search_type} as `filter`, not `type`
-        $type = $input['filter'] ?? $input['type'] ?? 'all';
+        $type = strtolower((string) ($input['filter'] ?? $input['type'] ?? 'all'));
 
         if (
             $type === 'video'
@@ -170,6 +170,10 @@ final class SearchGroupMethod implements MethodInterface
         $results = [];
         $counts  = [];
         foreach (self::GROUP_TYPES[$type] as $searchType) {
+            if (ObjectTypeGate::check($this->configContainer, $searchType) !== null) {
+                continue;
+            }
+
             $data['type'] = $searchType;
 
             $query                = Search::query(Search::prepare($data, $user));

@@ -40,10 +40,12 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\DbaDatabaseConnection;
 use Ampache\Module\System\Update\Migration\V8\Migration851004;
 use Ampache\Module\System\Update\Migration\V8\Migration851005;
+use Ampache\Repository\CollectionRepository;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserPlaylistRepository;
 use Mockery;
 use Nyholm\Psr7\Response;
+use Psr\Log\NullLogger;
 
 /**
  * Saving, reading, editing and deleting a play queue through the API8 methods, against the real table.
@@ -113,6 +115,19 @@ class PlayQueueApiDatabaseTest extends DatabaseTestCase
         self::assertSame(['web'], array_column((new UserPlaylistRepository(new DbaDatabaseConnection()))->getQueues(1), 'client'));
     }
 
+    public function testSavingAnObjectThatDoesNotExistKeepsTheSavedQueue(): void
+    {
+        $this->call(PlayQueueSave8Method::class, ['id' => '10,20', 'client' => 'web']);
+
+        try {
+            $this->call(PlayQueueSave8Method::class, ['id' => '10,999', 'client' => 'web']);
+            self::fail('saved a song that does not exist');
+        } catch (ResultEmptyException) {
+        }
+
+        self::assertSame(2, $this->call(PlayQueue8Method::class, ['filter' => 'web'])['count']);
+    }
+
     public function testSavingReplacesTheQueueAndKeepsItsNameAndResumePoint(): void
     {
         $this->call(PlayQueueSave8Method::class, ['id' => '10,20,30', 'client' => 'web', 'name' => 'Road trip', 'current' => '2', 'position' => '75']);
@@ -132,6 +147,11 @@ class PlayQueueApiDatabaseTest extends DatabaseTestCase
 
     protected function setUp(): void
     {
+        foreach ([1, 2, 3, 10, 20, 30, 40] as $id) {
+            self::$pdo->exec('INSERT IGNORE INTO `song` (`id`) VALUES (' . $id . ')');
+        }
+
+        self::$pdo->exec('INSERT IGNORE INTO `video` (`id`) VALUES (50)');
         self::$pdo->exec('DELETE FROM `user_playlist`');
         $this->queues = [];
     }
@@ -156,7 +176,7 @@ class PlayQueueApiDatabaseTest extends DatabaseTestCase
         $user->shouldReceive('getId')->andReturn($userId);
 
         $this->queues = [];
-        (new $class(new UserPlaylistRepository(new DbaDatabaseConnection())))->handle(
+        (new $class(new UserPlaylistRepository(new DbaDatabaseConnection()), new CollectionRepository(new DbaDatabaseConnection(), new NullLogger())))->handle(
             Mockery::mock(GatekeeperInterface::class),
             new Response(),
             $output,

@@ -75,11 +75,11 @@ class AmpacheBitly extends AmpachePlugin implements PluginShortenerInterface
      */
     public function install(): bool
     {
-        if (!Preference::insert('bitly_token', T_('Bit.ly Token'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::insert('bitly_token', 'Bit.ly Token', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('bitly_group_guid', T_('Bit.ly Group GUID'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('bitly_group_guid', 'Bit.ly Group GUID', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
     }
 
     /**

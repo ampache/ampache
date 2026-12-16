@@ -119,7 +119,7 @@ final class StatsMethod implements MethodInterface
             );
         }
 
-        $type   = (string) $input['type'];
+        $type   = strtolower((string) $input['type']);
         $offset = max(0, (int) ($input['offset'] ?? 0));
         $limit  = max(0, (int) ($input['limit'] ?? 0));
         if ($limit === 0) {
@@ -242,7 +242,7 @@ final class StatsMethod implements MethodInterface
                 $limit  = 0;
                 break;
             case 'flagged':
-                $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset);
+                $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset, 0, 0, true);
                 $offset  = 0;
                 $limit   = 0;
                 break;

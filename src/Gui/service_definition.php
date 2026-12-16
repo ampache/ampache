@@ -143,7 +143,6 @@ return [
             'playlist_search' => get(SmartPlaylistListRenderer::class),
             'smartplaylist' => get(SmartPlaylistListRenderer::class),
             'folder' => get(FolderListRenderer::class),
-            'follower' => get(UserListRenderer::class),
             'genre' => get(GenreListRenderer::class),
             'song' => get(SongListRenderer::class),
             'song_preview' => get(SongPreviewListRenderer::class),

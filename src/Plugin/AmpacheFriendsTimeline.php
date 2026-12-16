@@ -119,11 +119,11 @@ class AmpacheFriendsTimeline extends AmpachePlugin implements PluginDisplayHomeI
      */
     public function install(): bool
     {
-        if (!Preference::insert('ftl_max_items', T_('Friends timeline max items'), 5, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('ftl_max_items', 'Friends timeline max items', 5, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('ftl_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+        return Preference::insert('ftl_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
     }
 
     /**
@@ -169,7 +169,7 @@ class AmpacheFriendsTimeline extends AmpachePlugin implements PluginDisplayHomeI
         }
 
         if ($from_version < (int) $this->version) {
-            Preference::insert('ftl_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+            Preference::insert('ftl_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
         }
 
         return true;

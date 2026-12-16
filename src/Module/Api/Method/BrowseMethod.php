@@ -106,7 +106,7 @@ final class BrowseMethod implements MethodInterface
     ): ResponseInterface {
         $catalogId  = (isset($input['catalog'])) ? (int) $input['catalog'] : null;
         $objectId   = (isset($input['filter'])) ? (int) $input['filter'] : null;
-        $objectType = $input['type'] ?? 'root';
+        $objectType = strtolower((string) ($input['type'] ?? 'root'));
 
         if (!$objectId && $objectType === 'catalog') {
             $objectId = $catalogId;

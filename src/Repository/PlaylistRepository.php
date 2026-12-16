@@ -207,12 +207,14 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
      *
      * @return list<int>
      */
-    public function findEditableIds(int $userId): array
+    public function findEditableIds(int $userId, bool $isAdmin = false): array
     {
-        $result = $this->connection->query(
-            'SELECT `id` FROM `playlist` WHERE `user` = ? OR FIND_IN_SET(?, `collaborate`) ORDER BY `name`',
-            [$userId, $userId]
-        );
+        $result = ($isAdmin)
+            ? $this->connection->query('SELECT `id` FROM `playlist` ORDER BY `name`')
+            : $this->connection->query(
+                'SELECT `id` FROM `playlist` WHERE `user` = ? OR FIND_IN_SET(?, `collaborate`) ORDER BY `name`',
+                [$userId, $userId]
+            );
 
         $playlistIds = [];
         while ($playlistId = $result->fetchColumn()) {

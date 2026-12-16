@@ -47,13 +47,12 @@ class AmpacheXbmc extends localplay_controller
     protected const string ACTIVE_PREF = 'xbmc_active';
 
     /** @var string[] */
-    private array $_auth        = [];
+    private array $_auth = [];
 
-    private int $_playerId      = 0;
-    private int $_playlistId    = 0;
-    private string $_uri        = '';
-    private string $description = 'Controls a XBMC instance';
-    private string $version     = '000001';
+    private int $_playerId   = 0;
+    private int $_playlistId = 0;
+    private string $_uri     = '';
+    private string $version  = '000001';
 
     /**
      * add_instance
@@ -275,7 +274,7 @@ class AmpacheXbmc extends localplay_controller
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Controls a XBMC instance');
     }
 
     /**
@@ -364,7 +363,7 @@ class AmpacheXbmc extends localplay_controller
         Dba::query($sql);
 
         // Add an internal preference for the users current active instance
-        Preference::insert(self::ACTIVE_PREF, T_('XBMC Active Instance'), 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'xbmc');
+        Preference::insert(self::ACTIVE_PREF, 'XBMC Active Instance', 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'xbmc');
 
         return true;
     }
