@@ -54,6 +54,8 @@
 
 ### Fixed (860000)
 
+* `playlists`, `smartlists`, `collections`, `browse` (ALL)
+  * `sort=name,DESC` sorts descending instead of being ignored
 * `smartlist` (API6 and API8)
   * A bare number names the smartlist, not the playlist with that id
 * `folders` (API8)
