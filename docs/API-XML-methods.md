@@ -118,7 +118,8 @@ No authentication. Starts a QuickConnect pairing request: a device with no sessi
 | 'device_id'   | string | An id the caller makes up and keeps, so its own initiate rate limit applies |      YES |
 | 'device_name' | string | Shown to the approving user alongside the code                              |      YES |
 | 'client'      | string | The app name, shown to the approving user                                   |      YES |
-| 'version'     | string | The app version, shown to the approving user                                |      YES |
+| 'app_version' | string | The app version, shown to the approving user                                |      YES |
+| 'version'     | string | The old name of app_version, kept for existing clients                      |      YES |
 
 * return
 

@@ -52,12 +52,14 @@ final class QuickConnectInitiate8Method implements MethodInterface
      * device_id   = (string) an id the caller makes up and keeps, so its own initiate rate limit applies //optional
      * device_name = (string) shown to the approving user alongside the code //optional
      * client      = (string) the app name, shown to the approving user //optional
-     * version     = (string) the app version, shown to the approving user //optional
+     * app_version = (string) the app version, shown to the approving user, as `version` also picks the api version //optional
+     * version     = (string) the app version, kept for old clients; `app_version` wins when both are sent //optional
      *
      * @param array{
      *     device_id?: string,
      *     device_name?: string,
      *     client?: string,
+     *     app_version?: string,
      *     version?: string,
      *     api_format: string,
      * } $input
@@ -79,7 +81,7 @@ final class QuickConnectInitiate8Method implements MethodInterface
             (string) ($input['device_id'] ?? ''),
             (string) ($input['device_name'] ?? ''),
             (string) ($input['client'] ?? ''),
-            (string) ($input['version'] ?? ''),
+            (string) ($input['app_version'] ?? $input['version'] ?? ''),
         );
         if ($row === null) {
             throw new AccessDeniedException('Too many requests');

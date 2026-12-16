@@ -5942,9 +5942,13 @@
             "type": "string",
             "description": "Client/agent name recorded with the request."
           },
-          "version": {
+          "app_version": {
             "type": "string",
             "description": "The app version, shown to the approving user."
+          },
+          "version": {
+            "type": "string",
+            "description": "The old name of app_version, kept for existing clients."
           }
         },
         "additionalProperties": true
@@ -101256,9 +101260,18 @@
           },
           {
             "in": "query",
-            "name": "version",
+            "name": "app_version",
             "required": false,
             "description": "The app version, shown to the approving user.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "description": "The old name of app_version, kept for existing clients.",
             "schema": {
               "type": "string"
             }
