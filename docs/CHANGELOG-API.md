@@ -54,15 +54,15 @@
 
 ### Fixed (860000)
 
-* REST (API8)
+* REST
   * `PATCH` and `DELETE` on `preferences/{name}` edit and delete the preference instead of failing
   * `quickconnect/initiate` and `quickconnect/status` reach their methods
   * `GET songs/{id}/bookmark` (and videos and podcast episodes) returns the bookmark of that media
   * `playlists/{id}/add` and `/remove` no longer read the item `id` as a playlist
   * `folders/search` searches folders
-* `goodbye` (API5, API6 and API8)
+* `goodbye` (API4, API5, API6 and API8)
   * With header auth it ends the session the token names, not only its hashed copy
-* `democratic` (API6 and API8)
+* `democratic` (API5, API6 and API8)
   * The song can be sent as `filter`, as the REST path `democratic/{object_id}` does
 * `genre_songs` (API6 and API8)
   * Disabled songs are left out
