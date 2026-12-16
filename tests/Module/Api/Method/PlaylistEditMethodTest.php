@@ -176,6 +176,28 @@ class PlaylistEditMethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesATypeThatIsNotPrivateOrPublic(int $apiVersion): void
+    {
+        $playlist = $this->mock(Playlist::class);
+        $playlist->shouldReceive('isNew')->andReturnFalse();
+        $playlist->shouldNotReceive('update');
+        $playlist->shouldNotReceive('set_by_track_number');
+        $this->modelFactory->shouldReceive('createPlaylist')->with(666)->andReturn($playlist);
+
+        $this->expectException(RequestParamMissingException::class);
+        $this->expectExceptionMessage('Bad Request: type');
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'type' => 'bogus', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleRefusesToHandThePlaylistToSomebodyElse(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);

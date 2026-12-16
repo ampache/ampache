@@ -154,7 +154,9 @@ abstract class AbstractPlaylistRemoveMethod implements MethodInterface
             return $this->writeRemoved($response, $output, $apiVersion, $playlist);
         }
 
-        return $response;
+        throw new RequestParamMissingException(
+            sprintf('Bad Request: %s', static::ITEM_KEY)
+        );
     }
 
     /**

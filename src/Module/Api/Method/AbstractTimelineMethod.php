@@ -114,7 +114,7 @@ abstract class AbstractTimelineMethod implements MethodInterface
             ? User::get_from_id((int) $filter)
             : User::get_from_username((string) $filter);
 
-        // an unknown user, or one who keeps their activity private, simply renders nothing
+        // an unknown user, or one who keeps their activity private, gets an empty timeline
         if (
             !$leadUser instanceof User
             || (
@@ -122,6 +122,10 @@ abstract class AbstractTimelineMethod implements MethodInterface
                 && !Preference::get_by_user($leadUser->getId(), 'allow_personal_info_recent')
             )
         ) {
+            $response->getBody()->write(
+                $output->timeline($apiVersion, [])
+            );
+
             return $response;
         }
 

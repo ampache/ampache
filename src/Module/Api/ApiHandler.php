@@ -56,7 +56,9 @@ use Throwable;
 
 final class ApiHandler implements ApiHandlerInterface
 {
+    /** @var 3|4|5|6|8 */
     private static int $default = 6;
+
     private ConfigContainerInterface $configContainer;
 
     /** @var string[] */
@@ -181,14 +183,14 @@ final class ApiHandler implements ApiHandlerInterface
                 ? (int) substr((string) $version, 0, 1)
                 : $api_session;
 
-            // If you call api3 from json you don't get anything so change back to the latest version
-            if ($api_format == 'json' && $api_version == 3) {
-                $api_version = self::$default;
-            }
-
             // roll up the version if you haven't enabled the older versions
             if ($api_version < 3) {
                 $api_version = 3;
+            }
+
+            // If you call api3 from json you don't get anything so change back to the latest version
+            if ($api_format == 'json' && $api_version == 3) {
+                $api_version = self::$default;
             }
             if ($api_version == 3 && !Preference::get_by_user($userId, 'api_enable_3')) {
                 $api_version = 4;

@@ -102,6 +102,12 @@ final class PlaylistEdit4Method implements MethodInterface
 
             return $response;
         }
+        if (isset($input['type']) && !in_array($input['type'], ['private', 'public'], true)) {
+            Api4::message('error', 'Bad Request: type', '400', $input['api_format']);
+
+            return $response;
+        }
+
         // every song must exist before a track is replaced, so a bad id cannot cost the list a track
         foreach ($playlist_edit as $track => $song) {
             if ($song > 0 && $track > 0 && (new Song((int) $song))->isNew()) {

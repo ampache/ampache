@@ -119,6 +119,13 @@ final class PlaylistEditMethod implements MethodInterface
             );
         }
 
+        // the type is a column enum, so anything else would reach the database
+        if (isset($input['type']) && !in_array($input['type'], ['private', 'public'], true)) {
+            throw new RequestParamMissingException(
+                sprintf('Bad Request: %s', 'type')
+            );
+        }
+
         $hasAccess = $playlist->has_access($user);
         $hasCollab = $playlist->has_collaborate($user);
 

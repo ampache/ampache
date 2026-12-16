@@ -54,6 +54,14 @@
 
 ### Fixed (860000)
 
+* `timeline` (API6 and API8)
+  * An unknown or private user gets an empty timeline instead of an empty body
+* `handshake` (ALL)
+  * A `version` that is not a number in JSON gets an error instead of an empty body
+* `playlist_edit` (API4, API5, API6 and API8)
+  * A `type` other than private or public is refused instead of a server error
+* `playlist_remove`, `playlist_remove_song` (API5, API6 and API8)
+  * A request naming no item, track or clear is refused instead of an empty body
 * `rate`, `flag`, `get_bookmark`, `playlist_add`, `search_group`, `stats` and other methods taking `type` (ALL)
   * A type in another case such as `Song` works instead of saving nothing or answering empty
 * `get_art` (API6 and API8)
