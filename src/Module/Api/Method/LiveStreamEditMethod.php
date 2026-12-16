@@ -117,8 +117,8 @@ final class LiveStreamEditMethod implements MethodInterface
         }
 
         $name = $item->name;
-        if (isset($input['name']) && filter_var(urldecode($input['name']), FILTER_SANITIZE_SPECIAL_CHARS)) {
-            $name = (string) filter_var(urldecode($input['name']), FILTER_SANITIZE_SPECIAL_CHARS);
+        if (isset($input['name']) && trim(urldecode($input['name'])) !== '') {
+            $name = trim(urldecode($input['name']));
         }
 
         $url = $item->url;

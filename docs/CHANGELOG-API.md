@@ -54,6 +54,12 @@
 
 ### Fixed (860000)
 
+* `share_edit` (API4, API5, API6 and API8)
+  * `stream=true` and `download=true` are read as true, and the description is stored as typed
+* `live_stream_edit` (ALL)
+  * The name is stored as typed instead of as html entities
+* `preference_edit` (ALL)
+  * A value that does not fit the preference type is refused
 * `bookmark_create` (API6 and API8)
   * Returns the bookmark it created, not the newest one that matches
 * `bookmark_edit` (ALL)
