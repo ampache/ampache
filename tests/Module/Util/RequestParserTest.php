@@ -45,6 +45,32 @@ class RequestParserTest extends TestCase
         );
     }
 
+    public function testAPeekedQueryTokenStaysValid(): void
+    {
+        $sid = 'some-sid';
+
+        $_GET['form_validation'] = $sid;
+        $_SESSION['forms'][$sid] = ['name' => 'catalog_worker', 'expire' => time() + 3600];
+
+        static::assertTrue($this->subject->peekFormFromQuery('catalog_worker'));
+        static::assertTrue($this->subject->peekFormFromQuery('catalog_worker'), 'a reconnect must still pass');
+    }
+
+    public function testAPeekedQueryTokenIsRefusedForTheWrongFormOrWhenExpiredOrMissing(): void
+    {
+        $sid = 'some-sid';
+
+        $_GET['form_validation'] = $sid;
+        $_SESSION['forms'][$sid] = ['name' => 'grant', 'expire' => time() + 3600];
+        static::assertFalse($this->subject->peekFormFromQuery('catalog_worker'));
+
+        $_SESSION['forms'][$sid] = ['name' => 'catalog_worker', 'expire' => time() - 1];
+        static::assertFalse($this->subject->peekFormFromQuery('catalog_worker'));
+
+        unset($_GET['form_validation']);
+        static::assertFalse($this->subject->peekFormFromQuery('catalog_worker'));
+    }
+
     public function testGetFromRequestReturnsEmptyStringIfNotContained(): void
     {
         static::assertSame(

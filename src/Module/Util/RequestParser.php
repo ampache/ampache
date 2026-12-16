@@ -79,8 +79,19 @@ final class RequestParser implements RequestParserInterface
      */
     public function verifyForm(string $formName): bool
     {
-        $sid = $_POST['form_validation'] ?? '';
+        return $this->consumeFormToken($formName, (string) ($_POST['form_validation'] ?? ''));
+    }
 
+    public function peekFormFromQuery(string $formName): bool
+    {
+        return $this->consumeFormToken($formName, (string) ($_GET['form_validation'] ?? ''), false);
+    }
+
+    /**
+     * Reads the token once unless told to keep it: a consumed token must never succeed a second time
+     */
+    private function consumeFormToken(string $formName, string $sid, bool $consume = true): bool
+    {
         if (!isset($_SESSION['forms'][$sid])) {
             $this->logger->error(
                 sprintf('Form %s not found in session, rejecting request', $formName),
@@ -97,7 +108,9 @@ final class RequestParser implements RequestParserInterface
          * } $form
          */
         $form = $_SESSION['forms'][$sid];
-        unset($_SESSION['forms'][$sid]);
+        if ($consume) {
+            unset($_SESSION['forms'][$sid]);
+        }
 
         if ($form['name'] === $formName) {
             $this->logger->debug(
