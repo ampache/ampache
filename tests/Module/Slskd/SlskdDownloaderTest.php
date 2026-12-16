@@ -139,16 +139,6 @@ class SlskdDownloaderTest extends MockeryTestCase
         static::assertSame(1, $this->subject->process()['failed']);
     }
 
-    public function testProcessNeverGivesUpOnAnAlbumThatWasNotSearchedFor(): void
-    {
-        $this->trackCounts->expects('forRelease')->with(self::MBID)->andReturnNull();
-        $this->expectActive([...$this->row(['state' => WantedDownloadStateEnum::PENDING]), 'created' => time() - 30 * 86400, 'updated' => time() - 30 * 86400]);
-        $this->downloads->expects('setState')->with(1, WantedDownloadStateEnum::PENDING, \Mockery::type('string'));
-        $this->notifier->shouldNotReceive('failed');
-
-        static::assertSame(0, $this->subject->process()['failed']);
-    }
-
     public function testProcessIgnoresTransfersFromAnEarlierAttempt(): void
     {
         $this->expectActive($this->downloadingRow());
@@ -181,6 +171,16 @@ class SlskdDownloaderTest extends MockeryTestCase
         $this->expectActive($this->downloadingRow());
         $this->client->allows('downloads')->andThrow(new SlskdException('down'));
         $this->downloads->shouldNotReceive('setState');
+        $this->notifier->shouldNotReceive('failed');
+
+        static::assertSame(0, $this->subject->process()['failed']);
+    }
+
+    public function testProcessNeverGivesUpOnAnAlbumThatWasNotSearchedFor(): void
+    {
+        $this->trackCounts->expects('forRelease')->with(self::MBID)->andReturnNull();
+        $this->expectActive([...$this->row(['state' => WantedDownloadStateEnum::PENDING]), 'created' => time() - 30 * 86400, 'updated' => time() - 30 * 86400]);
+        $this->downloads->expects('setState')->with(1, WantedDownloadStateEnum::PENDING, \Mockery::type('string'));
         $this->notifier->shouldNotReceive('failed');
 
         static::assertSame(0, $this->subject->process()['failed']);

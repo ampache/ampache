@@ -176,7 +176,8 @@ final class NewPlaylistDialogAdapter extends AbstractView implements NewPlaylist
     public function getPlaylists(): array
     {
         return $this->playlistLoader->loadByUserId(
-            $this->gatekeeper->getUserId()
+            $this->gatekeeper->getUserId(),
+            $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN)
         );
     }
 

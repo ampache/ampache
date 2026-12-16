@@ -68,12 +68,11 @@ interface PlaylistRepositoryInterface extends PlaylistObjectRepositoryInterface
 
     /**
      * Reads the playlists a user may add items to: the ones they own, plus the ones naming them as a
-     * collaborator. Access level plays no part, so an admin gets a usable list rather than every playlist
-     * on the server.
+     * collaborator. An admin may edit every playlist, so `$isAdmin` returns them all.
      *
      * @return list<int>
      */
-    public function findEditableIds(int $userId): array;
+    public function findEditableIds(int $userId, bool $isAdmin = false): array;
 
     /**
      * Reads the id of a user's playlist with this exact name and type, or `null` when they have none

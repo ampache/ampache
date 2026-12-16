@@ -32,5 +32,5 @@ interface PlaylistLoaderInterface
     /**
      * @return Playlist[]
      */
-    public function loadByUserId(int $userId): array;
+    public function loadByUserId(int $userId, bool $isAdmin = false): array;
 }
