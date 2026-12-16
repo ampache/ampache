@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\MockeryTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -39,6 +41,22 @@ class ObjectTypeGateTest extends MockeryTestCase
             'api5' => [5],
             'api6' => [6],
         ];
+    }
+
+    public function testCheckAllowsLabelsWhenTheyAreEnabled(): void
+    {
+        $config = $this->mock(ConfigContainerInterface::class);
+        $config->shouldReceive('get')->with(ConfigurationKeyEnum::LABEL)->andReturnTrue();
+
+        self::assertNull(ObjectTypeGate::check($config, 'label'));
+    }
+
+    public function testCheckRefusesLabelsWhenTheyAreDisabled(): void
+    {
+        $config = $this->mock(ConfigContainerInterface::class);
+        $config->shouldReceive('get')->with(ConfigurationKeyEnum::LABEL)->andReturnFalse();
+
+        self::assertSame('Enable: label', ObjectTypeGate::check($config, 'label'));
     }
 
     public function testIndexTypes8AddsAlbumDisk(): void

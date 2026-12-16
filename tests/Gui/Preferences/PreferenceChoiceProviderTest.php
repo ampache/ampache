@@ -193,14 +193,14 @@ class PreferenceChoiceProviderTest extends TestCase
         $this->assertSame([0, 1, 2, 3, 4, 5], array_keys($this->choicesOf('ratingmatch_stars')));
     }
 
-    public function testTheApiVersionListIsLedByTurningItOff(): void
+    public function testTheApiVersionListIsLedByBlockingAndTurningItOff(): void
     {
-        $expected = array_merge([0], Api::API_VERSIONS);
+        $expected = array_merge([Api::FORCE_VERSION_BLOCKED, 0], Api::API_VERSIONS);
 
         $this->assertSame(
             $expected,
             array_keys($this->choicesOf('api_force_version')),
-            'the list has to be `Off` plus exactly the versions the server answers'
+            'the list has to be `Block API access`, `Off` plus exactly the versions the server answers'
         );
     }
 

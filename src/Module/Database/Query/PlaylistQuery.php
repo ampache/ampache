@@ -242,7 +242,7 @@ final class PlaylistQuery implements QueryInterface
                 break;
             case 'name':
             case 'title':
-                $sql = "`playlist`.`name`, `playlist`.`id`";
+                $sql = sprintf('`playlist`.`name` %s, `playlist`.`id`', $order);
                 break;
             case 'creation_date':
                 $sql = '`playlist`.`date`';

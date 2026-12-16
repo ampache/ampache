@@ -100,7 +100,7 @@ final class BookmarkCreateMethod implements MethodInterface
         }
 
         $objectId = (int) $input['filter'];
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $position = (int) $input['position'];
         $comment  = (isset($input['client'])) ? scrub_in((string) $input['client']) : null;
         $time     = (isset($input['date'])) ? (int) $input['date'] : time();
@@ -150,21 +150,11 @@ final class BookmarkCreateMethod implements MethodInterface
             'position' => $position,
         ];
 
-        // create it then retrieve it
-        Bookmark::create($object, $user->getId(), $time);
+        // return the bookmark that was just stored, not the newest one that matches
+        $bookmarkId = Bookmark::create($object, $user->getId(), $time);
 
-        $results = Bookmark::getBookmarks($object);
-        if ($results === []) {
-            $response->getBody()->write(
-                $output->writeEmpty($apiVersion, null)
-            );
-
-            return $response;
-        }
-
-        // only return the most recent bookmark
         $response->getBody()->write(
-            $output->bookmarks($apiVersion, array_slice($results, 0, 1), $input['auth'], $include, false)
+            $output->bookmarks($apiVersion, [$bookmarkId], $input['auth'], $include, false)
         );
 
         return $response;

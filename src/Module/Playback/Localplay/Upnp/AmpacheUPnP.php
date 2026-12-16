@@ -46,9 +46,8 @@ class AmpacheUPnP extends localplay_controller
 {
     protected const string ACTIVE_PREF = 'upnp_active';
 
-    private string $_description = 'Controls a UPnP instance';
-    private ?UPnPPlayer $_upnp   = null;
-    private string $_version     = '000001';
+    private ?UPnPPlayer $_upnp = null;
+    private string $_version   = '000001';
 
     /**
      * add_instance
@@ -214,7 +213,7 @@ class AmpacheUPnP extends localplay_controller
      */
     public function get_description(): string
     {
-        return $this->_description;
+        return T_('Controls a UPnP instance');
     }
 
     /**
@@ -287,7 +286,7 @@ class AmpacheUPnP extends localplay_controller
         Dba::query($sql);
 
         // Add an internal preference for the users current active instance
-        Preference::insert(self::ACTIVE_PREF, T_('UPnP Active Instance'), 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'upnp');
+        Preference::insert(self::ACTIVE_PREF, 'UPnP Active Instance', 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'upnp');
 
         return true;
     }

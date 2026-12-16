@@ -100,11 +100,11 @@ class AmpachePaypal extends AmpachePlugin implements PluginDisplayUserFieldInter
      */
     public function install(): bool
     {
-        if (!Preference::insert('paypal_business', T_('PayPal ID'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::insert('paypal_business', 'PayPal ID', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('paypal_currency_code', T_('PayPal Currency Code'), 'USD', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('paypal_currency_code', 'PayPal Currency Code', 'USD', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
     }
 
     /**

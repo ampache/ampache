@@ -193,7 +193,7 @@ final class SmartplaylistQuery implements QueryInterface
         switch ($field) {
             case 'name':
             case 'title':
-                $sql = "`search`.`name`, `search`.`id`";
+                $sql = sprintf('`search`.`name` %s, `search`.`id`', $order);
                 break;
             case 'date':
             case 'id':

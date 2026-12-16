@@ -176,7 +176,7 @@ final class PreferencesView extends AbstractView
 
             $tabs[] = [
                 'url' => sprintf('%s/users.php?action=show_preferences&user_id=%d&tab=%s', $this->adminWebPath, $this->subject->userId, rawurlencode($name)),
-                'label' => T_(ucfirst($name)),
+                'label' => Preference::get_category_label($name),
                 'current' => $name === $this->tab,
             ];
         }

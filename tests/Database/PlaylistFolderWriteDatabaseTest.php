@@ -197,6 +197,14 @@ class PlaylistFolderWriteDatabaseTest extends SearchDatabaseTestCase
         self::assertNotNull($repo->create($this->user(), 'Rock'), 'another user has their own namespace');
     }
 
+    protected function setUp(): void
+    {
+        // a list must exist to be filed
+        foreach ([700, 701, 702, 710, 711, 720, 721, 722] as $id) {
+            self::$pdo->exec('INSERT IGNORE INTO `playlist` (`id`, `name`, `user`) VALUES (' . $id . ", 'List " . $id . "', 1)");
+        }
+    }
+
     private function repo(): PlaylistFolderRepository
     {
         return new PlaylistFolderRepository(new DbaDatabaseConnection(), new NullLogger());

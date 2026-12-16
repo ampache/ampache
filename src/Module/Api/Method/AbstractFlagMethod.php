@@ -36,6 +36,7 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Statistics\Userflag;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\library_item;
+use Ampache\Repository\Model\playlist_object;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -116,10 +117,24 @@ abstract class AbstractFlagMethod implements MethodInterface
             }
         }
 
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $objectId = (int) $filter;
-        $flag     = make_bool($input['flag']);
+        $flag     = filter_var($input['flag'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
         $date     = (int) ($input['date'] ?? time());
+
+        if ($flag === null) {
+            $response->getBody()->write(
+                $output->error(
+                    $apiVersion,
+                    ErrorCodeEnum::BAD_REQUEST,
+                    sprintf('Bad Request: %s', (string) $input['flag']),
+                    static::ACTION,
+                    'flag'
+                )
+            );
+
+            return $response;
+        }
 
         // confirm the correct data
         if (!Userflag::is_valid(strtolower($type))) {
@@ -143,6 +158,14 @@ abstract class AbstractFlagMethod implements MethodInterface
         /** @var library_item $item */
         $item = new $className($objectId);
         if ($item->isNew()) {
+            throw new ResultEmptyException(
+                (string) $objectId,
+                'id'
+            );
+        }
+
+        // a private list you cannot see answers like an id that does not exist
+        if ($item instanceof playlist_object && !$item->isVisible($user)) {
             throw new ResultEmptyException(
                 (string) $objectId,
                 'id'

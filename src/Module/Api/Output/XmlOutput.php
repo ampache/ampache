@@ -42,6 +42,8 @@ use ArrayIterator;
 
 final class XmlOutput implements ApiOutputInterface
 {
+    private ?int $errorCode = null;
+
     public function __construct(
         private Xml3_Data $xml3Data,
         private Xml4_Data $xml4Data,
@@ -263,6 +265,9 @@ final class XmlOutput implements ApiOutputInterface
      */
     public function error(int $apiVersion, int $code, string $message, string $action = '', string $type = ''): string
     {
+        // only version 8 reports a failure in the http status; earlier versions always answered 200
+        $this->errorCode = ($apiVersion === 8) ? $code : $this->errorCode;
+
         return match ($apiVersion) {
             3 => Xml3_Data::error($code, $message),
             4 => Xml4_Data::error((string) $code, $message),
@@ -318,6 +323,11 @@ final class XmlOutput implements ApiOutputInterface
             6 => $this->xml6Data->genres($genres, $user),
             8 => $this->xml8Data->genres($genres, $user, list: $asObject),
         };
+    }
+
+    public function getErrorCode(): ?int
+    {
+        return $this->errorCode;
     }
 
     /**
@@ -378,12 +388,12 @@ final class XmlOutput implements ApiOutputInterface
      * @param 5|6|8 $apiVersion
      * @param array<int|string> $labels
      */
-    public function labels(int $apiVersion, array $labels, User $user, bool $asObject = true): string
+    public function labels(int $apiVersion, array $labels, User $user, bool $asObject = true, string $auth = ''): string
     {
         return match ($apiVersion) {
             5 => $this->xml5Data->labels($labels, $user),
-            6 => $this->xml6Data->labels($labels, $user),
-            8 => $this->xml8Data->labels($labels, $user, list: $asObject),
+            6 => $this->xml6Data->labels($labels, $user, $auth),
+            8 => $this->xml8Data->labels($labels, $user, list: $asObject, auth: $auth),
         };
     }
 
@@ -422,12 +432,12 @@ final class XmlOutput implements ApiOutputInterface
      * @param 5|6|8 $apiVersion
      * @param array<int|string> $liveStreams
      */
-    public function liveStreams(int $apiVersion, array $liveStreams, User $user, bool $asObject = true): string
+    public function liveStreams(int $apiVersion, array $liveStreams, User $user, bool $asObject = true, string $auth = ''): string
     {
         return match ($apiVersion) {
             5 => $this->xml5Data->live_streams($liveStreams, $user),
-            6 => $this->xml6Data->live_streams($liveStreams, $user),
-            8 => $this->xml8Data->live_streams($liveStreams, $user, list: $asObject),
+            6 => $this->xml6Data->live_streams($liveStreams, $user, true, $auth),
+            8 => $this->xml8Data->live_streams($liveStreams, $user, list: $asObject, auth: $auth),
         };
     }
 
@@ -480,8 +490,9 @@ final class XmlOutput implements ApiOutputInterface
         array $xmlItems,
         string $item,
         string $objectType = '',
+        bool $list = false,
     ): string {
-        return Api::object_array($xmlItems, $item, $objectType);
+        return Api::object_array($xmlItems, $item, $objectType, $list);
     }
 
     /**
@@ -537,6 +548,7 @@ final class XmlOutput implements ApiOutputInterface
      *
      * @param 8 $apiVersion
      * @param array<int, array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,
@@ -646,7 +658,7 @@ final class XmlOutput implements ApiOutputInterface
         return match ($type) {
             'album' => $this->albums($apiVersion, $results, [], $user, $auth),
             'song_artist', 'album_artist', 'artist' => $this->artists($apiVersion, $results, [], $user, $auth),
-            'label' => $this->labels($apiVersion, $results, $user),
+            'label' => $this->labels($apiVersion, $results, $user, true, $auth),
             'playlist' => $this->playlists($apiVersion, $results, $user, $auth),
             'podcast' => $this->podcasts($apiVersion, $results, $user, $auth),
             'podcast_episode' => $this->podcastEpisodes($apiVersion, $results, $user, $auth),

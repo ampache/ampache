@@ -53,7 +53,7 @@ final class PlayQueueEdit8Method implements MethodInterface
      *
      * Rename a saved queue, or change the item and second it resumes from. An empty `name` removes the name.
      *
-     * filter   = (string) name of the queue
+     * filter   = (string) id of the queue, or the name of the client that saved it
      * name     = (string) display name of the queue //optional
      * current  = (integer) 1-based position of the item to resume //optional
      * position = (integer) seconds played of the current item, 65535 at most //optional

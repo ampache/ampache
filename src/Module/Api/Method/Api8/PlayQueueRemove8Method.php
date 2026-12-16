@@ -55,7 +55,7 @@ final class PlayQueueRemove8Method implements MethodInterface
      *
      * Remove the item at a position; the items after it move up by one. Removing the last item deletes the queue.
      *
-     * filter = (string) name of the queue
+     * filter = (string) id of the queue, or the name of the client that saved it
      * track  = (integer) 1-based position of the item to remove
      *
      * @param array{

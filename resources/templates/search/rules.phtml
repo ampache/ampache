@@ -54,7 +54,7 @@ $webPath  = $this->getWebPath(); ?>
 <div id="searchgroups"></div>
 <div id="searchgroupsbutton" style="margin-top: 10px">
     <a id="addgroupbutton" href="javascript:void(0)">
-        <?php echo $this->raw(Ui::get_material_symbol('add_circle')); ?>
+        <?php echo $this->raw(Ui::get_material_symbol('add_circle', T_('Add Group'))); ?>
         <?php echo T_('Add Group'); ?>
     </a>
     <script>$('#addgroupbutton').on('click', function () {

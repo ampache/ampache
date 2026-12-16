@@ -25,8 +25,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
   * `run:updateCatalog -k` and `run:updateCatalogFolder -k` skip garbage collection; run `-t` once at the end
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
-* Database 860006
-  * New `rating_average`, `musicbrainz_cache` and `wanted_download` tables
+* Database 860007
+  * New `rating_average`, `musicbrainz_cache`, `wanted_download` and `user_playlist_queue` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
   * New `song`.`file_sort`, `user_playlist`.`name` and `random_type` columns, and `tmp_playlist_data`.`random_type`
   * `random` items allowed in `tmp_playlist_data`, and `random` and `democratic` in `user_playlist`.`object_type`
@@ -38,6 +38,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Trim the spaces around user names, emails, websites, states and cities, and drop websites that are no address
 * API
   * `podcast_episode_update` downloads an episode, and `update_podcast` takes `download` to fetch all pending ones
+  * `api_force_version` can block API access for an account
 * Play queue
   * The web player saves its queue and position as the `Ampache Web` play queue, with random items kept as streams
   * The queue and position are saved on play, pause, stop and closing the tab, not continuously
@@ -46,6 +47,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
 * Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
+* The song playing in the web player is highlighted in song lists, playlists and collections (#2697)
+* The web player can add the playing song to a playlist (#1002)
 * Browse
   * Recent, Popular, Newest, Highest and Userflag stats pages are sortable browses for every type
   * `played`, `played_by`, `played_days`, `played_gt`, `played_lt` and `unplayed` filters for types that record plays
@@ -54,11 +57,15 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Genre, podcast, live stream and collection browses gain the played filters and sorts
   * `stats.php?action=play_history` lists every play of any media type, honoring play privacy
   * Song, video, podcast episode, artist, album and album disk "Played" counts link to the plays behind them
-* Config version 106
+* Config version 107
   * The `debug_level` levels are renamed in the comments; the values are unchanged
+  * `cache_age` sets the days a cache file may go unplayed and unchanged before `run:cacheProcess -c` deletes it
 
 ### Changed (8.6.0)
 
+* A transcode cache file is named `{song id}_{kbps}.{cache_target}`, so each streaming rate is cached once and shared by every user
+  * Existing plain named cache files are renamed to their rate on the next `run:cacheProcess`, with or without `-c`
+* The podcast RSS feed gives an album's MusicBrainz release as `href` on `podcast:season` instead of a separate `atom:link`
 * Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses; Popular stays cron cached
 * `cleanup:consolidateStats` consolidates in batches of 250,000 plays, each in its own transaction
 * `debug_level` levels are renamed, and failures and job summaries log at levels 2 to 4 instead of 5
@@ -67,6 +74,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * A disabled album or artist in the cover grid gets a red frame and a Disabled badge instead of tinted blocks
 * Album and artist rows have an enable/disable button for managers, replacing the read-only Disabled icon
 * Users at manager level and above can download disabled songs, one by one or in a zip
+* MySQL 5.7 or MariaDB 10.2 is the oldest database server that can create every table (#3349)
 * With `write_tags`, art a scan finds is no longer written into the song files
 * Missing artist results show the MusicBrainz note, such as "Swedish metal band", to tell same-name artists apart
 * Dependencies
@@ -77,6 +85,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Genre and mood rules suggest the existing names
   * New Search asks before clearing the form, and an empty search from the header bar opens the form
 * Date fields in search rules, graphs and the video edit form pick a date without a time
+* The preference filter matches the translated names and ignores accents
+* Catalog job summaries, and errors that stop a job, stay on screen until clicked (#1923)
 * On phones, number, email and url fields open the matching keyboard, and password managers fill login fields
 * The song lyrics page has Play, Play next and Play last actions
 * Generated art tiles are cached a day instead of an hour
@@ -104,6 +114,12 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Per-user library totals
+  * Live streams, playlists, shares, genres, labels, licenses and users update each user's counts as they change
+  * With `catalog_filter` on, only users who can see the catalog are changed
+* Remote catalogs
+  * A remote server on your own network is allowed; loopback and metadata addresses stay refused
+  * The catalog settings page sets the username and password a remote catalog logs in with
 * Upload
   * Editing your own upload lets you move it to an artist and album of your own (#4622)
   * With `upload_allow_edit` off, uploaders can no longer edit or update their songs, albums and artists
@@ -124,21 +140,36 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Writing art into a FLAC or Ogg file keeps the type of the picture it already held
 * The installer gives the admin its user name as full name instead of `Administrator`
 * The installer no longer alters each table's charset from a stale hard-coded list (#4618)
+* The add to playlist dialog lists every playlist for admins again
+* The web player reports a play into the stream's now playing row, so the home page shows a song once
+* A label name longer than its column is cut and logged as an error instead of failing the insert
+* The installer stops with the database error when a table cannot be created (#3349)
+* A fresh install creates `object_count_archive` with 32k/64k InnoDB pages or `innodb_file_per_table` off
 * LDAP login works against Active Directory or Samba with the domain root as search base
 * User
   * Spaces around a name, email, website, state or city are trimmed when an account is created or saved
   * The account page refuses an invalid e-mail address
   * More under a user's played songs lists that user's plays, not everyone's
   * Another user's played songs leave out the catalogs you are not allowed to see
+  * "Not like", "not starts with" and "does not match" user filters list users where no name or email matches
 * A smartlist with a metadata rule followed by another rule matches the right songs
 * A missing artist's page shows Loading... while its albums come from MusicBrainz
 * The artist page's Songs, Top Tracks and Similar Songs tabs can be sorted by their column headers
 * Upgrading from before 7.0.0 stopped at `Database 700020` when a user held three or more copies of one preference
+* Upgrading on MySQL stopped at `Database 794004` with error 1093 (#4632)
+* `admin:updateDatabase` exits with 1 when the update fails or cannot run, so scripts and cron jobs see it (#4632)
+* On MySQL, a song moved to another artist stopped with error 1093 while the old artist's catalog map was cleaned
 * Beets catalogs
   * Verifying no longer moves songs to the wrong artist or album when their name starts with a number
   * Beets catalogs load their database file or server uri again
+  * MusicBrainz ids, album artist, release type, status, version and catalog number are imported (#4054)
+  * Disk subtitles are imported, and from beets web the sample rates and ReplayGain values (#4054)
 * Playing a song from a Seafile catalog no longer leaves a copy of the whole file in the temporary folder
 * Kodi localplay connects with a password containing `@`, `/` or `#`
+* Localplay pages no longer fail when no controller is set
+* WebDAV no longer lists or serves disabled songs to users below manager
+* A plugin that throws no longer empties the plugin list
+* Artist info for an id with no artist returns nothing instead of an error
 * Dropbox catalog
   * Catalogs stopped 4 hours after setup; an existing one shows Connect to Dropbox on its row to reconnect
   * Verify and playback no longer leave files in the temporary folder, and a failed download no longer removes the song
@@ -173,10 +204,12 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Album disk, play history, genre, mood, rating and "Possible duplicate" searches are faster
   * Favorite and flag rules no longer mix up users whose ids start with the same digits, such as 1 and 10
   * "Album Rating" in an album search reads the album's rating, not its artist's
+  * The metadata rule only offers the fields the song edit form shows, leaving out disabled and private ones
 * Catalog
   * A new catalog is added to the default catalog filter group, so it shows with `catalog_filter` on
   * Adding, updating, verifying, cleaning and deleting are faster on a large library, as are genre and mood runs
   * Verifying or updating a song no longer waits on MusicBrainz for wanted releases
+  * A filename pattern with `%d` also matches albums with a single disk (#2295)
 * Playlist
   * Adding many songs to a playlist and renumbering its tracks is much faster
   * Saving search results as a playlist twice in the same minute no longer empties the first one
@@ -202,6 +235,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * DAAP
   * Logging in no longer fails with a server error, and logging out ends the session
   * Songs stream when `use_auth` is on instead of answering an empty body
+* A web player or API transcode target no longer overrides `transcode_TYPE = false` for that format
 
 ## Ampache 8.5.0
 

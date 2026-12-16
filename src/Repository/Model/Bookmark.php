@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\System\Core;
 use Ampache\Repository\BookmarkRepositoryInterface;
+use DateTimeImmutable;
 
 /**
  * This manage bookmark on playable items
@@ -133,9 +134,9 @@ class Bookmark extends database_object
      *     position: int
      * } $data
      */
-    public static function create(array $data, int $userId, int $updateDate): void
+    public static function create(array $data, int $userId, int $updateDate): int
     {
-        self::getBookmarkRepository()->create(
+        return self::getBookmarkRepository()->create(
             $userId,
             (int) $data['position'],
             (string) scrub_in((string) $data['comment']),
@@ -155,6 +156,13 @@ class Bookmark extends database_object
      */
     public static function edit(int $bookmarkId, array $data, int $updateDate): void
     {
+        // a missing comment keeps the stored one
+        if (($data['comment'] ?? null) === null) {
+            self::getBookmarkRepository()->update($bookmarkId, (int) $data['position'], new DateTimeImmutable('@' . $updateDate));
+
+            return;
+        }
+
         self::getBookmarkRepository()->updateWithComment(
             $bookmarkId,
             (int) $data['position'],

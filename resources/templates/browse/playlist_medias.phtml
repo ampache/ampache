@@ -75,7 +75,7 @@ if ($browse->is_show_header()) {
             </thead>
             <tbody id="sortableplaylist_<?php echo $this->e($playlistId); ?>">
                 <?php foreach ($rows as $row) { ?>
-                <tr id="track_<?php echo $this->e($row['trackId']); ?>">
+                <tr id="track_<?php echo $this->e($row['trackId']); ?>" data-object-type="<?php echo $this->e($row['type']); ?>" data-object-id="<?php echo $this->e($row['item']->getId()); ?>">
                     <?php echo $this->raw($this->renderRow($row)); ?>
                 </tr>
                 <?php } ?>

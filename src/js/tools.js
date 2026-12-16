@@ -1,4 +1,4 @@
-/* global jsAjaxServer, jsSaveTitle, jsWebPath, jsCancelTitle, jsAjaxUrl, dialog_buttons */
+/* global jsAjaxServer, jsSaveTitle, jsWebPath, jsCancelTitle, jsAjaxUrl, jsDialogFailed, dialog_buttons */
 
 /* vim:set softtabstop=4 shiftwidth=4 expandtab:
  *
@@ -426,7 +426,7 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
     $.when($.ajax(jsAjaxServer + "/ajax.server.php?page=tag&action=get_tag_map&type=" + edit_type), $.ajax(jsAjaxServer + "/ajax.server.php?page=tag&action=get_labels&type=" + edit_type), $.ajax(jsAjaxServer + "/ajax.server.php?page=tag&action=get_moods&type=" + edit_type)).then(function( a1, a2, a3 ) {
 
         if(a1[2].status !== 200 || a2[2].status !== 200 || a3[2].status !== 200){
-            displayNotification("Failed to open dialog", 5000);
+            displayNotification(jsDialogFailed, 5000);
         }
 
         var tag_choices;

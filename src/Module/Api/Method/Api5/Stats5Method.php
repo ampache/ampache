@@ -221,7 +221,7 @@ final class Stats5Method implements MethodInterface
                 $limit  = 0;
                 break;
             case 'flagged':
-                $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset);
+                $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset, 0, 0, true);
                 $offset  = 0;
                 $limit   = 0;
                 break;

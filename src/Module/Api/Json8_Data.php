@@ -75,15 +75,6 @@ use DateMalformedStringException;
  */
 final class Json8_Data
 {
-    // Types whose populated response is a bare {type: []} with no total_count/md5, so their
-    // empty response must not invent one either (users, timeline, last_shouts, now_playing)
-    private const array BARE_ENVELOPE_TYPES = [
-        'activity',
-        'now_playing',
-        'shout',
-        'user',
-    ];
-
     private int $count  = 0;
     private ?int $limit = 5000;
     private int $offset = 0;
@@ -113,10 +104,6 @@ final class Json8_Data
 
         if (empty($type)) {
             return json_encode([], JSON_PRETTY_PRINT) ?: '';
-        }
-
-        if (in_array($type, self::BARE_ENVELOPE_TYPES, true)) {
-            return json_encode([$type => []], JSON_PRETTY_PRINT) ?: '';
         }
 
         return json_encode(
@@ -185,12 +172,13 @@ final class Json8_Data
      *     type: null|string,
      *     object_type: null|string,
      *     items: int,
+     *     art: null|string,
      *     has_art: bool,
      *     creation_date: int,
      *     last_update: int
      * }
      */
-    private static function _collection_row(Collection $collection): array
+    private static function _collection_row(Collection $collection, string $auth = ''): array
     {
         return [
             'id' => (string) $collection->getId(),
@@ -199,6 +187,7 @@ final class Json8_Data
             'type' => $collection->type,
             'object_type' => $collection->object_type,
             'items' => $collection->get_item_count(),
+            'art' => Art::url($collection->getId(), 'collection', $auth),
             'has_art' => $collection->has_art(),
             'creation_date' => (int) $collection->date,
             'last_update' => (int) $collection->last_update,
@@ -1263,8 +1252,12 @@ final class Json8_Data
         $this->count = $this->count ?: count($ordered);
         $ordered     = Api::filter_objects($ordered, $this->count, $this->offset, $this->limit);
 
+        // the page is already cut, so the per type builders must not slice it again
+        $this->offset = 0;
+        $this->limit  = null;
+
         // `contents` rather than `items`, which the collection row already uses for the member count
-        $JSON = self::_collection_row($collection) + [
+        $JSON = self::_collection_row($collection, $auth) + [
             'contents' => $this->collection_contents($ordered, $user, $auth),
         ];
 
@@ -1283,10 +1276,9 @@ final class Json8_Data
      */
     public function collections(array $objects, User $user, string $auth, bool $object = true): string
     {
-        unset($auth);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $JSON        = $this->collections_array($objects, $user);
+        $JSON        = $this->collections_array($objects, $user, $auth);
 
         $output = ($object) ? ["total_count" => $this->count, "md5" => $md5, "collection" => $JSON] : ($JSON[0] ?? []);
 
@@ -1304,6 +1296,7 @@ final class Json8_Data
      *     type: null|string,
      *     object_type: null|string,
      *     items: int,
+     *     art: null|string,
      *     has_art: bool,
      *     creation_date: int,
      *     last_update: int,
@@ -1311,7 +1304,7 @@ final class Json8_Data
      *     playlist_folder_sort_order?: int
      * }>
      */
-    public function collections_array(array $objects, User $user): array
+    public function collections_array(array $objects, User $user, string $auth = ''): array
     {
         $this->count = $this->count ?: count($objects);
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
@@ -1325,7 +1318,7 @@ final class Json8_Data
                 continue;
             }
 
-            $JSON[] = self::_collection_row($collection) + self::_placement_row($placements, 'collection', $collection->getId());
+            $JSON[] = self::_collection_row($collection, $auth) + self::_placement_row($placements, 'collection', $collection->getId());
         }
 
         return $JSON;
@@ -1499,7 +1492,7 @@ final class Json8_Data
     public function democratic(array $object_ids, User $user, string $auth, bool $object = true): string
     {
         $JSON   = $this->democratic_array($object_ids, $user, $auth);
-        $output = ($object) ? ["song" => $JSON] : $JSON[0] ?? [];
+        $output = ($object) ? ["total_count" => count($object_ids), "md5" => md5(serialize($object_ids)), "song" => $JSON] : $JSON[0] ?? [];
 
         return json_encode($output, JSON_PRETTY_PRINT) ?: '';
     }
@@ -1876,6 +1869,7 @@ final class Json8_Data
     public function index(array $objects, string $type, User $user, bool $include = false): string
     {
         $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
         $output = [];
@@ -1994,7 +1988,7 @@ final class Json8_Data
         } else {
             $output = array_map('strval', $objects);
         }
-        $output = json_encode([$type => $output], JSON_PRETTY_PRINT);
+        $output = json_encode(['total_count' => $this->count, 'md5' => $md5, $type => $output], JSON_PRETTY_PRINT);
         if ($output !== false) {
             return $output;
         }
@@ -2053,7 +2047,7 @@ final class Json8_Data
                 $results = $this->videos($objects, $user, $auth);
                 break;
             case 'live_stream':
-                $results = $this->live_streams($objects);
+                $results = $this->live_streams($objects, true, $auth);
                 break;
             default:
                 $results = self::error('4710', sprintf('Bad Request: %s', $type), 'indexes', 'type');
@@ -2069,11 +2063,11 @@ final class Json8_Data
      * @param bool $object (whether to return as a named object array or regular array)
      * @return string JSON Object "label"
      */
-    public function labels(array $objects, bool $object = true): string
+    public function labels(array $objects, bool $object = true, string $auth = ''): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $JSON        = $this->labels_array($objects);
+        $JSON        = $this->labels_array($objects, $auth);
 
         if ($object) {
             $output = [
@@ -2107,9 +2101,11 @@ final class Json8_Data
      *     "mbid": null|string,
      *     "country": null|string,
      *     "active": bool,
+     *     "art": null|string,
+     *     "has_art": bool
      * }>
      */
-    public function labels_array(array $objects): array
+    public function labels_array(array $objects, string $auth = ''): array
     {
         $this->count = $this->count ?: count($objects);
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
@@ -2140,6 +2136,8 @@ final class Json8_Data
                 "mbid" => $label->mbid,
                 "country" => $label->country,
                 "active" => (bool) $label->active,
+                "art" => Art::url((int) $label_id, 'label', $auth),
+                "has_art" => $label->has_art(),
             ];
         }
 
@@ -2273,11 +2271,11 @@ final class Json8_Data
      * @param array<int|string> $objects
      * @param bool $object (whether to return as a named object array or regular array)
      */
-    public function live_streams(array $objects, bool $object = true): string
+    public function live_streams(array $objects, bool $object = true, string $auth = ''): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $JSON        = $this->live_streams_array($objects);
+        $JSON        = $this->live_streams_array($objects, $auth);
 
         if ($object) {
             $output = [
@@ -2302,10 +2300,12 @@ final class Json8_Data
      *     "url": null|string,
      *     "codec": null|string,
      *     "catalog": string,
-     *     "site_url": null|string
+     *     "site_url": null|string,
+     *     "art": null|string,
+     *     "has_art": bool
      * }>
      */
-    public function live_streams_array(array $objects): array
+    public function live_streams_array(array $objects, string $auth = ''): array
     {
         $this->count = $this->count ?: count($objects);
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
@@ -2324,7 +2324,9 @@ final class Json8_Data
                 "url" => $live_stream->url,
                 "codec" => $live_stream->codec,
                 "catalog" => (string) $live_stream->catalog,
-                "site_url" => $live_stream->site_url
+                "site_url" => $live_stream->site_url,
+                "art" => Art::url((int) $live_stream_id, 'live_stream', $auth),
+                "has_art" => $live_stream->has_art(),
             ];
         }
 
@@ -2345,7 +2347,8 @@ final class Json8_Data
      */
     public function now_playing(array $results): string
     {
-        $output = ["now_playing" => $this->now_playing_array($results)];
+        $JSON   = $this->now_playing_array($results);
+        $output = ["total_count" => count($results), "md5" => md5(serialize($JSON)), "now_playing" => $JSON];
 
         return json_encode($output, JSON_PRETTY_PRINT) ?: '';
     }
@@ -2398,6 +2401,7 @@ final class Json8_Data
      * A list of saved play queues, or one queue with its contents.
      *
      * @param array<int, array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,
@@ -2423,6 +2427,7 @@ final class Json8_Data
      * play_queues_array
      *
      * @param array<int, array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,
@@ -2450,7 +2455,7 @@ final class Json8_Data
         $JSON = [];
         foreach ($queues as $queue) {
             $row = [
-                'id' => $queue['client'],
+                'id' => (string) $queue['id'],
                 'client' => $queue['client'],
                 'name' => $queue['name'],
                 'time' => $queue['time'],
@@ -3177,7 +3182,7 @@ final class Json8_Data
     public function shouts(array $shouts, bool $object = true): string
     {
         $JSON   = $this->shouts_array($shouts);
-        $output = ($object) ? ["shout" => $JSON] : $JSON[0] ?? [];
+        $output = ($object) ? ["total_count" => count($shouts), "md5" => md5(serialize(array_map(static fn($shout): int => $shout->getId(), $shouts))), "shout" => $JSON] : $JSON[0] ?? [];
 
         return json_encode($output, JSON_PRETTY_PRINT) ?: '';
     }
@@ -3519,10 +3524,11 @@ final class Json8_Data
     public function songs_array(array $objects, User $user, string $auth, bool $encode = true): array
     {
         Stream::set_session($auth);
-        $playlist_track = 0;
 
         $this->count = $this->count ?: count($objects);
-        $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $encode);
+        // a page continues the numbering of the pages before it
+        $playlist_track = ($encode && $this->limit !== null && ($this->count > $this->limit || $this->offset > 0)) ? $this->offset : 0;
+        $objects        = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $encode);
 
         Song::build_cache($objects);
         Rating::build_cache('song', $objects);
@@ -3708,7 +3714,7 @@ final class Json8_Data
     public function timeline(array $activities, bool $object = true): string
     {
         $JSON   = $this->timeline_array($activities);
-        $output = ($object) ? ["activity" => $JSON] : $JSON[0] ?? [];
+        $output = ($object) ? ["total_count" => count($activities), "md5" => md5(serialize($activities)), "activity" => $JSON] : $JSON[0] ?? [];
 
         return json_encode($output, JSON_PRETTY_PRINT) ?: '';
     }
@@ -3846,10 +3852,11 @@ final class Json8_Data
     public function users(array $objects, bool $encode = true, bool $object = true): string
     {
         $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
         $JSON        = $this->users_array($objects, $encode);
 
         if ($object) {
-            $output = ["user" => $JSON];
+            $output = ["total_count" => $this->count, "md5" => $md5, "user" => $JSON];
         } else {
             $output = $JSON[0] ?? [];
         }
@@ -4045,8 +4052,8 @@ final class Json8_Data
             'artist' => $this->artists_array($ids, [], $user, $auth),
             'folder' => $this->folders_array($ids, $user, $auth),
             'genre' => $this->genres_array($ids),
-            'label' => $this->labels_array($ids),
-            'live_stream' => $this->live_streams_array($ids),
+            'label' => $this->labels_array($ids, $auth),
+            'live_stream' => $this->live_streams_array($ids, $auth),
             'playlist' => $this->playlists_array($ids, $user, $auth),
             'podcast' => $this->podcasts_array($ids, $user, $auth),
             'podcast_episode' => $this->podcast_episodes_array($ids, $user, $auth),

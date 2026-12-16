@@ -76,14 +76,6 @@ use SimpleXMLElement;
  */
 final class Xml8_Data
 {
-    // Types whose populated response has no total_count/md5, so their empty response must not invent one either
-    private const array BARE_ENVELOPE_TYPES = [
-        'activity',
-        'now_playing',
-        'shout',
-        'user',
-    ];
-
     private int $count  = 0;
     private ?int $limit = 5000;
     private int $offset = 0;
@@ -110,7 +102,7 @@ final class Xml8_Data
         header(sprintf('Content-type: text/xml; charset=%s', AmpConfig::get('site_charset')));
         header('Content-Disposition: inline; filename=information.xml');
 
-        $header = (!empty($type) && !in_array($type, self::BARE_ENVELOPE_TYPES, true))
+        $header = (!empty($type))
             ? "<total_count>0</total_count>\n<md5>" . md5(serialize([])) . "</md5>\n"
             : '';
 
@@ -156,7 +148,7 @@ final class Xml8_Data
     /**
      * The opening tag and scalar fields of a collection, left unclosed so contents can be nested inside it.
      */
-    private static function _collection_row(Collection $collection): string
+    private static function _collection_row(Collection $collection, string $auth = ''): string
     {
         return "<collection id=\"" . $collection->getId() . "\">
 "
@@ -169,6 +161,8 @@ final class Xml8_Data
             . "	<object_type>" . ($collection->object_type ?? '') . "</object_type>
 "
             . "	<items>" . $collection->get_item_count() . "</items>
+"
+            . "	<art><![CDATA[" . Art::url($collection->getId(), 'collection', $auth) . "]]></art>
 "
             . "	<has_art>" . ((int) $collection->has_art()) . "</has_art>
 "
@@ -570,7 +564,7 @@ final class Xml8_Data
         $ordered     = Api::filter_objects($ordered, $this->count, $this->offset, $this->limit);
 
         // `contents` rather than `items`, which the collection row already uses for the member count
-        $string = self::_collection_row($collection) . "	<contents>
+        $string = self::_collection_row($collection, $auth) . "	<contents>
 ";
 
         $rendered = [];
@@ -607,7 +601,6 @@ final class Xml8_Data
      */
     public function collections(array $objects, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
-        unset($auth);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
@@ -621,7 +614,7 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= self::_collection_row($collection) . self::_placement_row($placements, 'collection', $collection->getId()) . "</collection>
+            $string .= self::_collection_row($collection, $auth) . self::_placement_row($placements, 'collection', $collection->getId()) . "</collection>
 ";
         }
 
@@ -698,7 +691,7 @@ final class Xml8_Data
     {
         $democratic = Democratic::get_current_playlist($user);
 
-        $string = '';
+        $string = "<total_count>" . count($object_ids) . "</total_count>\n<md5>" . md5(serialize($object_ids)) . "</md5>\n";
         foreach ($object_ids as $data) {
             $className = ObjectTypeToClassNameMapper::map($data['object_type']->value);
             /** @var Song $song */
@@ -873,7 +866,7 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects Genre id's to include
      */
-    public function genres(array $objects, User $user, bool $list = true): string
+    public function genres(array $objects, User $user, bool $list = true, bool $full_xml = true): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -902,7 +895,7 @@ final class Xml8_Data
             $string .= "\n</genre>\n";
         }
 
-        return Api::output_xml($string);
+        return Api::output_xml($string, $full_xml);
     }
 
     /**
@@ -1217,7 +1210,7 @@ final class Xml8_Data
                 $string .= $this->videos($objects, $user, $auth, false);
                 break;
             case 'live_stream':
-                $string .= $this->live_streams($objects, $user, false);
+                $string .= $this->live_streams($objects, $user, false, true, $auth);
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1230,7 +1223,7 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects
      */
-    public function labels(array $objects, User $user, bool $list = true): string
+    public function labels(array $objects, User $user, bool $list = true, bool $full_xml = true, string $auth = ''): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -1248,10 +1241,10 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= "<label id=\"$label_id\">\n\t<name><![CDATA[" . $label->get_fullname() . "]]></name>\n\t<artists><![CDATA[" . $label->get_artist_count() . "]]></artists>\n\t<summary><![CDATA[" . $label->summary . "]]></summary>\n\t<external_link><![CDATA[" . $label->get_link() . "]]></external_link>\n\t<address><![CDATA[" . $label->address . "]]></address>\n\t<category><![CDATA[" . $label->category . "]]></category>\n\t<email><![CDATA[" . $label->email . "]]></email>\n\t<website><![CDATA[" . $label->website . "]]></website>\n\t<user><![CDATA[" . $label->user . "]]></user>\n\t<creation_date>" . (int) $label->creation_date . "</creation_date>\n\t<mbid><![CDATA[" . $label->mbid . "]]></mbid>\n\t<country><![CDATA[" . $label->country . "]]></country>\n\t<active>" . ((bool) $label->active ? 1 : 0) . "</active>\n</label>\n";
+            $string .= "<label id=\"$label_id\">\n\t<name><![CDATA[" . $label->get_fullname() . "]]></name>\n\t<artists><![CDATA[" . $label->get_artist_count() . "]]></artists>\n\t<summary><![CDATA[" . $label->summary . "]]></summary>\n\t<external_link><![CDATA[" . $label->get_link() . "]]></external_link>\n\t<address><![CDATA[" . $label->address . "]]></address>\n\t<category><![CDATA[" . $label->category . "]]></category>\n\t<email><![CDATA[" . $label->email . "]]></email>\n\t<website><![CDATA[" . $label->website . "]]></website>\n\t<user><![CDATA[" . $label->user . "]]></user>\n\t<creation_date>" . (int) $label->creation_date . "</creation_date>\n\t<mbid><![CDATA[" . $label->mbid . "]]></mbid>\n\t<country><![CDATA[" . $label->country . "]]></country>\n\t<active>" . ((bool) $label->active ? 1 : 0) . "</active>\n\t<art><![CDATA[" . Art::url((int) $label_id, 'label', $auth) . "]]></art>\n\t<has_art>" . ($label->has_art() ? 1 : 0) . "</has_art>\n</label>\n";
         }
 
-        return Api::output_xml($string);
+        return Api::output_xml($string, $full_xml);
     }
 
     /**
@@ -1317,7 +1310,7 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects
      */
-    public function live_streams(array $objects, User $user, bool $full_xml = true, bool $list = true): string
+    public function live_streams(array $objects, User $user, bool $full_xml = true, bool $list = true, string $auth = ''): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -1333,7 +1326,7 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= "<live_stream id=\"" . $live_stream_id . "\">\n\t<name><![CDATA[" . $live_stream->get_fullname() . "]]></name>\n\t<url><![CDATA[" . $live_stream->url . "]]></url>\n\t<codec><![CDATA[" . $live_stream->codec . "]]></codec>\n\t<catalog>" . $live_stream->catalog . "</catalog>\n\t<site_url><![CDATA[" . $live_stream->site_url . "]]></site_url>\n</live_stream>\n";
+            $string .= "<live_stream id=\"" . $live_stream_id . "\">\n\t<name><![CDATA[" . $live_stream->get_fullname() . "]]></name>\n\t<url><![CDATA[" . $live_stream->url . "]]></url>\n\t<codec><![CDATA[" . $live_stream->codec . "]]></codec>\n\t<catalog>" . $live_stream->catalog . "</catalog>\n\t<site_url><![CDATA[" . $live_stream->site_url . "]]></site_url>\n\t<art><![CDATA[" . Art::url((int) $live_stream_id, 'live_stream', $auth) . "]]></art>\n\t<has_art>" . ($live_stream->has_art() ? 1 : 0) . "</has_art>\n</live_stream>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1353,7 +1346,7 @@ final class Xml8_Data
      */
     public function now_playing(array $results): string
     {
-        $string = "";
+        $string = "<total_count>" . count($results) . "</total_count>\n<md5>" . md5(serialize(array_map(static fn($row): array => [$row['media']->getId(), $row['client']->getId(), $row['expire']], $results))) . "</md5>\n";
 
         foreach ($results as $now_playing) {
             $user = $now_playing['client'];
@@ -1373,6 +1366,7 @@ final class Xml8_Data
      * A list of saved play queues, or one queue with its contents.
      *
      * @param array<int, array{
+     *     id: int,
      *     client: string,
      *     name: null|string,
      *     time: int,
@@ -1390,7 +1384,7 @@ final class Xml8_Data
 
         $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
         foreach ($queues as $queue) {
-            $string .= "<play_queue id=\"" . htmlspecialchars($queue['client'], ENT_QUOTES) . "\">\n"
+            $string .= "<play_queue id=\"" . $queue['id'] . "\">\n"
                 . "\t<client><![CDATA[" . $queue['client'] . "]]></client>\n"
                 . "\t<name><![CDATA[" . ($queue['name'] ?? '') . "]]></name>\n"
                 . "\t<time>" . $queue['time'] . "</time>\n"
@@ -1675,80 +1669,34 @@ final class Xml8_Data
             switch ($object_type) {
                 case 'artist':
                     $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
-                    Artist::build_cache($objects);
-                    foreach ($objects as $object_id) {
-                        $artist = new Artist((int) $object_id);
-                        if ($artist->isNew()) {
-                            continue;
-                        }
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $artist->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $artist->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $artist->name . "]]></basename>\n</$object_type>\n";
-                    }
+                    $string .= $this->artists($objects, [], $user, $auth, false, false);
+                    break;
+                case 'song_artist':
+                case 'album_artist':
+                    $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
+                    $string .= "<$object_type>\n" . $this->artists($objects, [], $user, $auth, false, false) . "</$object_type>\n";
                     break;
                 case 'album':
                     $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
-                    Album::build_cache($objects);
-                    foreach ($objects as $object_id) {
-                        $album = new Album((int) $object_id);
-                        if ($album->isNew()) {
-                            continue;
-                        }
-
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $album->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $album->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $album->name . "]]></basename>\n";
-                        if ($album->get_parent_fullname() != "") {
-                            $album_artist = [
-                                "id" => $album->findAlbumArtist(),
-                                "name" => $album->get_parent_fullname(),
-                                "prefix" => $album->artist_prefix,
-                                "basename" => $album->artist_name
-                            ];
-                            $string .= "\t<artist id=\"" . $album_artist['id'] . "\">\t<name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</artist>\n";
-                        }
-                        $string .= "</$object_type>\n";
-                    }
+                    $string .= $this->albums($objects, [], $user, $auth, false, false);
                     break;
                 case 'song':
                     $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
-                    Song::build_cache($objects);
-                    foreach ($objects as $object_id) {
-                        $song = new Song((int) $object_id);
-                        if ($song->isNew()) {
-                            continue;
-                        }
-
-                        $song_album  = $this->albumRepository->getNames($song->album);
-                        $song_artist = Artist::get_name_array_by_id($song->artist);
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<title><![CDATA[" . $song->get_fullname() . "]]></title>\n\t<name><![CDATA[" . $song->get_fullname() . "]]></name>\n"
-                            . "\t<artist id=\"" . $song->artist . "\"><name><![CDATA[" . $song_artist['name'] . "]]></name><prefix><![CDATA[" . $song_artist['prefix'] . "]]></prefix><basename><![CDATA[" . $song_artist['basename'] . "]]></basename></artist>\n"
-                            . "\t<album id=\"" . $song->album . "\"><name><![CDATA[" . $song_album['name'] . "]]></name>\n\t<prefix><![CDATA[" . $song_album['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $song_album['basename'] . "]]></basename>\n</album>\n";
-                        if ($song->get_album_artist_fullname() != "") {
-                            $album_artist = ($song->artist !== $song->albumartist)
-                                ? Artist::get_name_array_by_id($song->albumartist)
-                                : $song_artist;
-                            $string .= "\t<albumartist id=\"" . $song->albumartist . "\"><name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</albumartist>\n";
-                        }
-                        $string .= "\t<disk><![CDATA[" . $song->disk . "]]></disk>\n\t<track>" . $song->track . "</track>\n</$object_type>\n";
-                    }
+                    $string .= $this->songs($objects, $user, $auth, false, false);
+                    break;
+                case 'genre':
+                case 'tag':
+                    $string .= "<genre>\n" . $this->genres($objects, $user, false, false) . "</genre>\n";
+                    break;
+                case 'label':
+                    $string .= "<label>\n" . $this->labels($objects, $user, false, false, $auth) . "</label>\n";
+                    break;
+                case 'user':
+                    $string .= "<user>\n" . $this->users($objects, false) . "</user>\n";
                     break;
                 case 'playlist':
                     $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
-                    foreach ($objects as $object_id) {
-                        if ((int) $object_id === 0) {
-                            $playlist       = new Search((int) str_replace('smart_', '', (string) $object_id), 'song', $user);
-                            $playitem_total = $playlist->last_count;
-                        } else {
-                            $playlist       = new Playlist((int) $object_id);
-                            $playitem_total = $playlist->last_count;
-                        }
-
-                        if ($playlist->isNew()) {
-                            continue;
-                        }
-
-                        $playlist_name = $playlist->get_fullname();
-                        $playlist_user = $playlist->username;
-
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $playlist_name . "]]></name>\n\t<items>" . (int) $playitem_total . "</items>\n\t<owner><![CDATA[" . $playlist_user . "]]></owner>\n\t<type><![CDATA[" . $playlist->type . "]]></type>\n</$object_type>\n";
-                    }
+                    $string .= $this->playlists($objects, $user, $auth, false, false, false);
                     break;
                 case 'share':
                     $string .= $this->shares($objects, $user, false);
@@ -1770,7 +1718,7 @@ final class Xml8_Data
                     $string .= $this->videos($objects, $user, $auth, false);
                     break;
                 case 'live_stream':
-                    $string .= $this->live_streams($objects, $user, false);
+                    $string .= $this->live_streams($objects, $user, false, true, $auth);
             }
         }
         $string .= "</search>";
@@ -1857,7 +1805,7 @@ final class Xml8_Data
      */
     public function shouts(array $shouts): string
     {
-        $string = "";
+        $string = "<total_count>" . count($shouts) . "</total_count>\n<md5>" . md5(serialize(array_map(static fn($shout): int => $shout->getId(), $shouts))) . "</md5>\n";
 
         foreach ($shouts as $shout) {
             $user = $shout->getUser();
@@ -1991,7 +1939,9 @@ final class Xml8_Data
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
+        // a page continues the numbering of the pages before it
+        $playlist_track = ($full_xml && $this->limit !== null && ($this->count > $this->limit || $this->offset > 0)) ? $this->offset : 0;
+        $objects        = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
         $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
@@ -2000,8 +1950,6 @@ final class Xml8_Data
         Userflag::build_cache('song', $objects);
         Art::build_cache($objects, 'song');
         Stream::set_session($auth);
-
-        $playlist_track = 0;
 
         // Foreach the ids!
         foreach ($objects as $song_id) {
@@ -2114,7 +2062,7 @@ final class Xml8_Data
      */
     public function timeline(array $activities): string
     {
-        $string = "";
+        $string = "<total_count>" . count($activities) . "</total_count>\n<md5>" . md5(serialize($activities)) . "</md5>\n";
         foreach ($activities as $activity_id) {
             $activity = new Useractivity($activity_id);
             $user     = new User($activity->user);
@@ -2156,13 +2104,14 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects User identifier list
      */
-    public function users(array $objects): string
+    public function users(array $objects, bool $full_xml = true): string
     {
         $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
         User::build_cache($objects);
-        $string = "";
+        $string = ($full_xml) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
         foreach ($objects as $user_id) {
             $user = new User((int) $user_id);
             if ($user->isNew() === false) {
@@ -2170,7 +2119,7 @@ final class Xml8_Data
             }
         }
 
-        return Api::output_xml($string);
+        return Api::output_xml($string, $full_xml);
     }
 
     /**
@@ -2222,8 +2171,8 @@ final class Xml8_Data
             'artist' => $this->artists($ids, [], $user, $auth, false),
             'folder' => $this->folder_list($ids, $user, $auth, false),
             'genre' => $this->genres($ids, $user),
-            'label' => $this->labels($ids, $user),
-            'live_stream' => $this->live_streams($ids, $user, false),
+            'label' => $this->labels($ids, $user, true, true, $auth),
+            'live_stream' => $this->live_streams($ids, $user, false, true, $auth),
             'playlist' => $this->playlists($ids, $user, $auth, false, false),
             'podcast' => $this->podcasts($ids, $user, $auth),
             'podcast_episode' => $this->podcast_episodes($ids, $user, $auth, false),

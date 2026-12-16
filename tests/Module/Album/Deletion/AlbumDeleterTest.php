@@ -133,8 +133,8 @@ class AlbumDeleterTest extends TestCase
 
         self::assertSame(
             [
-                [CountableTableEnum::ALBUM, -1, 0, 0.0],
-                [CountableTableEnum::SONG, -1, -180, -2.0],
+                [CountableTableEnum::ALBUM, -1, 0, 0.0, 0],
+                [CountableTableEnum::SONG, -1, -180, -2.0, 0],
             ],
             $adjustCalls,
         );

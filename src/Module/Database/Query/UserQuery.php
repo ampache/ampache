@@ -36,6 +36,9 @@ final class UserQuery implements QueryInterface
         'email',
         'equal',
         'exact_match',
+        'follow_user',
+        'followed_by',
+        'follower_of',
         'fullname',
         'id',
         'like',
@@ -45,6 +48,7 @@ final class UserQuery implements QueryInterface
         'regex_match',
         'regex_not_match',
         'starts_with',
+        'user',
         'username',
     ];
 
@@ -58,6 +62,7 @@ final class UserQuery implements QueryInterface
         'create_date',
         'disabled',
         'email',
+        'follow_date',
         'fullname_public',
         'fullname',
         'id',
@@ -126,7 +131,7 @@ final class UserQuery implements QueryInterface
                 $filter_sql = " (`user`.`fullname` LIKE '%" . Dba::escape($value) . "%' OR `user`.`username` LIKE '%" . Dba::escape($value) . "%' OR `user`.`email` LIKE '%" . Dba::escape($value) . "%') AND ";
                 break;
             case 'not_like':
-                $filter_sql = " (`user`.`fullname` NOT LIKE '%" . Dba::escape($value) . "%' OR `user`.`username` NOT LIKE '%" . Dba::escape($value) . "%' OR `user`.`email` NOT LIKE '%" . Dba::escape($value) . "%') AND ";
+                $filter_sql = $this->_no_name_field_matches("NOT LIKE '%" . Dba::escape($value) . "%'");
                 break;
             case 'email':
             case 'fullname':
@@ -143,9 +148,7 @@ final class UserQuery implements QueryInterface
                 break;
             case 'regex_not_match':
                 if (!empty($value)) {
-                    $filter_sql = " (`user`.`fullname` NOT REGEXP '" . Dba::escape($value) . "' OR "
-                        . "`user`.`username` NOT REGEXP '" . Dba::escape($value) . "' OR "
-                        . "`user`.`email` NOT REGEXP '" . Dba::escape($value) . "') AND ";
+                    $filter_sql = $this->_no_name_field_matches("NOT REGEXP '" . Dba::escape($value) . "'");
                 }
 
                 break;
@@ -153,7 +156,17 @@ final class UserQuery implements QueryInterface
                 $filter_sql = " (`user`.`fullname` LIKE '" . Dba::escape($value) . "%' OR `user`.`username` LIKE '" . Dba::escape($value) . "%' OR `user`.`email` LIKE '" . Dba::escape($value) . "%') AND ";
                 break;
             case 'not_starts_with':
-                $filter_sql = " (`user`.`fullname` NOT LIKE '" . Dba::escape($value) . "%' OR `user`.`username` NOT LIKE '" . Dba::escape($value) . "%' OR `user`.`email` NOT LIKE '" . Dba::escape($value) . "%') AND ";
+                $filter_sql = $this->_no_name_field_matches("NOT LIKE '" . Dba::escape($value) . "%'");
+                break;
+            case 'follow_user':
+            case 'follower_of':
+                // accounts following this user
+                $query->set_join_and('INNER', '`user_follower`', '`user_follower`.`user`', '`user`.`id`', '`user_follower`.`follow_user`', (string) (int) $value, 100);
+                break;
+            case 'user':
+            case 'followed_by':
+                // accounts this user follows
+                $query->set_join_and('INNER', '`user_follower`', '`user_follower`.`follow_user`', '`user`.`id`', '`user_follower`.`user`', (string) (int) $value, 100);
                 break;
             case 'access':
             case 'disabled':
@@ -171,7 +184,10 @@ final class UserQuery implements QueryInterface
      */
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
-        $sql = match ($field) {
+        // the follow date only exists once a follow filter has joined the follow
+        $followed = array_any(['follower_of', 'follow_user', 'followed_by', 'user'], static fn(string $name): bool => $query->get_filter($name) !== null);
+        $sql      = match ($field) {
+            'follow_date' => ($followed) ? '`user_follower`.`follow_date`' : '',
             'access', 'city', 'create_date', 'disabled', 'email', 'fullname_public', 'fullname', 'id', 'last_seen', 'state', 'username', 'website' => sprintf('`user`.`%s`', $field),
             default => '',
         };
@@ -181,5 +197,16 @@ final class UserQuery implements QueryInterface
         }
 
         return sprintf('%s %s,', $sql, $order);
+    }
+
+    /**
+     * A negative filter keeps an account only when no name field matches, a NULL field counting as no match
+     */
+    private function _no_name_field_matches(string $condition): string
+    {
+        return sprintf(
+            " (COALESCE(`user`.`fullname`, '') %1\$s AND COALESCE(`user`.`username`, '') %1\$s AND COALESCE(`user`.`email`, '') %1\$s) AND ",
+            $condition
+        );
     }
 }

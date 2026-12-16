@@ -91,7 +91,7 @@ final class GetBookmarkMethod implements MethodInterface
         }
 
         $objectId = (int) $input['filter'];
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $include  = make_bool($input['include'] ?? false);
         $all      = make_bool($input['all'] ?? false);
 

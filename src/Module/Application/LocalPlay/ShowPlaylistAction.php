@@ -26,14 +26,12 @@ declare(strict_types=1);
 namespace Ampache\Module\Application\LocalPlay;
 
 use Ampache\Config\ConfigContainerInterface;
-use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Gui\Form\LocalplayStatusView;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Playback\Localplay\LocalPlay;
 use Ampache\Module\Util\UiInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -42,15 +40,12 @@ final class ShowPlaylistAction extends AbstractLocalPlayAction
 {
     public const string REQUEST_KEY = 'show_playlist';
 
-    private readonly ConfigContainerInterface $configContainer;
-
     public function __construct(
         ConfigContainerInterface $configContainer,
         private readonly UiInterface $ui,
         private readonly BrowseFactoryInterface $browseFactory,
     ) {
         parent::__construct($configContainer);
-        $this->configContainer = $configContainer;
     }
 
     protected function handle(
@@ -62,7 +57,7 @@ final class ShowPlaylistAction extends AbstractLocalPlayAction
         }
 
         // Init and then connect to our Localplay instance
-        $localplay = new LocalPlay($this->configContainer->get(ConfigurationKeyEnum::LOCALPLAY_CONTROLLER));
+        $localplay = $this->createLocalPlay();
         $localplay->connect();
 
         $this->ui->showHeader();

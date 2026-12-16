@@ -54,11 +54,10 @@ class Catalog_dropbox extends Catalog
     /** the refresh token Dropbox handed over when the catalog was connected */
     private string $authtoken = '';
 
-    private int $count          = 0;
-    private string $description = 'Dropbox Remote Catalog';
-    private string $secret      = '';
-    private string $type        = 'dropbox';
-    private string $version     = '000002';
+    private int $count      = 0;
+    private string $secret  = '';
+    private string $type    = 'dropbox';
+    private string $version = '000002';
 
     /**
      * Constructor
@@ -361,7 +360,7 @@ class Catalog_dropbox extends Catalog
         }
 
         // One last time for good measure
-        Ui::update_text(T_('Searched'), $search_count, 10000);
+        Ui::update_text(T_('Searched'), $search_count, 0);
 
         return true;
     }
@@ -394,7 +393,7 @@ class Catalog_dropbox extends Catalog
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Dropbox Remote Catalog');
     }
 
     /**
@@ -684,7 +683,7 @@ class Catalog_dropbox extends Catalog
         /* Update the Catalog last_add */
         $this->update_last_add();
 
-        Ui::update_text('', sprintf(T_('Catalog Update Finished.  Total Media: [%s]'), $this->count), 10000);
+        Ui::update_text('', sprintf(T_('Catalog Update Finished.  Total Media: [%s]'), $this->count), 0);
 
         return $songsadded;
     }

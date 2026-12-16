@@ -300,7 +300,7 @@ All Data methods return HTTP 200 on success; see [API Errors](https://ampache.or
 * catalog
 * catalog_action
 * catalog_add
-* catalog_create (alias for catalog_add)
+* catalog_create (alias for catalog_add, will be removed in **API9**)
 * catalog_delete
 * catalog_file
 * catalog_folder
@@ -415,7 +415,7 @@ All Data methods return HTTP 200 on success; see [API Errors](https://ampache.or
 * update_art
 * update_artist_info
 * update_from_tags
-* update_podcast
+* update_podcast (`podcast_update` is an alias and will be removed in **API9**)
 * upload **Ampache 8.0.0+**
 * url_to_song
 * user

@@ -124,7 +124,16 @@ final class PreferenceEditMethod implements MethodInterface
             );
         }
 
-        if (!Preference::update($prefName, $userId, $input['value'], $all, $default)) {
+        // a value must fit the preference type, and a boolean is stored as 0 or 1
+        $value = $input['value'];
+        if ($preference[0]['type'] === 'integer') {
+            $value = filter_var($value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+        } elseif ($preference[0]['type'] === 'boolean') {
+            $value = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            $value = ($value === null) ? null : (int) $value;
+        }
+
+        if ($value === null || !Preference::update($prefName, $userId, $value, $all, $default)) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,

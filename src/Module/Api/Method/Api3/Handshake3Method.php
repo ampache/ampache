@@ -190,7 +190,7 @@ final class Handshake3Method implements MethodInterface
                     }
                     // Session might not exist or has expired
                     if (!Session::read($data['apikey'])) {
-                        Session::destroy($data['apikey']);
+                        Session::destroy_api($data['apikey']);
                         $token = Session::create($data);
                     } else {
                         Session::extend($data['apikey'], 'api');

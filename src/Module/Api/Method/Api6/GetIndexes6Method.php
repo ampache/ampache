@@ -106,7 +106,7 @@ final class GetIndexes6Method implements MethodInterface
             );
         }
 
-        $type = (string) $input['type'];
+        $type = strtolower((string) $input['type']);
 
         $gate = ObjectTypeGate::check($this->configContainer, $type);
         if ($gate !== null) {

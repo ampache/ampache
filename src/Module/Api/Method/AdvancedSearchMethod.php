@@ -127,7 +127,7 @@ final class AdvancedSearchMethod implements MethodInterface
     ): ResponseInterface {
         $this->checkRules($input);
 
-        $type = (isset($input['type'])) ? (string) $input['type'] : 'song';
+        $type = (isset($input['type'])) ? strtolower((string) $input['type']) : 'song';
 
         if (!$this->isSearchableType($type)) {
             $response->getBody()->write(

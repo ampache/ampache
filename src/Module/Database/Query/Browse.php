@@ -92,7 +92,6 @@ class Browse extends Query
         'collection_items',
         'democratic',
         'folder',
-        'follower',
         'genre',
         'label',
         'license_hidden',
@@ -541,6 +540,13 @@ class Browse extends Query
             return;
         }
 
+        // a follower browse is a user browse
+        if ($type === 'follower') {
+            $this->set_type('user', $custom_base, $parameters);
+
+            return;
+        }
+
         if ($type === 'song_artist') {
             $this->set_type('artist', $custom_base, $parameters);
             $this->set_song_artist(true);
@@ -863,7 +869,7 @@ class Browse extends Query
             'collection_items' => T_('Collection Items') . $match,
             'democratic' => T_('Democratic Playlist'),
             'folder' => T_('Folders'),
-            'follower', 'user' => T_('Browse Users') . $match,
+            'user' => T_('Browse Users') . $match,
             'genre' => T_('Genres') . $match,
             'label' => T_('Labels'),
             'license', 'license_hidden' => T_('Media Licenses'),
@@ -1028,7 +1034,7 @@ class Browse extends Query
             'catalog' => Catalog::build_cache($this->_squashList($object_ids)),
             'collection' => Collection::build_cache($this->_squashList($object_ids)),
             'folder', 'collection_items', 'playlist_folder', 'playlist_folder_hidden' => $this->_prefetchMixedTypes($object_ids),
-            'user', 'follower' => User::build_cache($this->_squashList($object_ids)),
+            'user' => User::build_cache($this->_squashList($object_ids)),
             'share' => Share::build_cache($this->_squashList($object_ids)),
             'broadcast' => Broadcast::build_cache($this->_squashList($object_ids)),
             'pvmsg' => PrivateMsg::build_cache($this->_squashList($object_ids)),

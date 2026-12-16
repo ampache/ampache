@@ -127,7 +127,7 @@ abstract class AbstractShareCreateMethod implements MethodInterface
         }
 
         $objectId    = (string) $input['filter'];
-        $objectType  = (string) $input['type'];
+        $objectType  = strtolower((string) $input['type']);
         $description = $input['description'] ?? null;
         $expireDays  = (isset($input['expires']))
             ? filter_var($input['expires'], FILTER_SANITIZE_NUMBER_INT)

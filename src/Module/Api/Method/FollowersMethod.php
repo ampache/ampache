@@ -30,6 +30,7 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -42,6 +43,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class FollowersMethod implements MethodInterface
 {
+    use UserParameterTrait;
+
     public const string ACTION = 'followers';
 
     public function __construct(
@@ -97,12 +100,14 @@ final class FollowersMethod implements MethodInterface
             return $response;
         }
 
-        $username = $input['filter'] ?? $input['username'] ?? null;
+        $parameter = $this->userParameter($input, $apiVersion);
+        $username  = $parameter['value'] ?? null;
         if (empty($username)) {
-            $username = $user->username;
+            $username  = $user->username;
+            $parameter = null;
         }
 
-        $leadUser = (is_numeric($username))
+        $leadUser = (!($parameter['byName'] ?? false) && is_numeric($username))
             ? User::get_from_id((int) $username)
             : User::get_from_username((string) $username);
         if ($leadUser === null) {
@@ -125,13 +130,23 @@ final class FollowersMethod implements MethodInterface
 
         $browse->set_user_id($user);
 
-        $browse->set_type('follower');
+        $browse->set_type('user');
 
         $browse->set_sort_order(html_entity_decode((string) ($input['sort'] ?? '')), ['follow_date', 'DESC']);
 
-        $browse->set_filter('user', $leadUser->getId());
+        $browse->set_filter('follower_of', $leadUser->getId());
 
-        $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
+        // only an admin may list accounts by access level or see disabled ones
+        $cond = html_entity_decode((string) ($input['cond'] ?? ''));
+        if ($user->access < AccessLevelEnum::ADMIN->value) {
+            $browse->set_filter('disabled', 0);
+            $cond = implode(';', array_filter(
+                explode(';', $cond),
+                static fn(string $part): bool => !in_array(strtolower(explode(',', $part)[0]), ['access', 'disabled'], true)
+            ));
+        }
+
+        $browse->set_conditions($cond);
 
         $results = $browse->get_objects();
         if ($results === []) {

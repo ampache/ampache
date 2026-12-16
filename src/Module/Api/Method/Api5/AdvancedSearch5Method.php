@@ -143,7 +143,7 @@ final class AdvancedSearch5Method implements MethodInterface
     ): ResponseInterface {
         $this->checkRules($input);
 
-        $type = (isset($input['type'])) ? (string) $input['type'] : 'song';
+        $type = (isset($input['type'])) ? strtolower((string) $input['type']) : 'song';
 
         $this->checkType($type);
 

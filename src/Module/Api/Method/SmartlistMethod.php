@@ -79,10 +79,10 @@ final class SmartlistMethod implements MethodInterface
 
         $objectId = (string) $input['filter'];
 
-        $smartlist = $this->modelFactory->createSmartlist(
-            (int) str_replace('smart_', '', $objectId),
-            $user
-        );
+        // the output reads a bare number as a playlist id, so the smartlist is always named with its prefix
+        $smartId   = (int) str_replace('smart_', '', $objectId);
+        $objectId  = 'smart_' . $smartId;
+        $smartlist = $this->modelFactory->createSmartlist($smartId, $user);
 
         if ($smartlist->isNew()) {
             throw new ResultEmptyException($objectId);

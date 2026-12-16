@@ -37,6 +37,7 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\Share;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\ShareRepositoryInterface;
+use Mockery;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -60,6 +61,42 @@ class ShareEditMethodTest extends MockeryTestCase
             'api6' => [6],
             'api8' => [8],
         ];
+    }
+
+    public function testHandleKeepsTheDescriptionRawAndReadsBooleanWords(): void
+    {
+        $user  = $this->mock(User::class);
+        $share = $this->mock(Share::class);
+        $out   = $this->mock(ApiOutputInterface::class);
+        $body  = $this->mock(StreamInterface::class);
+        $resp  = $this->mock(ResponseInterface::class);
+
+        $this->mockShareEnabled();
+        $this->mockShare($share, $user, 5);
+
+        $share->shouldReceive('update')
+            ->with(
+                Mockery::on(
+                    static fn(array $data): bool => $data['description'] === '<b>Tom & Jerry</b>'
+                        && $data['allow_stream'] === 1
+                        && $data['allow_download'] === 0
+                ),
+                $user
+            )
+            ->once()
+            ->andReturnTrue();
+        $out->shouldReceive('success')->once()->andReturn('ok');
+        $resp->shouldReceive('getBody')->andReturn($body);
+        $body->shouldReceive('write');
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $resp,
+            $out,
+            ['filter' => '5', 'description' => '<b>Tom & Jerry</b>', 'stream' => 'true', 'download' => 'false', 'api_format' => 'json', 'auth' => 'x'],
+            $user,
+            8
+        );
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]

@@ -102,7 +102,7 @@ final class LiveStreamMethod implements MethodInterface
         }
 
         $response->getBody()->write(
-            $output->liveStreams($apiVersion, [$objectId], $user, false)
+            $output->liveStreams($apiVersion, [$objectId], $user, false, $input['auth'])
         );
 
         return $response;

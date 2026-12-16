@@ -26,7 +26,16 @@ declare(strict_types=1);
 namespace Ampache\Database;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Module\Database\DbaDatabaseConnection;
+use Ampache\Module\Database\Query\Search;
+use Ampache\Module\Metadata\MetadataManagerInterface;
+use Ampache\Repository\MetadataFieldRepository;
+use Ampache\Repository\MetadataFieldRepositoryInterface;
+use Ampache\Repository\Model\User;
+use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * The song `license`, `no_license`, `metadata` and `recent_updated` rules: a negative operator lists the songs
@@ -35,6 +44,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 class SongLicenseMetadataRuleDatabaseTest extends SearchDatabaseTestCase
 {
     private static int $field;
+    private static int $hidden;
+    private static int $secret;
 
     /** @var array<string, int> */
     private static array $songs = [];
@@ -64,7 +75,10 @@ class SongLicenseMetadataRuleDatabaseTest extends SearchDatabaseTestCase
         $first       = self::insert('license', ['name' => 'First']);
         $second      = self::insert('license', ['name' => 'Second']);
         self::$field = self::insert('metadata_field', ['name' => 'Mood', 'public' => 1]);
-        $now         = time();
+        // disabled by the stubbed manager, and private, so neither is on the song edit form
+        self::$secret = self::insert('metadata_field', ['name' => 'Secret', 'public' => 1]);
+        self::$hidden = self::insert('metadata_field', ['name' => 'Hidden', 'public' => 0]);
+        $now          = time();
         // label => license, metadata values, days since update
         $songs = [
             'first' => [$first, ['happy'], 40],
@@ -94,6 +108,12 @@ class SongLicenseMetadataRuleDatabaseTest extends SearchDatabaseTestCase
         $this->assertEqualsCanonicalizing([self::$songs['bare'], self::$songs['both']], $this->search('song', 'recent_updated', 'upd', '2'));
     }
 
+    // the search offers what the song edit form shows: neither a disabled nor a private field
+    public function testTheMetadataRuleLeavesOutADisabledOrPrivateField(): void
+    {
+        self::assertSame([self::$field => 'Mood'], $this->metadataSubtypes());
+    }
+
     /**
      * @param list<string> $expected
      */
@@ -119,5 +139,27 @@ class SongLicenseMetadataRuleDatabaseTest extends SearchDatabaseTestCase
         AmpConfig::set('enable_custom_metadata', $this->metadataSetting, true);
 
         parent::tearDown();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function metadataSubtypes(): array
+    {
+        $manager = $this->createStub(MetadataManagerInterface::class);
+        $manager->method('getDisabledMetadataFields')->willReturn(['Secret']);
+        $fields = new MetadataFieldRepository(new DbaDatabaseConnection(), $this->createStub(LoggerInterface::class));
+        $base   = $GLOBALS['dic'];
+        $dic    = $this->createStub(ContainerInterface::class);
+        $dic->method('get')->willReturnCallback(static fn(string $id): object => match ($id) {
+            MetadataManagerInterface::class => $manager,
+            MetadataFieldRepositoryInterface::class => $fields,
+            default => $base->get($id),
+        });
+        $GLOBALS['dic'] = $dic;
+        $user           = Mockery::mock(User::class);
+        $user->shouldReceive('getId')->andReturn(2);
+
+        return array_column(new Search(0, 'song', $user)->get_rule_types(), 'subtypes', 'name')['metadata'];
     }
 }

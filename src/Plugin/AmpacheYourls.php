@@ -76,15 +76,15 @@ class AmpacheYourls extends AmpachePlugin implements PluginShortenerInterface
      */
     public function install(): bool
     {
-        if (!Preference::insert('yourls_domain', T_('YOURLS domain name'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::insert('yourls_domain', 'YOURLS domain name', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('yourls_use_idn', T_('YOURLS use IDN'), '0', AccessLevelEnum::MANAGER->value, 'boolean', 'plugins', $this->name)) {
+        if (!Preference::insert('yourls_use_idn', 'YOURLS use IDN', '0', AccessLevelEnum::MANAGER->value, 'boolean', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('yourls_api_key', T_('YOURLS API key'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('yourls_api_key', 'YOURLS API key', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
     }
 
     /**

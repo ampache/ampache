@@ -62,6 +62,7 @@ final class DemocraticMethod implements MethodInterface
      * @param array{
      *     method?: string,
      *     oid?: int,
+     *     filter?: int|string,
      *     api_format: string,
      *     auth: string,
      * } $input
@@ -149,7 +150,8 @@ final class DemocraticMethod implements MethodInterface
      */
     private function resolveSong(array $input): Song
     {
-        $objectId = (int) ($input['oid'] ?? 0);
+        // the REST path `democratic/{object_id}` carries the song as the filter
+        $objectId = (int) ($input['oid'] ?? $input['filter'] ?? 0);
         $media    = $this->modelFactory->createSong($objectId);
 
         if ($media->isNew()) {

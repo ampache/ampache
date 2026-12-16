@@ -112,7 +112,8 @@ No authentication. Starts a QuickConnect pairing request: a device with no sessi
 | 'device_id'   | string | An id the caller makes up and keeps, so its own initiate rate limit applies |      YES |
 | 'device_name' | string | Shown to the approving user alongside the code                              |      YES |
 | 'client'      | string | The app name, shown to the approving user                                   |      YES |
-| 'version'     | string | The app version, shown to the approving user                                |      YES |
+| 'app_version' | string | The app version, shown to the approving user                                |      YES |
+| 'version'     | string | Selects the API version; it is not the app version, use app_version         |      YES |
 
 * return object
 
@@ -1789,6 +1790,7 @@ Each `collection` entry ([CollectionObject](#collection)):
 | type                       | string  |   YES    |    NO    |       |
 | object_type                | string  |   YES    |    NO    |       |
 | items                      | integer |    NO    |    NO    |       |
+| art                        | string  |   YES    |    NO    |       |
 | has_art                    | boolean |    NO    |    NO    |       |
 | creation_date              | integer |    NO    |    NO    |       |
 | last_update                | integer |    NO    |    NO    |       |
@@ -1823,6 +1825,7 @@ Returns a single object.
 | type                       | string  |   YES    |    NO    |       |
 | object_type                | string  |   YES    |    NO    |       |
 | items                      | integer |    NO    |    NO    |       |
+| art                        | string  |   YES    |    NO    |       |
 | has_art                    | boolean |    NO    |    NO    |       |
 | creation_date              | integer |    NO    |    NO    |       |
 | last_update                | integer |    NO    |    NO    |       |
@@ -1857,9 +1860,9 @@ Positions are dense and 1-based. They are renumbered whenever a member is added,
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a single object.
 
-| Field      | Type   | Nullable | Optional | Notes                                                                                                                                        |
-|------------|--------|:--------:|:--------:|----------------------------------------------------------------------------------------------------------------------------------------------|
-| collection | object |    NO    |    NO    | `{id, name, owner, type, object_type, items, has_art, creation_date, last_update, playlist_folder_id, playlist_folder_sort_order, contents}` |
+| Field      | Type   | Nullable | Optional | Notes                                                                                                                                             |
+|------------|--------|:--------:|:--------:|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| collection | object |    NO    |    NO    | `{id, name, owner, type, object_type, items, art, has_art, creation_date, last_update, playlist_folder_id, playlist_folder_sort_order, contents}` |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -1893,6 +1896,7 @@ Returns a single object.
 | type                       | string  |   YES    |    NO    |       |
 | object_type                | string  |   YES    |    NO    |       |
 | items                      | integer |    NO    |    NO    |       |
+| art                        | string  |   YES    |    NO    |       |
 | has_art                    | boolean |    NO    |    NO    |       |
 | creation_date              | integer |    NO    |    NO    |       |
 | last_update                | integer |    NO    |    NO    |       |
@@ -1948,6 +1952,7 @@ Returns a single object.
 | type                       | string  |   YES    |    NO    |       |
 | object_type                | string  |   YES    |    NO    |       |
 | items                      | integer |    NO    |    NO    |       |
+| art                        | string  |   YES    |    NO    |       |
 | has_art                    | boolean |    NO    |    NO    |       |
 | creation_date              | integer |    NO    |    NO    |       |
 | last_update                | integer |    NO    |    NO    |       |
@@ -2090,7 +2095,7 @@ One saved queue in play order, with the item and the second to resume from. `cur
 
 | Input    | Type   | Description                                                | Optional |
 |----------|--------|------------------------------------------------------------|---------:|
-| 'filter' | string | Name of the queue (Default: the most recently saved queue) |      YES |
+| 'filter' | string | Id of the queue   (Default: the most recently saved queue) |      YES |
 
 * return object
 
@@ -2159,7 +2164,7 @@ Rename a saved queue, or change the item and the second it resumes from. An empt
 
 | Input      | Type    | Description                                       | Optional |
 |------------|---------|---------------------------------------------------|---------:|
-| 'filter'   | string  | Name of the queue                                 |       NO |
+| 'filter'   | string  | Id of the queue                                   |       NO |
 | 'name'     | string  | Display name of the queue                         |      YES |
 | 'current'  | integer | 1-based position of the item to resume            |      YES |
 | 'position' | integer | Seconds played of the current item, 65535 at most |      YES |
@@ -2193,7 +2198,7 @@ Remove the item at a position; the items after it move up by one. Removing the l
 
 | Input    | Type    | Description                            | Optional |
 |----------|---------|----------------------------------------|---------:|
-| 'filter' | string  | Name of the queue                      |       NO |
+| 'filter' | string  | Id of the queue                        |       NO |
 | 'track'  | integer | 1-based position of the item to remove |       NO |
 
 * return object
@@ -2211,9 +2216,9 @@ Remove the item at a position; the items after it move up by one. Removing the l
 
 Delete a saved queue. The objects in it are untouched.
 
-| Input    | Type   | Description       | Optional |
-|----------|--------|-------------------|---------:|
-| 'filter' | string | Name of the queue |       NO |
+| Input    | Type   | Description     | Optional |
+|----------|--------|-----------------|---------:|
+| 'filter' | string | Id of the queue |       NO |
 
 * return object
 
@@ -2427,7 +2432,7 @@ Returns a single object.
 
 This gets the followers for the requested username
 
-**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent.
+**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent. A numeric `filter` is an id, but `username` is always a name.
 
 | Input      | Type    | Description                                                                   | Optional |
 |------------|---------|-------------------------------------------------------------------------------|---------:|
@@ -2469,12 +2474,16 @@ Each `user` entry ([UserSummaryObject](#users)):
 
 Get a list of people that this user follows
 
-**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent.
+**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent. A numeric `filter` is an id, but `username` is always a name.
 
-| Input      | Type   | Description                                           | Optional |
-|------------|--------|-------------------------------------------------------|---------:|
-| 'filter'   | string | User id or username of the user to get following list |      YES |
-| 'username' | string | Alias of `filter`                                     |      YES |
+| Input      | Type    | Description                                                                   | Optional |
+|------------|---------|-------------------------------------------------------------------------------|---------:|
+| 'filter'   | string  | User id or username of the user to get following list                         |      YES |
+| 'username' | string  | Alias of `filter`                                                             |      YES |
+| 'offset'   | integer | Return results starting from this index position                              |      YES |
+| 'limit'    | integer | Maximum number of results to return                                           |      YES |
+| 'cond'     | string  | Apply additional filters to the browse using ';' separated comma string pairs |      YES |
+| 'sort'     | string  | Sort name or comma separated key pair. Default 'follow_date,DESC'             |      YES |
 
 * return array
 
@@ -3179,6 +3188,8 @@ Each `label` entry ([LabelObject](#label)):
 | mbid          | string  |   YES    |    NO    |       |
 | country       | string  |   YES    |    NO    |       |
 | active        | boolean |    NO    |    NO    |       |
+| art           | string  |   YES    |    NO    |       |
+| has_art       | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -3218,6 +3229,8 @@ Returns a single object.
 | mbid          | string  |   YES    |    NO    |       |
 | country       | string  |   YES    |    NO    |       |
 | active        | boolean |    NO    |    NO    |       |
+| art           | string  |   YES    |    NO    |       |
+| has_art       | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -3575,14 +3588,16 @@ Returns a list of `live_stream`.
 
 Each `live_stream` entry ([LiveStreamObject](#live_stream)):
 
-| Field    | Type   | Nullable | Optional | Notes |
-|----------|--------|:--------:|:--------:|-------|
-| id       | string |    NO    |    NO    |       |
-| name     | string |   YES    |    NO    |       |
-| url      | string |   YES    |    NO    |       |
-| codec    | string |   YES    |    NO    |       |
-| catalog  | string |    NO    |    NO    |       |
-| site_url | string |   YES    |    NO    |       |
+| Field    | Type    | Nullable | Optional | Notes |
+|----------|---------|:--------:|:--------:|-------|
+| id       | string  |    NO    |    NO    |       |
+| name     | string  |   YES    |    NO    |       |
+| url      | string  |   YES    |    NO    |       |
+| codec    | string  |   YES    |    NO    |       |
+| catalog  | string  |    NO    |    NO    |       |
+| site_url | string  |   YES    |    NO    |       |
+| art      | string  |   YES    |    NO    |       |
+| has_art  | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -3606,14 +3621,16 @@ This returns a single live_stream
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a single object.
 
-| Field    | Type   | Nullable | Optional | Notes |
-|----------|--------|:--------:|:--------:|-------|
-| id       | string |    NO    |    NO    |       |
-| name     | string |   YES    |    NO    |       |
-| url      | string |   YES    |    NO    |       |
-| codec    | string |   YES    |    NO    |       |
-| catalog  | string |    NO    |    NO    |       |
-| site_url | string |   YES    |    NO    |       |
+| Field    | Type    | Nullable | Optional | Notes |
+|----------|---------|:--------:|:--------:|-------|
+| id       | string  |    NO    |    NO    |       |
+| name     | string  |   YES    |    NO    |       |
+| url      | string  |   YES    |    NO    |       |
+| codec    | string  |   YES    |    NO    |       |
+| catalog  | string  |    NO    |    NO    |       |
+| site_url | string  |   YES    |    NO    |       |
+| art      | string  |   YES    |    NO    |       |
+| has_art  | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -3643,14 +3660,16 @@ Create a live_stream (radio station) object.
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a single object.
 
-| Field    | Type   | Nullable | Optional | Notes |
-|----------|--------|:--------:|:--------:|-------|
-| id       | string |    NO    |    NO    |       |
-| name     | string |   YES    |    NO    |       |
-| url      | string |   YES    |    NO    |       |
-| codec    | string |   YES    |    NO    |       |
-| catalog  | string |    NO    |    NO    |       |
-| site_url | string |   YES    |    NO    |       |
+| Field    | Type    | Nullable | Optional | Notes |
+|----------|---------|:--------:|:--------:|-------|
+| id       | string  |    NO    |    NO    |       |
+| name     | string  |   YES    |    NO    |       |
+| url      | string  |   YES    |    NO    |       |
+| codec    | string  |   YES    |    NO    |       |
+| catalog  | string  |    NO    |    NO    |       |
+| site_url | string  |   YES    |    NO    |       |
+| art      | string  |   YES    |    NO    |       |
+| has_art  | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -3705,14 +3724,16 @@ Edit a live_stream (radio station) object.
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a single object.
 
-| Field    | Type   | Nullable | Optional | Notes |
-|----------|--------|:--------:|:--------:|-------|
-| id       | string |    NO    |    NO    |       |
-| name     | string |   YES    |    NO    |       |
-| url      | string |   YES    |    NO    |       |
-| codec    | string |   YES    |    NO    |       |
-| catalog  | string |    NO    |    NO    |       |
-| site_url | string |   YES    |    NO    |       |
+| Field    | Type    | Nullable | Optional | Notes |
+|----------|---------|:--------:|:--------:|-------|
+| id       | string  |    NO    |    NO    |       |
+| name     | string  |   YES    |    NO    |       |
+| url      | string  |   YES    |    NO    |       |
+| codec    | string  |   YES    |    NO    |       |
+| catalog  | string  |    NO    |    NO    |       |
+| site_url | string  |   YES    |    NO    |       |
+| art      | string  |   YES    |    NO    |       |
+| has_art  | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -4203,7 +4224,7 @@ Returns a single object.
 Remove objects from a playlist using track number in the list or object id and type.
 Using clear will empty the entire list.
 
-**NOTE** this replaces `playlist_remove_song` in API8
+**NOTE** this replaces `playlist_remove_song` in API8; the old name still works until it is removed in **API9**
 
 **NOTE** `type` is **DEPRECATED**, use `object_type` instead. Will be removed in API9. REST callers
 should always use `object_type`: the path `playlists/{playlist_id}/remove` already binds `type` to
@@ -6709,8 +6730,10 @@ Create a new user. (Requires the username, password and email.)
 
 * return object
 
+The new user, as returned by `user`. API6 returns a `success` message.
+
 ```JSON
-"success": ""
+"user": {}
 ```
 
 * throws object

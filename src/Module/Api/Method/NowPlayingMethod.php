@@ -68,8 +68,8 @@ final class NowPlayingMethod implements MethodInterface
         // an empty now playing list is a valid result, so it is not treated as an empty response
         $results = Stream::get_now_playing();
 
-        $output->setOffset($apiVersion, $input['offset'] ?? 0);
-        $output->setLimit($apiVersion, $input['limit'] ?? 0);
+        $limit   = (int) ($input['limit'] ?? 0);
+        $results = array_slice($results, max(0, (int) ($input['offset'] ?? 0)), ($limit > 0) ? $limit : null);
 
         $response->getBody()->write(
             $output->nowPlaying($apiVersion, $results)

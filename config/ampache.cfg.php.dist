@@ -6,7 +6,7 @@
 ; This value is used to detect if this config file is up to date
 ; this is compared against a constant called CONFIG_VERSION
 ; that is located in src/Config/Init/InitializationHandlerConfig.php
-config_version = 106
+config_version = 107
 
 ; Defines the default timezone used by the date functions
 ; Uses the same strings as the default date.timezone (https://php.net/date.timezone)
@@ -1717,6 +1717,12 @@ encode_ss_duration = "-t %DURATION%"
 ;cache_ape = "true"
 ;cache_shn = "true"
 ;cache_mp3 = "true"
+
+; Files in the cache are named `{song id}_{kbps}.{cache_target}` so every user streaming at the same rate shares one file.
+; "php bin/cli run:cacheProcess -c" deletes cache files that were not played or changed in this many days.
+; Set 0 to keep them until the song or its catalog goes away.
+; DEFAULT: 0
+;cache_age = 30
 
 ; REMOTE CATALOGS ONLY
 ; Enabling cache_remote on remote catalogs will cache every file on the remote server

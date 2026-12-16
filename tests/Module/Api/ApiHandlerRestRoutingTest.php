@@ -103,6 +103,26 @@ class ApiHandlerRestRoutingTest extends TestCase
         return $cases;
     }
 
+    /**
+     * @return array<string, array{string, string, ?string, string}>
+     */
+    public static function verbProvider(): array
+    {
+        return [
+            'get keeps the action' => ['song', 'GET', null, 'song'],
+            'patch edits' => ['playlist', 'PATCH', null, 'playlist_edit'],
+            'delete deletes' => ['share', 'DELETE', null, 'share_delete'],
+            'put creates' => ['bookmark', 'PUT', 'song', 'bookmark_create'],
+            'empty action stays a ping' => ['', 'DELETE', null, ''],
+            'patch a preference' => ['user_preference', 'PATCH', null, 'preference_edit'],
+            'delete a preference' => ['user_preference', 'DELETE', null, 'preference_delete'],
+            'get a preference' => ['user_preference', 'GET', null, 'user_preference'],
+            'get the bookmark of a song' => ['bookmark', 'GET', 'song', 'get_bookmark'],
+            'get a bookmark by its id' => ['bookmark', 'GET', null, 'bookmark'],
+            'patch the bookmark of a song' => ['bookmark', 'PATCH', 'song', 'bookmark_edit'],
+        ];
+    }
+
     public function testDedicatedRewritesAreStillDocumentedPaths(): void
     {
         $spec = json_decode((string) file_get_contents(__DIR__ . '/../../../docs/openapi.json'), true);
@@ -110,6 +130,11 @@ class ApiHandlerRestRoutingTest extends TestCase
         foreach (array_keys(self::DEDICATED_REWRITE) as $path) {
             static::assertArrayHasKey($path, $spec['paths'], $path . ' is no longer a documented path; remove it from DEDICATED_REWRITE');
         }
+    }
+
+    public function testFoldersAreTheFolderType(): void
+    {
+        static::assertSame('folder', $this->subject->normalizeType('folders'));
     }
 
     /**
@@ -128,6 +153,43 @@ class ApiHandlerRestRoutingTest extends TestCase
         $resolvedType = $type === null ? null : $this->subject->normalizeType($type);
 
         static::assertSame($expected, $this->subject->normalizeAction($action, $resolvedType, $hasFilter));
+    }
+
+    public function testPlaylistAddAndRemoveKeepTheTypeOfTheItem(): void
+    {
+        static::assertTrue($this->subject->isListEditAction('playlist_add'));
+        static::assertTrue($this->subject->isListEditAction('playlist_remove'));
+        static::assertFalse($this->subject->isListEditAction('playlist_edit'));
+    }
+
+    public function testQuickConnectPathsAreTheirOwnActions(): void
+    {
+        static::assertSame(
+            ['action' => 'quickconnect_initiate'],
+            $this->subject->normalizeRestInput(['action' => 'quickconnect', 'filter' => 'initiate'], '/rest/8/json/quickconnect/initiate')
+        );
+        static::assertSame(
+            ['action' => 'quickconnect_status'],
+            $this->subject->normalizeRestInput(['action' => 'quickconnect', 'filter' => 'status'], '/rest/8/json/quickconnect/status/')
+        );
+    }
+
+    public function testThePathsValuesComeFirstWhenTheQueryRepeatsThem(): void
+    {
+        static::assertSame(
+            ['version' => '8', 'action' => 'albums', 'filter' => '10032'],
+            $this->subject->pathBoundParameters('version=8&action=albums&filter=10032&filter=2655&action=genres&limit=5')
+        );
+        static::assertSame(
+            ['version' => '8', 'action' => 'albums', 'filter' => 'a b'],
+            $this->subject->pathBoundParameters('version=8&action=albums&filter=a%20b&offset=2')
+        );
+    }
+
+    #[DataProvider('verbProvider')]
+    public function testVerbDecidesTheMethodAnActionResolvesTo(string $action, string $method, ?string $type, string $expected): void
+    {
+        static::assertSame($expected, $this->subject->applyRestVerb($action, $method, $type));
     }
 
     protected function setUp(): void

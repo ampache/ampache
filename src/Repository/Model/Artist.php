@@ -66,24 +66,24 @@ class Artist extends database_object implements
     public int $album_disk_count    = 0;
     public bool $enabled            = true;
     public int $id                  = 0;
-    public int $last_update;
-    public ?string $lastfm_url  = null;
-    public ?string $link        = null;
-    public bool $manual_update;
-    public ?string $mbid        = null; // MusicBrainz ID
-    public ?string $name        = null;
-    public ?string $placeformed = null;
-    public ?string $prefix      = null;
-    public int $song_count      = 0;
-    public ?string $summary     = null;
-    public ?int $time           = null;
-    public int $total_count     = 0;
-    public int $total_skip      = 0;
-    public ?int $user           = null;
-    public ?int $yearformed     = null;
-    private ?string $f_link     = null;
-    private ?string $f_name     = null; // Prefix + Name, generated
-    private ?bool $has_art      = null;
+    public int $last_update         = 0;
+    public ?string $lastfm_url      = null;
+    public ?string $link            = null;
+    public bool $manual_update      = false;
+    public ?string $mbid            = null; // MusicBrainz ID
+    public ?string $name            = null;
+    public ?string $placeformed     = null;
+    public ?string $prefix          = null;
+    public int $song_count          = 0;
+    public ?string $summary         = null;
+    public ?int $time               = null;
+    public int $total_count         = 0;
+    public int $total_skip          = 0;
+    public ?int $user               = null;
+    public ?int $yearformed         = null;
+    private ?string $f_link         = null;
+    private ?string $f_name         = null; // Prefix + Name, generated
+    private ?bool $has_art          = null;
 
     /** @var array<int, array{id: int, name: string, user: int, count: int}> $moods */
     private ?array $moods = null;

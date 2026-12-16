@@ -289,6 +289,44 @@ class PodcastSyncerTest extends TestCase
         self::assertSame(3, $this->subject->syncForCatalogs([$catalog]));
     }
 
+    /**
+     * A full sync must refresh every user's cached totals too, not just the server-wide ones
+     * addEpisodes() already touches.
+     */
+    public function testSyncLeavesUserTotalsToTheCounter(): void
+    {
+        $feedUrl = 'https://feed.example/rss';
+
+        $podcast = $this->createMock(Podcast::class);
+        $podcast->method('getFeedUrl')->willReturn($feedUrl);
+        $podcast->method('getLastSyncDate')->willReturn(new DateTimeImmutable());
+
+        $this->webFetcher->method('fetch')
+            ->with($feedUrl)
+            ->willReturn('<rss><channel></channel></rss>');
+        $this->configContainer->method('getInt')
+            ->with(ConfigurationKeyEnum::PODCAST_NEW_DOWNLOAD)
+            ->willReturn(-1);
+
+        $catalogCounter = $this->createMock(CatalogCounterInterface::class);
+        $catalogCounter->method('count')->willReturn(0);
+        $catalogCounter->method('getStoredCounts')->willReturn([]);
+
+        $userRepository = $this->createMock(UserRepositoryInterface::class);
+        $userRepository->expects(static::never())->method('getAllIds')->willReturn([]);
+
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturnCallback(fn(string $id): object => match ($id) {
+            CatalogMapRepositoryInterface::class => $this->catalogMapRepository,
+            CatalogCounterInterface::class => $catalogCounter,
+            UserRepositoryInterface::class => $userRepository,
+            default => $this->createMock(LoggerInterface::class),
+        });
+        $GLOBALS['dic'] = $dic;
+
+        self::assertTrue($this->subject->sync($podcast));
+    }
+
     public function testSyncParsesFeedAndDelegatesToAddEpisodes(): void
     {
         $feedUrl = 'https://feed.example/rss';
@@ -331,44 +369,6 @@ class PodcastSyncerTest extends TestCase
             ->willReturnOnConsecutiveCalls(true, false, true);
 
         self::assertSame(2, $this->subject->syncPending($podcast));
-    }
-
-    /**
-     * A full sync must refresh every user's cached totals too, not just the server-wide ones
-     * addEpisodes() already touches.
-     */
-    public function testSyncRefreshesEveryUsersCachedCounts(): void
-    {
-        $feedUrl = 'https://feed.example/rss';
-
-        $podcast = $this->createMock(Podcast::class);
-        $podcast->method('getFeedUrl')->willReturn($feedUrl);
-        $podcast->method('getLastSyncDate')->willReturn(new DateTimeImmutable());
-
-        $this->webFetcher->method('fetch')
-            ->with($feedUrl)
-            ->willReturn('<rss><channel></channel></rss>');
-        $this->configContainer->method('getInt')
-            ->with(ConfigurationKeyEnum::PODCAST_NEW_DOWNLOAD)
-            ->willReturn(-1);
-
-        $catalogCounter = $this->createMock(CatalogCounterInterface::class);
-        $catalogCounter->method('count')->willReturn(0);
-        $catalogCounter->method('getStoredCounts')->willReturn([]);
-
-        $userRepository = $this->createMock(UserRepositoryInterface::class);
-        $userRepository->expects(static::once())->method('getAllIds')->willReturn([]);
-
-        $dic = $this->createMock(ContainerInterface::class);
-        $dic->method('get')->willReturnCallback(fn(string $id): object => match ($id) {
-            CatalogMapRepositoryInterface::class => $this->catalogMapRepository,
-            CatalogCounterInterface::class => $catalogCounter,
-            UserRepositoryInterface::class => $userRepository,
-            default => $this->createMock(LoggerInterface::class),
-        });
-        $GLOBALS['dic'] = $dic;
-
-        self::assertTrue($this->subject->sync($podcast));
     }
 
     public function testSyncReturnsFalseForEmptyFeedUrl(): void

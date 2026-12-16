@@ -104,7 +104,7 @@ final class UpdateFromTags5Method implements MethodInterface
             }
         }
 
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $object_id = (int) $input['id'];
 
         // confirm the correct data

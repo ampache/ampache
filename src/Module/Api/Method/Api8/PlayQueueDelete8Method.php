@@ -53,7 +53,7 @@ final class PlayQueueDelete8Method implements MethodInterface
      *
      * Delete a saved queue. The objects in it are untouched.
      *
-     * filter = (string) name of the queue
+     * filter = (string) id of the queue, or the name of the client that saved it
      *
      * @param array{
      *     filter?: string,

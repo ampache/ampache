@@ -88,12 +88,22 @@ class UserPlaylistWriteDatabaseTest extends DatabaseTestCase
         $repository->addItems(1, 'phone', 200, [$this->item(4, 1)]);
         $repository->setName(1, 'web', 'Road trip');
 
+        $queues = $repository->getQueues(1);
+        // every queue carries its own numeric id, which depends on what was created before it
+        foreach ($queues as $queue) {
+            self::assertGreaterThan(0, $queue['id']);
+        }
+
         self::assertSame(
             [
                 ['client' => 'phone', 'name' => null, 'time' => 200, 'count' => 1],
                 ['client' => 'web', 'name' => 'Road trip', 'time' => 100, 'count' => 3],
             ],
-            $repository->getQueues(1)
+            array_map(static function (array $queue): array {
+                unset($queue['id']);
+
+                return $queue;
+            }, $queues)
         );
         self::assertSame('Road trip', $repository->getName(1, 'web'));
         self::assertNull($repository->getName(1, 'phone'));

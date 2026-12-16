@@ -30,8 +30,9 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\User;
-use Ampache\Repository\UserFollowerRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -42,11 +43,13 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class FollowingMethod implements MethodInterface
 {
+    use UserParameterTrait;
+
     public const string ACTION = 'following';
 
     public function __construct(
         private ConfigContainerInterface $configContainer,
-        private UserFollowerRepositoryInterface $userFollowerRepository,
+        private BrowseFactoryInterface $browseFactory,
     ) {}
 
     /**
@@ -58,10 +61,18 @@ final class FollowingMethod implements MethodInterface
      *
      * filter   = (integer|string) filter by user id OR username //optional
      * username = (string) $username //optional
+     * offset   = (integer) //optional
+     * limit    = (integer) //optional
+     * cond     = (string) Apply additional filters to the browse using ';' separated comma string pairs //optional
+     * sort     = (string) sort name or comma separated key pair. Order default 'follow_date,DESC' //optional
      *
      * @param array{
      *     filter?: int|string,
      *     username?: string,
+     *     offset?: int,
+     *     limit?: int,
+     *     cond?: string,
+     *     sort?: string,
      *     api_format: string,
      *     auth: string,
      * } $input
@@ -89,12 +100,14 @@ final class FollowingMethod implements MethodInterface
             return $response;
         }
 
-        $username = $input['filter'] ?? $input['username'] ?? null;
+        $parameter = $this->userParameter($input, $apiVersion);
+        $username  = $parameter['value'] ?? null;
         if (empty($username)) {
-            $username = $user->username;
+            $username  = $user->username;
+            $parameter = null;
         }
 
-        $leader = (is_numeric($username))
+        $leader = (!($parameter['byName'] ?? false) && is_numeric($username))
             ? User::get_from_id((int) $username)
             : User::get_from_username((string) $username);
         if ($leader === null || $leader->id < 1) {
@@ -113,7 +126,24 @@ final class FollowingMethod implements MethodInterface
             return $response;
         }
 
-        $results = $this->userFollowerRepository->getFollowing($leader);
+        $browse = $this->browseFactory->create(null, false);
+        $browse->set_user_id($user);
+        $browse->set_type('user');
+        $browse->set_sort_order(html_entity_decode((string) ($input['sort'] ?? '')), ['follow_date', 'DESC']);
+        $browse->set_filter('followed_by', $leader->getId());
+        // only an admin may list accounts by access level or see disabled ones
+        $cond = html_entity_decode((string) ($input['cond'] ?? ''));
+        if ($user->access < AccessLevelEnum::ADMIN->value) {
+            $browse->set_filter('disabled', 0);
+            $cond = implode(';', array_filter(
+                explode(';', $cond),
+                static fn(string $part): bool => !in_array(strtolower(explode(',', $part)[0]), ['access', 'disabled'], true)
+            ));
+        }
+
+        $browse->set_conditions($cond);
+
+        $results = $browse->get_objects();
         if ($results === []) {
             $response->getBody()->write(
                 $output->writeEmpty($apiVersion, 'user')
@@ -121,6 +151,9 @@ final class FollowingMethod implements MethodInterface
 
             return $response;
         }
+
+        $output->setOffset($apiVersion, $input['offset'] ?? 0);
+        $output->setLimit($apiVersion, $input['limit'] ?? 0);
 
         $response->getBody()->write(
             $output->users($apiVersion, $results)

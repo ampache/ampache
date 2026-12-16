@@ -144,7 +144,7 @@ class AmpacheLrcLib extends AmpachePlugin implements PluginGetLyricsInterface
      */
     public function install(): bool
     {
-        return Preference::insert('lrclib_site_url', T_('LrcLib site URL'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('lrclib_site_url', 'LrcLib site URL', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
     }
 
     /**

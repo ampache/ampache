@@ -124,7 +124,7 @@ final class LiveStreamsMethod implements MethodInterface
         $output->setLimit($apiVersion, $input['limit'] ?? 0);
 
         $response->getBody()->write(
-            $output->liveStreams($apiVersion, $results, $user)
+            $output->liveStreams($apiVersion, $results, $user, true, $input['auth'])
         );
 
         return $response;

@@ -30,6 +30,7 @@ use Ampache\Module\Application\Image\ShowUserAvatarAction;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Catalog\CatalogCounterInterface;
 use Ampache\Module\Catalog\CountableTableEnum;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Playback\Tmp_Playlist;
@@ -470,103 +471,17 @@ class User extends database_object
      */
     public static function update_counts(): void
     {
-        $catalog_disable = AmpConfig::get('catalog_disable');
-        $catalog_filter  = AmpConfig::get('catalog_filter');
-        $userRepository  = self::getUserRepository();
-        $user_list       = $userRepository->getAllIds();
+        self::getCatalogCounter()->refreshUserCounts();
+    }
 
-        // TODO $user_list[] = -1; // make sure the System / Guest user gets a count as well
-        if (!$catalog_filter) {
-            // no filter means no need for filtering or counting per user
-            $count_array = [
-                'album_disk',
-                'album',
-                'artist',
-                'catalog',
-                'items',
-                'label',
-                'license',
-                'live_stream',
-                'playlist',
-                'podcast_episode',
-                'podcast',
-                'search',
-                'share',
-                'size',
-                'song',
-                'tag',
-                'time',
-                'user',
-                'video',
-            ];
-            $server_counts = Catalog::get_server_counts(0);
-            debug_event(self::class, 'Update counts for all users', 5);
-            foreach ($server_counts as $table => $count) {
-                if (in_array($table, $count_array)) {
-                    $userRepository->setUserDataForAll($table, $count);
-                }
-            }
+    /**
+     * @deprecated inject dependency
+     */
+    private static function getCatalogCounter(): CatalogCounterInterface
+    {
+        global $dic;
 
-            return;
-        }
-
-        $count_array = [
-            'album',
-            'artist',
-            'catalog',
-            'label',
-            'license',
-            'live_stream',
-            'playlist',
-            'podcast_episode',
-            'podcast',
-            'search',
-            'share',
-            'song',
-            'tag',
-            'user',
-            'video',
-        ];
-        foreach ($user_list as $user_id) {
-            $catalog_array = self::get_user_catalogs($user_id);
-            debug_event(self::class, 'Update counts for ' . $user_id, 5);
-            // get counts per user (filtered catalogs aren't counted)
-            foreach ($count_array as $table) {
-                // `search`, `user` and `license` carry no catalog, so the filter cannot narrow them
-                $filtered = !in_array($table, ['search', 'user', 'license']);
-
-                self::set_user_data($user_id, $table, $userRepository->countForUser($table, $user_id, $filtered));
-            }
-
-            // tables with media items to count, song-related tables and the rest
-            $media_tables = [
-                'song',
-                'video',
-                'podcast_episode'
-            ];
-            $items = 0;
-            $time  = 0;
-            $size  = 0;
-            foreach ($media_tables as $table) {
-                if ($catalog_array === []) {
-                    continue;
-                }
-
-                $totals = $userRepository->getMediaTotals($table, $catalog_array, (bool) $catalog_disable);
-                // save the object and add to the current size
-                $items += $totals['count'];
-                $time += $totals['time'];
-                $size += $totals['size'];
-                self::set_user_data($user_id, $table, $totals['count']);
-            }
-
-            self::set_user_data($user_id, 'items', $items);
-            self::set_user_data($user_id, 'time', $time);
-            self::set_user_data($user_id, 'size', $size);
-            // album_disk counts
-            $album_disks = $userRepository->countAlbumDisksForCatalogs(Catalog::get_catalogs('', $user_id, true));
-            self::set_user_data($user_id, 'album_disk', $album_disks);
-        }
+        return $dic->get(CatalogCounterInterface::class);
     }
 
     /**

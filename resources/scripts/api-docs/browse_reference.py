@@ -81,18 +81,6 @@ TYPES: dict[str, dict[str, object]] = {
             "The `date`, `last_update`, `object_count`, `last_count`, `total_count` and `user` sorts read the folder's own columns, never the media inside it, so a media row has no value for them and every one of them keeps folders above files.",
         ],
     },
-    "follower": {
-        "title": "Follower Browse",
-        "type": "follower",
-        "query": "FollowerQuery",
-        "item": "follow",
-        "items": "follows",
-        "match": "nothing (this browse has no text filters)",
-        "notes": [
-            "A row is one follow: `user` is the account being followed and `follow_user` is the account following them.",
-            "The `followers` method sets `user` for you, so a `cond` sent with it narrows that list further rather than replacing it.",
-        ],
-    },
     "genre": {
         "title": "Genre Browse",
         "type": "tag",
@@ -217,6 +205,7 @@ TYPES: dict[str, dict[str, object]] = {
         "match": "the full name, username or email",
         "notes": [
             "Users have no rating or favorite of their own, so this browse has no `user_flag` or `user_rating` filters.",
+            "The `follower` browse type is an alias of this one, with `follow_user` and `user` as aliases of `follower_of` and `followed_by`.",
         ],
     },
     "video": {
@@ -267,7 +256,7 @@ FILTERS: dict[str, tuple[str, str]] = {
     "enabled": ("0 or 1", "Send `1` for enabled {items}, `0` for disabled ones."),
     "equal": ("string", "{Match} is exactly this value. Matching is case insensitive."),
     "exact_match": ("string", "Alias of `equal`."),
-    "follow_user": ("user id", "Only follows made by this user."),
+    "follow_user": ("user id", "Only follows of this user, i.e. the people following them."),
     "fullname": ("string", "The full name contains this value."),
     "gather_type": ("string", "Only catalogs gathering this media type: `music`, `video` or `podcast`."),
     "gather_types": (
@@ -404,9 +393,6 @@ FILTER_OVERRIDES: dict[str, dict[str, tuple[str, str]]] = {
         "regex_match": ("regex", "The folder name or its full path matches this MySQL regular expression."),
         "regex_not_match": ("regex", "Neither the folder name nor its full path matches this MySQL regular expression."),
     },
-    "follower": {
-        "user": ("user id", "Only follows of this user, i.e. the people following them."),
-    },
     "genre": {
         "genre": ("genre id", "Only this genre id."),
         "tag": ("genre id", "Alias of `genre`."),
@@ -454,6 +440,10 @@ FILTER_OVERRIDES: dict[str, dict[str, tuple[str, str]]] = {
         "regex_match": ("regex", "The full name, username or email matches this MySQL regular expression."),
         "regex_not_match": ("regex", "None of the full name, username or email matches this MySQL regular expression."),
         "disabled": ("0 or 1", "Send `1` for disabled accounts, `0` for active ones."),
+        "follower_of": ("user id", "Only accounts that follow this user."),
+        "followed_by": ("user id", "Only accounts this user follows."),
+        "follow_user": ("user id", "Alias of `follower_of`."),
+        "user": ("user id", "Alias of `followed_by`."),
     },
     "video": {
         "add_gt": ("UNIX timestamp", "Only videos added to the catalog at or after this time."),
@@ -501,7 +491,7 @@ SORTS: dict[str, str] = {
     "expire": "How many days the share lasts.",
     "external_link": "The license URL.",
     "follow_date": "When the follow was made.",
-    "follow_user": "The id of the user doing the following.",
+    "follow_user": "The id of the user being followed.",
     "fullname": "The user's full name.",
     "fullname_public": "Whether the user shows their full name publicly.",
     "gather_types": "The media type the catalog gathers: `music`, `video` or `podcast`.",
@@ -616,14 +606,6 @@ SORT_OVERRIDES: dict[str, dict[str, str]] = {
         "user": "Folders first, then the id of the user who owns the folder.",
         "type": "Alias of `object_type`.",
         "object_type": "The type of object the row points at, so folders group apart from the files in them.",
-    },
-    "follower": {
-        "username": "Username of the account doing the following.",
-        "last_seen": "When the account doing the following was last seen.",
-        "create_date": "When the account doing the following was created.",
-        "user": "The id of the account being followed.",
-        "follow_user": "The id of the account doing the following.",
-        "follow_date": "When the follow was made.",
     },
     "genre": {
         "name": "Genre name.",

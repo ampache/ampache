@@ -62,9 +62,8 @@ use Throwable;
  */
 class Catalog_local extends Catalog
 {
-    public string $path         = '';
-    private int $count          = 0;
-    private string $description = 'Local Catalog';
+    public string $path = '';
+    private int $count  = 0;
 
     /** @var int[] $songs_to_gather */
     private array $songs_to_gather = [];
@@ -637,7 +636,7 @@ class Catalog_local extends Catalog
         Ui::update_text(
             T_('Catalog Updated'),
             sprintf(T_('Total Time: [%s] Total Media: [%s] Media Per Second: [%s]'), date('i:s', $time_diff), $this->count, $rate),
-            10000
+            0
         );
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_bottom();
@@ -646,11 +645,27 @@ class Catalog_local extends Catalog
         return $this->count;
     }
 
-    public function cache_catalog_file(string $target_file, Podcast_Episode|Song|Video $media, string $cache_target): void
+    /**
+     * @param array<string, mixed> $options
+     */
+    public function cache_catalog_file(string $target_file, Podcast_Episode|Song|Video $media, string $cache_target, array $options = []): void
     {
-        $transcode_settings = $media->get_transcode_settings($cache_target);
-        Stream::start_transcode($media, $transcode_settings, $target_file);
-        debug_event('local.catalog', 'Saved: ' . $media->getId() . ' to: {' . $target_file . '}', 5);
+        $transcode_settings = $media->get_transcode_settings($cache_target, null, $options);
+        // transcode to .tmp, only promote on success so a second request never reads a half written file
+        $tmp_file = $target_file . '.tmp';
+        Stream::start_transcode($media, $transcode_settings, array_merge($options, ['out_file' => $tmp_file]));
+        if (is_file($tmp_file) && filesize($tmp_file) > 0) {
+            rename($tmp_file, $target_file);
+            debug_event('local.catalog', 'Saved: ' . $media->getId() . ' to: {' . $target_file . '}', 5);
+
+            return;
+        }
+
+        if (is_file($tmp_file)) {
+            unlink($tmp_file);
+        }
+
+        debug_event('local.catalog', 'Transcode failed for: ' . $media->getId() . ' {' . $tmp_file . '}', 3);
     }
 
     /**
@@ -761,6 +776,7 @@ class Catalog_local extends Catalog
         $song_rows = [];
         foreach (array_chunk($results, 500) as $chunk) {
             $idlist     = implode(',', array_map(intval(...), $chunk));
+            Song::build_cache($chunk);
             $db_results = Dba::read("SELECT `id`, `file`, `time` FROM `song` WHERE `id` IN (" . $idlist . ");");
             while ($row = Dba::fetch_assoc($db_results)) {
                 $song_rows[(int) $row['id']] = ['file' => (string) $row['file'], 'time' => (int) $row['time']];
@@ -768,9 +784,10 @@ class Catalog_local extends Catalog
         }
 
         foreach ($results as $song_id) {
-            $target_file     = Catalog::get_cache_path($song_id, $this->getId(), $cache_path, $cache_target);
+            $media           = new Song($song_id);
+            $target_file     = Catalog::get_cache_path($song_id, $this->getId(), $cache_path, $cache_target, Stream::get_cache_bitrate($media, $cache_target));
             $old_target_file = rtrim(trim($cache_path), '/') . '/' . $this->getId() . '/' . $song_id . '.' . $cache_target;
-            if ($target_file !== null && is_file($old_target_file)) {
+            if ($target_file !== null && is_file($old_target_file) && !is_file($target_file)) {
                 // check for the old path first
                 rename($old_target_file, $target_file);
                 debug_event('local.catalog', 'Moved: ' . $song_id . ' from: {' . $old_target_file . '}' . ' to: {' . $target_file . '}', 5);
@@ -817,7 +834,6 @@ class Catalog_local extends Catalog
 
             if (!$file_exists) {
                 // transcode to .tmp, only promote on success
-                $media              = new Song($song_id);
                 $transcode_settings = $media->get_transcode_settings($cache_target);
                 $tmp_file           = $target_file . '.tmp';
                 Stream::start_transcode($media, $transcode_settings, $tmp_file);
@@ -859,7 +875,7 @@ class Catalog_local extends Catalog
                 AmpError::add('general', T_('Catalog root unreadable, stopping check'));
                 echo AmpError::display('general');
             } elseif (defined('SSE_OUTPUT')) {
-                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping check'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping check'), 0);
             }
 
             return [];
@@ -911,7 +927,7 @@ class Catalog_local extends Catalog
                 AmpError::add('general', T_('Catalog root unreadable, stopping clean'));
                 echo AmpError::display('general');
             } elseif (defined('SSE_OUTPUT')) {
-                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping clean'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping clean'), 0);
             }
 
             return 0;
@@ -1073,7 +1089,7 @@ class Catalog_local extends Catalog
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Local Catalog');
     }
 
     /**

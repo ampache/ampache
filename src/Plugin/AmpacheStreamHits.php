@@ -80,15 +80,15 @@ class AmpacheStreamHits extends AmpachePlugin implements PluginStreamControlInte
      */
     public function install(): bool
     {
-        if (!Preference::insert('stream_control_hits_max', T_('Stream control maximal hits'), -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('stream_control_hits_max', 'Stream control maximal hits', -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('stream_control_hits_days', T_('Stream control hits history (days)'), 30, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('stream_control_hits_days', 'Stream control hits history (days)', 30, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('stream_control_hits_ip_max', T_('Stream control maximal hits per IP'), -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name);
+        return Preference::insert('stream_control_hits_ip_max', 'Stream control maximal hits per IP', -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name);
     }
 
     /**

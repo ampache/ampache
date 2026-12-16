@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-05 07:28+1000\n"
+"POT-Creation-Date: 2026-12-14 09:14+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Fritigern <fritigerngothly@gmail.com>, 2026\n"
 "Language-Team: Dutch (Netherlands) (https://app.transifex.com/ampache/teams/40984/nl_NL/)\n"
@@ -133,6 +133,21 @@ msgstr "Toevoegen aan tijdelijke afspeellijst"
 msgid "More"
 msgstr "Meer"
 
+msgid "Close"
+msgstr "Sluiten"
+
+msgid "Error"
+msgstr "Fout"
+
+msgid "Failed to open dialog"
+msgstr "Het dialoogvenster kan niet worden geopend"
+
+msgid "Connected through Server-Sent Events, processing..."
+msgstr "Verbonden via Server-Sent Events, wordt verwerkt..."
+
+msgid "Server-Sent Events connection error. Reconnecting..."
+msgstr "Verbindingsfout bij Server-Sent Events. Wordt opnieuw verbonden..."
+
 msgid "Editing Existing User"
 msgstr "Bewerk bestaande Gebruiker"
 
@@ -156,6 +171,7 @@ msgstr "Website"
 
 msgid "A full address with its scheme, such as https://example.org"
 msgstr ""
+"Een volledig adres met het bijbehorende schema, zoals https://example.org"
 
 msgid "State"
 msgstr "Provincie"
@@ -418,6 +434,9 @@ msgstr "Filters"
 msgid "Name"
 msgstr "Naam"
 
+msgid "Clear"
+msgstr "Wissen"
+
 msgid "Minimum Count"
 msgstr "Minimum aantal"
 
@@ -435,9 +454,6 @@ msgstr "Catalogus"
 
 msgid "All"
 msgstr "Alles"
-
-msgid "Toggle Artwork"
-msgstr "Verwissel Artwork"
 
 msgid "Add"
 msgstr "Toevoegen"
@@ -502,23 +518,26 @@ msgstr "Licentie aanmaken"
 msgid "Refresh"
 msgstr "Vernieuwen"
 
+msgid "No recently played items found"
+msgstr "Er zijn geen recent afgespeelde items gevonden"
+
 msgid "Hidden"
 msgstr "Verborgen"
 
 msgid "Create Folder"
-msgstr ""
+msgstr "Map aanmaken"
 
 msgid "Create Playlist"
 msgstr "Afspeellijst aanmaken"
 
 msgid "Create Smart Playlist"
-msgstr ""
+msgstr "Slimme afspeellijst maken"
 
 msgid "Save Track Order"
 msgstr "Sla nummer volgorde op"
 
 msgid "Do you really want to delete this Folder?"
-msgstr ""
+msgstr "Wilt u deze map echt verwijderen?"
 
 msgid "Reorder"
 msgstr "Herorder"
@@ -571,8 +590,9 @@ msgstr "Exporteer catalogus"
 msgid "Format"
 msgstr "Formaat"
 
-msgid "Make it ready .."
-msgstr "Maak het gereed .."
+#, php-format
+msgid "Connect to %s"
+msgstr "Maak verbinding met %s"
 
 msgid "Go"
 msgstr "Ga"
@@ -605,7 +625,7 @@ msgid "Cooldown Time"
 msgstr "Afkoel tijd"
 
 msgid "Digits only"
-msgstr ""
+msgstr "Alleen cijfers"
 
 msgid "minutes"
 msgstr "minuten"
@@ -847,7 +867,7 @@ msgid "Actions"
 msgstr "Acties"
 
 msgid "Open in WebDAV"
-msgstr ""
+msgstr "Openen in WebDAV"
 
 msgid "Add Current Host"
 msgstr "Huidige Host toevoegen"
@@ -901,7 +921,7 @@ msgid "Start"
 msgstr "Begin"
 
 msgid "An IPv4 or IPv6 address"
-msgstr ""
+msgstr "Een IPv4- of IPv6-adres"
 
 msgid "End"
 msgstr "Einde"
@@ -979,7 +999,7 @@ msgid "Add Label"
 msgstr "Voeg label toe"
 
 msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
-msgstr ""
+msgstr "Een MusicBrainz-ID, zoals b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
 
 msgid "Personal"
 msgstr "Persoonlijk"
@@ -1106,30 +1126,57 @@ msgstr "Cookie"
 msgid "Purpose"
 msgstr "Doel"
 
+msgid "Session"
+msgstr "Sessie"
+
 msgid "Ampache session"
 msgstr "Ampache sessie"
+
+msgid "Session username"
+msgstr "Gebruikersnaam voor deze sessie"
 
 msgid "Ampache session username (if authenticated, information only)"
 msgstr "Ampache sessie gebruikersnaam (wanneer ingelogd, alleen ter info)"
 
+msgid "Remember Me"
+msgstr "Onthoud mij"
+
 msgid "Automatically authenticate users"
 msgstr "Log gebruikers automatisch in"
 
+msgid "jPlayer volume"
+msgstr "jPlayer-volume"
+
 msgid "Keep latest web player volume"
 msgstr "Behoud laatste ingestelde volume van de web speler"
+
+msgid "Browse [object_type] Column [column_index]"
+msgstr "Blader door [object_type] Kolom [column_index]"
 
 msgid "Show/Hide column [column_index] when browsing [object_type] objects"
 msgstr ""
 "Toon/Verberg kolom [column_index] tijdens bladeren  [object_type] objecten"
 
+msgid "Browse [object_type] Alpha"
+msgstr "Blader door [object_type] Alpha"
+
 msgid "Use alphabet when browsing [object_type] objects"
 msgstr "Gebruik alfabet tijdens bladeren [object_type] objecten"
+
+msgid "Browse [object_type] Pages"
+msgstr "Blader door [object_type]-pagina’s"
 
 msgid "Use pages when browsing [object_type] objects"
 msgstr "Gebruik pagina's tijdens bladeren in [object_type] objecten"
 
+msgid "Sidebar [menu_section]"
+msgstr "Zijbalk [menu_section]"
+
 msgid "Collapse/Expand Sidebar [menu_section]"
 msgstr "Zij menu [menu_section] in-/uitklappen"
+
+msgid "Sidebar state"
+msgstr ""
 
 msgid "Collapse/Expand Sidebar"
 msgstr "Zij menu in-/uitklappen"
@@ -1208,9 +1255,6 @@ msgstr "Maak afspeellijst Leeg"
 
 msgid "Ampache"
 msgstr "Ampache"
-
-msgid "Remember Me"
-msgstr "Onthoud mij"
 
 msgid "Login"
 msgstr "Inloggen"
@@ -1378,9 +1422,6 @@ msgstr "Ampache fouten pagina"
 
 msgid "For the Love of Music"
 msgstr "Liefde voor Muziek"
-
-msgid "Error"
-msgstr "Fout"
 
 msgid ""
 "The following error has occurred, you will be automatically redirected in 10"
@@ -2161,9 +2202,6 @@ msgstr ""
 msgid "Song Edit"
 msgstr "Nummer bewerken"
 
-msgid "Clear"
-msgstr "Wissen"
-
 msgid "User set"
 msgstr ""
 
@@ -2178,6 +2216,9 @@ msgstr "Er zijn geen songteksten gevonden."
 
 msgid "Primary"
 msgstr "Primair"
+
+msgid "Date Added"
+msgstr "Datum toegevoegd"
 
 msgid "Missing Artists"
 msgstr "Ontbrekende Artiesten"
@@ -2205,9 +2246,6 @@ msgstr "Toon/Verberg afspeellijst"
 
 msgid "Loading"
 msgstr "Laden"
-
-msgid "Close"
-msgstr "Sluiten"
 
 msgid "Your Ampache config file is out of date!"
 msgstr "Je Ampache configuratiebestand is verouderd!"
@@ -2561,8 +2599,9 @@ msgstr "Code"
 msgid "Approve"
 msgstr "Goedkeuren"
 
-msgid "Sent by"
-msgstr "Verzonden door"
+#, php-format
+msgid "Sent by %1$s at %2$s"
+msgstr ""
 
 msgid "Reply"
 msgstr "Antwoord"
@@ -2575,9 +2614,6 @@ msgstr "Cache-treffers:"
 
 msgid "Load Time: "
 msgstr "Laadtijd:"
-
-msgid "No recently played items found"
-msgstr "Er zijn geen recent afgespeelde items gevonden"
 
 msgid "No similar artist found"
 msgstr "Er zijn geen vergelijkbare artiesten gevonden"
@@ -2593,6 +2629,9 @@ msgstr "Vereiste velden"
 
 msgid "Captcha is required"
 msgstr "Captcha is vereist"
+
+msgid "Captcha"
+msgstr ""
 
 msgid "I Accept"
 msgstr "Ik ga akkoord"
@@ -2671,6 +2710,9 @@ msgstr "Account"
 
 msgid "QuickConnect"
 msgstr "SnelVerbinding"
+
+msgid "Wanted"
+msgstr "Gezocht"
 
 msgid "Uploads"
 msgstr "Uploads"
@@ -2801,8 +2843,18 @@ msgstr "Huidige configuratie"
 msgid "The following updates need to be performed:"
 msgstr "De volgende updates moeten worden uitgevoerd:"
 
+msgid "No Update Needed"
+msgstr "Geen update nodig"
+
+msgid "Return to main page"
+msgstr ""
+
 msgid "Warning"
 msgstr "Waarschuwing"
+
+#, php-format
+msgid "Please consider using the CLI for this update (%s)"
+msgstr ""
 
 msgid "Update Now!"
 msgstr "Nu bijwerken!"
@@ -3009,11 +3061,11 @@ msgid_plural "%d albums"
 msgstr[0] "%d album"
 msgstr[1] "%d albums"
 
-msgid "Starts With"
-msgstr "Begint met"
+msgid "starts with"
+msgstr ""
 
-msgid "Contains"
-msgstr "Bevat"
+msgid "contains"
+msgstr ""
 
 msgid "Listeners"
 msgstr "Luisteraars"
@@ -3072,9 +3124,6 @@ msgstr "Openbare URL"
 
 msgid "Sticky"
 msgstr "Sticky"
-
-msgid "Date Added"
-msgstr "Datum toegevoegd"
 
 msgid "Registration Date"
 msgstr "Registratie datum"
@@ -3338,6 +3387,15 @@ msgstr "4 sterren"
 
 msgid "5 Stars"
 msgstr "5 sterren"
+
+msgid "Private Message"
+msgstr "Privé bericht"
+
+msgid "Email"
+msgstr ""
+
+msgid "Private Message and E-Mail"
+msgstr ""
 
 msgid "Never"
 msgstr "Nooit"
@@ -4099,8 +4157,8 @@ msgstr ""
 
 msgid ""
 "Lets whoever uploaded a file edit its tags without being a content manager. "
-"They still cannot re-file it: the artist, album and owner fields are "
-"stripped from what they submit."
+"They can only re-file it under an artist and album of their own, and never "
+"hand it to another account."
 msgstr ""
 
 msgid ""
@@ -4397,9 +4455,6 @@ msgstr "Beheer shoutbox"
 msgid "Clear Now Playing"
 msgstr "'Nu afspelen' wissen"
 
-msgid "Wanted"
-msgstr "Gezocht"
-
 msgid "Shares"
 msgstr "Gedeelde bronnen"
 
@@ -4489,6 +4544,48 @@ msgid "Last Played"
 msgstr "Laatst gespeeld"
 
 #, php-format
+msgid "%d second ago"
+msgid_plural "%d seconds ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "%d minute ago"
+msgid_plural "%d minutes ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "%d hour ago"
+msgid_plural "%d hours ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "%d week ago"
+msgid_plural "%d weeks ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "%d month ago"
+msgid_plural "%d months ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "%d year ago"
+msgid_plural "%d years ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
 msgid "%d decade ago"
 msgid_plural "%d decades ago"
 msgstr[0] "%d decennium geleden"
@@ -4547,6 +4644,9 @@ msgid ""
 msgstr ""
 "Op deze pagina worden alle database-updates voor Ampache verwerkt vanaf "
 "%1$s. Je huidige versie is %2$s met databaseversie %3$s"
+
+msgid "Do you want to proceed with this action?"
+msgstr ""
 
 msgid ""
 "Drag & Drop your files or <span class=\"filepond--label-action\"> Browse "
@@ -4683,6 +4783,9 @@ msgstr ""
 msgid "Added to playlist"
 msgstr "Toegevoegd aan afspeellijst"
 
+msgid "That name already exists"
+msgstr "Die naam bestaat al"
+
 #, php-format
 msgid "Ampache version: %s"
 msgstr "Ampache versie: %s"
@@ -4699,8 +4802,8 @@ msgstr "Het volgende nummer is begonnen"
 msgid "The next song failed to start"
 msgstr "Het volgende nummer kon niet worden afgespeeld"
 
-msgid "UPnP"
-msgstr "UPnP"
+msgid "Upnp"
+msgstr ""
 
 msgid "IP Address version mismatch"
 msgstr "Verschil in IP-adresversie"
@@ -4805,9 +4908,6 @@ msgstr "iTunes"
 
 msgid "A filter name is required"
 msgstr "Een filternaam is verplicht"
-
-msgid "That name already exists"
-msgstr "Die naam bestaat al"
 
 msgid "The new filter was not created"
 msgstr "Het nieuwe filter is niet aangemaakt"
@@ -5105,14 +5205,18 @@ msgstr ""
 "Het is niet gelukt om het afbeeldingsbestand in te voegen. Controleer of de "
 "grootte de limiet niet overschrijdt."
 
-msgid "Failed to update_art for "
-msgstr "Het is niet gelukt om de afbeelding bij te werken voor"
+#, php-format
+msgid "Failed to update art for %s"
+msgstr ""
 
 #, php-format
 msgid "%s and %d more item"
 msgid_plural "%s and %d more items"
 msgstr[0] "%s en nog %d artikel"
 msgstr[1] "%s en %d extra artikelen"
+
+msgid "Nothing to download"
+msgstr ""
 
 msgid "Broadcast has been deleted"
 msgstr "De uitzending is verwijderd"
@@ -5187,6 +5291,9 @@ msgstr "Beoordelingen"
 #, php-format
 msgid "%s - Now Playing"
 msgstr "%s - Nu te beluisteren"
+
+msgid "This file is disabled"
+msgstr ""
 
 msgid "Playlist created"
 msgstr "Afspeellijst aangemaakt"
@@ -5447,8 +5554,15 @@ msgstr "Het nummer wordt verwijderd"
 msgid "Clean Expired Shared Objects"
 msgstr "Verlopen gedeelde objecten opschonen"
 
+msgid "Wanted Albums"
+msgstr "Gewilde albums"
+
 msgid "Update failed. Please check the logs for further information."
 msgstr "De update is mislukt. Raadpleeg de logbestanden voor meer informatie."
+
+#, php-format
+msgid "Database version too old, please upgrade to %s first"
+msgstr ""
 
 msgid "Video has been deleted"
 msgstr "De video is verwijderd"
@@ -5532,6 +5646,17 @@ msgstr "Dit pad hoort bij een bestaande Beets-catalogus: %s"
 msgid "Beets Database File"
 msgstr "Beets database bestand"
 
+msgid "Fetch songs from beets command over CLI."
+msgstr ""
+
+msgid ""
+"You have to ensure that the beets command ( beet ), the music directories "
+"and the Database file are accessible by the Webserver."
+msgstr ""
+
+msgid "Beets Catalog"
+msgstr ""
+
 msgid "Remote Catalog type was selected, but the path is not a URL"
 msgstr ""
 "Het catalogustype 'Op afstand' is geselecteerd, maar het pad is geen URL"
@@ -5539,55 +5664,101 @@ msgstr ""
 msgid "Beets Server URI"
 msgstr "Beets Server URI"
 
-msgid "Invalid \"dropbox-path\": "
-msgstr "Ongeldige \"dropbox-path\":"
+#, php-format
+msgid "Install Beets web plugin: %s"
+msgstr ""
+
+msgid "Start Beets web server"
+msgstr ""
+
+msgid ""
+"Specify URI including port (like http://localhost:8337). It will be shown "
+"when starting Beets web in console."
+msgstr ""
+
+msgid "Beets Remote Catalog"
+msgstr ""
+
+msgid ""
+"Error: App key, App secret and Dropbox code Required for Dropbox Catalogs"
+msgstr ""
 
 #, php-format
 msgid "Error: Catalog with %s already exists"
 msgstr "Fout: Er bestaat al een catalogus met de naam %s"
 
-msgid "Error: API Key, Secret and Access Token Required for Dropbox Catalogs"
+#, php-format
+msgid "Dropbox did not answer: %s"
 msgstr ""
-"Fout: API-sleutel, geheim en toegangstoken vereist voor Dropbox-catalogi"
 
-msgid "Invalid \"API key\", \"secret\", or \"access token\": "
-msgstr "Ongeldige \"API-sleutel\", \"geheim\" of \"toegangstoken\":"
+#, php-format
+msgid "Your Dropbox app folder has no folder %s"
+msgstr ""
+
+#, php-format
+msgid "Dropbox did not take the code: %s"
+msgstr ""
 
 msgid "Running Dropbox Remote Update"
 msgstr "Dropbox Remote Update uitvoeren"
 
-msgid "Access Token"
-msgstr "Toegangstoken"
-
-msgid "Get chunked files on analyze"
-msgstr "Bestanden in stukjes ophalen bij analyse"
-
-msgid "API Error: cannot connect to Dropbox."
-msgstr "API-fout: er kan geen verbinding worden gemaakt met Dropbox."
-
-msgid "Go to https://www.dropbox.com/developers/apps/create"
-msgstr "Ga naar https://www.dropbox.com/developers/apps/create"
-
-msgid "Select 'Dropbox API app'"
-msgstr "Kies 'Dropbox API-app'"
-
-msgid "Select 'Full Dropbox'"
-msgstr "Kies 'Volledige Dropbox'"
-
-msgid "Give a name to your application and create it"
-msgstr "Geef je applicatie een naam en maak deze aan"
-
-msgid "Click the 'Generate' button to create an Access Token"
-msgstr "Klik op de knop 'Genereren' om een toegangstoken aan te maken"
-
-msgid ""
-"Copy your App key and App secret and Access Token into the following fields."
+#, php-format
+msgid "On %s, create an app with %s and %s"
 msgstr ""
-"Kopieer je app-sleutel, app-geheim en toegangstoken naar de volgende velden."
+
+#, php-format
+msgid ""
+"Your music then goes in %s of your Dropbox, and Path below is a folder "
+"inside it"
+msgstr ""
+
+msgid "app name"
+msgstr ""
+
+#, php-format
+msgid "In its %s tab, tick %s and %s, then %s"
+msgstr ""
+
+#, php-format
+msgid "In its %s tab, copy the App key and the App secret here"
+msgstr ""
+
+msgid "App key"
+msgstr ""
+
+msgid "App secret"
+msgstr ""
+
+msgid "Paste the code Dropbox shows"
+msgstr ""
+
+msgid "Dropbox code"
+msgstr ""
+
+msgid "Dropbox Remote Catalog"
+msgstr ""
+
+msgid "The form expired, start again"
+msgstr ""
+
+msgid "Paste the code Dropbox shows after you allow Ampache"
+msgstr ""
+
+#, php-format
+msgid "Connect the Dropbox catalog \"%s\""
+msgstr ""
+
+msgid "Connect"
+msgstr ""
 
 #, php-format
 msgid "Catalog Update Finished.  Total Media: [%s]"
 msgstr "Catalogusupdate voltooid. Totaal aantal media: [%s]"
+
+#. HINT: filename (File path)
+#, php-format
+msgid "Removing song: \"%s\""
+msgstr "Nummer verwijderen: \"%s\""
 
 #, php-format
 msgid "Updated song: \"%s\""
@@ -5597,10 +5768,29 @@ msgstr "Bijgewerkt nummer: \"%s\""
 msgid "Song up to date: \"%s\""
 msgstr "Nummer up-to-date: '%s'"
 
-#. HINT: filename (File path)
 #, php-format
-msgid "Removing song: \"%s\""
-msgstr "Nummer verwijderen: \"%s\""
+msgid "Click %s, sign in if asked, and click %s"
+msgstr ""
+
+msgid "Allow Ampache on Dropbox"
+msgstr ""
+
+msgid "Allow"
+msgstr ""
+
+msgid ""
+"This Dropbox catalog is not connected yet, click \"Connect to Dropbox\" on "
+"its row"
+msgstr ""
+
+#, php-format
+msgid ""
+"Dropbox no longer accepts this catalog (%s), click \"Connect to Dropbox\" on"
+" its row to allow Ampache again"
+msgstr ""
+
+msgid "API Error: cannot connect to Dropbox."
+msgstr "API-fout: er kan geen verbinding worden gemaakt met Dropbox."
 
 msgid "Path was not specified"
 msgstr "Er is geen pad opgegeven"
@@ -5668,6 +5858,9 @@ msgstr "Alle bestanden zouden worden verwijderd. Niets doen"
 msgid "File was not found or is 0 Bytes: %s"
 msgstr "Het bestand is niet gevonden of is 0 bytes groot: %s"
 
+msgid "Local Catalog"
+msgstr ""
+
 msgid "Start scanning folders"
 msgstr "Begin met het scannen van mappen"
 
@@ -5719,9 +5912,6 @@ msgstr ""
 "Deze submap bevindt zich niet in een bestaande catalogus. De update kan niet"
 " worden verwerkt."
 
-msgid "No Update Needed"
-msgstr "Geen update nodig"
-
 msgid "Skipping catalog, already being processed"
 msgstr "Catalogus overslaan, wordt al verwerkt"
 
@@ -5760,6 +5950,9 @@ msgstr "Bezig met bijwerken van remote catalogus"
 msgid "URI"
 msgstr "URI"
 
+msgid "Ampache Remote Catalog"
+msgstr ""
+
 #. HINT: count of songs found
 #, php-format
 msgid "%s song was found"
@@ -5769,6 +5962,12 @@ msgstr[1] "%s nummers gevonden"
 
 msgid "Remote Catalog Updated"
 msgstr "Catalogus op afstand bijgewerkt"
+
+#. HINT: Song Title
+#. HINT: filename (file path)
+#, php-format
+msgid "Unable to insert song - %s"
+msgstr "Kan nummer niet invoegen - %s"
 
 msgid "Completed updating remote Catalog(s)."
 msgstr "De update van de externe catalogus(sen) is voltooid."
@@ -5854,11 +6053,8 @@ msgstr ""
 "De standaardinstelling is afgestemd op de standaardinstellingen voor de "
 "snelheidsbeperking van Seafile."
 
-msgid ""
-"After creating the Catalog, you must 'Make it ready' on the Catalog table."
+msgid "Seafile Remote Catalog"
 msgstr ""
-"Nadat u de catalogus hebt aangemaakt, moet u deze in de catalogustabel "
-"‘klaar maken’."
 
 #. HINT: filename (File path)
 #, php-format
@@ -5883,10 +6079,8 @@ msgstr "Dit pad hoort bij een bestaande Subsonic-catalogus: %s"
 msgid "Running Subsonic Remote Update"
 msgstr "Subsonic op afstand bijwerken"
 
-#. HINT: filename (file path)
-#, php-format
-msgid "Unable to insert song - %s"
-msgstr "Kan nummer niet invoegen - %s"
+msgid "Subsonic Remote Catalog"
+msgstr ""
 
 msgid "Completed updating Subsonic Catalog(s)"
 msgstr "Het bijwerken van de Subsonic-catalogus(sen) is voltooid"
@@ -5959,6 +6153,12 @@ msgstr ""
 msgid "Optimizing database tables"
 msgstr "Database tabellen optimaliseren"
 
+#, php-format
+msgid ""
+"%d items changed but garbage collection was skipped, run `run:updateCatalog "
+"-t` to update table mapping, counts and delete garbage data"
+msgstr ""
+
 msgid "The new path is invalid"
 msgstr "Het nieuwe pad is ongeldig"
 
@@ -5991,6 +6191,37 @@ msgstr "Bestand verwijderen: \"%s\""
 #, php-format
 msgid "Reading File: \"%s\""
 msgstr "Bestand lezen: \"%s\""
+
+#. HINT: count of wanted albums
+#, php-format
+msgid "%d wanted album the library already holds was skipped"
+msgid_plural "%d wanted albums the library already holds were skipped"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "There are no download attempts yet"
+msgstr ""
+
+msgid "ID"
+msgstr ""
+
+msgid "Detail"
+msgstr ""
+
+msgid "Enable `wanted` in the config to scan"
+msgstr ""
+
+#, php-format
+msgid "User %s was not found"
+msgstr ""
+
+#, php-format
+msgid "Artists scanned: %d"
+msgstr ""
+
+#, php-format
+msgid "Albums added: %d"
+msgstr ""
 
 msgid "Create a local media catalog"
 msgstr "Maak een lokale mediacatalogus aan"
@@ -6648,6 +6879,9 @@ msgstr "Voegt nieuwe mediabestanden toe en importeert afspeellijstbestanden"
 msgid "Optimizes database tables"
 msgstr "Optimaliseert databasetabellen"
 
+msgid "Skip the garbage collection that follows an update"
+msgstr ""
+
 msgid "Scan Local Catalog folders for folder browsing"
 msgstr "Lokale catalogusmappen scannen om door mappen te bladeren"
 
@@ -6656,6 +6890,9 @@ msgstr "Schakelt de PHP-geheugenlimiet tijdelijk uit"
 
 msgid "Update the local catalog called `some-catalog`"
 msgstr "Werk de lokale catalogus met de naam `some-catalog` bij"
+
+msgid "Options --garbage and --skip-garbage cannot be used together"
+msgstr ""
 
 msgid "Perform catalog actions for a single file"
 msgstr "Catalogusacties uitvoeren voor één bestand"
@@ -6727,6 +6964,32 @@ msgstr ""
 msgid "Failed to fix %s"
 msgstr ""
 
+msgid "Skip the wanted albums the library already holds"
+msgstr ""
+
+msgid "Skip wanted albums already in the library"
+msgstr ""
+
+msgid "List the latest download attempts"
+msgstr ""
+
+msgid "Show the last 20 download attempts"
+msgstr ""
+
+msgid ""
+"Add and accept the missing albums of favorite artists; nothing is searched "
+"or downloaded"
+msgstr ""
+
+msgid "Limit the scan to this username"
+msgstr ""
+
+msgid "Scan the favorite artists of every user"
+msgstr ""
+
+msgid "Scan the favorite artists of one user"
+msgstr ""
+
 msgid "Collection Items"
 msgstr "Collectiestukken"
 
@@ -6741,9 +7004,6 @@ msgstr "Items in de afspeellijst"
 
 msgid "Shoutbox Records"
 msgstr "Shoutbox Records"
-
-msgid "Wanted Albums"
-msgstr "Gewilde albums"
 
 #, php-format
 msgid ""
@@ -6782,7 +7042,7 @@ msgid "Database ID"
 msgstr "Database-ID"
 
 msgid "My Rating"
-msgstr ""
+msgstr "Mijn beoordeling"
 
 msgid "Rating (Average)"
 msgstr ""
@@ -7028,7 +7288,7 @@ msgstr ""
 msgid "Video Count"
 msgstr ""
 
-msgid "HTTPQ Active Instance"
+msgid "Controls an httpQ instance, requires Ampache's httpQ version"
 msgstr ""
 
 msgid "Instance Name"
@@ -7046,19 +7306,19 @@ msgstr "Gestopt"
 msgid "Paused"
 msgstr "Gepauzeerd"
 
-msgid "MPD Active Instance"
+msgid "Controls an instance of MPD"
 msgstr ""
 
-msgid "UPnP Active Instance"
+msgid "Controls a UPnP instance"
 msgstr ""
 
 msgid "URL"
 msgstr ""
 
-msgid "VLC Active Instance"
+msgid "Controls a VLC instance"
 msgstr ""
 
-msgid "XBMC Active Instance"
+msgid "Controls a XBMC instance"
 msgstr ""
 
 msgid "Ampache ASX Playlist"
@@ -7095,7 +7355,80 @@ msgstr ""
 msgid "by"
 msgstr "door"
 
+#, php-format
+msgid "Queuing %d accepted album that was never searched for"
+msgid_plural "Queuing %d accepted albums that were never searched for"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "It did not finish within a week, so it was given up on."
+msgstr ""
+
+#, php-format
+msgid "A file did not download (%s)."
+msgstr ""
+
+msgid "Waiting for MusicBrainz to give the number of tracks"
+msgstr ""
+
+#, php-format
+msgid "Searching for \"%s\""
+msgstr ""
+
+#, php-format
+msgid "Found by \"%1$s\": %2$s from %3$s, %4$s"
+msgstr ""
+
+#, php-format
+msgid "Searched %s"
+msgstr ""
+
+msgid "Soulseek refused some of the files, so the album would be incomplete."
+msgstr ""
+
+#, php-format
+msgid ""
+"%1$d responses, %2$d audio folders, %3$d without flac or mp3, %4$d not "
+"naming \"%5$s\", %6$d with the wrong track count%7$s%8$s"
+msgstr ""
+
+#, php-format
+msgid " (expected %s)"
+msgstr ""
+
+#, php-format
+msgid ", e.g. %s"
+msgstr ""
+
+msgid "No flac or mp3"
+msgstr ""
+
+msgid "Wrong track count"
+msgstr ""
+
+msgid "Too few files for an album"
+msgstr ""
+
+msgid "Name does not match"
+msgstr ""
+
+#, php-format
+msgid "%d files, as many as the release has"
+msgstr ""
+
+#, php-format
+msgid "%1$d files, close to the %2$d the release has"
+msgstr ""
+
+#, php-format
+msgid "%d files, the release track count is not known"
+msgstr ""
+
 msgid "Various Artists"
+msgstr ""
+
+#, php-format
+msgid "Setting Various Artists name to: %s"
 msgstr ""
 
 #, php-format
@@ -7122,10 +7455,11 @@ msgid "Destin: %s"
 msgstr ""
 
 #, php-format
-msgid "Don't overwrite an existing file: \"%s\""
+msgid "Sort: %s"
 msgstr ""
 
-msgid " Stars"
+#, php-format
+msgid "Don't overwrite an existing file: \"%s\""
 msgstr ""
 
 msgid "not rated yet"
@@ -7156,10 +7490,12 @@ msgstr ""
 msgid "View changes"
 msgstr ""
 
-msgid "Updating dependencies with `"
-msgstr "Update benodigdheden met"
+#, php-format
+msgid "Updating dependencies with `%s` ..."
+msgstr ""
 
-msgid "Updating npm build with `"
+#, php-format
+msgid "Updating npm build with `%s` ..."
 msgstr ""
 
 #. HINT: comma separated list of filesystem paths
@@ -7167,8 +7503,9 @@ msgstr ""
 msgid "Unable to update dependencies: the web server user cannot write to %s"
 msgstr ""
 
-msgid "Updating Ampache sources with `"
-msgstr "Update Ampache bronnen met"
+#, php-format
+msgid "Updating Ampache sources with `%s` ..."
+msgstr ""
 
 msgid ""
 "Unable to run the update: the PHP exec() function is disabled on this server"
@@ -7239,7 +7576,22 @@ msgstr ""
 msgid "Unable to update the database schema from version %s"
 msgstr ""
 
+#, php-format
+msgid ""
+"Warning: Unable to write to log (%s). Please check your log_path variable in"
+" ampache.cfg.php"
+msgstr ""
+
 msgid "You have Plugins that need an update!"
+msgstr ""
+
+msgid "Interface"
+msgstr "Interface"
+
+msgid "Options"
+msgstr ""
+
+msgid "Streaming"
 msgstr ""
 
 msgid "commented on"
@@ -7282,9 +7634,6 @@ msgstr "Het wachtwoord is ingesteld op: %s"
 msgid "You received a new private message from %s."
 msgstr ""
 
-msgid "Private Message"
-msgstr "Privé bericht"
-
 #. HINT: Ampache site_title
 #, php-format
 msgid "New User Registration at %s"
@@ -7299,8 +7648,8 @@ msgid ""
 msgstr ""
 
 msgid ""
-"To begin using your account, you must verify your e-mail address by vising "
-"the following link:"
+"To begin using your account, you must verify your e-mail address by visiting"
+" the following link:"
 msgstr ""
 
 msgid "A new user has registered, the following values were entered:"
@@ -7394,20 +7743,69 @@ msgstr ""
 msgid "Unknown Artist"
 msgstr "Onbekende artiest"
 
-msgid "Sonic similarity from an AudioMuse-AI server"
+#, php-format
+msgid "%1$s by %2$s finished downloading from %3$s."
 msgstr ""
 
-msgid "AudioMuse-AI server URL"
+#. HINT: list of audio formats, e.g. "FLAC, MP3"
+#, php-format
+msgid ""
+"Warning: the files are not all FLAC or all MP3 (%s). They may play badly, so"
+" you may want to download it again."
+msgstr ""
+
+msgid ""
+"The album will be in your library after the next catalog update, and leaves "
+"your wanted list then."
+msgstr ""
+
+#, php-format
+msgid "Wanted album downloaded: %s"
+msgstr ""
+
+#, php-format
+msgid "The %3$s download of %1$s by %2$s did not finish."
+msgstr ""
+
+#, php-format
+msgid "Wanted album download failed: %s"
+msgstr ""
+
+#, php-format
+msgid "No complete copy of %1$s by %2$s was found on %3$s."
+msgstr ""
+
+#, php-format
+msgid "Wanted album not found: %s"
+msgstr ""
+
+#, php-format
+msgid "To add it to the wanted list again, open: %s"
+msgstr ""
+
+#. HINT: count of albums
+#, php-format
+msgid ""
+"The scan of your favorite artists added %d missing album to the wanted list."
+msgid_plural ""
+"The scan of your favorite artists added %d missing albums to the wanted "
+"list."
+msgstr[0] ""
+msgstr[1] ""
+
+#. HINT: count of albums
+#, php-format
+msgid "And %d more."
+msgstr ""
+
+msgid "Missing albums found for your favorite artists"
+msgstr ""
+
+msgid "Sonic similarity from an AudioMuse-AI server"
 msgstr ""
 
 msgid "URL shorteners on shared links with Bit.ly"
 msgstr "URL-verkorters op gedeelde links met Bit.ly"
-
-msgid "Bit.ly Token"
-msgstr ""
-
-msgid "Bit.ly Group GUID"
-msgstr ""
 
 msgid "Bluesky share"
 msgstr "Bluesky delen"
@@ -7418,28 +7816,10 @@ msgstr ""
 msgid "Highlight"
 msgstr ""
 
-msgid "Catalog favorites max items"
-msgstr ""
-
-msgid "Catalog favorites grid view display"
-msgstr ""
-
-msgid "Plugin CSS order"
-msgstr ""
-
-msgid "Catalog favorites media row display"
-msgstr ""
-
 msgid "Song preview from Deezer"
 msgstr ""
 
 msgid "Discogs metadata integration"
-msgstr ""
-
-msgid "Discogs consumer key"
-msgstr ""
-
-msgid "Discogs secret"
 msgstr ""
 
 msgid "Facebook share"
@@ -7448,22 +7828,13 @@ msgstr "Facebook delen"
 msgid "Artist photos from Flickr"
 msgstr ""
 
-msgid "Flickr API key"
-msgstr ""
-
 msgid "Friend's Timeline on homepage"
 msgstr ""
 
 msgid "Friends Timeline"
 msgstr ""
 
-msgid "Friends timeline max items"
-msgstr ""
-
 msgid "Google Analytics statistics"
-msgstr ""
-
-msgid "Google Analytics Tracking ID"
 msgstr ""
 
 msgid "Show user's location with Google Maps"
@@ -7475,25 +7846,13 @@ msgstr ""
 msgid "Last activity"
 msgstr ""
 
-msgid "Google Maps API key"
-msgstr ""
-
 msgid "User's avatars from Gravatar"
 msgstr ""
 
 msgid "Automatically download accepted Wanted List albums with Headphones"
 msgstr ""
 
-msgid "Headphones URL"
-msgstr ""
-
-msgid "Headphones API key"
-msgstr ""
-
 msgid "Show Album dashboard sections on the homepage"
-msgstr ""
-
-msgid "Home Dashboard max items"
 msgstr ""
 
 msgid "Song preview from the iTunes Search API"
@@ -7502,55 +7861,25 @@ msgstr ""
 msgid "Scrobble songs you play to your Last.FM account"
 msgstr ""
 
-msgid "Last.FM Submit Challenge"
-msgstr ""
-
-msgid "Last.FM Grant URL"
-msgstr ""
-
 msgid "Users avatar's with Libravatar"
 msgstr ""
 
 msgid "Scrobble songs you play to your Libre.FM Account"
 msgstr ""
 
-msgid "Libre.FM Submit Challenge"
-msgstr ""
-
-msgid "Libre.FM Grant URL"
-msgstr ""
-
 msgid "Scrobble songs you play to your ListenBrainz Account"
-msgstr ""
-
-msgid "ListenBrainz User Token"
-msgstr ""
-
-msgid "ListenBrainz API URL"
 msgstr ""
 
 msgid "Get lyrics from an LrcLib compatible server"
 msgstr ""
 
-msgid "LrcLib site URL"
-msgstr ""
-
 msgid "Get lyrics from a public Lyrist instance"
-msgstr ""
-
-msgid "Lyrist API URL"
 msgstr ""
 
 msgid "Mastodon share"
 msgstr "Mastodon delen"
 
 msgid "Matomo statistics"
-msgstr ""
-
-msgid "Matomo Site ID"
-msgstr ""
-
-msgid "Matomo URL"
 msgstr ""
 
 msgid "MusicBrainz metadata integration"
@@ -7565,34 +7894,13 @@ msgstr "aan"
 msgid "PayPal - The safer, easier way to pay online!"
 msgstr ""
 
-msgid "PayPal ID"
-msgstr ""
-
-msgid "PayPal Currency Code"
-msgstr ""
-
 msgid "Personal favorites on homepage"
 msgstr ""
 
 msgid "Favorite Lists"
 msgstr ""
 
-msgid "Personal favorites on the homepage"
-msgstr ""
-
-msgid "Favorite Playlists"
-msgstr ""
-
-msgid "Favorite Smartlists"
-msgstr ""
-
 msgid "Piwik statistics"
-msgstr ""
-
-msgid "Piwik Site ID"
-msgstr ""
-
-msgid "Piwik URL"
 msgstr ""
 
 msgid "Popular songs on homepage, one per album and artist"
@@ -7616,9 +7924,6 @@ msgstr ""
 "startpagina. Het onderste paneel komt als eerste, en panelen met hetzelfde "
 "nummer behouden de volgorde waarin de plug-ins zijn geïnstalleerd."
 
-msgid "Popular variety max items"
-msgstr "Populaire variëteit: maximaal aantal artikelen"
-
 msgid "Raise the album and artist rating to match the highest song rating"
 msgstr ""
 
@@ -7639,33 +7944,6 @@ msgstr ""
 msgid ""
 "Writes the rating into the file itself, so it survives a rescan and follows "
 "the file elsewhere. Ampache must be able to write to your music files."
-msgstr ""
-
-msgid "Minimum star rating to match"
-msgstr ""
-
-msgid "When you love a track, flag the album and artist"
-msgstr ""
-
-msgid "Match rule for 1 Star ($play,$skip)"
-msgstr ""
-
-msgid "Match rule for 2 Stars"
-msgstr ""
-
-msgid "Match rule for 3 Stars"
-msgstr ""
-
-msgid "Match rule for 4 Stars"
-msgstr ""
-
-msgid "Match rule for 5 Stars"
-msgstr ""
-
-msgid "Match rule for Flags"
-msgstr ""
-
-msgid "Save ratings to file tags when changed"
 msgstr ""
 
 msgid "Right now: never applied."
@@ -7693,61 +7971,96 @@ msgstr ""
 msgid "RSS View"
 msgstr ""
 
-msgid "RSS Feed URL"
-msgstr ""
-
-msgid "RSS Feed max items"
-msgstr ""
-
 msgid "Shoutbox on homepage"
 msgstr ""
 
-msgid "Shoutbox on homepage max items"
+msgid ""
+"Download accepted Wanted List albums through a slskd server, the Soulseek "
+"network daemon"
+msgstr ""
+
+msgid "Search for and download the accepted wanted albums with slskd"
+msgstr ""
+
+msgid "Skip owned albums, then search and follow downloads (run it from cron)"
+msgstr ""
+
+msgid "Search for every pending album"
+msgstr ""
+
+msgid "Most slskd searches in one run, 0 for no limit"
+msgstr ""
+
+#, php-format
+msgid "Checked: %d"
+msgstr ""
+
+#, php-format
+msgid "Completed: %d"
+msgstr ""
+
+#, php-format
+msgid "Failed: %d"
+msgstr ""
+
+#, php-format
+msgid "Not Found: %d"
+msgstr ""
+
+#. HINT: count of albums
+#, php-format
+msgid "%d album is left for the next run"
+msgid_plural "%d albums are left for the next run"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid ""
+"Show how slskd results for an album are judged, without downloading anything"
+msgstr ""
+
+msgid "List every folder slskd found and why it is or is not used"
+msgstr ""
+
+msgid "Also judge the track count"
+msgstr ""
+
+msgid "Artist name"
+msgstr ""
+
+msgid "MusicBrainz release group id, to judge folders by its track count"
+msgstr ""
+
+msgid "Search text to send to slskd instead of the artist and album"
+msgstr ""
+
+msgid "Use the slskd settings of this username"
+msgstr ""
+
+msgid "Most folders to list, 0 for all"
+msgstr ""
+
+msgid "Set the slskd URL and API key first"
+msgstr ""
+
+msgid "Used"
+msgstr ""
+
+msgid "Verdict"
 msgstr ""
 
 msgid "Control bandwidth per user"
 msgstr ""
 
-msgid "Stream control maximal bandwidth (month)"
-msgstr ""
-
-msgid "Stream control bandwidth history (days)"
-msgstr ""
-
-msgid "Stream control maximal bandwidth per IP (month)"
-msgstr ""
-
 msgid "Control hits per user"
 msgstr ""
 
-msgid "Stream control maximal hits"
-msgstr ""
-
-msgid "Stream control hits history (days)"
-msgstr ""
-
-msgid "Stream control maximal hits per IP"
-msgstr ""
-
 msgid "Control time per user"
-msgstr ""
-
-msgid "Stream control maximal time (minutes)"
-msgstr ""
-
-msgid "Stream control time history (days)"
-msgstr ""
-
-msgid "Stream control maximal time per IP (minutes)"
 msgstr ""
 
 msgid "Telegram share"
 msgstr ""
 
 msgid "TheAudioDb metadata integration"
-msgstr ""
-
-msgid "TheAudioDb API key"
 msgstr ""
 
 msgid "X (Twitter) share"
@@ -7758,15 +8071,6 @@ msgstr ""
 
 msgid "URL shorteners on shared links with YOURLS"
 msgstr "URL-verkorters voor gedeelde links met YOURLS"
-
-msgid "YOURLS domain name"
-msgstr ""
-
-msgid "YOURLS use IDN"
-msgstr ""
-
-msgid "YOURLS API key"
-msgstr ""
 
 msgid "Album MusicBrainzID"
 msgstr "Albums MusicBrainzID"
@@ -8350,6 +8654,18 @@ msgstr "Chinees"
 msgid "Zulu"
 msgstr "Zoeloe"
 
+msgid "Downloading"
+msgstr ""
+
+msgid "Not Found"
+msgstr ""
+
+msgid "ignored"
+msgstr ""
+
+msgid "accepted"
+msgstr ""
+
 msgid "Accept"
 msgstr "Akkoord"
 
@@ -8509,10 +8825,6 @@ msgid "before (x) days ago"
 msgstr ""
 
 #: Search::BASE_TYPES
-msgid "contains"
-msgstr ""
-
-#: Search::BASE_TYPES
 msgid "does not contain"
 msgstr ""
 
@@ -8624,10 +8936,6 @@ msgstr ""
 msgid "sounds like"
 msgstr ""
 
-#: Search::BASE_TYPES
-msgid "starts with"
-msgstr ""
-
 # This file lists all translatable strings from the Ampache preference table
 # (descriptions and subcategories). It is generated from the source code by
 # ./gather-messages.sh [-gu|--getutds] - descriptions come from
@@ -8725,6 +9033,10 @@ msgid "Hide smartlists that match playlist names in Subsonic and API clients"
 msgstr ""
 
 #: Ampache preference description
+msgid "AudioMuse-AI server URL"
+msgstr ""
+
+#: Ampache preference description
 msgid "AutoUpdate last check time"
 msgstr ""
 
@@ -8742,6 +9054,14 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Bit.ly API key"
+msgstr ""
+
+#: Ampache preference description
+msgid "Bit.ly Group GUID"
+msgstr ""
+
+#: Ampache preference description
+msgid "Bit.ly Token"
 msgstr ""
 
 #: Ampache preference description
@@ -8810,6 +9130,22 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Check library item at import time and disable duplicates"
+msgstr ""
+
+#: Ampache preference description
+msgid "Catalog favorites grid view display"
+msgstr ""
+
+#: Ampache preference description
+msgid "Catalog favorites max items"
+msgstr ""
+
+#: Ampache preference description
+msgid "Catalog favorites media row display"
+msgstr ""
+
+#: Ampache preference description
+msgid "Plugin CSS order"
 msgstr ""
 
 #: Ampache preference description
@@ -8900,6 +9236,14 @@ msgid "Custom metadata - Disable these fields"
 msgstr ""
 
 #: Ampache preference description
+msgid "Discogs consumer key"
+msgstr ""
+
+#: Ampache preference description
+msgid "Discogs secret"
+msgstr ""
+
+#: Ampache preference description
 msgid "Allow Downloads"
 msgstr ""
 
@@ -8958,7 +9302,15 @@ msgid "Show MusicBrainz search icon on library items"
 msgstr ""
 
 #: Ampache preference description
+msgid "Flickr API key"
+msgstr ""
+
+#: Ampache preference description
 msgid "Force HTTP playback regardless of port"
+msgstr ""
+
+#: Ampache preference description
+msgid "Friends timeline max items"
 msgstr ""
 
 #: Ampache preference description
@@ -8971,6 +9323,22 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Allow Geolocation"
+msgstr ""
+
+#: Ampache preference description
+msgid "Google Maps API key"
+msgstr ""
+
+#: Ampache preference description
+msgid "Google Analytics Tracking ID"
+msgstr ""
+
+#: Ampache preference description
+msgid "Headphones API key"
+msgstr ""
+
+#: Ampache preference description
+msgid "Headphones URL"
 msgstr ""
 
 #: Ampache preference description
@@ -9002,6 +9370,14 @@ msgid "Show all media types in Recently Played"
 msgstr ""
 
 #: Ampache preference description
+msgid "Home Dashboard max items"
+msgstr ""
+
+#: Ampache preference description
+msgid "HTTPQ Active Instance"
+msgstr ""
+
+#: Ampache preference description
 msgid "Use Dashboard links for the index page header"
 msgstr ""
 
@@ -9014,6 +9390,14 @@ msgid "Default webplayer volume"
 msgstr ""
 
 #: Ampache preference description
+msgid "Last.FM Submit Challenge"
+msgstr ""
+
+#: Ampache preference description
+msgid "Last.FM Grant URL"
+msgstr ""
+
+#: Ampache preference description
 msgid ""
 "Alphabet browsing by default for following library items (album,artist,...)"
 msgstr ""
@@ -9023,11 +9407,43 @@ msgid "Library item context menu"
 msgstr ""
 
 #: Ampache preference description
+msgid "Libre.FM Submit Challenge"
+msgstr ""
+
+#: Ampache preference description
+msgid "Libre.FM Grant URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "ListenBrainz API URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "ListenBrainz User Token"
+msgstr ""
+
+#: Ampache preference description
 msgid "Localplay Access"
 msgstr ""
 
 #: Ampache preference description
 msgid "Lock Songs"
+msgstr ""
+
+#: Ampache preference description
+msgid "LrcLib site URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "Lyrist API URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "Matomo Site ID"
+msgstr ""
+
+#: Ampache preference description
+msgid "Matomo URL"
 msgstr ""
 
 #: Ampache preference description
@@ -9041,6 +9457,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Lock this user into the mini player interface"
+msgstr ""
+
+#: Ampache preference description
+msgid "MPD Active Instance"
 msgstr ""
 
 #: Ampache preference description
@@ -9076,7 +9496,35 @@ msgid "Show an icon for the page type in the browser tab title"
 msgstr ""
 
 #: Ampache preference description
+msgid "PayPal ID"
+msgstr ""
+
+#: Ampache preference description
+msgid "PayPal Currency Code"
+msgstr ""
+
+#: Ampache preference description
 msgid "API sessions do not expire"
+msgstr ""
+
+#: Ampache preference description
+msgid "Personal favorites on the homepage"
+msgstr ""
+
+#: Ampache preference description
+msgid "Favorite Playlists"
+msgstr ""
+
+#: Ampache preference description
+msgid "Favorite Smartlists"
+msgstr ""
+
+#: Ampache preference description
+msgid "Piwik Site ID"
+msgstr ""
+
+#: Ampache preference description
+msgid "Piwik URL"
 msgstr ""
 
 #: Ampache preference description
@@ -9104,6 +9552,10 @@ msgid "Popular Threshold"
 msgstr ""
 
 #: Ampache preference description
+msgid "Popular variety max items"
+msgstr "Populaire variëteit: maximaal aantal artikelen"
+
+#: Ampache preference description
 msgid "Enable QuickConnect service"
 msgstr "De SnelVerbinding-service inschakelen"
 
@@ -9120,11 +9572,55 @@ msgid "Hide albums and artists rated this many stars or fewer"
 msgstr ""
 
 #: Ampache preference description
+msgid "Match rule for Flags"
+msgstr ""
+
+#: Ampache preference description
+msgid "When you love a track, flag the album and artist"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 1 Star ($play,$skip)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 2 Stars"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 3 Stars"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 4 Stars"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 5 Stars"
+msgstr ""
+
+#: Ampache preference description
+msgid "Minimum star rating to match"
+msgstr ""
+
+#: Ampache preference description
+msgid "Save ratings to file tags when changed"
+msgstr ""
+
+#: Ampache preference description
 msgid "Always show the rightbar"
 msgstr "Laat altijd de rechterbalk zien"
 
 #: Ampache preference description
 msgid "Rotate the api key and stream token when the account password changes"
+msgstr ""
+
+#: Ampache preference description
+msgid "RSS Feed URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "RSS Feed max items"
 msgstr ""
 
 #: Ampache preference description
@@ -9142,6 +9638,10 @@ msgstr ""
 #: Ampache preference description
 msgid "Allow Share"
 msgstr "Delen toestaan"
+
+#: Ampache preference description
+msgid "Shoutbox on homepage max items"
+msgstr ""
 
 #: Ampache preference description
 msgid "Show 'Album Artists' link in the main sidebar"
@@ -9279,6 +9779,18 @@ msgid "Artist slideshow inactivity time"
 msgstr ""
 
 #: Ampache preference description
+msgid "slskd API Key"
+msgstr ""
+
+#: Ampache preference description
+msgid "slskd Prefer FLAC"
+msgstr ""
+
+#: Ampache preference description
+msgid "slskd URL"
+msgstr ""
+
+#: Ampache preference description
 msgid "Show current song in Web player page title"
 msgstr ""
 
@@ -9288,6 +9800,42 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Enable URL Rewriting"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control bandwidth history (days)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal bandwidth per IP (month)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal bandwidth (month)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control hits history (days)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal hits per IP"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal hits"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control time history (days)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal time per IP (minutes)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal time (minutes)"
 msgstr ""
 
 #: Ampache preference description
@@ -9310,6 +9858,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Use single user data for Subsonic API responses"
+msgstr ""
+
+#: Ampache preference description
+msgid "TheAudioDb API key"
 msgstr ""
 
 #: Ampache preference description
@@ -9377,12 +9929,24 @@ msgid "Consider the user sender as the track's artist"
 msgstr ""
 
 #: Ampache preference description
+msgid "UPnP Active Instance"
+msgstr ""
+
+#: Ampache preference description
 msgid "Use UPnP backend"
 msgstr "Gebruik de UPnP-backend"
 
 #: Ampache preference description
 msgid "Browse by Original Year for albums (falls back to Year)"
 msgstr "Albums doorzoeken op oorspronkelijk jaar (valt terug op jaar)"
+
+#: Ampache preference description
+msgid "VLC Active Instance"
+msgstr ""
+
+#: Ampache preference description
+msgid "Wanted Notification Method"
+msgstr ""
 
 #: Ampache preference description
 msgid "Use WebDAV backend"
@@ -9408,6 +9972,22 @@ msgid ""
 msgstr ""
 "Verwijder nummers vóór het huidige nummer in de afspeellijst in de webplayer"
 " wanneer deze worden afgespeeld"
+
+#: Ampache preference description
+msgid "XBMC Active Instance"
+msgstr ""
+
+#: Ampache preference description
+msgid "YOURLS API key"
+msgstr ""
+
+#: Ampache preference description
+msgid "YOURLS domain name"
+msgstr ""
+
+#: Ampache preference description
+msgid "YOURLS use IDN"
+msgstr ""
 
 #: Ampache preference subcategory
 msgid "Api"
@@ -9436,10 +10016,6 @@ msgstr "Feature"
 #: Ampache preference subcategory
 msgid "Httpq"
 msgstr "Httpq"
-
-#: Ampache preference subcategory
-msgid "Interface"
-msgstr "Interface"
 
 #: Ampache preference subcategory
 msgid "Last.fm"
@@ -9484,10 +10060,6 @@ msgstr "Zijbalk"
 #: Ampache preference subcategory
 msgid "Transcoding"
 msgstr "Transcodering"
-
-#: Ampache preference subcategory
-msgid "Upnp"
-msgstr ""
 
 #: Ampache preference subcategory
 msgid "Vlc"

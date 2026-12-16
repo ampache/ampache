@@ -27,9 +27,11 @@ namespace Ampache\Module\Api\Method\Api8;
 
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Database\database_object;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
@@ -84,7 +86,7 @@ final class SmartlistCreate8Method implements MethodInterface
      *     auth: string,
      * } $input
      *
-     * @throws RequestParamMissingException
+     * @throws AccessFailedException|RequestParamMissingException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -94,6 +96,11 @@ final class SmartlistCreate8Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
+        // a guest cannot create a list, as in the web interface
+        if ($user->access < AccessLevelEnum::USER->value) {
+            throw new AccessFailedException(sprintf('Require: %s', AccessLevelEnum::USER->value));
+        }
+
         if (!array_key_exists('name', $input)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'name')

@@ -66,6 +66,14 @@ interface UserPlaylistRepositoryInterface
     public function collectGarbage(): void;
 
     /**
+     * The time a client's queue was stored, or `null` when it holds nothing
+     */
+    /**
+     * The client name of the user's queue with this id, null when the user has no such queue
+     */
+    public function getClientById(int $userId, int $queueId): ?string;
+
+    /**
      * The highest track position in a client's queue, which is what the queue length is counted by
      */
     public function getCount(int $userId, string $client): int;
@@ -92,6 +100,11 @@ interface UserPlaylistRepositoryInterface
     public function getName(int $userId, string $client): ?string;
 
     /**
+     * The numeric id of the user's queue for a client, given to the queue the first time it is asked for
+     */
+    public function getQueueId(int $userId, string $client): int;
+
+    /**
      * The queue of one client including its random and democratic items, in track order
      *
      * @return list<array<string, mixed>>
@@ -99,10 +112,7 @@ interface UserPlaylistRepositoryInterface
     public function getQueueItems(int $userId, string $client): array;
 
     /**
-     * The time a client's queue was stored, or `null` when it holds nothing
-     */
-    /**
-     * @return list<array{client: string, name: ?string, time: int, count: int}>
+     * @return list<array{id: int, client: string, name: ?string, time: int, count: int}>
      */
     public function getQueues(int $userId, bool $withStreams = false): array;
 

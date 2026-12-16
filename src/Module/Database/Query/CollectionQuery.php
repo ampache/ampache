@@ -219,7 +219,7 @@ final class CollectionQuery implements QueryInterface
                 break;
             case 'name':
             case 'title':
-                $sql = "`collection`.`name`, `collection`.`id`";
+                $sql = sprintf('`collection`.`name` %s, `collection`.`id`', $order);
                 break;
             case 'creation_date':
                 $sql = '`collection`.`date`';

@@ -168,7 +168,7 @@ final readonly class PreferenceCollector
 
         return new PreferenceItem(
             name: $name,
-            description: $row['description'],
+            description: T_($row['description']),
             type: PreferenceType::fromDatabase($row['type']),
             subcategory: ($row['subcategory'] === null || $row['subcategory'] === '') ? null : $row['subcategory'],
             level: $row['level'],

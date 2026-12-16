@@ -83,6 +83,10 @@ final class ObjectTypeGate
             return 'Enable: share';
         }
 
+        if ($type === 'label' && !$configContainer->get(ConfigurationKeyEnum::LABEL)) {
+            return 'Enable: label';
+        }
+
         if ($type === 'live_stream' && !$configContainer->get(ConfigurationKeyEnum::RADIO)) {
             return 'Enable: live_stream';
         }

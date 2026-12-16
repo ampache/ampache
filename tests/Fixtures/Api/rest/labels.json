@@ -16,7 +16,9 @@
             "creation_date": 1766102000,
             "mbid": null,
             "country": null,
-            "active": true
+            "active": true,
+            "art": "https:\/\/music.com.au\/image.php?object_id=6258&object_type=label&name=art.jpg",
+            "has_art": false
         },
         {
             "id": "3211",
@@ -32,7 +34,9 @@
             "creation_date": 1766102000,
             "mbid": null,
             "country": null,
-            "active": true
+            "active": true,
+            "art": "https:\/\/music.com.au\/image.php?object_id=3211&object_type=label&name=art.jpg",
+            "has_art": false
         }
     ]
 }

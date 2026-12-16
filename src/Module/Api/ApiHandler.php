@@ -34,6 +34,7 @@ use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Api8\Handshake8Method;
 use Ampache\Module\Api\Method\Api8\QuickConnectInitiate8Method;
 use Ampache\Module\Api\Method\Api8\QuickConnectStatus8Method;
+use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\LostPasswordMethod;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Method\PingMethod;
@@ -56,7 +57,9 @@ use Throwable;
 
 final class ApiHandler implements ApiHandlerInterface
 {
+    /** @var 3|4|5|6|8 */
     private static int $default = 6;
+
     private ConfigContainerInterface $configContainer;
 
     /** @var string[] */
@@ -95,6 +98,34 @@ final class ApiHandler implements ApiHandlerInterface
         $this->networkChecker  = $networkChecker;
         $this->dic             = $dic;
         $this->userRepository  = $userRepository;
+    }
+
+    /**
+     * Adds the http verb to a REST action: DELETE, PATCH and PUT name the `_delete`, `_edit` and `_create` methods
+     */
+    public function applyRestVerb(string $action, string $method, ?string $type = null): string
+    {
+        // an empty action is handled by the api handler as a ping; don't let the http verb turn it into a suffix
+        if ($action === '') {
+            return $action;
+        }
+
+        // the preference methods are not named after the `user_preference` resource the path resolves to
+        if ($action === 'user_preference' && ($method === 'DELETE' || $method === 'PATCH')) {
+            return ($method === 'DELETE') ? 'preference_delete' : 'preference_edit';
+        }
+
+        // `bookmark` alone is the bookmark by its id; the media's own bookmark is what get_bookmark reads
+        if ($action === 'bookmark' && ($type === 'song' || $type === 'video' || $type === 'podcast_episode') && $method === 'GET') {
+            return 'get_bookmark';
+        }
+
+        return match ($method) {
+            'DELETE' => $action . '_delete',
+            'PATCH' => $action . '_edit',
+            'PUT' => $action . '_create',
+            default => $action,
+        };
     }
 
     public function handle(
@@ -171,6 +202,28 @@ final class ApiHandler implements ApiHandlerInterface
             : null;
         $userId      = $user->id ?? -1;
         $api_version = (int) Preference::get_by_user($userId, 'api_force_version');
+        // -1 closes the API to this account, whatever version it asks for
+        if ($api_version === Api::FORCE_VERSION_BLOCKED && $user instanceof User) {
+            $this->logger->warning(
+                'API access is disabled for user ' . $userId,
+                [LegacyLogger::CONTEXT_TYPE => self::class]
+            );
+
+            return $response
+                ->withStatus(403)
+                ->withBody(
+                    $this->streamFactory->createStream(
+                        $output->error(
+                            Api::DEFAULT_VERSION,
+                            ErrorCodeEnum::ACCESS_CONTROL_NOT_ENABLED,
+                            'Access Denied',
+                            $action,
+                            'system'
+                        )
+                    )
+                );
+        }
+
         // a forced version must still be enabled, or any user could reopen an api the admin turned off
         if (
             !in_array($api_version, Api::API_VERSIONS)
@@ -181,14 +234,14 @@ final class ApiHandler implements ApiHandlerInterface
                 ? (int) substr((string) $version, 0, 1)
                 : $api_session;
 
-            // If you call api3 from json you don't get anything so change back to the latest version
-            if ($api_format == 'json' && $api_version == 3) {
-                $api_version = self::$default;
-            }
-
             // roll up the version if you haven't enabled the older versions
             if ($api_version < 3) {
                 $api_version = 3;
+            }
+
+            // If you call api3 from json you don't get anything so change back to the latest version
+            if ($api_format == 'json' && $api_version == 3) {
+                $api_version = self::$default;
             }
             if ($api_version == 3 && !Preference::get_by_user($userId, 'api_enable_3')) {
                 $api_version = 4;
@@ -234,10 +287,16 @@ final class ApiHandler implements ApiHandlerInterface
             $header_auth
             && $user instanceof User
         ) {
+            $rawAuth       = $input['auth'];
             $input['auth'] = hash('sha256', $input['auth']);
+            // the hashed row is only a stand-in, so ending the session has to end the one the token names too
+            if ($action === 'goodbye') {
+                Session::destroy_api($rawAuth);
+            }
+
             if (!Session::read($input['auth'])) {
                 // clear any stale row under this id before recreating it
-                Session::destroy($input['auth']);
+                Session::destroy_api($input['auth']);
                 Session::create([
                     'apikey' => $input['auth'],
                     'username' => $user->username,
@@ -588,6 +647,14 @@ final class ApiHandler implements ApiHandlerInterface
     }
 
     /**
+     * The playlist add and remove paths bind the playlist as `filter`, so the item's own `type` must not be overwritten by the path
+     */
+    public function isListEditAction(string $action): bool
+    {
+        return in_array($action, ['playlist_add', 'playlist_add_song', 'playlist_remove', 'playlist_remove_song'], true);
+    }
+
+    /**
      * REST action handling
      */
     public function normalizeAction(
@@ -761,6 +828,12 @@ final class ApiHandler implements ApiHandlerInterface
             }
         }
 
+        $tail = rtrim($path, '/');
+        if (str_ends_with($tail, '/quickconnect/initiate') || str_ends_with($tail, '/quickconnect/status')) {
+            $input['action'] = 'quickconnect_' . substr($tail, strrpos($tail, '/') + 1);
+            unset($input['filter']);
+        }
+
         return $input;
     }
 
@@ -778,6 +851,7 @@ final class ApiHandler implements ApiHandlerInterface
             'bookmarks' => 'bookmark',
             'catalogs' => 'catalog',
             'collections' => 'collection',
+            'folders' => 'folder',
             'genres', 'tags' => 'genre',
             'labels' => 'label',
             'licenses' => 'license',
@@ -796,6 +870,25 @@ final class ApiHandler implements ApiHandlerInterface
             'videos' => 'video',
             default => str_replace('-', '_', $type),
         };
+    }
+
+    /**
+     * The first value of each key the REST rewrite binds from the path, which is the path's own value when the query string repeats it
+     *
+     * @return array<string, string>
+     */
+    public function pathBoundParameters(string $query): array
+    {
+        $bound = [];
+        foreach (explode('&', $query) as $pair) {
+            [$key, $value] = array_pad(explode('=', $pair, 2), 2, '');
+            $key           = urldecode($key);
+            if (in_array($key, ['version', 'action', 'type', 'filter', 'catalog'], true) && !array_key_exists($key, $bound)) {
+                $bound[$key] = urldecode($value);
+            }
+        }
+
+        return $bound;
     }
 
     /**
@@ -860,7 +953,12 @@ final class ApiHandler implements ApiHandlerInterface
 
                 $gatekeeper->extendSession($input['auth']);
 
-                return $response;
+                // an error written straight to the output still has to reach the client as a status
+                $errorCode = ($api_version >= 8) ? $output->getErrorCode() : null;
+
+                return ($errorCode !== null)
+                    ? $response->withStatus(Api::getHttpCode($errorCode))
+                    : $response;
             }
             $params = [$input];
 
@@ -929,7 +1027,8 @@ final class ApiHandler implements ApiHandlerInterface
                                     $error->getCode(),
                                     $error->getMessage(),
                                     $action,
-                                    $error->getType()
+                                    // a missing parameter names itself, as the error rules ask
+                                    ($error instanceof RequestParamMissingException) ? $error->getParameter() : $error->getType()
                                 )
                             )
                         );

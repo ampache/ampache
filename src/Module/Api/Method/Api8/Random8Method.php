@@ -26,10 +26,13 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api8;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
+use Ampache\Module\Api\Method\ObjectTypeGate;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -46,6 +49,7 @@ final class Random8Method implements MethodInterface
     public const string ACTION = 'random';
 
     public function __construct(
+        private ConfigContainerInterface $configContainer,
         private ModelFactoryInterface $modelFactory,
         private PodcastEpisodeRepositoryInterface $podcastEpisodeRepository,
         private VideoRepositoryInterface $videoRepository,
@@ -94,6 +98,11 @@ final class Random8Method implements MethodInterface
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'type')
             );
+        }
+
+        $gate = ObjectTypeGate::check($this->configContainer, $object_type);
+        if ($gate !== null) {
+            throw new AccessDeniedException($gate);
         }
 
         $object_id = $input['filter'] ?? null;

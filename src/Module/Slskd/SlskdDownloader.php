@@ -162,7 +162,8 @@ final readonly class SlskdDownloader implements SlskdDownloaderInterface
      */
     private function advance(User $user, SlskdConfig $config, array $download, ?Closure $progress = null, ?int &$budget = null): WantedDownloadStateEnum
     {
-        if (time() - $download['created'] > self::TIMEOUT) {
+        // only a download slskd was asked for can run out of time, an album still waiting for its search has done nothing yet
+        if ($download['state'] === WantedDownloadStateEnum::DOWNLOADING && time() - $download['updated'] > self::TIMEOUT) {
             return $this->fail($user, $download, T_('It did not finish within a week, so it was given up on.'));
         }
 

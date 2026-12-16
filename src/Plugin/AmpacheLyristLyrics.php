@@ -106,7 +106,7 @@ class AmpacheLyristLyrics extends AmpachePlugin implements PluginGetLyricsInterf
      */
     public function install(): bool
     {
-        return Preference::insert('lyrist_api_url', T_('Lyrist API URL'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('lyrist_api_url', 'Lyrist API URL', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
     }
 
     /**

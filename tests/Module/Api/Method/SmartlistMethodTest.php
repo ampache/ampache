@@ -58,6 +58,59 @@ class SmartlistMethodTest extends MockeryTestCase
         ];
     }
 
+    /**
+     * A bare number names the same smartlist, so the output is never asked for a playlist of that id
+     */
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleReadsABareNumberAsTheSmartlist(int $apiVersion): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+        $stream     = $this->mock(StreamInterface::class);
+        $smartlist  = $this->mock(Smartlist::class);
+
+        $result = 'some-result';
+
+        $this->modelFactory->shouldReceive('createSmartlist')
+            ->with(42, $user)
+            ->once()
+            ->andReturn($smartlist);
+
+        $smartlist->shouldReceive('isNew')
+            ->withNoArgs()
+            ->once()
+            ->andReturnFalse();
+        $smartlist->type = 'public';
+
+        // the resolved api version must reach the output untouched
+        $output->shouldReceive('playlists')
+            ->with($apiVersion, ['smart_42'], $user, 'some-auth', false, false)
+            ->once()
+            ->andReturn($result);
+
+        $response->shouldReceive('getBody')
+            ->withNoArgs()
+            ->once()
+            ->andReturn($stream);
+        $stream->shouldReceive('write')
+            ->with($result)
+            ->once();
+
+        $this->assertSame(
+            $response,
+            $this->subject->handle(
+                $gatekeeper,
+                $response,
+                $output,
+                ['filter' => '42', 'api_format' => 'json', 'auth' => 'some-auth'],
+                $user,
+                $apiVersion
+            )
+        );
+    }
+
     #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsErrorIfNotCollaborator(int $apiVersion): void
     {
