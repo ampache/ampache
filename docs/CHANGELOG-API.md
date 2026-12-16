@@ -54,6 +54,10 @@
 
 ### Fixed (860000)
 
+* `cond=flagged_by`, `rated_by` and `played_by` (ALL)
+  * Another user's activity is only listed to an admin or when that user allows `allow_personal_info_recent`
+* `users` (API6 and API8)
+  * Only an admin can list by `access` or `disabled`
 * REST
   * `PATCH` and `DELETE` on `preferences/{name}` edit and delete the preference instead of failing
   * `quickconnect/initiate` and `quickconnect/status` reach their methods

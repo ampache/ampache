@@ -35,6 +35,7 @@ use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Dba;
+use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\TmpBrowseRepositoryInterface;
@@ -555,7 +556,14 @@ class Query
             $filter = (explode(',', $condition));
             // a condition cannot swap the viewer a list is opened as
             if (!empty($filter[0]) && !in_array(strtolower($filter[0]), ['collection_open', 'playlist_open'], true)) {
-                $this->set_filter(strtolower($filter[0]), (($filter[1] ?? '') ?: null));
+                $key   = strtolower($filter[0]);
+                $value = (($filter[1] ?? '') ?: null);
+                // another user's activity is only listed when they share it; a refused user is swapped for an id no account has
+                if (in_array($key, ['flagged_by', 'played_by', 'rated_by'], true) && !$this->mayReadActivityOf((int) $value)) {
+                    $value = 2147483647;
+                }
+
+                $this->set_filter($key, $value);
             }
         }
     }
@@ -1604,5 +1612,12 @@ class Query
     private function _unserialize(string $data): mixed
     {
         return json_decode($data, true);
+    }
+
+    private function mayReadActivityOf(int $targetId): bool
+    {
+        return $targetId === $this->user_id
+            || Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, $this->user_id)
+            || (bool) Preference::get_by_user($targetId, 'allow_personal_info_recent');
     }
 }
