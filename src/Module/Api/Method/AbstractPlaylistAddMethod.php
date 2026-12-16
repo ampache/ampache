@@ -123,6 +123,10 @@ abstract class AbstractPlaylistAddMethod implements MethodInterface
         $playlist   = $this->modelFactory->createPlaylist((int) $input['filter']);
         $objectType = $input['object_type'] ?? $input['type'] ?? 'song';
 
+        if ($playlist->isNew()) {
+            throw new ResultEmptyException((string) $input['filter']);
+        }
+
         // confirm the correct data
         if (!$playlist->has_collaborate($user)) {
             throw new AccessFailedException(

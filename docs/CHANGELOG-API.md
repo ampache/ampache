@@ -54,6 +54,8 @@
 
 ### Fixed (860000)
 
+* `playlist_delete`, `smartlist_delete`, `playlist_add`, `playlist_remove`, `playlist_add_song`, `playlist_remove_song` (ALL)
+  * A playlist that does not exist is reported as not found instead of a success for an admin
 * `user_edit` (API6 and API8)
   * `disable=0` re-enables the edited account, not the caller's
   * An invalid `email` or `website` is refused instead of reported as updated

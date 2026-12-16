@@ -53,6 +53,7 @@ class PlaylistAdd8MethodTest extends MockeryTestCase
         $stream     = $this->mock(StreamInterface::class);
 
         $this->modelFactory->shouldReceive('createPlaylist')->with(5)->once()->andReturn($target);
+        $target->shouldReceive('isNew')->andReturnFalse();
         $target->shouldReceive('has_collaborate')->with($user)->andReturn(true);
 
         $this->modelFactory->shouldReceive('createPlaylist')->with(9)->once()->andReturn($source);
@@ -93,6 +94,7 @@ class PlaylistAdd8MethodTest extends MockeryTestCase
         $source     = $this->mock(Playlist::class);
 
         $this->modelFactory->shouldReceive('createPlaylist')->with(5)->once()->andReturn($target);
+        $target->shouldReceive('isNew')->andReturnFalse();
         $target->shouldReceive('has_collaborate')->with($user)->andReturn(true);
         // the target must never receive the foreign list's songs once the source list is refused as private
         $target->shouldNotReceive('add_songs');
@@ -110,6 +112,26 @@ class PlaylistAdd8MethodTest extends MockeryTestCase
             $output,
             ['filter' => '5', 'id' => '9', 'object_type' => 'playlist', 'api_format' => 'json', 'auth' => 'some-auth'],
             $user,
+            8
+        );
+    }
+
+    public function testHandleThrowsIfTheTargetListDoesNotExist(): void
+    {
+        $target = $this->mock(Playlist::class);
+        $target->shouldReceive('isNew')->andReturnTrue();
+        $target->shouldNotReceive('has_collaborate');
+        $target->shouldNotReceive('add_songs');
+        $this->modelFactory->shouldReceive('createPlaylist')->with(5)->once()->andReturn($target);
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '5', 'id' => '9', 'type' => 'playlist', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
             8
         );
     }

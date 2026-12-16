@@ -75,6 +75,12 @@ final class PlaylistRemoveSong4Method implements MethodInterface
         }
         ob_end_clean();
         $playlist = new Playlist((int) $input['filter']);
+        if ($playlist->isNew()) {
+            Api4::message('error', 'Library item not found', '404', $input['api_format']);
+
+            return $response;
+        }
+
         if (!$playlist->has_collaborate($user)) {
             Api4::message('error', 'Access denied to this playlist', '401', $input['api_format']);
 

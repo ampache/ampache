@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -83,6 +84,10 @@ final class SmartlistDeleteMethod implements MethodInterface
             (int) str_replace('smart_', '', $input['filter']),
             $user
         );
+        if ($smartlist->isNew()) {
+            throw new ResultEmptyException((string) $input['filter']);
+        }
+
         if (!$smartlist->has_access($user)) {
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)

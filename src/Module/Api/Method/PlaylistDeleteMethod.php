@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -80,6 +81,10 @@ final class PlaylistDeleteMethod implements MethodInterface
         }
 
         $playlist = $this->modelFactory->createPlaylist((int) $input['filter']);
+        if ($playlist->isNew()) {
+            throw new ResultEmptyException((string) $input['filter']);
+        }
+
         if (!$playlist->has_access($user)) {
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
