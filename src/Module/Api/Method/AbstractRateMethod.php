@@ -36,6 +36,7 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\library_item;
+use Ampache\Repository\Model\playlist_object;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -152,6 +153,14 @@ abstract class AbstractRateMethod implements MethodInterface
         /** @var library_item $item */
         $item = new $className($objectId);
         if ($item->isNew()) {
+            throw new ResultEmptyException(
+                (string) $objectId,
+                'id'
+            );
+        }
+
+        // a private list you cannot see answers like an id that does not exist
+        if ($item instanceof playlist_object && !$item->isVisible($user)) {
             throw new ResultEmptyException(
                 (string) $objectId,
                 'id'

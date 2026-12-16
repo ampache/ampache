@@ -54,6 +54,12 @@
 
 ### Fixed (860000)
 
+* `rate`, `flag` (API3, API4, API5, API6 and API8)
+  * A private playlist or smartlist you cannot see answers like an id that does not exist
+* `collection_add` (API8)
+  * A private playlist you cannot see answers like an id that does not exist
+* `shares`, `index` and `list` with `type=share` (API4, API5, API6 and API8)
+  * Anyone below manager only lists their own shares, with the total and the pages matching
 * `album_disk`, `album_disk_songs` (API8)
   * A disk of an album hidden from you, or in a catalog you cannot access, answers like an id that does not exist
 * `album_disks`, `album_disk` with `include=songs` (API8)

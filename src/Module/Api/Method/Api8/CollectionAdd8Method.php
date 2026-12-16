@@ -33,6 +33,7 @@ use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -47,13 +48,10 @@ final class CollectionAdd8Method implements MethodInterface
 
     public const string REST_ACTION = 'collection_items_create';
 
-    private CollectionRepositoryInterface $collectionRepository;
-
     public function __construct(
-        CollectionRepositoryInterface $collectionRepository,
-    ) {
-        $this->collectionRepository = $collectionRepository;
-    }
+        private readonly CollectionRepositoryInterface $collectionRepository,
+        private readonly ModelFactoryInterface $modelFactory,
+    ) {}
 
     /**
      * collection_add
@@ -118,6 +116,11 @@ final class CollectionAdd8Method implements MethodInterface
 
         // The object has to exist before it is curated, or the collection collects dangling ids.
         if (!$this->collectionRepository->objectExists($objectType, $objectId)) {
+            throw new ResultEmptyException((string) $objectId);
+        }
+
+        // a private playlist you cannot see answers like an id that does not exist
+        if ($objectType === 'playlist' && !$this->modelFactory->createPlaylist($objectId)->isVisible($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 

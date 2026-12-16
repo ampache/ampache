@@ -1227,6 +1227,18 @@ class Query
                 : $enabled_sql;
         }
 
+        // a share belongs to its creator, so only a manager browses the shares of others
+        if (
+            $type === 'share'
+            && !Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $this->user_id)
+        ) {
+            $share_sql = '`share`.`user` = ' . ($this->user_id ?? -1) . ' AND ';
+
+            $sql .= ($sql === "WHERE")
+                ? ' ' . $share_sql
+                : $share_sql;
+        }
+
         // each fragment ends in ' AND ', and a WHERE that collected no filters has to disappear completely
         if (str_ends_with($sql, ' AND ')) {
             $sql = substr($sql, 0, -5);
