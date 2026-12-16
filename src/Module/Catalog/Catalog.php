@@ -39,6 +39,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\GarbageCollector\CatalogGarbageCollectorInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\Exception\DatabaseException;
+use Ampache\Module\Label\LabelNameFilter;
 use Ampache\Module\Label\LabelNameFilterInterface;
 use Ampache\Module\Metadata\MetadataEnabledInterface;
 use Ampache\Module\Metadata\MetadataManagerInterface;
@@ -3179,7 +3180,7 @@ abstract class Catalog extends database_object
 
         // read the label from the file tags, not the database, or a label added to a file is never picked up
         $label_names = ($new_song->label && AmpConfig::get('label'))
-            ? self::getLabelNameFilter()->filter(array_filter(array_map(trim(...), explode(';', $new_song->label))))
+            ? self::getLabelNameFilter()->filter(LabelNameFilter::split($new_song->label))
             : [];
         if ($label_names !== []) {
             $labelRepository = self::getLabelRepository();

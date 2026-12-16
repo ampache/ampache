@@ -135,6 +135,13 @@ class LabelNameFilterTest extends TestCase
         self::assertFalse($this->subject->isIgnored('[no label]'));
     }
 
+    public function testSplitSeparatesPublishersOnSemicolonAndCutsToTheColumnLength(): void
+    {
+        self::assertSame(['EMI', 'Mafia Boy Music', 'Live To Prove'], LabelNameFilter::split(' EMI;Mafia Boy Music; ;Live To Prove; '));
+        self::assertSame([], LabelNameFilter::split(null));
+        self::assertSame([str_repeat('é', 80)], LabelNameFilter::split(str_repeat('é', 120)));
+    }
+
     protected function setUp(): void
     {
         $this->configContainer = $this->createMock(ConfigContainerInterface::class);

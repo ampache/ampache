@@ -34,6 +34,7 @@ use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\Exception\DatabaseException;
+use Ampache\Module\Label\LabelNameFilter;
 use Ampache\Module\Label\LabelNameFilterInterface;
 use Ampache\Module\Metadata\MetadataEnabledInterface;
 use Ampache\Module\Metadata\MetadataManagerInterface;
@@ -671,7 +672,7 @@ class Song extends database_object implements
         $composer         = $filtered_results['composer'];
         $label            = $filtered_results['label'];
         $label_names      = ($label && AmpConfig::get('label'))
-            ? self::getLabelNameFilter()->filter(array_filter(array_map('trim', explode(';', $label))))
+            ? self::getLabelNameFilter()->filter(LabelNameFilter::split($label))
             : [];
         foreach ($label_names as $label_name) {
             // create the label if missing; the album association is made below, once the album id is known
