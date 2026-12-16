@@ -54,6 +54,10 @@
 
 ### Fixed (860000)
 
+* `playlist_edit` (API4, API5, API6 and API8)
+  * A song in `items` that does not exist is refused before any track is replaced
+* `collection_edit`, `play_queue_save`, `playlist_folder_add` (API8)
+  * An object that does not exist is refused instead of stored, and a saved queue is kept
 * `flag` (API4, API5, API6 and API8)
   * A `flag` that is not a boolean is refused, and `flag=false` removes the flag in API4
 * `playlist_create` (API6 and API8)

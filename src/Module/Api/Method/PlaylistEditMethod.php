@@ -132,6 +132,15 @@ final class PlaylistEditMethod implements MethodInterface
             );
         }
 
+        // every song must exist before a track is replaced, so a bad id cannot cost the list a track
+        if ($hasCollab) {
+            foreach ($playlistEdit as $track => $song) {
+                if ($song > 0 && $track > 0 && $this->modelFactory->createSong((int) $song)->isNew()) {
+                    throw new ResultEmptyException((string) $song, 'items');
+                }
+            }
+        }
+
         $changeMade = false;
         if (
             $hasCollab

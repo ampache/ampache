@@ -30,6 +30,7 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\Playlist;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -101,6 +102,15 @@ final class PlaylistEdit4Method implements MethodInterface
 
             return $response;
         }
+        // every song must exist before a track is replaced, so a bad id cannot cost the list a track
+        foreach ($playlist_edit as $track => $song) {
+            if ($song > 0 && $track > 0 && (new Song((int) $song))->isNew()) {
+                Api4::message('error', 'Library item not found', '404', $input['api_format']);
+
+                return $response;
+            }
+        }
+
         $name = $input['name'] ?? $playlist->name;
         $type = $input['type'] ?? $playlist->type;
         // update name/type

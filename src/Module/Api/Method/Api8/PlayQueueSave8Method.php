@@ -30,6 +30,7 @@ use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -49,6 +50,7 @@ final class PlayQueueSave8Method implements MethodInterface
 
     public function __construct(
         private readonly UserPlaylistRepositoryInterface $playQueueRepository,
+        private readonly CollectionRepositoryInterface $collectionRepository,
     ) {}
 
     /**
@@ -121,6 +123,11 @@ final class PlayQueueSave8Method implements MethodInterface
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', 'id')
                 );
+            }
+
+            // checked before the saved queue is cleared, so a bad id cannot leave the user with an empty queue
+            if (!$this->collectionRepository->objectExists($type, (int) $id)) {
+                throw new ResultEmptyException($id);
             }
 
             $items[] = ['object_type' => $type, 'object_id' => (int) $id, 'track' => count($items) + 1];

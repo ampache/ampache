@@ -437,6 +437,11 @@ final readonly class PlaylistFolderRepository implements PlaylistFolderRepositor
             return false;
         }
 
+        // the type names its own table
+        if (!$this->connection->fetchOne(sprintf('SELECT `id` FROM `%s` WHERE `id` = ?;', $objectType), [$objectId])) {
+            return false;
+        }
+
         $folderId = $folderId ?? PlaylistFolder::ROOT;
         if (!$this->isOwnParent($user, $folderId)) {
             return false;

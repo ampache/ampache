@@ -37,6 +37,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Playlist;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Mockery\MockInterface;
 use Override;
@@ -152,6 +153,29 @@ class PlaylistEditMethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesASongThatDoesNotExistBeforeReplacingAnyTrack(int $apiVersion): void
+    {
+        $playlist = $this->mock(Playlist::class);
+        $user     = $this->mock(User::class);
+
+        $this->mockPlaylist($playlist, $user, 666, true, true);
+        $this->mockSong(8, false);
+        $this->mockSong(9, true);
+        $playlist->shouldNotReceive('set_by_track_number');
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'items' => '8,9', 'tracks' => '1,2', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleRefusesToHandThePlaylistToSomebodyElse(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
@@ -257,6 +281,7 @@ class PlaylistEditMethodTest extends MockeryTestCase
         $result   = 'track-result';
 
         $this->mockPlaylist($playlist, $user, $objectId, false, true);
+        $this->mockSong(9, false);
 
         $playlist->shouldReceive('set_by_track_number')
             ->with(9, 1)
@@ -471,5 +496,12 @@ class PlaylistEditMethodTest extends MockeryTestCase
             ->with($user)
             ->once()
             ->andReturn($hasCollab);
+    }
+
+    private function mockSong(int $songId, bool $isNew): void
+    {
+        $song = $this->mock(Song::class);
+        $song->shouldReceive('isNew')->andReturn($isNew);
+        $this->modelFactory->shouldReceive('createSong')->with($songId)->andReturn($song);
     }
 }
