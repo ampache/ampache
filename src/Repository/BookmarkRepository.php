@@ -82,7 +82,7 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
         int $objectId,
         int $updateDate,
         bool $latestOnly,
-    ): void {
+    ): int {
         if ($latestOnly) {
             $this->connection->query(
                 'DELETE FROM `bookmark` WHERE `user` = ? AND `comment` = ? AND `object_type` = ? AND `object_id` = ?;',
@@ -94,6 +94,8 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
             'INSERT INTO `bookmark` (`user`, `position`, `comment`, `object_type`, `object_id`, `creation_date`, `update_date`) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [$userId, $position, $comment, $objectType, $objectId, $updateDate, $updateDate]
         );
+
+        return $this->connection->getLastInsertedId();
     }
 
     public function delete(int $bookmarkId): void

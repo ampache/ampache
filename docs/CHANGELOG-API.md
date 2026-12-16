@@ -54,6 +54,10 @@
 
 ### Fixed (860000)
 
+* `bookmark_create` (API6 and API8)
+  * Returns the bookmark it created, not the newest one that matches
+* `bookmark_edit` (ALL)
+  * Without `client` the stored client is kept instead of emptied
 * `playlist_delete`, `smartlist_delete`, `playlist_add`, `playlist_remove`, `playlist_add_song`, `playlist_remove_song` (ALL)
   * A playlist that does not exist is reported as not found instead of a success for an admin
 * `user_edit` (API6 and API8)
