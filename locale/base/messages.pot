@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-14 09:14+1000\n"
+"POT-Creation-Date: 2026-12-16 16:23+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3203,6 +3203,9 @@ msgstr ""
 msgid "Always"
 msgstr ""
 
+msgid "Block API access"
+msgstr ""
+
 msgid "Off"
 msgstr ""
 
@@ -3543,7 +3546,8 @@ msgstr ""
 msgid ""
 "Answer every API client with this version regardless of what it asked for. 0 "
 "keeps the negotiated version, and a forced version is ignored unless that "
-"version is also enabled above."
+"version is also enabled above. Block API access refuses every API request "
+"from the account."
 msgstr ""
 
 msgid ""
@@ -7161,6 +7165,10 @@ msgid ""
 msgstr ""
 
 msgid "Unable to open ampache.sql"
+msgstr ""
+
+#, php-format
+msgid "Unable to create the tables: %s"
 msgstr ""
 
 #. HINT: Database version number
