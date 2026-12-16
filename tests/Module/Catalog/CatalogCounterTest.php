@@ -326,6 +326,22 @@ class CatalogCounterTest extends TestCase
         self::assertSame(0, $counts['video']);
     }
 
+    public function testGetStoredCountsFallsBackToTheServerCountsForAUserWithNoRows(): void
+    {
+        $this->userRepository->expects(static::once())
+            ->method('getUserData')
+            ->with(42, null)
+            ->willReturn([]);
+        $this->updateInfoRepository->expects(static::once())
+            ->method('getAllCounts')
+            ->willReturn(['song' => 50, 'album' => 5]);
+
+        $counts = $this->subject->getStoredCounts(42);
+
+        self::assertSame(50, $counts['song']);
+        self::assertSame(5, $counts['album']);
+    }
+
     public function testSetStoredCountIsWhatTheReadCacheFollows(): void
     {
         $this->updateInfoRepository->expects(static::once())

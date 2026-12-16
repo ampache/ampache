@@ -54,6 +54,12 @@
 
 ### Fixed (860000)
 
+* `playlist_songs`, `smartlist_songs` (API8)
+  * `playlisttrack` continues across pages instead of restarting at 1
+* `collection_items` (API8)
+  * JSON no longer applies `offset` twice, so a later page is not empty
+* `handshake`, `ping` (ALL)
+  * Counts for a user the garbage collection has not reached are the server counts, not 0
 * `timeline` (API6 and API8)
   * An unknown or private user gets an empty timeline instead of an empty body
 * `handshake` (ALL)

@@ -1991,7 +1991,9 @@ final class Xml8_Data
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
+        // a page continues the numbering of the pages before it
+        $playlist_track = ($full_xml && $this->limit !== null && ($this->count > $this->limit || $this->offset > 0)) ? $this->offset : 0;
+        $objects        = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
         $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
@@ -2000,8 +2002,6 @@ final class Xml8_Data
         Userflag::build_cache('song', $objects);
         Art::build_cache($objects, 'song');
         Stream::set_session($auth);
-
-        $playlist_track = 0;
 
         // Foreach the ids!
         foreach ($objects as $song_id) {

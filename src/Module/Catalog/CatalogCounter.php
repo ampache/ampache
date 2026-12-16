@@ -263,7 +263,12 @@ final class CatalogCounter implements CatalogCounterInterface
     {
         $stored = ($userId > 0)
             ? array_map(intval(...), $this->userRepository->getUserData($userId, null))
-            : $this->updateInfoRepository->getAllCounts();
+            : [];
+
+        // a user the garbage collection has not reached yet reads the server counts instead of zeros
+        if ($stored === []) {
+            $stored = $this->updateInfoRepository->getAllCounts();
+        }
 
         return array_merge(self::SERVER_COUNTS, $stored);
     }

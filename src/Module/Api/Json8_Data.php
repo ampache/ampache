@@ -1263,6 +1263,10 @@ final class Json8_Data
         $this->count = $this->count ?: count($ordered);
         $ordered     = Api::filter_objects($ordered, $this->count, $this->offset, $this->limit);
 
+        // the page is already cut, so the per type builders must not slice it again
+        $this->offset = 0;
+        $this->limit  = null;
+
         // `contents` rather than `items`, which the collection row already uses for the member count
         $JSON = self::_collection_row($collection) + [
             'contents' => $this->collection_contents($ordered, $user, $auth),
@@ -3519,10 +3523,11 @@ final class Json8_Data
     public function songs_array(array $objects, User $user, string $auth, bool $encode = true): array
     {
         Stream::set_session($auth);
-        $playlist_track = 0;
 
         $this->count = $this->count ?: count($objects);
-        $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $encode);
+        // a page continues the numbering of the pages before it
+        $playlist_track = ($encode && $this->limit !== null && ($this->count > $this->limit || $this->offset > 0)) ? $this->offset : 0;
+        $objects        = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $encode);
 
         Song::build_cache($objects);
         Rating::build_cache('song', $objects);
