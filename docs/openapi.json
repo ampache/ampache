@@ -1066,6 +1066,13 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "art": {
+            "type": "string",
+            "nullable": true
+          },
+          "has_art": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1082,7 +1089,9 @@
           "creation_date",
           "mbid",
           "country",
-          "active"
+          "active",
+          "art",
+          "has_art"
         ],
         "additionalProperties": true
       },
@@ -1110,6 +1119,13 @@
           "site_url": {
             "type": "string",
             "nullable": true
+          },
+          "art": {
+            "type": "string",
+            "nullable": true
+          },
+          "has_art": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1118,7 +1134,9 @@
           "url",
           "codec",
           "catalog",
-          "site_url"
+          "site_url",
+          "art",
+          "has_art"
         ],
         "additionalProperties": true
       },
@@ -5268,6 +5286,10 @@
           "items": {
             "type": "integer"
           },
+          "art": {
+            "type": "string",
+            "nullable": true
+          },
           "has_art": {
             "type": "boolean"
           },
@@ -5291,6 +5313,7 @@
           "type",
           "object_type",
           "items",
+          "art",
           "has_art",
           "creation_date",
           "last_update"
@@ -5373,6 +5396,10 @@
               "items": {
                 "type": "integer"
               },
+              "art": {
+                "type": "string",
+                "nullable": true
+              },
               "has_art": {
                 "type": "boolean"
               },
@@ -5402,6 +5429,7 @@
               "type",
               "object_type",
               "items",
+              "art",
               "has_art",
               "creation_date",
               "last_update",
@@ -19013,7 +19041,9 @@
                           "creation_date": 1766102000,
                           "mbid": null,
                           "country": null,
-                          "active": true
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=2&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "1",
@@ -19029,7 +19059,9 @@
                           "creation_date": 1766102000,
                           "mbid": null,
                           "country": null,
-                          "active": true
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=1&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "3",
@@ -19045,7 +19077,9 @@
                           "creation_date": 1766102000,
                           "mbid": null,
                           "country": null,
-                          "active": true
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=3&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "4",
@@ -19061,7 +19095,9 @@
                           "creation_date": 1766102000,
                           "mbid": null,
                           "country": null,
-                          "active": true
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=4&object_type=label&name=art.jpg",
+                          "has_art": false
                         }
                       ]
                     }
@@ -19187,7 +19223,9 @@
                           "creation_date": 1766102000,
                           "mbid": null,
                           "country": null,
-                          "active": true
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=2&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "1",
@@ -19203,7 +19241,9 @@
                           "creation_date": 1766102000,
                           "mbid": null,
                           "country": null,
-                          "active": true
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=1&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "3",
@@ -19219,7 +19259,9 @@
                           "creation_date": 1766102000,
                           "mbid": null,
                           "country": null,
-                          "active": true
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=3&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "4",
@@ -19235,7 +19277,9 @@
                           "creation_date": 1766102000,
                           "mbid": null,
                           "country": null,
-                          "active": true
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=4&object_type=label&name=art.jpg",
+                          "has_art": false
                         }
                       ]
                     }
@@ -19296,7 +19340,9 @@
                       "creation_date": 1766102000,
                       "mbid": null,
                       "country": null,
-                      "active": true
+                      "active": true,
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=label&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -20329,7 +20375,9 @@
                           "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                           "codec": "mp4",
                           "catalog": "1",
-                          "site_url": "http://www.hbr1.com/"
+                          "site_url": "http://www.hbr1.com/",
+                          "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "2",
@@ -20337,7 +20385,9 @@
                           "url": "http://ubuntu.hbr1.com:19800/trance.ogg",
                           "codec": "ogg",
                           "catalog": "1",
-                          "site_url": "http://www.hbr1.com/"
+                          "site_url": "http://www.hbr1.com/",
+                          "art": "https://music.com.au/image.php?object_id=2&object_type=live_stream&name=art.jpg",
+                          "has_art": false
                         }
                       ]
                     }
@@ -20429,7 +20479,9 @@
                       "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                       "codec": "mp4",
                       "catalog": "1",
-                      "site_url": "http://www.hbr1.com/"
+                      "site_url": "http://www.hbr1.com/",
+                      "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -20497,7 +20549,9 @@
                       "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                       "codec": "mp4",
                       "catalog": "1",
-                      "site_url": "http://www.hbr1.com/"
+                      "site_url": "http://www.hbr1.com/",
+                      "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -20550,7 +20604,9 @@
                       "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                       "codec": "mp4",
                       "catalog": "1",
-                      "site_url": "http://www.hbr1.com/"
+                      "site_url": "http://www.hbr1.com/",
+                      "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -20643,7 +20699,9 @@
                       "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                       "codec": "mp4",
                       "catalog": "1",
-                      "site_url": "http://www.hbr1.com/"
+                      "site_url": "http://www.hbr1.com/",
+                      "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -86299,7 +86357,9 @@
                             "creation_date": 1766102000,
                             "mbid": null,
                             "country": null,
-                            "active": true
+                            "active": true,
+                            "art": "https://music.com.au/image.php?object_id=3&object_type=label&name=art.jpg",
+                            "has_art": false
                           },
                           {
                             "id": "4",
@@ -86315,7 +86375,9 @@
                             "creation_date": 1766102000,
                             "mbid": null,
                             "country": null,
-                            "active": true
+                            "active": true,
+                            "art": "https://music.com.au/image.php?object_id=4&object_type=label&name=art.jpg",
+                            "has_art": false
                           }
                         ],
                         "playlist": [

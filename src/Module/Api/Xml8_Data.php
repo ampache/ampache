@@ -148,7 +148,7 @@ final class Xml8_Data
     /**
      * The opening tag and scalar fields of a collection, left unclosed so contents can be nested inside it.
      */
-    private static function _collection_row(Collection $collection): string
+    private static function _collection_row(Collection $collection, string $auth = ''): string
     {
         return "<collection id=\"" . $collection->getId() . "\">
 "
@@ -161,6 +161,8 @@ final class Xml8_Data
             . "	<object_type>" . ($collection->object_type ?? '') . "</object_type>
 "
             . "	<items>" . $collection->get_item_count() . "</items>
+"
+            . "	<art><![CDATA[" . Art::url($collection->getId(), 'collection', $auth) . "]]></art>
 "
             . "	<has_art>" . ((int) $collection->has_art()) . "</has_art>
 "
@@ -562,7 +564,7 @@ final class Xml8_Data
         $ordered     = Api::filter_objects($ordered, $this->count, $this->offset, $this->limit);
 
         // `contents` rather than `items`, which the collection row already uses for the member count
-        $string = self::_collection_row($collection) . "	<contents>
+        $string = self::_collection_row($collection, $auth) . "	<contents>
 ";
 
         $rendered = [];
@@ -599,7 +601,6 @@ final class Xml8_Data
      */
     public function collections(array $objects, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
-        unset($auth);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
@@ -613,7 +614,7 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= self::_collection_row($collection) . self::_placement_row($placements, 'collection', $collection->getId()) . "</collection>
+            $string .= self::_collection_row($collection, $auth) . self::_placement_row($placements, 'collection', $collection->getId()) . "</collection>
 ";
         }
 
@@ -1209,7 +1210,7 @@ final class Xml8_Data
                 $string .= $this->videos($objects, $user, $auth, false);
                 break;
             case 'live_stream':
-                $string .= $this->live_streams($objects, $user, false);
+                $string .= $this->live_streams($objects, $user, false, true, $auth);
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1222,7 +1223,7 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects
      */
-    public function labels(array $objects, User $user, bool $list = true, bool $full_xml = true): string
+    public function labels(array $objects, User $user, bool $list = true, bool $full_xml = true, string $auth = ''): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -1240,7 +1241,7 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= "<label id=\"$label_id\">\n\t<name><![CDATA[" . $label->get_fullname() . "]]></name>\n\t<artists><![CDATA[" . $label->get_artist_count() . "]]></artists>\n\t<summary><![CDATA[" . $label->summary . "]]></summary>\n\t<external_link><![CDATA[" . $label->get_link() . "]]></external_link>\n\t<address><![CDATA[" . $label->address . "]]></address>\n\t<category><![CDATA[" . $label->category . "]]></category>\n\t<email><![CDATA[" . $label->email . "]]></email>\n\t<website><![CDATA[" . $label->website . "]]></website>\n\t<user><![CDATA[" . $label->user . "]]></user>\n\t<creation_date>" . (int) $label->creation_date . "</creation_date>\n\t<mbid><![CDATA[" . $label->mbid . "]]></mbid>\n\t<country><![CDATA[" . $label->country . "]]></country>\n\t<active>" . ((bool) $label->active ? 1 : 0) . "</active>\n</label>\n";
+            $string .= "<label id=\"$label_id\">\n\t<name><![CDATA[" . $label->get_fullname() . "]]></name>\n\t<artists><![CDATA[" . $label->get_artist_count() . "]]></artists>\n\t<summary><![CDATA[" . $label->summary . "]]></summary>\n\t<external_link><![CDATA[" . $label->get_link() . "]]></external_link>\n\t<address><![CDATA[" . $label->address . "]]></address>\n\t<category><![CDATA[" . $label->category . "]]></category>\n\t<email><![CDATA[" . $label->email . "]]></email>\n\t<website><![CDATA[" . $label->website . "]]></website>\n\t<user><![CDATA[" . $label->user . "]]></user>\n\t<creation_date>" . (int) $label->creation_date . "</creation_date>\n\t<mbid><![CDATA[" . $label->mbid . "]]></mbid>\n\t<country><![CDATA[" . $label->country . "]]></country>\n\t<active>" . ((bool) $label->active ? 1 : 0) . "</active>\n\t<art><![CDATA[" . Art::url((int) $label_id, 'label', $auth) . "]]></art>\n\t<has_art>" . ($label->has_art() ? 1 : 0) . "</has_art>\n</label>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1309,7 +1310,7 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects
      */
-    public function live_streams(array $objects, User $user, bool $full_xml = true, bool $list = true): string
+    public function live_streams(array $objects, User $user, bool $full_xml = true, bool $list = true, string $auth = ''): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
@@ -1325,7 +1326,7 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= "<live_stream id=\"" . $live_stream_id . "\">\n\t<name><![CDATA[" . $live_stream->get_fullname() . "]]></name>\n\t<url><![CDATA[" . $live_stream->url . "]]></url>\n\t<codec><![CDATA[" . $live_stream->codec . "]]></codec>\n\t<catalog>" . $live_stream->catalog . "</catalog>\n\t<site_url><![CDATA[" . $live_stream->site_url . "]]></site_url>\n</live_stream>\n";
+            $string .= "<live_stream id=\"" . $live_stream_id . "\">\n\t<name><![CDATA[" . $live_stream->get_fullname() . "]]></name>\n\t<url><![CDATA[" . $live_stream->url . "]]></url>\n\t<codec><![CDATA[" . $live_stream->codec . "]]></codec>\n\t<catalog>" . $live_stream->catalog . "</catalog>\n\t<site_url><![CDATA[" . $live_stream->site_url . "]]></site_url>\n\t<art><![CDATA[" . Art::url((int) $live_stream_id, 'live_stream', $auth) . "]]></art>\n\t<has_art>" . ($live_stream->has_art() ? 1 : 0) . "</has_art>\n</live_stream>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1688,7 +1689,7 @@ final class Xml8_Data
                     $string .= "<genre>\n" . $this->genres($objects, $user, false, false) . "</genre>\n";
                     break;
                 case 'label':
-                    $string .= "<label>\n" . $this->labels($objects, $user, false, false) . "</label>\n";
+                    $string .= "<label>\n" . $this->labels($objects, $user, false, false, $auth) . "</label>\n";
                     break;
                 case 'user':
                     $string .= "<user>\n" . $this->users($objects, false) . "</user>\n";
@@ -1717,7 +1718,7 @@ final class Xml8_Data
                     $string .= $this->videos($objects, $user, $auth, false);
                     break;
                 case 'live_stream':
-                    $string .= $this->live_streams($objects, $user, false);
+                    $string .= $this->live_streams($objects, $user, false, true, $auth);
             }
         }
         $string .= "</search>";
@@ -2170,8 +2171,8 @@ final class Xml8_Data
             'artist' => $this->artists($ids, [], $user, $auth, false),
             'folder' => $this->folder_list($ids, $user, $auth, false),
             'genre' => $this->genres($ids, $user),
-            'label' => $this->labels($ids, $user),
-            'live_stream' => $this->live_streams($ids, $user, false),
+            'label' => $this->labels($ids, $user, true, true, $auth),
+            'live_stream' => $this->live_streams($ids, $user, false, true, $auth),
             'playlist' => $this->playlists($ids, $user, $auth, false, false),
             'podcast' => $this->podcasts($ids, $user, $auth),
             'podcast_episode' => $this->podcast_episodes($ids, $user, $auth, false),

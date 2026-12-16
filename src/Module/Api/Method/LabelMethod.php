@@ -102,7 +102,7 @@ final class LabelMethod implements MethodInterface
         }
 
         $response->getBody()->write(
-            $output->labels($apiVersion, [$objectId], $user, false)
+            $output->labels($apiVersion, [$objectId], $user, false, $input['auth'])
         );
 
         return $response;

@@ -288,6 +288,7 @@ interface ApiOutputInterface
         array $labels,
         User $user,
         bool $asObject = true,
+        string $auth = '',
     ): string;
 
     /**
@@ -318,6 +319,7 @@ interface ApiOutputInterface
         array $liveStreams,
         User $user,
         bool $asObject = true,
+        string $auth = '',
     ): string;
 
     /**

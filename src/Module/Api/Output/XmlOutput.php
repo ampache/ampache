@@ -388,12 +388,12 @@ final class XmlOutput implements ApiOutputInterface
      * @param 5|6|8 $apiVersion
      * @param array<int|string> $labels
      */
-    public function labels(int $apiVersion, array $labels, User $user, bool $asObject = true): string
+    public function labels(int $apiVersion, array $labels, User $user, bool $asObject = true, string $auth = ''): string
     {
         return match ($apiVersion) {
             5 => $this->xml5Data->labels($labels, $user),
-            6 => $this->xml6Data->labels($labels, $user),
-            8 => $this->xml8Data->labels($labels, $user, list: $asObject),
+            6 => $this->xml6Data->labels($labels, $user, $auth),
+            8 => $this->xml8Data->labels($labels, $user, list: $asObject, auth: $auth),
         };
     }
 
@@ -432,12 +432,12 @@ final class XmlOutput implements ApiOutputInterface
      * @param 5|6|8 $apiVersion
      * @param array<int|string> $liveStreams
      */
-    public function liveStreams(int $apiVersion, array $liveStreams, User $user, bool $asObject = true): string
+    public function liveStreams(int $apiVersion, array $liveStreams, User $user, bool $asObject = true, string $auth = ''): string
     {
         return match ($apiVersion) {
             5 => $this->xml5Data->live_streams($liveStreams, $user),
-            6 => $this->xml6Data->live_streams($liveStreams, $user),
-            8 => $this->xml8Data->live_streams($liveStreams, $user, list: $asObject),
+            6 => $this->xml6Data->live_streams($liveStreams, $user, true, $auth),
+            8 => $this->xml8Data->live_streams($liveStreams, $user, list: $asObject, auth: $auth),
         };
     }
 
@@ -658,7 +658,7 @@ final class XmlOutput implements ApiOutputInterface
         return match ($type) {
             'album' => $this->albums($apiVersion, $results, [], $user, $auth),
             'song_artist', 'album_artist', 'artist' => $this->artists($apiVersion, $results, [], $user, $auth),
-            'label' => $this->labels($apiVersion, $results, $user),
+            'label' => $this->labels($apiVersion, $results, $user, true, $auth),
             'playlist' => $this->playlists($apiVersion, $results, $user, $auth),
             'podcast' => $this->podcasts($apiVersion, $results, $user, $auth),
             'podcast_episode' => $this->podcastEpisodes($apiVersion, $results, $user, $auth),

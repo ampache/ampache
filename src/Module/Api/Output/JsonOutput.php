@@ -378,12 +378,12 @@ final class JsonOutput implements ApiOutputInterface
      * @param 5|6|8 $apiVersion
      * @param array<int|string> $labels
      */
-    public function labels(int $apiVersion, array $labels, User $user, bool $asObject = true): string
+    public function labels(int $apiVersion, array $labels, User $user, bool $asObject = true, string $auth = ''): string
     {
         return match ($apiVersion) {
             5 => $this->json5Data->labels($labels, $asObject),
-            6 => $this->json6Data->labels($labels, $asObject),
-            8 => $this->json8Data->labels($labels, $asObject),
+            6 => $this->json6Data->labels($labels, $asObject, $auth),
+            8 => $this->json8Data->labels($labels, $asObject, $auth),
         };
     }
 
@@ -422,12 +422,12 @@ final class JsonOutput implements ApiOutputInterface
      * @param 5|6|8 $apiVersion
      * @param array<int|string> $liveStreams
      */
-    public function liveStreams(int $apiVersion, array $liveStreams, User $user, bool $asObject = true): string
+    public function liveStreams(int $apiVersion, array $liveStreams, User $user, bool $asObject = true, string $auth = ''): string
     {
         return match ($apiVersion) {
             5 => $this->json5Data->live_streams($liveStreams, $asObject),
-            6 => $this->json6Data->live_streams($liveStreams, $asObject),
-            8 => $this->json8Data->live_streams($liveStreams, $asObject),
+            6 => $this->json6Data->live_streams($liveStreams, $asObject, $auth),
+            8 => $this->json8Data->live_streams($liveStreams, $asObject, $auth),
         };
     }
 
@@ -625,7 +625,7 @@ final class JsonOutput implements ApiOutputInterface
             $output['search'][$key] = match ($key) {
                 'album' => $this->albumsArray($apiVersion, $search, $user, $auth),
                 'song_artist', 'album_artist', 'artist' => $this->artistsArray($apiVersion, $search, $user, $auth),
-                'label' => $this->labelsArray($apiVersion, $search),
+                'label' => $this->labelsArray($apiVersion, $search, $auth),
                 'playlist' => $this->playlistsArray($apiVersion, $search, $user, $auth),
                 'podcast' => $this->podcastsArray($apiVersion, $search, $user, $auth),
                 'podcast_episode' => $this->podcastEpisodesArray($apiVersion, $search, $user, $auth),
@@ -683,7 +683,7 @@ final class JsonOutput implements ApiOutputInterface
         return match ($type) {
             'album' => $this->albums($apiVersion, $results, [], $user, $auth),
             'song_artist', 'album_artist', 'artist' => $this->artists($apiVersion, $results, [], $user, $auth),
-            'label' => $this->labels($apiVersion, $results, $user),
+            'label' => $this->labels($apiVersion, $results, $user, true, $auth),
             'playlist' => $this->playlists($apiVersion, $results, $user, $auth),
             'podcast' => $this->podcasts($apiVersion, $results, $user, $auth),
             'podcast_episode' => $this->podcastEpisodes($apiVersion, $results, $user, $auth),
@@ -953,11 +953,11 @@ final class JsonOutput implements ApiOutputInterface
      * @param array<int|string> $objects
      * @return array<mixed>
      */
-    private function labelsArray(int $apiVersion, array $objects): array
+    private function labelsArray(int $apiVersion, array $objects, string $auth): array
     {
         return match ($apiVersion) {
-            6 => $this->json6Data->labels_array($objects),
-            8 => $this->json8Data->labels_array($objects),
+            6 => $this->json6Data->labels_array($objects, $auth),
+            8 => $this->json8Data->labels_array($objects, $auth),
         };
     }
 

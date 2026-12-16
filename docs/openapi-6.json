@@ -745,6 +745,13 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "art": {
+            "type": "string",
+            "nullable": true
+          },
+          "has_art": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -761,7 +768,9 @@
           "creation_date",
           "mbid",
           "country",
-          "active"
+          "active",
+          "art",
+          "has_art"
         ],
         "additionalProperties": false
       },
@@ -812,6 +821,13 @@
           "site_url": {
             "type": "string",
             "nullable": true
+          },
+          "art": {
+            "type": "string",
+            "nullable": true
+          },
+          "has_art": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -820,7 +836,9 @@
           "url",
           "codec",
           "catalog",
-          "site_url"
+          "site_url",
+          "art",
+          "has_art"
         ],
         "additionalProperties": false
       },

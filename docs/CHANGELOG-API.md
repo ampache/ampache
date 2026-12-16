@@ -32,6 +32,10 @@
   * REST: `POST /podcast-episodes/{episode_id}/sync`
 * `update_podcast` (API8)
   * Optional `download`: `0` refreshes the feed only, `1` also downloads every pending episode
+* `label`, `live_stream` objects (API6 and API8)
+  * Return `art` and `has_art`, as albums and artists do
+* `collection` objects (API8)
+  * Return `art` beside `has_art`
 * Existing objects return more of their own properties (API6 and API8)
   * `playlist`: `creation_date`
   * `song`: `addition_time`, `update_time`, `skipcount`
