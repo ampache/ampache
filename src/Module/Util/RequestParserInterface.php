@@ -38,6 +38,11 @@ interface RequestParserInterface
     public function getFromRequest(string $variable): string;
 
     /**
+     * Verifies a form token carried in the query string and leaves it valid, for a stream a browser may reconnect
+     */
+    public function peekFormFromQuery(string $formName): bool;
+
+    /**
      * Verifies a single-use form token carried in the post, consuming it whether or not it matches
      */
     public function verifyForm(string $formName): bool;

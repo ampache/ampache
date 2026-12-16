@@ -33,6 +33,7 @@ use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\LegacyLogger;
+use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\CatalogRepositoryInterface;
 use Psr\Log\LoggerInterface;
@@ -48,6 +49,7 @@ final class SseApiApplication implements ApiApplicationInterface
         UiInterface $ui,
         private readonly CatalogRepositoryInterface $catalogRepository,
         private readonly LoggerInterface $logger,
+        private readonly RequestParserInterface $requestParser,
     ) {
         $this->ui = $ui;
     }
@@ -60,6 +62,13 @@ final class SseApiApplication implements ApiApplicationInterface
             return;
         }
         if (AmpConfig::get('demo_mode')) {
+            return;
+        }
+
+        // catalog_worker() puts the token in the url it hands the page, so a link from another site cannot start a worker
+        if (!$this->requestParser->peekFormFromQuery('catalog_worker')) {
+            $this->ui->accessDenied();
+
             return;
         }
 
