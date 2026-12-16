@@ -170,6 +170,10 @@ final class SearchGroupMethod implements MethodInterface
         $results = [];
         $counts  = [];
         foreach (self::GROUP_TYPES[$type] as $searchType) {
+            if (ObjectTypeGate::check($this->configContainer, $searchType) !== null) {
+                continue;
+            }
+
             $data['type'] = $searchType;
 
             $query                = Search::query(Search::prepare($data, $user));

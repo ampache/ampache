@@ -54,6 +54,8 @@
 
 ### Fixed (860000)
 
+* `search_group`, `random` (ALL)
+  * Labels, and any other type whose feature is disabled, are left out or refused instead of returned
 * `playlists`, `index`, `list` (ALL)
   * `cond=playlist_open,<id>` cannot list the playlists another user can see
 * `user_playlists` (ALL)
