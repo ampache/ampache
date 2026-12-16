@@ -58,6 +58,8 @@
 
 ### Fixed (860000)
 
+* `bookmark` (API8), `share` (API8), `get_art` (API8)
+  * A bookmark that is missing or not yours, a share you may not see and art that does not exist answer 404 with an error body, not `[]` or an empty body
 * REST
   * A value in the path wins over the same name in the query string or body, such as `GET albums/{id}?filter=other` or `?action=genres`
 * `user`, `followers`, `following`, `user_edit`, `user_delete`, `toggle_follow` (API8)

@@ -95,7 +95,9 @@ final class ShareMethod implements MethodInterface
         }
 
         $objectId = (int) $input['filter'];
-        if ($this->shareRepository->findById($objectId) === null) {
+        $share    = $this->shareRepository->findById($objectId);
+        // API8 refuses a share the caller may not see like one that is not there, as it lists none of them
+        if ($share === null || ($apiVersion === 8 && !$share->isAccessible($user))) {
             throw new ResultEmptyException(
                 (string) $objectId
             );

@@ -31,6 +31,7 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Art\Art;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -100,7 +101,7 @@ abstract class AbstractGetArtMethod implements MethodInterface
      *     api_format: string,
      *     auth: string,
      * } $input
-     * @throws AccessDeniedException|RequestParamMissingException
+     * @throws AccessDeniedException|RequestParamMissingException|ResultEmptyException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -155,7 +156,11 @@ abstract class AbstractGetArtMethod implements MethodInterface
 
         $image = $art->getImage($size, $fallback);
         if ($image === null) {
-            // art not found
+            // art not found; API8 says so in the body, as every other error does
+            if ($apiVersion === 8) {
+                throw new ResultEmptyException((string) $filter);
+            }
+
             return $response->withStatus(404);
         }
 
