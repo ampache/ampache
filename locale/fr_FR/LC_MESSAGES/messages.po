@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-14 09:14+1000\n"
+"POT-Creation-Date: 2026-12-16 16:23+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Fufroma, 2026\n"
 "Language-Team: French (France) (https://app.transifex.com/ampache/teams/40984/fr_FR/)\n"
@@ -3422,6 +3422,9 @@ msgstr "Jamais"
 msgid "Always"
 msgstr "Toujours"
 
+msgid "Block API access"
+msgstr "Bloquer l'accès à l'API"
+
 msgid "Off"
 msgstr "Inactif"
 
@@ -3920,11 +3923,13 @@ msgstr ""
 msgid ""
 "Answer every API client with this version regardless of what it asked for. 0"
 " keeps the negotiated version, and a forced version is ignored unless that "
-"version is also enabled above."
+"version is also enabled above. Block API access refuses every API request "
+"from the account."
 msgstr ""
-"Répondre à tous les clients de l'API avec cette version, quelle que soit "
-"celle demandée. 0 conserve la version négociée, et une version forcée est "
-"ignorée si elle n'est pas aussi activée ci-dessus."
+"Répondre à chaque client API avec cette version, quelle que soit celle qu'il"
+" a demandée. 0 garde la version négociée, et une version forcée est ignorée "
+"si elle n'est pas aussi activée ci-dessus. Bloquer l'accès à l'API refuse "
+"toutes les requêtes API du compte."
 
 msgid ""
 "Playlists whose name starts with this string are left out of API and "
@@ -7987,6 +7992,10 @@ msgstr ""
 
 msgid "Unable to open ampache.sql"
 msgstr "Impossible d'ouvrir ampache.sql"
+
+#, php-format
+msgid "Unable to create the tables: %s"
+msgstr "Impossible de créer les tables : %s"
 
 #. HINT: Database version number
 #, php-format

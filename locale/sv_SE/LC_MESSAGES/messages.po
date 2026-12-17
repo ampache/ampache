@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-14 09:14+1000\n"
+"POT-Creation-Date: 2026-12-16 16:23+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -851,7 +851,7 @@ msgid "Less Metadata"
 msgstr "Färre metadatafält"
 
 msgid "Re-tag"
-msgstr "Tagga om"
+msgstr "Märk om"
 
 msgid "Persistent"
 msgstr "Beständig"
@@ -3100,7 +3100,7 @@ msgid "Online"
 msgstr "Online"
 
 msgid "Trending"
-msgstr "Trendande"
+msgstr "Populära just nu"
 
 msgid "Found"
 msgstr "Hittades"
@@ -3365,6 +3365,9 @@ msgstr "Aldrig"
 
 msgid "Always"
 msgstr "Alltid"
+
+msgid "Block API access"
+msgstr ""
 
 msgid "Off"
 msgstr "Av"
@@ -3782,9 +3785,9 @@ msgid ""
 "playback type. Installing a Localplay plugin switches this on for every "
 "user."
 msgstr ""
-"Erbjud Localplay som uppspelningsläge. Det styr en spelare som körs "
-"tillsammans med servern. När en Localplay-insticksmodul installeras "
-"aktiveras läget för alla användare."
+"Erbjuder Localplay som uppspelningsläge för att styra en spelare som körs "
+"separat från servern. När en Localplay-insticksmodul installeras aktiveras "
+"läget för alla användare."
 
 msgid ""
 "Master switch for streaming. The server setting and the account preference "
@@ -3851,11 +3854,9 @@ msgstr ""
 msgid ""
 "Answer every API client with this version regardless of what it asked for. 0"
 " keeps the negotiated version, and a forced version is ignored unless that "
-"version is also enabled above."
+"version is also enabled above. Block API access refuses every API request "
+"from the account."
 msgstr ""
-"Svara alla API-klienter med den här versionen, oavsett vilken version de "
-"begärde. Värdet 0 behåller den förhandlade versionen. En tvingad version "
-"används bara om den också är aktiverad ovan."
 
 msgid ""
 "Playlists whose name starts with this string are left out of API and "
@@ -7812,6 +7813,10 @@ msgstr ""
 
 msgid "Unable to open ampache.sql"
 msgstr "Det gick inte att öppna ampache.sql"
+
+#, php-format
+msgid "Unable to create the tables: %s"
+msgstr ""
 
 #. HINT: Database version number
 #, php-format

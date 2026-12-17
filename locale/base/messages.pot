@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-16 16:23+1000\n"
+"POT-Creation-Date: 2026-12-17 12:34+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3146,6 +3146,15 @@ msgstr ""
 msgid "Name descending"
 msgstr ""
 
+msgid "Private Message"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Private Message and E-Mail"
+msgstr ""
+
 msgid "Send on Add"
 msgstr ""
 
@@ -3186,15 +3195,6 @@ msgid "4 Stars"
 msgstr ""
 
 msgid "5 Stars"
-msgstr ""
-
-msgid "Private Message"
-msgstr ""
-
-msgid "Email"
-msgstr ""
-
-msgid "Private Message and E-Mail"
 msgstr ""
 
 msgid "Never"
@@ -7230,6 +7230,16 @@ msgstr ""
 msgid "The password has been set to: %s"
 msgstr ""
 
+msgid "Stream limit reached"
+msgstr ""
+
+#. HINT: name of the limit (hits, time or bandwidth), number of days
+#, php-format
+msgid ""
+"You have reached your streaming limit for %1$s in the last %2$d days. "
+"Streaming resumes once your usage falls back under the limit."
+msgstr ""
+
 #, php-format
 msgid "You received a new private message from %s."
 msgstr ""
@@ -7643,10 +7653,19 @@ msgstr ""
 msgid "Control bandwidth per user"
 msgstr ""
 
+msgid "bandwidth"
+msgstr ""
+
 msgid "Control hits per user"
 msgstr ""
 
+msgid "hits"
+msgstr ""
+
 msgid "Control time per user"
+msgstr ""
+
+msgid "time"
 msgstr ""
 
 msgid "Telegram share"
@@ -9057,6 +9076,10 @@ msgid "Allow E-mail notifications"
 msgstr ""
 
 #: Ampache preference description
+msgid "Notification Method"
+msgstr ""
+
+#: Ampache preference description
 msgid "Now Playing filtered per user"
 msgstr ""
 
@@ -9514,10 +9537,6 @@ msgstr ""
 
 #: Ampache preference description
 msgid "VLC Active Instance"
-msgstr ""
-
-#: Ampache preference description
-msgid "Wanted Notification Method"
 msgstr ""
 
 #: Ampache preference description

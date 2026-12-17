@@ -527,6 +527,10 @@ msgid "Allow E-mail notifications"
 msgstr ""
 
 #: Ampache preference description
+msgid "Notification Method"
+msgstr ""
+
+#: Ampache preference description
 msgid "Now Playing filtered per user"
 msgstr ""
 
@@ -984,10 +988,6 @@ msgstr ""
 
 #: Ampache preference description
 msgid "VLC Active Instance"
-msgstr ""
-
-#: Ampache preference description
-msgid "Wanted Notification Method"
 msgstr ""
 
 #: Ampache preference description
