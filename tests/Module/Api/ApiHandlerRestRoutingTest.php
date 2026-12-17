@@ -119,6 +119,8 @@ class ApiHandlerRestRoutingTest extends TestCase
             'get a preference' => ['user_preference', 'GET', null, 'user_preference'],
             'get the bookmark of a song' => ['bookmark', 'GET', 'song', 'get_bookmark'],
             'get a bookmark by its id' => ['bookmark', 'GET', null, 'bookmark'],
+            'get the art of an album' => ['get_art', 'GET', 'album', 'get_art'],
+            'post the art of an album' => ['get_art', 'POST', 'album', 'upload_art'],
             'patch the bookmark of a song' => ['bookmark', 'PATCH', 'song', 'bookmark_edit'],
         ];
     }

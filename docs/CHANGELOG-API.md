@@ -27,6 +27,10 @@
 * `smartlist_create`, `smartlist_edit` (API8)
   * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
   * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`
+* `upload_art` (API8)
+  * Replace the art of an object with an image you send, as a multipart `upl` field or the raw request body
+  * Content managers may change any object, other users the ones they own
+  * REST: `POST /{type}/{id}/art` for albums, album disks, artists, playlists, podcasts, smartlists and songs
 * `podcast_episode_update` (API8)
   * Download one podcast episode, whatever its state; the episode is returned once its file exists
   * REST: `POST /podcast-episodes/{episode_id}/sync`

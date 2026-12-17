@@ -446,6 +446,7 @@ _UPLOAD_REQUEST_BODY = {
 
 BINARY_REQUEST_BODIES: dict[str, dict] = {
     "upload": _UPLOAD_REQUEST_BODY,
+    "upload_art": _UPLOAD_REQUEST_BODY,
 }
 
 BINARY_RESPONSES: dict[str, dict] = {
@@ -576,6 +577,7 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "update_from_tags",
         "update_podcast",
         "upload",
+        "upload_art",
     ),
     "put": (
         "collection_add",

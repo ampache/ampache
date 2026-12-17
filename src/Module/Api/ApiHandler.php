@@ -120,6 +120,11 @@ final class ApiHandler implements ApiHandlerInterface
             return 'get_bookmark';
         }
 
+        // `{type}/{id}/art` reads the image on GET and sets it on POST
+        if ($action === 'get_art' && $method === 'POST') {
+            return 'upload_art';
+        }
+
         return match ($method) {
             'DELETE' => $action . '_delete',
             'PATCH' => $action . '_edit',
