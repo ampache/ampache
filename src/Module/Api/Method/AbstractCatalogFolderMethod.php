@@ -90,7 +90,7 @@ abstract class AbstractCatalogFolderMethod implements MethodInterface
      * Single folder versions of catalog add, clean and verify.
      * Make sure you remember to urlencode those folder names!
      *
-     * folder  = (string) urlencode(FULL path to local folder)
+     * folder  = (string) urlencode(FULL path to a local folder inside the catalog)
      * task    = (string) 'add', 'clean', 'verify', 'remove' (can be comma separated)
      * catalog = (integer) $catalog_id
      *
@@ -152,13 +152,6 @@ abstract class AbstractCatalogFolderMethod implements MethodInterface
             );
         }
 
-        if (!file_exists($folder) && !in_array('clean', $tasks)) {
-            throw new ResultEmptyException(
-                $folder,
-                'folder'
-            );
-        }
-
         foreach ($tasks as $item) {
             if (!in_array($item, ['add', 'clean', 'verify', 'remove'])) {
                 $response->getBody()->write(
@@ -199,6 +192,15 @@ abstract class AbstractCatalogFolderMethod implements MethodInterface
             return $response;
         }
 
+        // a path outside the catalog answers the same as a missing one, so nothing says what exists on the server
+        /** @var Catalog_local $catalog */
+        if (!$catalog->containsPath($folder) || (!file_exists($folder) && !in_array('clean', $tasks))) {
+            throw new ResultEmptyException(
+                $folder,
+                'folder'
+            );
+        }
+
         [$type, $tables, $className] = match ($catalog->gather_types) {
             'podcast' => ['podcast_episode', ['podcast_episode', 'podcast'], Podcast_Episode::class],
             'video' => ['video', ['video'], Video::class],
@@ -219,7 +221,7 @@ abstract class AbstractCatalogFolderMethod implements MethodInterface
         foreach ($fileIds as $fileId) {
             /** @var Podcast_Episode|Song|Video $media */
             $media = new $className($fileId);
-            if ($media->isNew()) {
+            if ($media->isNew() || $media->getCatalogId() !== $catalog->getId()) {
                 continue;
             }
 

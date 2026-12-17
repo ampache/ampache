@@ -128,13 +128,6 @@ final class CatalogFile5Method implements MethodInterface
             );
         }
 
-        if (!file_exists($file) && !in_array('clean', $task)) {
-            throw new ResultEmptyException(
-                $file,
-                'file'
-            );
-        }
-
         $output_task = '';
         foreach ($task as $item) {
             if (!in_array($item, ['add', 'clean', 'verify', 'remove'])) {
@@ -191,6 +184,23 @@ final class CatalogFile5Method implements MethodInterface
                         'catalog'
                     )
                 )
+            );
+        }
+
+        // a path outside the catalog answers the same as a missing one, so nothing says what exists on the server
+        /** @var Catalog_local $catalog */
+        if (!$catalog->containsPath($file) || (!file_exists($file) && !in_array('clean', $task))) {
+            throw new ResultEmptyException(
+                $file,
+                'file'
+            );
+        }
+
+        // another catalog's item is not this catalog's to change
+        if ($media->isNew() === false && $media->getCatalogId() !== $catalog->getId()) {
+            throw new ResultEmptyException(
+                $file,
+                'file'
             );
         }
 

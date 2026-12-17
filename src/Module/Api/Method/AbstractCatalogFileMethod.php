@@ -85,7 +85,7 @@ abstract class AbstractCatalogFileMethod implements MethodInterface
      * Single file versions of catalog add, clean and verify.
      * Make sure you remember to urlencode those file names!
      *
-     * file    = (string) urlencode(FULL path to local file)
+     * file    = (string) urlencode(FULL path to a local file inside the catalog)
      * task    = (string) 'add', 'clean', 'verify', 'remove' (can be comma separated)
      * catalog = (integer) $catalog_id
      *
@@ -147,13 +147,6 @@ abstract class AbstractCatalogFileMethod implements MethodInterface
             );
         }
 
-        if (!file_exists($file) && !in_array('clean', $tasks)) {
-            throw new ResultEmptyException(
-                $file,
-                'file'
-            );
-        }
-
         foreach ($tasks as $item) {
             if (!in_array($item, ['add', 'clean', 'verify', 'remove'])) {
                 $response->getBody()->write(
@@ -194,11 +187,28 @@ abstract class AbstractCatalogFileMethod implements MethodInterface
             return $response;
         }
 
+        // a path outside the catalog answers the same as a missing one, so nothing says what exists on the server
+        /** @var Catalog_local $catalog */
+        if (!$catalog->containsPath($file) || (!file_exists($file) && !in_array('clean', $tasks))) {
+            throw new ResultEmptyException(
+                $file,
+                'file'
+            );
+        }
+
         [$type, $media] = match ($catalog->gather_types) {
             'podcast' => ['podcast_episode', new Podcast_Episode(Catalog::get_id_from_file($file, 'podcast_episode'))],
             'video' => ['video', new Video(Catalog::get_id_from_file($file, 'video'))],
             default => ['song', new Song(Catalog::get_id_from_file($file, 'song'))],
         };
+
+        // another catalog's item is not this catalog's to change
+        if ($media->isNew() === false && $media->getCatalogId() !== $catalog->getId()) {
+            throw new ResultEmptyException(
+                $file,
+                'file'
+            );
+        }
 
         foreach ($tasks as $item) {
             switch ($item) {

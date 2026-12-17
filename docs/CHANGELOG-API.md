@@ -74,6 +74,9 @@
 
 ### Fixed (860000)
 
+* `catalog_file` (API4, API5, API6, API8), `catalog_folder` (API6, API8)
+  * `file` and `folder` must be inside the catalog's path; any other path answers not found
+  * `verify`, `clean` and `remove` only change items of the catalog you name
 * `bookmark` (API8), `share` (API8), `get_art` (API8)
   * A missing or foreign bookmark, a share you may not see and missing art answer 404 with an error body
 * REST

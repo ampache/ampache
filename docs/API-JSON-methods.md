@@ -1705,7 +1705,7 @@ Make sure you remember to urlencode those file names!
 
 | Input    | Type   | Description                                                             | Optional |
 |----------|--------|-------------------------------------------------------------------------|---------:|
-| 'file'   | string | FULL path to local file                                                 |       NO |
+| 'file'   | string | FULL path to a local file inside the catalog                            |       NO |
 | 'task'   | string | `add`, `clean`, `verify`, `remove` (can include comma-separated values) |       NO |
 | 'filter' | string | $catalog_id                                                             |       NO |
 
@@ -1735,7 +1735,7 @@ Make sure you remember to urlencode those folder names!
 
 | Input    | Type   | Description                                                             | Optional |
 |----------|--------|-------------------------------------------------------------------------|---------:|
-| 'folder' | string | FULL path to local folder                                               |       NO |
+| 'folder' | string | FULL path to a local folder inside the catalog                          |       NO |
 | 'task'   | string | `add`, `clean`, `verify`, `remove` (can include comma-separated values) |       NO |
 | 'filter' | string | $catalog_id                                                             |       NO |
 
