@@ -7659,13 +7659,7 @@ msgstr ""
 msgid "Control hits per user"
 msgstr ""
 
-msgid "hits"
-msgstr ""
-
 msgid "Control time per user"
-msgstr ""
-
-msgid "time"
 msgstr ""
 
 msgid "Telegram share"

@@ -191,7 +191,7 @@ class AmpacheStreamHits extends AmpachePlugin implements PluginStreamControlInte
     private function notifyLimit(): void
     {
         if ($this->user instanceof User) {
-            $this->streamLimitNotifier->limitReached($this->user, 'hits', T_('hits'), $this->hits_days);
+            $this->streamLimitNotifier->limitReached($this->user, 'hits', mb_strtolower(T_('Hits')), $this->hits_days);
         }
     }
 }

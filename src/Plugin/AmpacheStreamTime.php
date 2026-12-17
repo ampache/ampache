@@ -204,7 +204,7 @@ class AmpacheStreamTime extends AmpachePlugin implements PluginStreamControlInte
     private function notifyLimit(): void
     {
         if ($this->user instanceof User) {
-            $this->streamLimitNotifier->limitReached($this->user, 'time', T_('time'), $this->time_days);
+            $this->streamLimitNotifier->limitReached($this->user, 'time', mb_strtolower(T_('Time')), $this->time_days);
         }
     }
 }
