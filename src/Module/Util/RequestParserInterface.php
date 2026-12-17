@@ -42,4 +42,9 @@ interface RequestParserInterface
      * a valid submit (by validating a session token).
      */
     public function verifyForm(string $formName): bool;
+
+    /**
+     * Verify a form token carried in the query string and leave it valid, for a stream a browser may reconnect
+     */
+    public function peekFormFromQuery(string $formName): bool;
 }

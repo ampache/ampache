@@ -27,6 +27,9 @@
 
 ### Fixed (693001)
 
+* `catalog_file` (API4, API5, API6), `catalog_folder` (API6)
+  * `file` and `folder` must be inside the catalog's path; any other path answers not found
+  * `verify`, `clean` and `remove` only change items of the catalog you name
 * `register`, `user_create` (API4, API5 and API6)
   * Spaces around the `username` and `email` are trimmed, as in Ampache8
 * `playlist_add` (API6)

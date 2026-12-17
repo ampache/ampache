@@ -84,12 +84,6 @@ final class CatalogFile5Method
 
             return false;
         }
-        if (!file_exists($file) && !in_array('clean', $task)) {
-            /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
-            Api5::error(ErrorCodeEnum::NOT_FOUND, sprintf(T_('Not Found: %s'), $file), self::ACTION, 'file', $input['api_format']);
-
-            return false;
-        }
         $output_task = '';
         foreach ($task as $item) {
             if (!in_array($item, ['add', 'clean', 'verify', 'remove'])) {
@@ -126,6 +120,22 @@ final class CatalogFile5Method
         }
 
         if ($catalog->catalog_type == 'local') {
+            // a path outside the catalog answers the same as a missing one, so nothing says what exists on the server
+            /** @var Catalog_local $catalog */
+            if (!$catalog->containsPath($file) || (!file_exists($file) && !in_array('clean', $task))) {
+                /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
+                Api5::error(ErrorCodeEnum::NOT_FOUND, sprintf(T_('Not Found: %s'), $file), self::ACTION, 'file', $input['api_format']);
+
+                return false;
+            }
+            // another catalog's item is not this catalog's to change
+            if ($media->isNew() === false && $media->getCatalogId() !== $catalog->getId()) {
+                /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
+                Api5::error(ErrorCodeEnum::NOT_FOUND, sprintf(T_('Not Found: %s'), $file), self::ACTION, 'file', $input['api_format']);
+
+                return false;
+            }
+
             foreach ($task as $item) {
                 switch ($item) {
                     case 'clean':

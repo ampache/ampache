@@ -31,6 +31,7 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
+use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\Catalog;
 
@@ -38,10 +39,14 @@ final class SseApiApplication implements ApiApplicationInterface
 {
     private UiInterface $ui;
 
+    private RequestParserInterface $requestParser;
+
     public function __construct(
         UiInterface $ui,
+        RequestParserInterface $requestParser,
     ) {
-        $this->ui = $ui;
+        $this->ui            = $ui;
+        $this->requestParser = $requestParser;
     }
 
     public function run(): void
@@ -52,6 +57,13 @@ final class SseApiApplication implements ApiApplicationInterface
             return;
         }
         if (AmpConfig::get('demo_mode')) {
+            return;
+        }
+
+        // catalog_worker() puts the token in the url it hands the page, so a link from another site cannot start a worker
+        if (!$this->requestParser->peekFormFromQuery('catalog_worker')) {
+            $this->ui->accessDenied();
+
             return;
         }
 
