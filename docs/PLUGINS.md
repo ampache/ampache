@@ -143,7 +143,7 @@ class AmpacheExample extends AmpachePlugin implements PluginNotifyInterface
 ```
 
 * Ampache sends its own message first, as a private message, an email or both, by the user's
-  `wanted_notify` preference. Then it calls `notify()` on every notify plugin that loads for that user.
+  `notify_method` preference. Then it calls `notify()` on every notify plugin that loads for that user.
 * `load(User $user)` has to return false for a user who has not set the plugin up, which is how a user opts in.
   Keep the plugin's own preferences per user so each person can point it at their own channel.
 * `notify()` is called from anything that reports to a user. Today that is the wanted scan and the wanted

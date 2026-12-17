@@ -17,7 +17,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Releases can be ignored to keep them on the list without fetching them, and owned albums are ignored
   * A missing artist lists every release type, and the wanted lists show each release's type
   * The user menu has a Wanted Albums link to your own list
-  * `wanted_notify` sends wanted results as a private message, an email or both
+  * `notify_method` sends wanted results and stream limit notices as a private message, an email or both
   * MusicBrainz lookups are kept for a week, so missing albums stay listed when a lookup fails
 * CLI
   * `wanted:scan` adds and accepts MusicBrainz albums of favorite artists, and needs `wanted` enabled
@@ -25,12 +25,12 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
   * `run:updateCatalog -k` and `run:updateCatalogFolder -k` skip garbage collection; run `-t` once at the end
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
-* Database 860007
+* Database 860008
   * New `rating_average`, `musicbrainz_cache`, `wanted_download` and `user_playlist_queue` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
   * New `song`.`file_sort`, `user_playlist`.`name` and `random_type` columns, and `tmp_playlist_data`.`random_type`
   * `random` items allowed in `tmp_playlist_data`, and `random` and `democratic` in `user_playlist`.`object_type`
-  * New `wanted_notify` and `webplayer_save_queue` preferences
+  * New `notify_method` and `webplayer_save_queue` preferences
   * Drop `catalog_dropbox`.`getchunk`, which did nothing
   * New indexes on `rating`, `user_flag`, `object_count`, `tag_map` and `artist`.`mbid`, for stats and genre lookups
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists

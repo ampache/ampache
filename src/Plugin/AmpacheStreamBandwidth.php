@@ -28,6 +28,7 @@ namespace Ampache\Plugin;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\System\Preference;
+use Ampache\Module\User\Notification\StreamLimitNotifierInterface;
 use Ampache\Module\Util\Graph;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\LibraryItemEnum;
@@ -62,6 +63,7 @@ class AmpacheStreamBandwidth extends AmpachePlugin implements PluginStreamContro
     private int $bandwidth_days   = 30;
     private int $bandwidth_ip_max = -1;
     private int $bandwidth_max    = 1024;
+    private ?User $user           = null;
 
     // These are internal settings used by this class, run this->load to fill them out
     private int $user_id = 0;
@@ -72,6 +74,7 @@ class AmpacheStreamBandwidth extends AmpachePlugin implements PluginStreamContro
     public function __construct(
         private readonly Graph $graph,
         private readonly StreamControlIpActivityRepositoryInterface $streamControlIpActivityRepository,
+        private readonly StreamLimitNotifierInterface $streamLimitNotifier,
     ) {
         $this->description = T_('Control bandwidth per user');
     }
@@ -102,6 +105,7 @@ class AmpacheStreamBandwidth extends AmpachePlugin implements PluginStreamContro
         $user->set_preferences();
         $data = $user->prefs;
 
+        $this->user          = $user;
         $this->user_id       = $user->id;
         $this->bandwidth_max = (int) ($data['stream_control_bandwidth_max']) ?: 1024;
 
@@ -152,6 +156,10 @@ class AmpacheStreamBandwidth extends AmpachePlugin implements PluginStreamContro
             $max           = $this->bandwidth_max * 1024 * 1024;
             debug_event('streambandwidth.plugin', 'Next stream bandwidth will be ' . $account_total . ' / ' . $max, 3);
             if ($account_total > $max) {
+                if (!$isGuest) {
+                    $this->notifyLimit();
+                }
+
                 return false;
             }
         }
@@ -194,5 +202,12 @@ class AmpacheStreamBandwidth extends AmpachePlugin implements PluginStreamContro
     public function upgrade(): bool
     {
         return true;
+    }
+
+    private function notifyLimit(): void
+    {
+        if ($this->user instanceof User) {
+            $this->streamLimitNotifier->limitReached($this->user, 'bandwidth', T_('bandwidth'), $this->bandwidth_days);
+        }
     }
 }

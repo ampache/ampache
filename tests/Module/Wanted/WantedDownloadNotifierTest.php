@@ -42,7 +42,7 @@ class WantedDownloadNotifierTest extends MockeryTestCase
     {
         $this->userNotifier->expects('notify')->withArgs(
             fn(User $to, string $subject, string $body, string $preference): bool => $to === $this->user
-                && $preference === 'wanted_notify'
+                && $preference === 'notify_method'
                 && str_contains($subject, 'Some Album')
                 && str_contains($body, 'from slskd')
                 && str_contains($body, 'show_missing&mbid=some-mbid')
