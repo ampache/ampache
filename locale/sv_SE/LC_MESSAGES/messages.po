@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-16 16:23+1000\n"
+"POT-Creation-Date: 2026-12-17 12:34+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -3309,6 +3309,15 @@ msgstr "Namn, stigande"
 msgid "Name descending"
 msgstr "Namn, fallande"
 
+msgid "Private Message"
+msgstr "Privat meddelande"
+
+msgid "Email"
+msgstr "E-post"
+
+msgid "Private Message and E-Mail"
+msgstr "Privat meddelande och e-post"
+
 msgid "Send on Add"
 msgstr "Skicka när något läggs till"
 
@@ -3350,15 +3359,6 @@ msgstr "4 stjärnor"
 
 msgid "5 Stars"
 msgstr "5 stjärnor"
-
-msgid "Private Message"
-msgstr "Privat meddelande"
-
-msgid "Email"
-msgstr "E-post"
-
-msgid "Private Message and E-Mail"
-msgstr "Privat meddelande och e-post"
 
 msgid "Never"
 msgstr "Aldrig"
@@ -7880,6 +7880,16 @@ msgstr ""
 msgid "The password has been set to: %s"
 msgstr "Lösenordet har ändrats till: %s"
 
+msgid "Stream limit reached"
+msgstr ""
+
+#. HINT: name of the limit (hits, time or bandwidth), number of days
+#, php-format
+msgid ""
+"You have reached your streaming limit for %1$s in the last %2$d days. "
+"Streaming resumes once your usage falls back under the limit."
+msgstr ""
+
 #, php-format
 msgid "You received a new private message from %s."
 msgstr "Du har fått ett nytt privat meddelande från %s."
@@ -8326,6 +8336,9 @@ msgstr "Bedömning"
 
 msgid "Control bandwidth per user"
 msgstr "Begränsa bandbredd per användare"
+
+msgid "bandwidth"
+msgstr ""
 
 msgid "Control hits per user"
 msgstr "Begränsa antalet träffar per användare"
@@ -9774,6 +9787,10 @@ msgid "Allow E-mail notifications"
 msgstr "Tillåt e-postaviseringar"
 
 #: Ampache preference description
+msgid "Notification Method"
+msgstr ""
+
+#: Ampache preference description
 msgid "Now Playing filtered per user"
 msgstr "Filtrera listan Spelas just nu per användare"
 
@@ -10245,10 +10262,6 @@ msgstr "Bläddra bland album efter ursprungligt årtal (annars efter årtal)"
 #: Ampache preference description
 msgid "VLC Active Instance"
 msgstr "Aktiv VLC-instans"
-
-#: Ampache preference description
-msgid "Wanted Notification Method"
-msgstr "Aviseringsmetod för önskelistan"
 
 #: Ampache preference description
 msgid "Use WebDAV backend"
