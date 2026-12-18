@@ -17,7 +17,7 @@ A structured error has the following parts:
 
 How an error reaches the client depends on the API version:
 
-* **API 3, 4, 5 and 6** always return HTTP `200`, carrying the failure only in the response body.
+* **API 3, 4, 5 and 6** return HTTP `200`, carrying the failure only in the response body. The exceptions are `get_art` with a missing parameter (HTTP `400`) and, in API5 and API6, `stream` and `download` (HTTP `400` for a missing parameter, `404` for a missing object), because players read the status.
 * **API 8** sets a real HTTP status code for the error (mapped from the error code, see the list below). An empty result is still HTTP `200` with an empty list. The body still carries the same `error` object.
 
 Only the `errorCode` value is portable across versions — do not rely on the HTTP status unless you are pinned to API8.

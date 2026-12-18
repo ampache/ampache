@@ -27,6 +27,10 @@
 * `smartlist_create`, `smartlist_edit` (API8)
   * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused and nothing is saved
   * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`
+* `upload_art` (API8)
+  * Replace the art of an object with an image you send, as a multipart `upl` field or the raw request body
+  * Content managers may change any object, other users the ones they own
+  * REST: `POST /{type}/{id}/art` for albums, album disks, artists, playlists, podcasts, smartlists and songs
 * `podcast_episode_update` (API8)
   * Download one podcast episode, whatever its state; the episode is returned once its file exists
   * REST: `POST /podcast-episodes/{episode_id}/sync`
@@ -74,6 +78,34 @@
 
 ### Fixed (860000)
 
+* `podcast_episodes` (API4)
+  * `sort` and `cond` are applied again
+* `catalogs` (API6, API8)
+  * `sort` is applied, as the docs already said
+* `ping`, `handshake` (API5, API6)
+  * `version` and `api` report the version of the API requested
+* `stream` (API4, API5, API6)
+  * The redirect carries the user session, as `download` does
+* `stream`, `download`, `get_art` (API5, API6)
+  * A missing parameter answers HTTP 400
+  * A missing object answers HTTP 404 in `stream` and `download`
+* Errors (API3, API4)
+  * A missing object is 404, a missing parameter 401 (API4) or 400 (API3), a disabled feature 400
+  * A missing playlist is 401 in the playlist add, remove and delete methods
+* Errors (API5, API6)
+  * An empty required parameter answers 4710
+  * A missing playlist is 4742 in the playlist add, remove and delete methods
+  * `index`, `list` and `get_indexes` answer 4710 for a disabled `label` type
+  * `last_shouts` answers 4710 without a username
+  * `podcast_delete` and `podcast_episodes` answer their earlier codes
+  * `flag` and `localplay` check their parameters in the earlier order
+* `advanced_search`, `search`, `search_rules`, `share_create`, `catalog_action` (API5, API6)
+  * The `folder` and `album_disk` types and the `scan_catalog_folders` task are refused
+* `toggle_follow`, `user_edit`, `user_delete` (API6)
+  * `filter` is read before `username`
+* `catalog_file` (API4, API5, API6, API8), `catalog_folder` (API6, API8)
+  * `file` and `folder` must be inside the catalog's path; any other path answers not found
+  * `verify`, `clean` and `remove` only change items of the catalog you name
 * `bookmark` (API8), `share` (API8), `get_art` (API8)
   * A missing or foreign bookmark, a share you may not see and missing art answer 404 with an error body
 * REST

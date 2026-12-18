@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -105,15 +106,18 @@ abstract class AbstractPlaylistRemoveMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
         }
 
         $playlist = $this->modelFactory->createPlaylist((int) $input['filter']);
+        // API5 and API6 answer a missing playlist as an access failure
         if ($playlist->isNew()) {
-            throw new ResultEmptyException((string) $input['filter']);
+            throw ($apiVersion < 8)
+                ? new AccessFailedException(sprintf('Require: %s', AccessLevelEnum::ADMIN->value))
+                : new ResultEmptyException((string) $input['filter']);
         }
 
         if (!$playlist->has_collaborate($user)) {

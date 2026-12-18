@@ -62,7 +62,7 @@ final readonly class WantedDownloadNotifier implements WantedDownloadNotifierInt
 
         $lines[] = $this->readdLine($download);
 
-        $this->userNotifier->notify($user, sprintf(T_('Wanted album downloaded: %s'), $download['name']), implode("\n\n", $lines), 'wanted_notify');
+        $this->userNotifier->notify($user, sprintf(T_('Wanted album downloaded: %s'), $download['name']), implode("\n\n", $lines), 'notify_method');
     }
 
     #[Override]
@@ -74,7 +74,7 @@ final readonly class WantedDownloadNotifier implements WantedDownloadNotifierInt
             $this->readdLine($download),
         ];
 
-        $this->userNotifier->notify($user, sprintf(T_('Wanted album download failed: %s'), $download['name']), implode("\n\n", $lines), 'wanted_notify');
+        $this->userNotifier->notify($user, sprintf(T_('Wanted album download failed: %s'), $download['name']), implode("\n\n", $lines), 'notify_method');
     }
 
     #[Override]
@@ -90,7 +90,7 @@ final readonly class WantedDownloadNotifier implements WantedDownloadNotifierInt
 
         $lines[] = $this->readdLine($download);
 
-        $this->userNotifier->notify($user, sprintf(T_('Wanted album not found: %s'), $download['name']), implode("\n\n", $lines), 'wanted_notify');
+        $this->userNotifier->notify($user, sprintf(T_('Wanted album not found: %s'), $download['name']), implode("\n\n", $lines), 'notify_method');
     }
 
     /**

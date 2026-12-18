@@ -61,6 +61,6 @@ final readonly class WantedScanNotifier implements WantedScanNotifierInterface
             );
         }
 
-        $this->userNotifier->notify($user, T_('Missing albums found for your favorite artists'), implode("\n\n", $lines), 'wanted_notify');
+        $this->userNotifier->notify($user, T_('Missing albums found for your favorite artists'), implode("\n\n", $lines), 'notify_method');
     }
 }

@@ -57,6 +57,25 @@ class SongMethodTest extends MockeryTestCase
         ];
     }
 
+    public function testHandleAnswersNotFoundForAnEmptyFilterInApi8(): void
+    {
+        $item = $this->mock(Song::class);
+
+        $this->modelFactory->shouldReceive('createSong')->with(0)->once()->andReturn($item);
+        $item->shouldReceive('isNew')->withNoArgs()->once()->andReturnTrue();
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
+            8
+        );
+    }
+
     /**
      * A disabled song is refused exactly like an id that was never there, so nothing in the response tells
      * a listener that the song exists at all.
@@ -214,6 +233,20 @@ class SongMethodTest extends MockeryTestCase
             ['filter' => (string) $objectId, 'api_format' => 'json', 'auth' => 'some-auth'],
             $user,
             $apiVersion
+        );
+    }
+
+    public function testHandleTreatsAnEmptyFilterAsMissingBeforeApi8(): void
+    {
+        $this->expectException(RequestParamMissingException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
+            6
         );
     }
 

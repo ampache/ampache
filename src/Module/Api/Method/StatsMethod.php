@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -113,7 +114,7 @@ final class StatsMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('type', $input)) {
+        if (!array_key_exists('type', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['type']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'type')
             );

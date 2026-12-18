@@ -79,6 +79,17 @@ class ApiTest extends TestCase
         ];
     }
 
+    public function testGetVersionReportsTheVersionOfTheRequestedApi(): void
+    {
+        static::assertSame(Api5::$version, Api::getVersion(5));
+        static::assertSame(Api6::$version, Api::getVersion(6));
+        static::assertSame(Api::$version, Api::getVersion(8));
+        static::assertSame(Api5::$version_numeric, Api::getVersion(5, true));
+        static::assertSame(Api6::$version_numeric, Api::getVersion(6, true));
+        static::assertSame(Api::$version_numeric, Api::getVersion(8, true));
+        static::assertNotSame(Api::$version, Api::getVersion(6));
+    }
+
     public function testParameterExistsReportsTheFirstMissingParameter(): void
     {
         self::assertSame(

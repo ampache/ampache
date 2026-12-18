@@ -1043,6 +1043,20 @@ class Catalog_local extends Catalog
         return false;
     }
 
+    /**
+     * Whether a path is inside this catalog's root, refusing any `..` segment
+     */
+    public function containsPath(string $path): bool
+    {
+        if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $path) === 1) {
+            return false;
+        }
+
+        $root = rtrim($this->path, '/\\') . DIRECTORY_SEPARATOR;
+
+        return str_starts_with(rtrim($path, '/\\') . DIRECTORY_SEPARATOR, $root);
+    }
+
     public function count_scan_folders(?Interactor $interactor = null): void
     {
         // a scan that found no new folders has nothing for any of this to do

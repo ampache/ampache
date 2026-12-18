@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api5;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -95,7 +96,7 @@ final class Flag5Method implements MethodInterface
         }
 
         foreach (['type', 'id', 'flag'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || Api::parameter_exists($input, [$parameter]) !== true) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -104,21 +105,8 @@ final class Flag5Method implements MethodInterface
 
         $type      = strtolower((string) $input['type']);
         $object_id = (int) $input['id'];
-        $flag      = filter_var($input['flag'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-
-        if ($flag === null) {
-            return $response->withBody(
-                $this->streamFactory->createStream(
-                    $output->error(
-                        $apiVersion,
-                        ErrorCodeEnum::BAD_REQUEST,
-                        sprintf('Bad Request: %s', (string) $input['flag']),
-                        self::ACTION,
-                        'flag'
-                    )
-                )
-            );
-        }
+        // version 5 reads any other value as true
+        $flag      = make_bool((string) $input['flag']);
 
         // confirm the correct data
         if (!Userflag::is_valid(strtolower($type))) {

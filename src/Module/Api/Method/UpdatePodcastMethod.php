@@ -104,7 +104,7 @@ final class UpdatePodcastMethod implements MethodInterface
 
         // the rest route passes the podcast as `id`
         $filter = $input['filter'] ?? $input['id'] ?? null;
-        if ($filter === null) {
+        if ($filter === null || ($apiVersion < 8 && $filter === '')) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );

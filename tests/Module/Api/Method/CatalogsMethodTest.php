@@ -75,6 +75,46 @@ class CatalogsMethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleAppliesTheRequestedSort(int $apiVersion): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+        $browse     = $this->mock(Browse::class);
+        $stream     = $this->mock(StreamInterface::class);
+
+        $user->shouldReceive('getId')->withNoArgs()->andReturn(666);
+        $this->browseFactory->shouldReceive('create')->with(null, false)->once()->andReturn($browse);
+
+        $browse->shouldReceive('set_user_id')->with($user)->once();
+        $browse->shouldReceive('set_type')->with('catalog')->once();
+        $browse->shouldReceive('set_filter')->with('user', 666)->once();
+        $browse->shouldReceive('set_conditions')->with('')->once();
+        $browse->shouldReceive('set_sort_order')->with('catalog_type,DESC', ['name', 'ASC'])->once();
+        $browse->shouldReceive('get_objects')->withNoArgs()->once()->andReturn([1]);
+
+        $output->shouldReceive('setOffset')->once();
+        $output->shouldReceive('setLimit')->once();
+        $output->shouldReceive('catalogs')->once()->andReturn('some-result');
+
+        $response->shouldReceive('getBody')->withNoArgs()->once()->andReturn($stream);
+        $stream->shouldReceive('write')->with('some-result')->once();
+
+        $this->assertSame(
+            $response,
+            $this->subject->handle(
+                $gatekeeper,
+                $response,
+                $output,
+                ['sort' => 'catalog_type,DESC', 'api_format' => 'json', 'auth' => 'some-auth'],
+                $user,
+                $apiVersion
+            )
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleIgnoresUnknownCatalogFilter(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);

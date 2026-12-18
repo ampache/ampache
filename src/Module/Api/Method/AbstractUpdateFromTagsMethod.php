@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -101,13 +102,13 @@ abstract class AbstractUpdateFromTagsMethod implements MethodInterface
         }
 
         $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($filter === null) {
+        if ($filter === null || ($apiVersion < 8 && $filter === '')) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );
         }
 
-        if (!array_key_exists('type', $input)) {
+        if (!array_key_exists('type', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['type']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'type')
             );

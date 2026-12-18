@@ -64,6 +64,17 @@ class CatalogAddMethodTest extends MockeryTestCase
     }
 
     /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function emptyNameProvider(): array
+    {
+        return [
+            'api6' => [6, true],
+            'api8' => [8, false],
+        ];
+    }
+
+    /**
      * @return array<string, array{0: array<string, string>, 1: string}>
      */
     public static function missingParameterProvider(): array
@@ -225,6 +236,40 @@ class CatalogAddMethodTest extends MockeryTestCase
             $user,
             $apiVersion
         );
+    }
+
+    #[DataProvider(methodName: 'emptyNameProvider')]
+    public function testHandleTreatsEmptyNameAsMissingBelowApi8(int $apiVersion, bool $missing): void
+    {
+        $user     = $this->mock(User::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $response = $this->mock(ResponseInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+
+        $user->shouldReceive('getId')->andReturn(1);
+        $this->privilegeChecker->shouldReceive('check')->andReturnTrue();
+
+        if ($missing) {
+            $this->expectException(RequestParamMissingException::class);
+            $this->expectExceptionMessage('Bad Request: name');
+        } else {
+            $output->shouldReceive('error')
+                ->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: bogus', 'catalog_add', 'type')
+                ->once()
+                ->andReturn('type-error');
+            $response->shouldReceive('getBody')->andReturn($stream);
+            $stream->shouldReceive('write')->with('type-error')->once();
+        }
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['name' => '', 'path' => '/some/path', 'type' => 'bogus', 'api_format' => 'json', 'auth' => 'a'],
+            $user,
+            $apiVersion
+        );
+        $this->addToAssertionCount(1);
     }
 
     #[Override]

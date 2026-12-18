@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api5;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
@@ -74,7 +75,7 @@ final class User5Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('username', $input)) {
+        if (!array_key_exists('username', $input) || Api::parameter_exists($input, ['username']) !== true) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'username')
             );

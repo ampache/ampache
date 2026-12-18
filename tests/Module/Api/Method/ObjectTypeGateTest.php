@@ -51,6 +51,16 @@ class ObjectTypeGateTest extends MockeryTestCase
         self::assertNull(ObjectTypeGate::check($config, 'label'));
     }
 
+    public function testCheckNeverGatesLabelsBelowApi8(): void
+    {
+        $config = $this->mock(ConfigContainerInterface::class);
+        $config->shouldReceive('get')->with(ConfigurationKeyEnum::LABEL)->andReturnFalse();
+
+        self::assertNull(ObjectTypeGate::check($config, 'label', 6));
+        self::assertNull(ObjectTypeGate::check($config, 'label', 5));
+        self::assertSame('Enable: label', ObjectTypeGate::check($config, 'label', 8));
+    }
+
     public function testCheckRefusesLabelsWhenTheyAreDisabled(): void
     {
         $config = $this->mock(ConfigContainerInterface::class);

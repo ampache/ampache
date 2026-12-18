@@ -31,6 +31,7 @@ use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
@@ -120,6 +121,8 @@ final class Stream5Method implements MethodInterface
         if ($timeOffset) {
             $params .= '&frame=' . $timeOffset;
         }
+
+        $params .= Stream::get_user_session_param($user);
 
         $url = '';
         if ($type == 'song') {

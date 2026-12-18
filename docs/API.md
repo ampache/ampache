@@ -5,11 +5,10 @@ simple XML (and JSON!) documents. This was originally created for use by [Amarok
 but there is no reason it couldn't be used to create other front-ends to the Ampache data.
 
 Access to the API is controlled by the Internal [Access Control Lists](https://ampache.org/docs/configuration/acl).
-Currently all requests are limited to a maximum of 5000 results for performance reasons. To get additional results
-pass offset as an additional parameter.
+List requests return 5000 results by default. To page through more, or to ask for fewer, pass `offset` and `limit`, or pass `limit=none` to return everything.
 
 If you have any questions or requests for this API please submit a [Feature Request](https://github.com/ampache/ampache/issues/new?assignees=&labels=&template=feature_request.md&title=%5BFeature+Request%5D).
-All dates in the API calls should be passed as [ISO 8601](http://en.wikipedia.org/wiki/ISO_8601) dates.
+Date filters such as `add` and `update` are passed as [ISO 8601](http://en.wikipedia.org/wiki/ISO_8601) dates. Timestamps such as the handshake `timestamp` and the `record_play` `date` are UNIX time.
 
 ## News
 

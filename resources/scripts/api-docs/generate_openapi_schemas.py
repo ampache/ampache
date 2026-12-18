@@ -446,6 +446,7 @@ _UPLOAD_REQUEST_BODY = {
 
 BINARY_REQUEST_BODIES: dict[str, dict] = {
     "upload": _UPLOAD_REQUEST_BODY,
+    "upload_art": _UPLOAD_REQUEST_BODY,
 }
 
 BINARY_RESPONSES: dict[str, dict] = {
@@ -502,6 +503,7 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     ("put", "preference_create"): "PreferenceObject",
     ("patch", "preference_edit"): "PreferenceObject",
     ("post", "update_art"): "UpdateArtResponse",
+    ("post", "upload_art"): "UpdateArtResponse",
     # the create endpoints answer with the object they just made (`$object: false`)
     ("post", "share_create"): "ShareObject",
     ("put", "share_create"): "ShareObject",
@@ -576,6 +578,7 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "update_from_tags",
         "update_podcast",
         "upload",
+        "upload_art",
     ),
     "put": (
         "collection_add",

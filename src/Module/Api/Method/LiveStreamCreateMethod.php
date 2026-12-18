@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -99,7 +100,7 @@ final class LiveStreamCreateMethod implements MethodInterface
         }
 
         foreach (['name', 'codec', 'url', 'catalog'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -110,7 +111,8 @@ final class LiveStreamCreateMethod implements MethodInterface
         $url       = filter_var(urldecode((string) $input['url']), FILTER_VALIDATE_URL) ?: null;
         $codec     = (string) preg_replace("/[^a-z0-9]/", "", strtolower((string) $input['codec']));
         $siteUrl   = (isset($input['site_url'])) ? filter_var(urldecode($input['site_url']), FILTER_VALIDATE_URL) : null;
-        $badSite   = ($siteUrl === false);
+        // versions below 8 silently drop an invalid site_url
+        $badSite   = ($apiVersion >= 8 && $siteUrl === false);
         if ($siteUrl === false) {
             $siteUrl = null;
         }

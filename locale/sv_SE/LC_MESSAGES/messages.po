@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-14 09:14+1000\n"
+"POT-Creation-Date: 2026-12-17 12:34+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -851,7 +851,7 @@ msgid "Less Metadata"
 msgstr "Färre metadatafält"
 
 msgid "Re-tag"
-msgstr "Tagga om"
+msgstr "Märk om"
 
 msgid "Persistent"
 msgstr "Beständig"
@@ -3100,7 +3100,7 @@ msgid "Online"
 msgstr "Online"
 
 msgid "Trending"
-msgstr "Trendande"
+msgstr "Populära just nu"
 
 msgid "Found"
 msgstr "Hittades"
@@ -3309,6 +3309,15 @@ msgstr "Namn, stigande"
 msgid "Name descending"
 msgstr "Namn, fallande"
 
+msgid "Private Message"
+msgstr "Privat meddelande"
+
+msgid "Email"
+msgstr "E-post"
+
+msgid "Private Message and E-Mail"
+msgstr "Privat meddelande och e-post"
+
 msgid "Send on Add"
 msgstr "Skicka när något läggs till"
 
@@ -3351,20 +3360,14 @@ msgstr "4 stjärnor"
 msgid "5 Stars"
 msgstr "5 stjärnor"
 
-msgid "Private Message"
-msgstr "Privat meddelande"
-
-msgid "Email"
-msgstr "E-post"
-
-msgid "Private Message and E-Mail"
-msgstr "Privat meddelande och e-post"
-
 msgid "Never"
 msgstr "Aldrig"
 
 msgid "Always"
 msgstr "Alltid"
+
+msgid "Block API access"
+msgstr ""
 
 msgid "Off"
 msgstr "Av"
@@ -3782,9 +3785,9 @@ msgid ""
 "playback type. Installing a Localplay plugin switches this on for every "
 "user."
 msgstr ""
-"Erbjud Localplay som uppspelningsläge. Det styr en spelare som körs "
-"tillsammans med servern. När en Localplay-insticksmodul installeras "
-"aktiveras läget för alla användare."
+"Erbjuder Localplay som uppspelningsläge för att styra en spelare som körs "
+"separat från servern. När en Localplay-insticksmodul installeras aktiveras "
+"läget för alla användare."
 
 msgid ""
 "Master switch for streaming. The server setting and the account preference "
@@ -3851,11 +3854,9 @@ msgstr ""
 msgid ""
 "Answer every API client with this version regardless of what it asked for. 0"
 " keeps the negotiated version, and a forced version is ignored unless that "
-"version is also enabled above."
+"version is also enabled above. Block API access refuses every API request "
+"from the account."
 msgstr ""
-"Svara alla API-klienter med den här versionen, oavsett vilken version de "
-"begärde. Värdet 0 behåller den förhandlade versionen. En tvingad version "
-"används bara om den också är aktiverad ovan."
 
 msgid ""
 "Playlists whose name starts with this string are left out of API and "
@@ -7813,6 +7814,10 @@ msgstr ""
 msgid "Unable to open ampache.sql"
 msgstr "Det gick inte att öppna ampache.sql"
 
+#, php-format
+msgid "Unable to create the tables: %s"
+msgstr ""
+
 #. HINT: Database version number
 #, php-format
 msgid "Unable to update the database schema from version %s"
@@ -7874,6 +7879,16 @@ msgstr ""
 #, php-format
 msgid "The password has been set to: %s"
 msgstr "Lösenordet har ändrats till: %s"
+
+msgid "Stream limit reached"
+msgstr ""
+
+#. HINT: name of the limit (hits, time or bandwidth), number of days
+#, php-format
+msgid ""
+"You have reached your streaming limit for %1$s in the last %2$d days. "
+"Streaming resumes once your usage falls back under the limit."
+msgstr ""
 
 #, php-format
 msgid "You received a new private message from %s."
@@ -8321,6 +8336,9 @@ msgstr "Bedömning"
 
 msgid "Control bandwidth per user"
 msgstr "Begränsa bandbredd per användare"
+
+msgid "bandwidth"
+msgstr ""
 
 msgid "Control hits per user"
 msgstr "Begränsa antalet träffar per användare"
@@ -9769,6 +9787,10 @@ msgid "Allow E-mail notifications"
 msgstr "Tillåt e-postaviseringar"
 
 #: Ampache preference description
+msgid "Notification Method"
+msgstr ""
+
+#: Ampache preference description
 msgid "Now Playing filtered per user"
 msgstr "Filtrera listan Spelas just nu per användare"
 
@@ -10240,10 +10262,6 @@ msgstr "Bläddra bland album efter ursprungligt årtal (annars efter årtal)"
 #: Ampache preference description
 msgid "VLC Active Instance"
 msgstr "Aktiv VLC-instans"
-
-#: Ampache preference description
-msgid "Wanted Notification Method"
-msgstr "Aviseringsmetod för önskelistan"
 
 #: Ampache preference description
 msgid "Use WebDAV backend"

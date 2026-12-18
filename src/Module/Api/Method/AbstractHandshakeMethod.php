@@ -234,7 +234,7 @@ abstract class AbstractHandshakeMethod implements MethodInterface
                 debug_event(static::class, 'Login Success, passphrase matched', 1);
 
                 $response->getBody()->write(
-                    $output->keyedArray($apiVersion, Api::server_details($token))
+                    $output->keyedArray($apiVersion, Api::server_details($token, $apiVersion))
                 );
 
                 return $response;

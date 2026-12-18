@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api5;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -108,7 +109,7 @@ final class CatalogFile5Method implements MethodInterface
         }
 
         foreach (['catalog', 'file', 'task'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || Api::parameter_exists($input, [$parameter]) !== true) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -125,13 +126,6 @@ final class CatalogFile5Method implements MethodInterface
         ) {
             throw new AccessDeniedException(
                 'Enable: delete_from_disk'
-            );
-        }
-
-        if (!file_exists($file) && !in_array('clean', $task)) {
-            throw new ResultEmptyException(
-                $file,
-                'file'
             );
         }
 
@@ -191,6 +185,23 @@ final class CatalogFile5Method implements MethodInterface
                         'catalog'
                     )
                 )
+            );
+        }
+
+        // a path outside the catalog answers the same as a missing one, so nothing says what exists on the server
+        /** @var Catalog_local $catalog */
+        if (!$catalog->containsPath($file) || (!file_exists($file) && !in_array('clean', $task))) {
+            throw new ResultEmptyException(
+                $file,
+                'file'
+            );
+        }
+
+        // another catalog's item is not this catalog's to change
+        if ($media->isNew() === false && $media->getCatalogId() !== $catalog->getId()) {
+            throw new ResultEmptyException(
+                $file,
+                'file'
             );
         }
 
