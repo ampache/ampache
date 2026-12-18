@@ -157,6 +157,14 @@ class Collection extends playlist_object
     }
 
     /**
+     * Whether a collection pinned to $pin takes a member of $objectType; a list of playlists holds smartlists too.
+     */
+    public static function pinTakes(string $pin, string $objectType): bool
+    {
+        return $pin === $objectType || ($pin === 'playlist' && $objectType === 'smartlist');
+    }
+
+    /**
      * Whether the server still serves this type at all
      *
      * A disabled feature drops its members from the list instead of erroring; they return when it is re-enabled.
@@ -184,7 +192,7 @@ class Collection extends playlist_object
 
     /**
      * Whether this collection accepts a member of the given type: a mixed one takes anything valid, a pinned one
-     * takes only its own type.
+     * takes only its own type, and a playlist one also takes smartlists.
      */
     public function acceptsType(string $objectType): bool
     {
@@ -192,7 +200,7 @@ class Collection extends playlist_object
             return false;
         }
 
-        return ($this->object_type === null || $this->object_type === '' || $this->object_type === $objectType);
+        return ($this->object_type === null || $this->object_type === '' || self::pinTakes($this->object_type, $objectType));
     }
 
     /**
@@ -219,7 +227,7 @@ class Collection extends playlist_object
     public function conflictingType(string $objectType): ?string
     {
         foreach ($this->getCollectionRepository()->getItemTypes($this->getId()) as $type) {
-            if ($type !== $objectType) {
+            if (!self::pinTakes($objectType, $type)) {
                 return $type;
             }
         }

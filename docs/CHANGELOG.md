@@ -46,7 +46,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `webplayer_save_queue` turns saving and resuming the web player queue off
   * Logging in refills an empty queue from your latest saved queue, and Continue resumes it at the saved item and time
   * The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
-* A collection holds smartlists as themselves, and a container such as an album, artist or playlist can add what is inside it instead, such as an artist's albums
+* A collection holds smartlists as themselves, a playlist collection takes them too, and a container such as an album, artist or playlist can add what is inside it instead, such as an artist's albums
 * Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
 * The song playing in the web player is highlighted in song lists, playlists and collections (#2697)

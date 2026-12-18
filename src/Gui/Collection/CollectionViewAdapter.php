@@ -196,8 +196,8 @@ final class CollectionViewAdapter extends AbstractView implements CollectionView
             $type = 'genre';
         }
 
-        // a smartlist has no browse that takes a list of ids
-        if ($type === 'search') {
+        // a smartlist has no browse that takes a list of ids, so a playlist collection holding one lists itself
+        if ($type === 'search' || ($type === 'playlist' && isset($this->collection->get_items_by_type()['smartlist']))) {
             return null;
         }
 

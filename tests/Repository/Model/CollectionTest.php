@@ -70,13 +70,18 @@ class CollectionTest extends TestCase
         self::assertFalse($subject->acceptsType('search'));
     }
 
-    public function testAPlaylistPinnedCollectionRefusesASmartlist(): void
+    public function testAPlaylistPinnedCollectionTakesSmartlistsButASmartlistOneRefusesPlaylists(): void
     {
         $subject = new Collection();
 
         $subject->object_type = 'playlist';
+        self::assertTrue($subject->acceptsType('smartlist'));
+        self::assertTrue($subject->acceptsType('playlist'));
+        self::assertFalse($subject->acceptsType('song'));
 
-        self::assertFalse($subject->acceptsType('smartlist'));
+        $subject->object_type = 'smartlist';
+        self::assertTrue($subject->acceptsType('smartlist'));
+        self::assertFalse($subject->acceptsType('playlist'));
     }
 
     public function testExpandContentsGivesAFolderItsChildFoldersAndDirectMedia(): void
