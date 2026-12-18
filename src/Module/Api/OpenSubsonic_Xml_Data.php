@@ -317,9 +317,9 @@ class OpenSubsonic_Xml_Data
             $xartist->addChild('lastFmUrl', htmlspecialchars((string) $info['lastfm_url']));
         }
 
-        $xartist->addChild('smallImageUrl', html_entity_decode((string) $info['smallphoto']));
-        $xartist->addChild('mediumImageUrl', html_entity_decode((string) $info['mediumphoto']));
-        $xartist->addChild('largeImageUrl', html_entity_decode((string) $info['largephoto']));
+        $xartist->addChild('smallImageUrl', htmlspecialchars(html_entity_decode((string) $info['smallphoto'])));
+        $xartist->addChild('mediumImageUrl', htmlspecialchars(html_entity_decode((string) $info['mediumphoto'])));
+        $xartist->addChild('largeImageUrl', htmlspecialchars(html_entity_decode((string) $info['largephoto'])));
 
         return $xml;
     }
@@ -485,9 +485,9 @@ class OpenSubsonic_Xml_Data
             $xartist->addChild('lastFmUrl', htmlspecialchars((string) $info['lastfm_url']));
         }
 
-        $xartist->addChild('smallImageUrl', html_entity_decode((string) $info['smallphoto']));
-        $xartist->addChild('mediumImageUrl', html_entity_decode((string) $info['mediumphoto']));
-        $xartist->addChild('largeImageUrl', html_entity_decode((string) $info['largephoto']));
+        $xartist->addChild('smallImageUrl', htmlspecialchars(html_entity_decode((string) $info['smallphoto'])));
+        $xartist->addChild('mediumImageUrl', htmlspecialchars(html_entity_decode((string) $info['mediumphoto'])));
+        $xartist->addChild('largeImageUrl', htmlspecialchars(html_entity_decode((string) $info['largephoto'])));
 
         $unknownCount = 0;
         foreach ($similars as $similar) {
