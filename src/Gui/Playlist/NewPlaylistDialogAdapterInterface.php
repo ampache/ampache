@@ -47,6 +47,15 @@ interface NewPlaylistDialogAdapterInterface extends TemplateInterface
      */
     public function getCollectionsEnabled(): bool;
 
+    /**
+     * @return list<Collection>
+     */
+    public function getContentsCollections(): array;
+
+    public function getContentsEnabled(): bool;
+
+    public function getContentsHeading(): string;
+
     public function getNewCollectionTitle(): string;
 
     public function getNewPlaylistTitle(): string;

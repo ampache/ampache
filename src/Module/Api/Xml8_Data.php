@@ -2176,6 +2176,7 @@ final class Xml8_Data
             'playlist' => $this->playlists($ids, $user, $auth, false, false),
             'podcast' => $this->podcasts($ids, $user, $auth),
             'podcast_episode' => $this->podcast_episodes($ids, $user, $auth, false),
+            'smartlist' => $this->playlists(array_map(static fn(int $id): string => 'smart_' . $id, $ids), $user, $auth, false, false),
             'song' => $this->songs($ids, $user, $auth, false),
             'video' => $this->videos($ids, $user, $auth, false),
             default => null,

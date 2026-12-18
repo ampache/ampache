@@ -39,6 +39,22 @@ use Ampache\Repository\CollectionRepositoryInterface;
 class Collection extends playlist_object
 {
     /**
+     * Types that hold other objects, so they can be added as themselves or as the media inside them.
+     *
+     * @var list<string>
+     */
+    public const array CONTAINER_TYPES = [
+        'album',
+        'album_disk',
+        'artist',
+        'folder',
+        'genre',
+        'label',
+        'playlist',
+        'podcast',
+        'smartlist',
+    ];
+    /**
      * Object types a collection may hold; each is loadable, is a `container_item` and has an output builder.
      *
      * @var list<string>
@@ -54,6 +70,7 @@ class Collection extends playlist_object
         'playlist',
         'podcast',
         'podcast_episode',
+        'smartlist',
         'song',
         'video',
     ];
@@ -114,7 +131,11 @@ class Collection extends playlist_object
      */
     public static function denormalizeType(string $objectType): string
     {
-        return ($objectType === 'tag') ? 'genre' : $objectType;
+        return match ($objectType) {
+            'tag' => 'genre',
+            'search' => 'smartlist',
+            default => $objectType,
+        };
     }
 
     public static function isValidType(string $objectType): bool
@@ -123,11 +144,15 @@ class Collection extends playlist_object
     }
 
     /**
-     * Normalize the API spelling of a type onto the one used for loading and storage (`genre` becomes `tag`).
+     * Normalize the API spelling of a type onto the one used for loading and tables (`genre` is `tag`, `smartlist` is `search`).
      */
     public static function normalizeType(string $objectType): string
     {
-        return ($objectType === 'genre') ? 'tag' : $objectType;
+        return match ($objectType) {
+            'genre' => 'tag',
+            'smartlist' => 'search',
+            default => $objectType,
+        };
     }
 
     /**
@@ -239,6 +264,37 @@ class Collection extends playlist_object
                 ($link) ? $this->get_link() : null
             );
         }
+    }
+
+    /**
+     * The media a container holds, as the members to add instead of the container itself.
+     *
+     * A private list the user cannot see gives nothing, or it would copy someone else's songs into this collection.
+     *
+     * @return list<array{object_id: int, object_type: string}>
+     */
+    public function expandContents(string $objectType, int $objectId, User $user): array
+    {
+        $type = LibraryItemEnum::tryFrom(self::normalizeType($objectType));
+        if ($type === null || !in_array($objectType, self::CONTAINER_TYPES, true)) {
+            return [];
+        }
+
+        $libitem = $this->getLibraryItemLoader()->load($type, $objectId);
+        if (!$libitem instanceof container_item || $libitem->isNew()) {
+            return [];
+        }
+
+        if ($libitem instanceof playlist_object && !$libitem->isVisible($user)) {
+            return [];
+        }
+
+        $members = [];
+        foreach ($libitem->get_medias() as $media) {
+            $members[] = ['object_id' => (int) $media['object_id'], 'object_type' => $media['object_type']->value];
+        }
+
+        return $members;
     }
 
     public function get_item_count(): int

@@ -196,6 +196,11 @@ final class CollectionViewAdapter extends AbstractView implements CollectionView
             $type = 'genre';
         }
 
+        // a smartlist has no browse that takes a list of ids
+        if ($type === 'search') {
+            return null;
+        }
+
         return Browse::is_valid_type($type) ? $type : null;
     }
 

@@ -33,6 +33,7 @@ use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
+use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -62,14 +63,18 @@ final class CollectionAdd8Method implements MethodInterface
      * A collection may hold the same object more than once unless the user's `unique_playlist` preference is on,
      * the same preference that governs duplicates in their playlists.
      *
+     * A container is added as itself; `contents` adds the media inside it instead.
+     *
      * filter      = (string) UID of Collection
-     * id          = (string) UID of the object to add
+     * id          = (string) UID of the object to add, a smartlist may be `smart_` prefixed
      * object_type = (string) type of the object to add
+     * contents    = (integer) 0,1 //optional, add the media inside a container instead of the container
      *
      * @param array{
      *     filter?: string,
      *     id?: string,
      *     object_type?: string,
+     *     contents?: string|int,
      *     api_format: string,
      *     auth: string,
      * } $input
@@ -97,10 +102,16 @@ final class CollectionAdd8Method implements MethodInterface
         }
 
         $objectType = (string) $input['object_type'];
-        $objectId   = (int) $input['id'];
+        $objectId   = (int) str_replace('smart_', '', (string) $input['id']);
+        $contents   = (bool) ($input['contents'] ?? false);
+
+        // `contents` takes a container apart, so each medium is checked against the collection as it is added
+        if ($contents && !in_array($objectType, Collection::CONTAINER_TYPES, true)) {
+            throw new RequestParamMissingException('Bad Request: contents');
+        }
 
         // A pinned collection rejects anything but its own type; a mixed one takes anything in VALID_TYPES.
-        if (!$collection->acceptsType($objectType)) {
+        if (!($contents || $collection->acceptsType($objectType))) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
@@ -122,6 +133,34 @@ final class CollectionAdd8Method implements MethodInterface
         // a private playlist you cannot see answers like an id that does not exist
         if ($objectType === 'playlist' && !$this->modelFactory->createPlaylist($objectId)->isVisible($user)) {
             throw new ResultEmptyException((string) $objectId);
+        }
+
+        $smartlist = null;
+        if ($objectType === 'smartlist') {
+            $smartlist = $this->modelFactory->createSmartlist($objectId);
+            if (!$smartlist->isVisible($user)) {
+                throw new ResultEmptyException((string) $objectId);
+            }
+        }
+
+        if ($contents) {
+            $added = 0;
+            foreach ($collection->expandContents($objectType, $objectId, $user) as $media) {
+                if (
+                    $collection->acceptsType($media['object_type'])
+                    && $collection->add_item($media['object_id'], $media['object_type'])
+                ) {
+                    ++$added;
+                }
+            }
+
+            if ($added === 0) {
+                throw new ResultEmptyException((string) $objectId);
+            }
+
+            $response->getBody()->write($output->success($apiVersion, 'added to collection'));
+
+            return $response;
         }
 
         if (!$collection->add_item($objectId, $objectType)) {

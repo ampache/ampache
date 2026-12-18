@@ -33,7 +33,6 @@ use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\Collection;
-use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 
 /**
@@ -47,7 +46,6 @@ final readonly class CollectionAjaxHandler implements AjaxHandlerInterface
         private RequestParserInterface $requestParser,
         private CollectionRepositoryInterface $collectionRepository,
         private BrowseFactoryInterface $browseFactory,
-        private ModelFactoryInterface $modelFactory,
     ) {}
 
     public function handle(User $user): void
@@ -100,17 +98,11 @@ final readonly class CollectionAjaxHandler implements AjaxHandlerInterface
                     foreach ($user->playlist?->get_items() ?? [] as $item) {
                         $pending[] = ['id' => (int) $item['object_id'], 'type' => $item['object_type']->value];
                     }
-                } elseif ($itemType === 'search') {
-                    // A smartlist is not a storable type, so it adds the songs it resolves to instead
+                } elseif ($this->requestParser->getFromRequest('contents') === '1' && in_array($itemType, Collection::CONTAINER_TYPES, true)) {
+                    // `contents` takes the container apart and adds the media it holds, where otherwise it is added as itself
                     foreach (explode(',', $requestIds) as $itemId) {
-                        $smartlist = $this->modelFactory->createSmartlist((int) $itemId);
-                        // a private smartlist would copy someone else's songs into this collection
-                        if ($smartlist->isNew() || !$smartlist->isVisible($user)) {
-                            continue;
-                        }
-
-                        foreach ($smartlist->get_medias('song') as $media) {
-                            $pending[] = ['id' => (int) $media['object_id'], 'type' => 'song'];
+                        foreach ($collection->expandContents($itemType, (int) $itemId, $user) as $media) {
+                            $pending[] = ['id' => $media['object_id'], 'type' => $media['object_type']];
                         }
                     }
                 } else {

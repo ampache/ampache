@@ -39,7 +39,8 @@ class CollectionTest extends TestCase
         yield 'genre in the spelling a collection stores' => ['genre', true];
         // `tag` is the table name; anything arriving from a template has to be denormalized before it is checked
         yield 'genre named after its table' => ['tag', false];
-        // a smartlist is never stored as itself, it contributes the songs it resolves to, so it is not valid here
+        yield 'smartlist' => ['smartlist', true];
+        // `search` is the table name, so a template has to denormalize it to `smartlist` first
         yield 'search' => ['search', false];
         yield 'collection' => ['collection', false];
     }
@@ -63,7 +64,45 @@ class CollectionTest extends TestCase
 
         self::assertTrue($subject->acceptsType('folder'));
         self::assertTrue($subject->acceptsType('song'));
+        self::assertTrue($subject->acceptsType('smartlist'));
         self::assertFalse($subject->acceptsType('search'));
+    }
+
+    public function testAPlaylistPinnedCollectionRefusesASmartlist(): void
+    {
+        $subject = new Collection();
+
+        $subject->object_type = 'playlist';
+
+        self::assertFalse($subject->acceptsType('smartlist'));
+    }
+
+    public function testExpandContentsGivesNothingForAPrivateListOrAPlainObject(): void
+    {
+        $hidden = $this->createMock(Playlist::class);
+        $hidden->method('isNew')->willReturn(false);
+        $hidden->method('isVisible')->willReturn(false);
+        $hidden->expects(self::never())->method('get_medias');
+
+        $subject = $this->collectionHolding([1 => $hidden]);
+        $user    = $this->createMock(User::class);
+
+        self::assertSame([], $subject->expandContents('playlist', 1, $user));
+        self::assertSame([], $subject->expandContents('song', 1, $user));
+    }
+
+    public function testExpandContentsGivesTheMediaOfAVisibleContainer(): void
+    {
+        $shared = $this->createMock(Playlist::class);
+        $shared->method('isNew')->willReturn(false);
+        $shared->method('isVisible')->willReturn(true);
+        $shared->method('get_medias')->willReturn([
+            ['object_type' => LibraryItemEnum::SONG, 'object_id' => 5, 'track' => 1, 'track_id' => 9],
+        ]);
+
+        $members = $this->collectionHolding([2 => $shared])->expandContents('playlist', 2, $this->createMock(User::class));
+
+        self::assertSame([['object_id' => 5, 'object_type' => 'song']], $members);
     }
 
     // anyone can add a playlist id to their own collection, so a private member must not expand through it
@@ -90,6 +129,13 @@ class CollectionTest extends TestCase
     public function testIsValidTypeAnswersForTheType(string $objectType, bool $expected): void
     {
         self::assertSame($expected, Collection::isValidType($objectType));
+    }
+
+    public function testSmartlistSpellingsRoundTripThroughTheTableName(): void
+    {
+        self::assertSame('search', Collection::normalizeType('smartlist'));
+        self::assertSame('smartlist', Collection::denormalizeType('search'));
+        self::assertSame('genre', Collection::denormalizeType('tag'));
     }
 
     protected function tearDown(): void

@@ -25,12 +25,13 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
   * `run:updateCatalog -k` and `run:updateCatalogFolder -k` skip garbage collection; run `-t` once at the end
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
-* Database 860008
+* Database 860009
   * New `rating_average`, `musicbrainz_cache`, `wanted_download` and `user_playlist_queue` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
   * New `song`.`file_sort`, `user_playlist`.`name` and `random_type` columns, and `tmp_playlist_data`.`random_type`
   * `random` items allowed in `tmp_playlist_data`, and `random` and `democratic` in `user_playlist`.`object_type`
   * New `notify_method` and `webplayer_save_queue` preferences
+  * `smartlist` allowed in `collection_map`.`object_type`
   * Drop `catalog_dropbox`.`getchunk`, which did nothing
   * New indexes on `rating`, `user_flag`, `object_count`, `tag_map` and `artist`.`mbid`, for stats and genre lookups
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists
@@ -45,6 +46,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `webplayer_save_queue` turns saving and resuming the web player queue off
   * Logging in refills an empty queue from your latest saved queue, and Continue resumes it at the saved item and time
   * The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
+* A collection holds smartlists as themselves, and a container such as an album, artist or playlist can add its media instead
 * Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
 * The song playing in the web player is highlighted in song lists, playlists and collections (#2697)

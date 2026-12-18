@@ -4012,7 +4012,8 @@ final class Json8_Data
         foreach ($idsByType as $objectType => $ids) {
             foreach ($this->collection_group($objectType, array_values($ids), $user, $auth) ?? [] as $row) {
                 if (array_key_exists('id', $row)) {
-                    $rendered[$objectType][(int) $row['id']] = $row;
+                    // a smartlist is rendered under its prefixed id (`smart_5`), which a member is stored without
+                    $rendered[$objectType][(int) str_replace('smart_', '', (string) $row['id'])] = $row;
                 }
             }
         }
@@ -4057,6 +4058,7 @@ final class Json8_Data
             'playlist' => $this->playlists_array($ids, $user, $auth),
             'podcast' => $this->podcasts_array($ids, $user, $auth),
             'podcast_episode' => $this->podcast_episodes_array($ids, $user, $auth),
+            'smartlist' => $this->playlists_array(array_map(static fn(int $id): string => 'smart_' . $id, $ids), $user, $auth),
             'song' => $this->songs_array($ids, $user, $auth),
             'video' => $this->videos_array($ids, $user, $auth),
             default => null,
