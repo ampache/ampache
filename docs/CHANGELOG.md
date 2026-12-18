@@ -222,6 +222,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Subsonic
   * `getPlayQueue` gives a client with nothing saved the newest queue, and each client keeps its own item and position
   * JSON answers no longer fail on a tag with broken UTF-8
+  * `search2` and `search3` with several plain words match titles containing every word, instead of returning nothing (#4598)
   * `getVideoInfo` answers "not found" for a video that does not exist
   * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song
   * `getSimilarSongs` and `getSimilarSongs2` answer "not supported" (code 30) when similar items are disabled
