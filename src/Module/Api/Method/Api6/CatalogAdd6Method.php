@@ -150,6 +150,10 @@ final class CatalogAdd6Method
 
             return false;
         }
+
+        // a catalog missing from the default group is hidden from everyone while catalog_filter is on
+        Catalog::add_catalog_filter_group_map($catalog_id);
+
         $catalog = Catalog::create_from_id($catalog_id);
         if ($catalog === null) {
             Api6::empty(null, $input['api_format']);

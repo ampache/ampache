@@ -87,12 +87,6 @@ final class CatalogFolder6Method
 
             return false;
         }
-        if (!file_exists($folder) && !in_array('clean', $task)) {
-            /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
-            Api6::error(ErrorCodeEnum::NOT_FOUND, sprintf('Not Found: %s', $folder), self::ACTION, 'folder', $input['api_format']);
-
-            return false;
-        }
         $output_task = '';
         foreach ($task as $item) {
             if (!in_array($item, ['add', 'clean', 'verify', 'remove'])) {
@@ -135,6 +129,15 @@ final class CatalogFolder6Method
         }
         $changed = 0;
         if ($catalog->catalog_type == 'local') {
+            // a path outside the catalog answers the same as a missing one, so nothing says what exists on the server
+            /** @var Catalog_local $catalog */
+            if (!$catalog->containsPath($folder) || (!file_exists($folder) && !in_array('clean', $task))) {
+                /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
+                Api6::error(ErrorCodeEnum::NOT_FOUND, sprintf('Not Found: %s', $folder), self::ACTION, 'folder', $input['api_format']);
+
+                return false;
+            }
+
             if (in_array('add', $task)) {
                 /** @var Catalog_local $catalog */
                 if ($catalog->add_files($folder, [])) {
@@ -145,7 +148,7 @@ final class CatalogFolder6Method
             foreach ($file_ids as $file_id) {
                 /** @var Song|Podcast_Episode|Video $media */
                 $media = new $className($file_id);
-                if ($media->isNew()) {
+                if ($media->isNew() || $media->getCatalogId() !== $catalog->getId()) {
                     continue;
                 }
                 foreach ($task as $item) {

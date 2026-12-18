@@ -357,6 +357,20 @@ class Catalog_local extends Catalog
     }
 
     /**
+     * Whether a path is inside this catalog's root, refusing any `..` segment
+     */
+    public function containsPath(string $path): bool
+    {
+        if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $path) === 1) {
+            return false;
+        }
+
+        $root = rtrim($this->path, '/\\') . DIRECTORY_SEPARATOR;
+
+        return str_starts_with(rtrim($path, '/\\') . DIRECTORY_SEPARATOR, $root);
+    }
+
+    /**
      * add_file
      * @throws Exception
      */

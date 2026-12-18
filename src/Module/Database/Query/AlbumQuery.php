@@ -87,6 +87,7 @@ final class AlbumQuery implements QueryInterface
         'time',
         'title',
         'total_count',
+        'total_skip',
         'user_flag_rating',
         'user_flag',
         'userflag',
@@ -359,6 +360,7 @@ final class AlbumQuery implements QueryInterface
             case 'subtitle':
             case 'time':
             case 'total_count':
+            case 'total_skip':
             case 'version':
                 $sql = "`album`.`$field`";
                 break;

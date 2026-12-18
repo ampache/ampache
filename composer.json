@@ -70,7 +70,7 @@
         "nyholm/psr7-server": "^1.0",
         "php-curl-class/php-curl-class": "^9.18",
         "php-di/php-di": "^7.0",
-        "phpmailer/phpmailer": "^6",
+        "phpmailer/phpmailer": "^7.4",
         "psr/log": "^3",
         "psr/simple-cache": "^3",
         "rmccue/requests": "^2.0",

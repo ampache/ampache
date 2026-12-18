@@ -91,7 +91,7 @@ final class PodcastEpisodeDownloader implements PodcastEpisodeDownloaderInterfac
      */
     public function fetch(
         Podcast_Episode $episode
-    ): void {
+    ): bool {
         $source    = $episode->getSource();
         $episodeId = $episode->getId();
 
@@ -101,7 +101,7 @@ final class PodcastEpisodeDownloader implements PodcastEpisodeDownloaderInterfac
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 
-            return;
+            return false;
         }
 
         // existing file (completed)
@@ -110,7 +110,7 @@ final class PodcastEpisodeDownloader implements PodcastEpisodeDownloaderInterfac
             // new file (pending)
             $podcast = $this->podcastRepository->findById($episode->getPodcastId());
             if ($podcast === null) {
-                return;
+                return false;
             }
 
             try {
@@ -124,7 +124,7 @@ final class PodcastEpisodeDownloader implements PodcastEpisodeDownloaderInterfac
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
 
-                return;
+                return false;
             }
 
             $extension = pathinfo($source, PATHINFO_EXTENSION);
@@ -165,7 +165,7 @@ final class PodcastEpisodeDownloader implements PodcastEpisodeDownloaderInterfac
             } catch (FetchFailedException $error) {
                 $this->logError($error->getMessage());
 
-                return;
+                return false;
             }
         }
 
@@ -186,10 +186,12 @@ final class PodcastEpisodeDownloader implements PodcastEpisodeDownloaderInterfac
             }
             Catalog::update_media_from_tags($episode);
 
-            return;
+            return true;
         }
 
         $this->logError();
+
+        return false;
     }
 
     private function logError(?string $previousError = null): void
