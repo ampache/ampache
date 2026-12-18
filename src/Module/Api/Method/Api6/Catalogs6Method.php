@@ -79,6 +79,10 @@ final class Catalogs6Method
 
         $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
 
+        if (($input['sort'] ?? '') !== '') {
+            $browse->set_sort_order(html_entity_decode((string) $input['sort']), ['name', 'ASC']);
+        }
+
         $results = $browse->get_objects();
         if (empty($results)) {
             Api6::empty('catalog', $input['api_format']);

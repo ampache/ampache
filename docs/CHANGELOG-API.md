@@ -38,6 +38,8 @@
   * Accepts `limit` and `offset`, as in Ampache8
 * `player` (API6)
   * `pause` is a valid `state`, as in Ampache8
+* `catalogs` (API6)
+  * `sort` is applied, as the docs already said
 * `deleted_podcast_episodes` (API6)
   * The XML response named the parent podcast id `<played>` instead of `<podcast>`
 * `stream`, `download` (API4, API5, API6)
