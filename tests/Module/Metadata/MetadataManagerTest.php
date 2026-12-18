@@ -105,6 +105,17 @@ class MetadataManagerTest extends TestCase
         );
     }
 
+    public function testBinaryDataIsNotStored(): void
+    {
+        $item = $this->createMock(MetadataEnabledInterface::class);
+
+        $this->metadataRepository->expects(static::never())->method('prototype');
+        $this->metadataFieldRepository->expects(static::never())->method('findByName');
+
+        $this->subject->addMetadata($item, 'some-name', "\xFE\xFF\xFF\xFF");
+        $this->subject->updateOrAddMetadata($item, 'some-name', "\xFE\xFF\xFF\xFF");
+    }
+
     public function testCollectGarbageCollects(): void
     {
         $this->metadataRepository->expects(static::once())
@@ -301,6 +312,22 @@ class MetadataManagerTest extends TestCase
             ->method('save');
 
         $this->subject->updateOrAddMetadata($item, $name, $data);
+    }
+
+    public function testUtf16DataIsDecoded(): void
+    {
+        $item          = $this->createMock(MetadataEnabledInterface::class);
+        $metadata      = $this->createMock(Metadata::class);
+        $metadataField = $this->createMock(MetadataField::class);
+
+        $this->metadataFieldRepository->method('findByName')->willReturn($metadataField);
+        $this->metadataRepository->method('prototype')->willReturn($metadata);
+        $metadata->method('setField')->willReturnSelf();
+        $metadata->method('setObjectId')->willReturnSelf();
+        $metadata->method('setType')->willReturnSelf();
+        $metadata->expects(static::once())->method('setData')->with('héllo')->willReturnSelf();
+
+        $this->subject->addMetadata($item, 'some-name', "\xFE\xFF" . mb_convert_encoding('héllo', 'UTF-16BE', 'UTF-8'));
     }
 
     protected function setUp(): void

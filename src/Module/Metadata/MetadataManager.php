@@ -59,6 +59,14 @@ final class MetadataManager implements MetadataManagerInterface
         string $name,
         string $data,
     ): void {
+        $raw  = $data;
+        $data = $this->decodeData($raw);
+        if ($data === null) {
+            debug_event(self::class, sprintf('Skipped undecodable metadata "%s": %s', $name, bin2hex(substr($raw, 0, 64))), 4);
+
+            return;
+        }
+
         $metadata = $this->metadataRepository->prototype()
             ->setField($this->getOrCreateField($name))
             ->setObjectId($item->getId())
@@ -147,6 +155,14 @@ final class MetadataManager implements MetadataManagerInterface
         string $name,
         string $data,
     ): void {
+        $raw  = $data;
+        $data = $this->decodeData($raw);
+        if ($data === null) {
+            debug_event(self::class, sprintf('Skipped undecodable metadata "%s": %s', $name, bin2hex(substr($raw, 0, 64))), 4);
+
+            return;
+        }
+
         $field = $this->getOrCreateField($name);
 
         $metadata = $this->metadataRepository->findByObjectIdAndFieldAndType($item->getId(), $field, $item->getMetadataItemType());
@@ -156,6 +172,35 @@ final class MetadataManager implements MetadataManagerInterface
         } else {
             $this->addMetadata($item, $name, $data);
         }
+    }
+
+    /**
+     * Returns the data as utf8, or null when it is binary that cannot be decoded into text
+     */
+    private function decodeData(string $data): ?string
+    {
+        if (mb_check_encoding($data, 'UTF-8')) {
+            return $data;
+        }
+
+        // a UTF-16 byte order mark means an untranscoded text frame
+        $encoding = match (substr($data, 0, 2)) {
+            "\xFE\xFF" => 'UTF-16BE',
+            "\xFF\xFE" => 'UTF-16LE',
+            default => null,
+        };
+        if ($encoding === null || !mb_check_encoding($data, $encoding)) {
+            return null;
+        }
+
+        $decoded = mb_convert_encoding(substr($data, 2), 'UTF-8', $encoding);
+
+        // reject results holding control characters or unassigned code points, which is binary and not text
+        if (preg_match('/[^\P{C}\t\r\n]/u', $decoded) === 1) {
+            return null;
+        }
+
+        return trim($decoded, "\0");
     }
 
     private function getOrCreateField(string $name): MetadataField
