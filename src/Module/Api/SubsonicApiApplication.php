@@ -194,7 +194,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
         // Words ANDed as prefixes can never all match one title, so several plain words each match anywhere in it
         if (count($plain) > 1) {
             foreach ($plain as $index) {
-                $tokens[$index]['operator'] = 0;
+                $tokens[$index] = ['value' => $tokens[$index]['value'], 'operator' => 0];
             }
         }
 
