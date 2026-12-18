@@ -29,6 +29,7 @@ use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
@@ -99,6 +100,8 @@ final class Stream4Method implements MethodInterface
         if ($timeOffset) {
             $params .= '&frame=' . $timeOffset;
         }
+
+        $params .= Stream::get_user_session_param($user);
 
         $url = '';
         if ($type == 'song') {

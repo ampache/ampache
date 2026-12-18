@@ -61,8 +61,9 @@ final class PlaylistAddSong3Method implements MethodInterface
         ob_end_clean();
         $playlist = new Playlist((int) $input['filter']);
         $song     = (int) $input['song'];
+        // a missing playlist answers as an access failure
         if ($playlist->isNew()) {
-            echo Xml3_Data::error(404, 'Library item not found.');
+            echo Xml3_Data::error(401, 'Access denied to this playlist.');
 
             return $response;
         }

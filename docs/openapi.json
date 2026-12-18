@@ -7374,7 +7374,14 @@
     "PUT /videos/{video_id}/bookmark": "action=bookmark_create&filter={video_id}&type=video",
     "POST /quickconnect/initiate": "action=quickconnect_initiate",
     "POST /quickconnect/status": "action=quickconnect_status",
-    "POST /podcast-episodes/{episode_id}/sync": "action=podcast_episode_update&filter={episode_id}"
+    "POST /podcast-episodes/{episode_id}/sync": "action=podcast_episode_update&filter={episode_id}",
+    "POST /albums/{album_id}/art": "action=upload_art&filter={album_id}&type=album",
+    "POST /artists/{artist_id}/art": "action=upload_art&filter={artist_id}&type=artist",
+    "POST /album-disks/{album_disk_id}/art": "action=upload_art&filter={album_disk_id}&type=album_disk",
+    "POST /playlists/{playlist_id}/art": "action=upload_art&filter={playlist_id}&type=playlist",
+    "POST /podcasts/{podcast_id}/art": "action=upload_art&filter={podcast_id}&type=podcast",
+    "POST /smartlists/{smartlist_id}/art": "action=upload_art&filter={smartlist_id}&type=smartlist",
+    "POST /songs/{song_id}/art": "action=upload_art&filter={song_id}&type=song"
   },
   "paths": {
     "/album-disks/search": {
@@ -7695,6 +7702,78 @@
         },
         "operationId": "getArtAlbumDisks",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AlbumDiskId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtAlbumDisks"
       }
     },
     "/album-disks/{album_disk_id}/browse": {
@@ -8749,6 +8828,78 @@
         ],
         "operationId": "getArtAlbums",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AlbumId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtAlbums"
       }
     },
     "/albums/{album_id}/browse": {
@@ -10619,6 +10770,78 @@
         ],
         "operationId": "getArtArtists",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ArtistId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtArtists"
       }
     },
     "/artists/{artist_id}/browse": {
@@ -23998,6 +24221,78 @@
         ],
         "operationId": "getArtPlaylists",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PlaylistId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtPlaylists"
       }
     },
     "/playlists/{playlist_id}/download": {
@@ -83112,6 +83407,78 @@
         ],
         "operationId": "getArtPodcasts",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PodcastId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtPodcasts"
       }
     },
     "/podcasts/{podcast_id}/browse": {
@@ -92117,6 +92484,78 @@
         ],
         "operationId": "getArtSmartlists",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SmartlistId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtSmartlists"
       }
     },
     "/smartlists/{smartlist_id}/download": {
@@ -95365,6 +95804,78 @@
         ],
         "operationId": "getArtSongs",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SongId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtSongs"
       }
     },
     "/songs/{song_id}/bookmark": {

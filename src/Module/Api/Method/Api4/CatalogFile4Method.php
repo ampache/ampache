@@ -94,11 +94,6 @@ final class CatalogFile4Method implements MethodInterface
 
             return $response;
         }
-        if (!file_exists($file) && $task !== 'clean') {
-            Api4::message('error', 'File not found' . ' ' . $file, '404', $input['api_format']);
-
-            return $response;
-        }
         $catalog_id = (int) $input['catalog'];
         $catalog    = Catalog::create_from_id($catalog_id);
         if ($catalog === null) {
@@ -123,6 +118,20 @@ final class CatalogFile4Method implements MethodInterface
         }
 
         if ($catalog->catalog_type == 'local') {
+            // a path outside the catalog answers the same as a missing one, so nothing says what exists on the server
+            /** @var Catalog_local $catalog */
+            if (!$catalog->containsPath($file) || (!file_exists($file) && $task !== 'clean')) {
+                Api4::message('error', 'File not found' . ' ' . $file, '404', $input['api_format']);
+
+                return $response;
+            }
+            // another catalog's item is not this catalog's to change
+            if ($media->isNew() === false && $media->getCatalogId() !== $catalog->getId()) {
+                Api4::message('error', 'File not found' . ' ' . $file, '404', $input['api_format']);
+
+                return $response;
+            }
+
             switch ($task) {
                 case 'clean':
                     /** @var Catalog_local $catalog */

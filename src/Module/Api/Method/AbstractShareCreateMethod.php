@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -119,7 +120,7 @@ abstract class AbstractShareCreateMethod implements MethodInterface
         }
 
         foreach (['type', 'filter'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -132,6 +133,18 @@ abstract class AbstractShareCreateMethod implements MethodInterface
         $expireDays  = (isset($input['expires']))
             ? filter_var($input['expires'], FILTER_SANITIZE_NUMBER_INT)
             : $this->configContainer->get(ConfigurationKeyEnum::SHARE_EXPIRE);
+
+        // versions below 8 accept only the original share types, and a smartlist is always a search
+        if ($apiVersion < 8) {
+            if (!in_array($objectType, ['album', 'artist', 'playlist', 'podcast', 'podcast_episode', 'smartlist', 'song', 'video'], true)) {
+                return $this->writeTypeError($response, $output, $apiVersion, $input, $objectType);
+            }
+
+            if ($objectType === 'smartlist') {
+                $objectId   = str_replace('smart_', '', $objectId);
+                $objectType = 'search';
+            }
+        }
 
         // searches are playlists but not in the database
         if (($objectType === 'playlist' || $objectType === 'smartlist') && ((int) $objectId) === 0) {

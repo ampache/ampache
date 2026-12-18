@@ -63,6 +63,12 @@ final readonly class RequestParser implements RequestParserInterface
     }
 
     #[Override]
+    public function peekFormFromQuery(string $formName): bool
+    {
+        return $this->consumeFormToken($formName, (string) ($_GET['form_validation'] ?? ''), false);
+    }
+
+    #[Override]
     public function verifyForm(string $formName): bool
     {
         return $this->consumeFormToken($formName, (string) ($_POST['form_validation'] ?? ''));
@@ -75,9 +81,9 @@ final readonly class RequestParser implements RequestParserInterface
     }
 
     /**
-     * Reads the token once, whatever carried it: a second read must never succeed
+     * Reads the token once unless told to keep it: a consumed token must never succeed a second time
      */
-    private function consumeFormToken(string $formName, string $sid): bool
+    private function consumeFormToken(string $formName, string $sid, bool $consume = true): bool
     {
         if (!isset($_SESSION['forms'][$sid])) {
             $this->logger->error(
@@ -95,7 +101,9 @@ final readonly class RequestParser implements RequestParserInterface
          * } $form
          */
         $form = $_SESSION['forms'][$sid];
-        unset($_SESSION['forms'][$sid]);
+        if ($consume) {
+            unset($_SESSION['forms'][$sid]);
+        }
 
         if ($form['name'] === $formName) {
             $this->logger->debug(

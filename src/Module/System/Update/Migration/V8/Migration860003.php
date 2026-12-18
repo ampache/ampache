@@ -29,14 +29,14 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 
 /**
- * Add the `wanted_notify` preference, the way a user wants to hear about wanted albums
+ * Add the `notify_method` preference, the way a user wants to hear about notifications such as wanted albums and stream limits
  */
 final class Migration860003 extends AbstractMigration
 {
-    protected array $changelog = ['Add the `wanted_notify` preference for how a user hears about wanted albums'];
+    protected array $changelog = ['Add the `notify_method` preference for how a user hears about notifications'];
 
     public function migrate(): void
     {
-        $this->updatePreferences('wanted_notify', 'Wanted Notification Method', 'message', AccessLevelEnum::USER->value, 'string', 'options', 'feature');
+        $this->updatePreferences('notify_method', 'Notification Method', 'message', AccessLevelEnum::USER->value, 'string', 'options', 'feature');
     }
 }

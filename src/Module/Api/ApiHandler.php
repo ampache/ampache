@@ -35,6 +35,7 @@ use Ampache\Module\Api\Method\Api8\Handshake8Method;
 use Ampache\Module\Api\Method\Api8\QuickConnectInitiate8Method;
 use Ampache\Module\Api\Method\Api8\QuickConnectStatus8Method;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\LostPasswordMethod;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Method\PingMethod;
@@ -118,6 +119,11 @@ final class ApiHandler implements ApiHandlerInterface
         // `bookmark` alone is the bookmark by its id; the media's own bookmark is what get_bookmark reads
         if ($action === 'bookmark' && ($type === 'song' || $type === 'video' || $type === 'podcast_episode') && $method === 'GET') {
             return 'get_bookmark';
+        }
+
+        // `{type}/{id}/art` reads the image on GET and sets it on POST
+        if ($action === 'get_art' && $method === 'POST') {
+            return 'upload_art';
         }
 
         return match ($method) {
@@ -985,12 +991,14 @@ final class ApiHandler implements ApiHandlerInterface
                         $this->streamFactory->createStream(
                             $output->error(
                                 $api_version,
-                                $error->getCode(),
+                                $this->legacyErrorCode($error, $api_version),
                                 $error->getMessage()
                             )
                         )
                     );
                 case 5:
+                    $response = $this->withMediaFailureStatus($response, $action, $error);
+
                     return $response->withBody(
                         $this->streamFactory->createStream(
                             $output->error(
@@ -1003,8 +1011,9 @@ final class ApiHandler implements ApiHandlerInterface
                         )
                     );
                 case 6:
-                    // versions up to 6 always answered 200 and put the failure in the body; only
-                    // version 8 and later report the failure in the http status as well
+                    // versions up to 6 answer 200 with the failure in the body, except stream and download
+                    $response = $this->withMediaFailureStatus($response, $action, $error);
+
                     return $response->withBody(
                         $this->streamFactory->createStream(
                             $output->error(
@@ -1090,5 +1099,24 @@ final class ApiHandler implements ApiHandlerInterface
                         );
             }
         }
+    }
+
+    private function legacyErrorCode(ApiException $error, int $apiVersion): int
+    {
+        return match (true) {
+            $error instanceof ResultEmptyException => 404,
+            $error instanceof RequestParamMissingException => ($apiVersion === 3) ? 400 : 401,
+            default => 400,
+        };
+    }
+
+    private function withMediaFailureStatus(ResponseInterface $response, string $action, ApiException $error): ResponseInterface
+    {
+        $mediaFailure = in_array($action, ['stream', 'download'], true)
+            || ($action === 'get_art' && $error instanceof RequestParamMissingException);
+
+        return $mediaFailure
+            ? $response->withStatus(Api::getHttpCode($error->getCode()))
+            : $response;
     }
 }

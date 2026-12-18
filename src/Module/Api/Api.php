@@ -260,6 +260,7 @@ class Api
         Method\UpdatePodcastMethod::ACTION => Method\UpdatePodcastMethod::class,
         Method\UpdatePodcastMethod::REST_ACTION => Method\UpdatePodcastMethod::class,
         Method\Api8\Upload8Method::ACTION => Method\Api8\Upload8Method::class,
+        Method\Api8\UploadArt8Method::ACTION => Method\Api8\UploadArt8Method::class,
         Method\UrlToSongMethod::ACTION => Method\UrlToSongMethod::class,
         Method\UserCreateMethod::ACTION => Method\UserCreateMethod::class,
         Method\UserCreateMethod::REST_ACTION => Method\UserCreateMethod::class,
@@ -427,6 +428,18 @@ class Api
         debug_event(self::class, "Unknown error code: $code", 3);
 
         return 500;
+    }
+
+    /**
+     * Each api version reports its own version string, not the newest one's.
+     */
+    public static function getVersion(int $apiVersion, bool $numeric = false): string
+    {
+        return match ($apiVersion) {
+            5 => $numeric ? Api5::$version_numeric : Api5::$version,
+            6 => $numeric ? Api6::$version_numeric : Api6::$version,
+            default => $numeric ? self::$version_numeric : self::$version,
+        };
     }
 
     /**
@@ -702,7 +715,7 @@ class Api
      *     username?: string,
      * }
      */
-    public static function server_details(string $token = ''): array
+    public static function server_details(string $token = '', int $apiVersion = 8): array
     {
         // Now we need to quickly get the totals
         $client = self::getUserRepository()->findByApiKey(trim($token));
@@ -736,7 +749,7 @@ class Api
 
         // send the totals
         $outarray = [
-            'api' => self::$version,
+            'api' => self::getVersion($apiVersion),
             'session_expire' => $session_expire,
             'update' => date("c", $details['update']),
             'add' => date("c", $details['add']),

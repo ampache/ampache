@@ -97,8 +97,8 @@ abstract class AbstractToggleFollowMethod implements MethodInterface
             );
         }
 
-        $parameter = $this->userParameter($input, $apiVersion, true);
-        if ($parameter === null) {
+        $parameter = $this->userParameter($input, $apiVersion);
+        if ($parameter === null || ($apiVersion < 8 && $parameter['value'] === '')) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );

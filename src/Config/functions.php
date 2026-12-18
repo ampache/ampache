@@ -599,6 +599,7 @@ function debug_event(string $type, string $message, int $level, string $username
 function catalog_worker(string $action, ?array $catalogs = null, ?array $options = null): void
 {
     $sse_url = AmpConfig::get_web_path() . "/server/sse.server.php?worker=catalog&action=" . $action . "&catalogs=" . urlencode(json_encode($catalogs) ?: '');
+    $sse_url .= "&form_validation=" . Core::form_register('catalog_worker', 'get');
     if ($options) {
         $sse_url .= "&options=" . urlencode(json_encode($options) ?: '');
     }

@@ -58,6 +58,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | HTTP   | REST                                                 | RPC action                                                                       | Alternative action |
 |--------|------------------------------------------------------|----------------------------------------------------------------------------------|--------------------|
 | GET    | `albums/{album_id}/art`                              | `?action=get_art&filter={album_id}&type=album`                                   |                    |
+| POST   | `albums/{album_id}/art`                              | `?action=upload_art&filter={album_id}&type=album`                                |                    |
 | GET    | `albums/{album_id}/browse`                           | `?action=browse&filter={album_id}&type=album`                                    |                    |
 | GET    | `albums/{album_id}/fetch-metadata`                   | `?action=get_external_metadata&filter={album_id}&type=album`                     |                    |
 | POST   | `albums/{album_id}/flag`                             | `?action=flag&filter={album_id}&type=album`                                      |                    |
@@ -72,6 +73,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `albums/stats`                                       | `?action=stats&type=album`                                                       |                    |
 | GET    | `albums`                                             | `?action=albums`                                                                 |                    |
 | GET    | `album-disks/{album_disk_id}/art`                    | `?action=get_art&filter={album_disk_id}&type=album_disk`                         |                    |
+| POST   | `album-disks/{album_disk_id}/art`                    | `?action=upload_art&filter={album_disk_id}&type=album_disk`                      |                    |
 | GET    | `album-disks/{album_disk_id}/browse`                 | `?action=browse&filter={album_disk_id}&type=album_disk`                          |                    |
 | POST   | `album-disks/{album_disk_id}/flag`                   | `?action=flag&filter={album_disk_id}&type=album_disk`                            |                    |
 | POST   | `album-disks/{album_disk_id}/rate`                   | `?action=rate&filter={album_disk_id}&type=album_disk`                            |                    |
@@ -81,6 +83,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `album-disks/stats`                                  | `?action=stats&type=album_disk`                                                  |                    |
 | GET    | `artists/{artist_id}/albums`                         | `?action=artist_albums&filter={artist_id}`                                       |                    |
 | GET    | `artists/{artist_id}/art`                            | `?action=get_art&filter={artist_id}&type=artist`                                 |                    |
+| POST   | `artists/{artist_id}/art`                            | `?action=upload_art&filter={artist_id}&type=artist`                              |                    |
 | GET    | `artists/{artist_id}/browse`                         | `?action=browse&filter={artist_id}&type=artist`                                  |                    |
 | POST   | `artists/{artist_id}/fetch-info`                     | `?action=update_artist_info&filter={artist_id}&type=artist`                      |                    |
 | GET    | `artists/{artist_id}/fetch-metadata`                 | `?action=get_external_metadata&filter={artist_id}&type=artist`                   |                    |
@@ -179,6 +182,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `ping`                                               | `?action=ping`                                                                   |                    |
 | POST   | `playlists/{playlist_id}/add`                        | `?action=playlist_add&filter={playlist_id}`                                      |                    |
 | GET    | `playlists/{playlist_id}/art`                        | `?action=get_art&filter={playlist_id}&type=playlist`                             |                    |
+| POST   | `playlists/{playlist_id}/art`                        | `?action=upload_art&filter={playlist_id}&type=playlist`                          |                    |
 | GET    | `playlists/{playlist_id}/download`                   | `?action=download&filter={playlist_id}&type=playlist`                            |                    |
 | POST   | `playlists/{playlist_id}/flag`                       | `?action=flag&filter={playlist_id}`                                              |                    |
 | GET    | `playlists/{playlist_id}/hash`                       | `?action=playlist_hash&filter={playlist_id}`                                     |                    |
@@ -229,6 +233,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `podcast-episodes/stats`                             | `?action=stats&type=podcast_episode`                                             |                    |
 | GET    | `podcast-episodes`                                   | `?action=podcast_episodes`                                                       |                    |
 | GET    | `podcasts/{podcast_id}/art`                          | `?action=get_art&filter={podcast_id}&type=podcast`                               |                    |
+| POST   | `podcasts/{podcast_id}/art`                          | `?action=upload_art&filter={podcast_id}&type=podcast`                            |                    |
 | GET    | `podcasts/{podcast_id}/browse`                       | `?action=browse&filter={podcast_id}&type=podcast`                                |                    |
 | POST   | `podcasts/{podcast_id}/flag`                         | `?action=flag&filter={podcast_id}`                                               |                    |
 | GET    | `podcasts/{podcast_id}/podcast-episodes`             | `?action=podcast_episodes&filter={podcast_id}`                                   |                    |
@@ -260,6 +265,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `shares`                                             | `?action=shares`                                                                 |                    |
 | PUT    | `shares`                                             | `?action=share_create`                                                           |                    |
 | GET    | `smartlists/{smartlist_id}/art`                      | `?action=get_art&filter={smartlist_id}&type=smartlist`                           |                    |
+| POST   | `smartlists/{smartlist_id}/art`                      | `?action=upload_art&filter={smartlist_id}&type=smartlist`                        |                    |
 | GET    | `smartlists/{smartlist_id}/download`                 | `?action=download&filter={smartlist_id}&type=smartlist`                          |                    |
 | POST   | `smartlists/{smartlist_id}/flag`                     | `?action=flag&filter={smartlist_id}&type=smartlist`                              |                    |
 | POST   | `smartlists/{smartlist_id}/rate`                     | `?action=rate&filter={smartlist_id}&type=smartlist`                              |                    |
@@ -272,6 +278,7 @@ e.g. To make a REST call for 10 random albums your URL would be `https://demo.am
 | GET    | `smartlists`                                         | `?action=smartlists`                                                             |                    |
 | PUT    | `smartlists`                                         | `?action=smartlist_create`                                                       |                    |
 | GET    | `songs/{song_id}/art`                                | `?action=get_art&filter={song_id}&type=song`                                     |                    |
+| POST   | `songs/{song_id}/art`                                | `?action=upload_art&filter={song_id}&type=song`                                  |                    |
 | GET    | `songs/{song_id}/bookmark`                           | `?action=bookmark&filter={song_id}&type=song`                                    | `get_bookmark`     |
 | PATCH  | `songs/{song_id}/bookmark`                           | `?action=bookmark_edit&filter={song_id}&type=song`                               |                    |
 | DELETE | `songs/{song_id}/bookmark`                           | `?action=bookmark_delete&filter={song_id}&type=song`                             |                    |

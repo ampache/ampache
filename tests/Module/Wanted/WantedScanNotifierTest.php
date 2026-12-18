@@ -40,7 +40,7 @@ class WantedScanNotifierTest extends MockeryTestCase
     {
         $this->userNotifier->expects('notify')->once()->withArgs(
             fn(User $to, string $subject, string $body, string $preference): bool => $to === $this->user
-                && $preference === 'wanted_notify'
+                && $preference === 'notify_method'
                 && str_contains($body, '- A - One')
                 && str_contains($body, 'And 5 more')
         );

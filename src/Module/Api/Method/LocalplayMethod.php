@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -117,6 +118,13 @@ final class LocalplayMethod implements MethodInterface
             $input['command'] = $input['filter'];
         }
 
+        // versions below 8 validate the command before they check the caller's access
+        if ($apiVersion < 8 && (!array_key_exists('command', $input) || Api::parameter_exists($input, ['command']) !== true)) {
+            throw new RequestParamMissingException(
+                sprintf('Bad Request: %s', 'command')
+            );
+        }
+
         // localplay is actually meant to be behind permissions
         $level = AccessLevelEnum::from(
             (int) ($this->configContainer->get('localplay_level') ?? AccessLevelEnum::ADMIN->value)
@@ -141,7 +149,7 @@ final class LocalplayMethod implements MethodInterface
                 $response,
                 $output,
                 $apiVersion,
-                'No localplay controller is configured'
+                ($apiVersion >= 8) ? 'No localplay controller is configured' : 'Unable to connect to localplay controller'
             );
         }
 
@@ -189,7 +197,7 @@ final class LocalplayMethod implements MethodInterface
                 }
                 break;
             case 'skip':
-                if (!array_key_exists('track', $input)) {
+                if (!array_key_exists('track', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['track']) !== true)) {
                     throw new RequestParamMissingException(
                         sprintf('Bad Request: %s', 'track')
                     );

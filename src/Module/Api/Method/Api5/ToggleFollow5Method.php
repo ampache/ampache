@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api5;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -84,7 +85,7 @@ final class ToggleFollow5Method implements MethodInterface
             );
         }
 
-        if (!array_key_exists('username', $input)) {
+        if (!array_key_exists('username', $input) || Api::parameter_exists($input, ['username']) !== true) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'username')
             );

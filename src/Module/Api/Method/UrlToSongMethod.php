@@ -75,7 +75,7 @@ final class UrlToSongMethod implements MethodInterface
     ): ResponseInterface {
         // the filter alias takes precedence over the documented url parameter
         $url = $input['filter'] ?? $input['url'] ?? null;
-        if ($url === null) {
+        if ($url === null || ($apiVersion < 8 && $url === '')) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'url')
             );

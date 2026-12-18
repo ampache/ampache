@@ -76,6 +76,11 @@ final readonly class PreferenceChoiceProvider implements PreferenceChoiceProvide
             'localplay_level', 'share_access_level', 'upload_access_level' => $this->getAccessLevels(),
             'personalfav_playlist' => ($owner instanceof User) ? Playlist::get_playlist_array($owner->getId()) : [],
             'personalfav_smartlist' => ($owner instanceof User) ? Search::get_search_array($owner->getId()) : [],
+            'notify_method' => [
+                'message' => T_('Private Message'),
+                'email' => T_('E-mail'),
+                'both' => T_('Private Message and E-mail'),
+            ],
             'play_type' => $this->getPlayTypes($held),
             'playlist_method' => [
                 'send' => T_('Send on Add'),
@@ -101,11 +106,6 @@ final readonly class PreferenceChoiceProvider implements PreferenceChoiceProvide
             ],
             'theme_color' => $this->getThemeColors($held),
             'theme_name' => $this->getThemeNames(),
-            'wanted_notify' => [
-                'message' => T_('Private Message'),
-                'email' => T_('Email'),
-                'both' => T_('Private Message and E-Mail'),
-            ],
             'transcode' => [
                 'never' => T_('Never'),
                 'default' => T_('Default'),

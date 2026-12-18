@@ -31,6 +31,7 @@ use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Playback\Stream;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -153,6 +154,8 @@ abstract class AbstractStreamMethod implements MethodInterface
         if ($timeOffset) {
             $params .= '&frame=' . $timeOffset;
         }
+
+        $params .= Stream::get_user_session_param($user);
 
         $media = match ($type) {
             'song' => $this->modelFactory->createSong($objectId),
