@@ -61,9 +61,9 @@ final class HtaccessCommand extends Command
             return;
         }
 
-        $public_dir = __DIR__ . '/../../../public/client';
+        $public_dir = __DIR__ . '/../../../public';
         $files      = [
-            $public_dir . '/play/.htaccess',
+            $public_dir . '/client/play/.htaccess',
             $public_dir . '/rest/.htaccess',
             $public_dir . '/jellyfin/.htaccess',
             $public_dir . '/rss/.htaccess',
