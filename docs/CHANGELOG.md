@@ -15,6 +15,7 @@
 * Beets catalogs load their database file or server uri again
 * Deleting a private message was refused: the form check ran on the confirmation page instead of the delete
 * Subsonic/OpenSubsonic JSON answers no longer fail on a tag with broken UTF-8
+* Subsonic/OpenSubsonic `search2` and `search3` with several plain words match titles containing every word, instead of returning nothing (#4598)
 * Spaces around a user's name, email, full name, website, state or city are trimmed when an account is created or saved
 * LDAP login works against Active Directory or Samba with the domain root as search base
 * Another user's played songs leave out the catalogs you are not allowed to see
