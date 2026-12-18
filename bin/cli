@@ -40,9 +40,14 @@ $dic = require __DIR__ . '/../src/Config/Init.php';
 $GLOBALS['user'] = new User(-1);
 
 // Init App with name and version
+$usageFailed = false;
+
 $app = new Ahc\Cli\Application(
     'Ampache CLI',
-    $dic->get(ConfigContainerInterface::class)->get('version')
+    $dic->get(ConfigContainerInterface::class)->get('version'),
+    static function (int $exitCode = 0) use (&$usageFailed): never {
+        exit($usageFailed ? 1 : $exitCode);
+    }
 );
 
 if ($dic->get(ConfigContainerInterface::class)->get('cli_no_color')) {
@@ -126,5 +131,14 @@ $logo = <<<LOGO
 LOGO;
 
 $app->logo($logo);
+
+// a missing required argument or option prints the command usage instead of a stack trace
+$app->onException(static function (Throwable $e) use ($app, &$usageFailed): void {
+    if ($e instanceof Ahc\Cli\Exception\RuntimeException && str_ends_with($e->getMessage(), 'is required')) {
+        $usageFailed = true;
+        $app->io()->error($e->getMessage(), true);
+        $app->commandFor($_SERVER['argv'])->showDefaultHelp();
+    }
+});
 
 $app->handle($_SERVER['argv']);

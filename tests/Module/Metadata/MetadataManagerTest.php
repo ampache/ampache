@@ -114,6 +114,8 @@ class MetadataManagerTest extends TestCase
 
         $this->subject->addMetadata($item, 'some-name', "\xFE\xFF\xFF\xFF");
         $this->subject->updateOrAddMetadata($item, 'some-name', "\xFE\xFF\xFF\xFF");
+        $this->subject->addMetadata($item, 'encoding_params', "vers\x00\x00\x00\x01acbf\x00\x03\u{FFFD}\x00");
+        $this->subject->updateOrAddMetadata($item, 'encoding_params', "vers\x00\x00\x00\x01acbf\x00\x03\u{FFFD}\x00");
     }
 
     public function testCollectGarbageCollects(): void

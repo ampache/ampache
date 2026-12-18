@@ -180,7 +180,7 @@ final class MetadataManager implements MetadataManagerInterface
     private function decodeData(string $data): ?string
     {
         if (mb_check_encoding($data, 'UTF-8')) {
-            return $data;
+            return preg_match('/[^\P{Cc}\t\r\n]/u', $data) === 1 ? null : $data;
         }
 
         // a UTF-16 byte order mark means an untranscoded text frame
