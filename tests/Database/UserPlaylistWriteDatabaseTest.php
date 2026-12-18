@@ -180,6 +180,16 @@ class UserPlaylistWriteDatabaseTest extends DatabaseTestCase
         self::assertSame('', $repository->getLatestClient(3));
     }
 
+    public function testTwoSavesInTheSameSecondKeepTheLastWriter(): void
+    {
+        $repository = $this->repository();
+        $repository->addItems(1, 'web', 100, [$this->item(10, 1), $this->item(11, 2)]);
+        $repository->addItems(1, 'web', 100, [$this->item(20, 1), $this->item(21, 2)]);
+
+        self::assertSame(2, $repository->getCount(1, 'web'));
+        self::assertSame([20, 21], array_map(static fn(array $row): int => (int) $row['object_id'], $repository->getItems(1, 'web')));
+    }
+
     protected function setUp(): void
     {
         self::$pdo->exec('DELETE FROM `user_playlist`');
