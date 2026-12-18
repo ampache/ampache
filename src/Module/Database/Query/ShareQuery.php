@@ -153,8 +153,8 @@ final class ShareQuery implements QueryInterface
         switch ($field) {
             case 'name':
             case 'title':
-                // the direction belongs to the title, so the type and id are only a tiebreak for shares of the same name
-                $sql   = sprintf('%s %s, `share`.`object_type`, `share`.`object_id`', $this->_get_object_title($query), $order);
+                // the direction belongs to the title, so the type and ids are only a tiebreak for shares of the same name
+                $sql   = sprintf('%s %s, `share`.`object_type`, `share`.`object_id`, `share`.`id`', $this->_get_object_title($query), $order);
                 $order = '';
                 break;
             case 'object':
@@ -182,7 +182,8 @@ final class ShareQuery implements QueryInterface
             return '';
         }
 
-        return sprintf('%s %s,', $sql, $order);
+        // the share id keeps a page of equal values in one order
+        return sprintf('%s %s, `share`.`id`,', $sql, $order);
     }
 
     /**
