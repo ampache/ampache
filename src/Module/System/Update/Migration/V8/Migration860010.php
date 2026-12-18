@@ -28,14 +28,15 @@ namespace Ampache\Module\System\Update\Migration\V8;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 
 /**
- * Allow smartlists as `collection_map` members
+ * Allow smartlists as `collection` and `collection_map` members
  */
-final class Migration860009 extends AbstractMigration
+final class Migration860010 extends AbstractMigration
 {
-    protected array $changelog = ['Allow `smartlist` in `collection_map`.`object_type`, so a collection can hold a smartlist as itself'];
+    protected array $changelog = ['Allow `smartlist` in `collection`.`object_type` and `collection_map`.`object_type`, so a collection can hold a smartlist as itself'];
 
     public function migrate(): void
     {
+        $this->updateDatabase("ALTER TABLE `collection` MODIFY COLUMN `object_type` enum('album','album_disk','artist','folder','genre','label','live_stream','playlist','podcast','podcast_episode','smartlist','song','video') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL;");
         $this->updateDatabase("ALTER TABLE `collection_map` MODIFY COLUMN `object_type` enum('album','album_disk','artist','folder','genre','label','live_stream','playlist','podcast','podcast_episode','smartlist','song','video') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL;");
     }
 }

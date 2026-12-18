@@ -42,7 +42,7 @@
   * Return `art` beside `has_art`
 * `collection_add`, `collection_items` (API8)
   * A collection can hold a `smartlist`, added as `smart_<id>` or `<id>`, and returned under `contents`
-  * `collection_add` takes optional `contents`: `1` adds the media inside an album, artist, folder, genre, label, podcast, playlist or smartlist instead
+  * `collection_add` takes optional `contents`: `1` adds the items inside a container instead: an artist's albums or disks, a label's artists, a folder's child folders and media, and the songs of the rest
 * Existing objects return more of their own properties (API6 and API8)
   * `playlist`: `creation_date`
   * `song`: `addition_time`, `update_time`, `skipcount`

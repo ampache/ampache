@@ -28,6 +28,7 @@ namespace Ampache\Repository\Model;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Database\database_object;
+use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
 
 /**
@@ -267,7 +268,7 @@ class Collection extends playlist_object
     }
 
     /**
-     * The media a container holds, as the members to add instead of the container itself.
+     * The members a container holds, added instead of the container: its media, an artist's albums, a label's artists or a folder's children.
      *
      * A private list the user cannot see gives nothing, or it would copy someone else's songs into this collection.
      *
@@ -289,9 +290,29 @@ class Collection extends playlist_object
             return [];
         }
 
+        // an artist holds albums, or the disks of them when albums are not grouped, and a label holds artists
         $members = [];
-        foreach ($libitem->get_medias() as $media) {
-            $members[] = ['object_id' => (int) $media['object_id'], 'object_type' => $media['object_type']->value];
+        if ($libitem instanceof Artist) {
+            $childType = (AmpConfig::get_bool('album_group')) ? 'album' : 'album_disk';
+            foreach ($this->getAlbumRepository()->getByArtist($objectId) as $childId) {
+                $members[] = ['object_id' => (int) $childId, 'object_type' => $childType];
+            }
+
+            return $members;
+        }
+
+        if ($libitem instanceof Label) {
+            foreach ($libitem->get_artists() as $artistId) {
+                $members[] = ['object_id' => (int) $artistId, 'object_type' => 'artist'];
+            }
+
+            return $members;
+        }
+
+        // a folder holds its child folders and the media directly in it, not everything below
+        $children = ($libitem instanceof Folder) ? $libitem->get_objects() : $libitem->get_medias();
+        foreach ($children as $child) {
+            $members[] = ['object_id' => (int) $child['object_id'], 'object_type' => $child['object_type']->value];
         }
 
         return $members;
@@ -555,6 +576,16 @@ class Collection extends playlist_object
     protected function get_art_items(): array
     {
         return $this->get_items();
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
+    private function getAlbumRepository(): AlbumRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(AlbumRepositoryInterface::class);
     }
 
     /**

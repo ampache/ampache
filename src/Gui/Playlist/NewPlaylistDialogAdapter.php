@@ -127,12 +127,26 @@ final class NewPlaylistDialogAdapter extends AbstractView implements NewPlaylist
             return [];
         }
 
-        $media = array_map(
-            static fn(string $objectType): string => ($objectType === 'podcast') ? 'podcast_episode' : 'song',
+        // what each container hands over; a collection is offered when it takes at least one of those for every container
+        $held = array_map(
+            static fn(string $objectType): array => match ($objectType) {
+                'artist' => [(AmpConfig::get_bool('album_group')) ? 'album' : 'album_disk'],
+                'folder' => ['folder', 'song', 'podcast_episode', 'video'],
+                'label' => ['artist'],
+                'podcast' => ['podcast_episode'],
+                default => ['song'],
+            },
             $this->requestedTypes()
         );
 
-        return $this->collectionsAccepting($user, array_values(array_unique($media)));
+        $collections = [];
+        foreach ($this->collectionsAccepting($user, []) as $collection) {
+            if (array_all($held, static fn(array $types): bool => array_any($types, $collection->acceptsType(...)))) {
+                $collections[] = $collection;
+            }
+        }
+
+        return $collections;
     }
 
     /**
@@ -149,7 +163,7 @@ final class NewPlaylistDialogAdapter extends AbstractView implements NewPlaylist
 
     public function getContentsHeading(): string
     {
-        return T_('Collections') . ': ' . T_('Songs');
+        return T_('Collection Items');
     }
 
     public function getNewCollectionTitle(): string

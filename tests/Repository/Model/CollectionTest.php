@@ -24,6 +24,8 @@ declare(strict_types=1);
 
 namespace Ampache\Repository\Model;
 
+use Ampache\Config\AmpConfig;
+use Ampache\Repository\AlbumRepositoryInterface;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -75,6 +77,71 @@ class CollectionTest extends TestCase
         $subject->object_type = 'playlist';
 
         self::assertFalse($subject->acceptsType('smartlist'));
+    }
+
+    public function testExpandContentsGivesAFolderItsChildFoldersAndDirectMedia(): void
+    {
+        $folder = $this->createMock(Folder::class);
+        $folder->method('isNew')->willReturn(false);
+        $folder->method('get_objects')->willReturn([
+            ['object_type' => LibraryItemEnum::FOLDER, 'object_id' => 8],
+            ['object_type' => LibraryItemEnum::SONG, 'object_id' => 21],
+        ]);
+        $folder->expects(self::never())->method('get_medias');
+
+        $loader = $this->createMock(LibraryItemLoaderInterface::class);
+        $loader->method('load')->willReturn($folder);
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturn($loader);
+        $this->previousDic = $GLOBALS['dic'] ?? null;
+        $GLOBALS['dic']    = $dic;
+
+        self::assertSame(
+            [['object_id' => 8, 'object_type' => 'folder'], ['object_id' => 21, 'object_type' => 'song']],
+            (new Collection())->expandContents('folder', 4, $this->createMock(User::class))
+        );
+    }
+
+    public function testExpandContentsGivesAnArtistItsAlbumsAndALabelItsArtists(): void
+    {
+        $artist = $this->createMock(Artist::class);
+        $artist->method('isNew')->willReturn(false);
+        $label = $this->createMock(Label::class);
+        $label->method('isNew')->willReturn(false);
+        $label->method('get_artists')->willReturn([4, 5]);
+
+        $loader = $this->createMock(LibraryItemLoaderInterface::class);
+        $loader->method('load')->willReturnCallback(
+            static fn(LibraryItemEnum $type, int $id): ?library_item => ($type === LibraryItemEnum::LABEL) ? $label : $artist
+        );
+        $albums = $this->createMock(AlbumRepositoryInterface::class);
+        $albums->method('getByArtist')->with(7)->willReturn([11, 12]);
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturnCallback(
+            static fn(string $id): object => ($id === AlbumRepositoryInterface::class) ? $albums : $loader
+        );
+        $this->previousDic = $GLOBALS['dic'] ?? null;
+        $GLOBALS['dic']    = $dic;
+
+        $subject = new Collection();
+        $user    = $this->createMock(User::class);
+
+        $previous = AmpConfig::get('album_group');
+        AmpConfig::set('album_group', 0, true);
+        self::assertSame(
+            [['object_id' => 11, 'object_type' => 'album_disk'], ['object_id' => 12, 'object_type' => 'album_disk']],
+            $subject->expandContents('artist', 7, $user)
+        );
+        AmpConfig::set('album_group', 1, true);
+        self::assertSame(
+            [['object_id' => 11, 'object_type' => 'album'], ['object_id' => 12, 'object_type' => 'album']],
+            $subject->expandContents('artist', 7, $user)
+        );
+        AmpConfig::set('album_group', $previous, true);
+        self::assertSame(
+            [['object_id' => 4, 'object_type' => 'artist'], ['object_id' => 5, 'object_type' => 'artist']],
+            $subject->expandContents('label', 3, $user)
+        );
     }
 
     public function testExpandContentsGivesNothingForAPrivateListOrAPlainObject(): void

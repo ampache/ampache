@@ -68,7 +68,7 @@ final class CollectionAdd8Method implements MethodInterface
      * filter      = (string) UID of Collection
      * id          = (string) UID of the object to add, a smartlist may be `smart_` prefixed
      * object_type = (string) type of the object to add
-     * contents    = (integer) 0,1 //optional, add the media inside a container instead of the container
+     * contents    = (integer) 0,1 //optional, add the items inside a container instead of the container
      *
      * @param array{
      *     filter?: string,

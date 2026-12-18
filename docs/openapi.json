@@ -5528,7 +5528,7 @@
               0,
               1
             ],
-            "description": "Add the media inside an album, album disk, artist, folder, genre, label, podcast, playlist or smartlist instead of the container"
+            "description": "Add the items inside an album, album disk, artist, folder, genre, label, podcast, playlist or smartlist instead of the container"
           }
         },
         "required": [
@@ -14717,7 +14717,7 @@
                 1
               ]
             },
-            "description": "Add the media inside an album, album disk, artist, folder, genre, label, podcast, playlist or smartlist instead of the container"
+            "description": "Add the items inside an album, album disk, artist, folder, genre, label, podcast, playlist or smartlist instead of the container"
           }
         ],
         "responses": {
