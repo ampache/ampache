@@ -57,6 +57,17 @@ class BookmarkMethodTest extends MockeryTestCase
         ];
     }
 
+    /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function emptyFilterProvider(): array
+    {
+        return [
+            'api6' => [6, true],
+            'api8' => [8, false],
+        ];
+    }
+
     #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsEmptyIfNotFound(int $apiVersion): void
     {
@@ -238,6 +249,27 @@ class BookmarkMethodTest extends MockeryTestCase
             $output,
             ['api_format' => 'json', 'auth' => 'some-auth'],
             $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'emptyFilterProvider')]
+    public function testHandleTreatsEmptyFilterAsMissingBelowApi8(int $apiVersion, bool $missing): void
+    {
+        if ($missing) {
+            $this->expectException(RequestParamMissingException::class);
+            $this->expectExceptionMessage('Bad Request: filter');
+        } else {
+            $this->bookmarkRepository->shouldReceive('findById')->with(0)->once()->andReturnNull();
+            $this->expectException(ResultEmptyException::class);
+        }
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(User::class),
             $apiVersion
         );
     }

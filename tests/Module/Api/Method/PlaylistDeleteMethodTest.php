@@ -56,6 +56,7 @@ class PlaylistDeleteMethodTest extends MockeryTestCase
     public static function apiVersionProvider(): array
     {
         return [
+            'api5' => [5],
             'api6' => [6],
             'api8' => [8],
         ];
@@ -127,7 +128,8 @@ class PlaylistDeleteMethodTest extends MockeryTestCase
         $playlist->shouldNotReceive('delete');
         $this->modelFactory->shouldReceive('createPlaylist')->once()->andReturn($playlist);
 
-        $this->expectException(ResultEmptyException::class);
+        // API5 and API6 answer a missing playlist as an access failure, API8 as not found
+        $this->expectException(($apiVersion < 8) ? AccessFailedException::class : ResultEmptyException::class);
 
         $this->subject->handle(
             $this->mock(GatekeeperInterface::class),

@@ -32,11 +32,12 @@ trait UserParameterTrait
 {
     /**
      * API8 reads `filter` first, so the id in a REST path wins, and `username` is always a name even when it is all digits.
+     * API6 and older read `filter` first as well, and treat a numeric value as an id.
      *
      * @param array<string, mixed> $input
      * @return null|array{value: string, byName: bool}
      */
-    private function userParameter(array $input, int $apiVersion, bool $aliasFirst = false): ?array
+    private function userParameter(array $input, int $apiVersion): ?array
     {
         if ($apiVersion === 8) {
             if (isset($input['filter'])) {
@@ -48,9 +49,7 @@ trait UserParameterTrait
                 : null;
         }
 
-        $value = ($aliasFirst)
-            ? ($input['username'] ?? $input['filter'] ?? null)
-            : ($input['filter'] ?? $input['username'] ?? null);
+        $value = $input['filter'] ?? $input['username'] ?? null;
 
         return ($value === null)
             ? null

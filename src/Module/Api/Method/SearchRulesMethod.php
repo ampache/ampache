@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -79,7 +80,7 @@ final class SearchRulesMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -88,7 +89,7 @@ final class SearchRulesMethod implements MethodInterface
         $type = strtolower((string) $input['filter']);
 
         // confirm the correct data
-        if (!in_array(strtolower($type), Search::VALID_TYPES)) {
+        if (!in_array(strtolower($type), Search::VALID_TYPES) || ($apiVersion < 8 && $type === 'folder')) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,

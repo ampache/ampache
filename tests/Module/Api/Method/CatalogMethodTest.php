@@ -76,6 +76,21 @@ class CatalogMethodTest extends MockeryTestCase
         );
     }
 
+    public function testHandleTreatsEmptyFilterAsMissingOnApi6(): void
+    {
+        $this->expectException(RequestParamMissingException::class);
+        $this->expectExceptionMessage('Bad Request: filter');
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(User::class),
+            6
+        );
+    }
+
     #[Override]
     protected function setUp(): void
     {

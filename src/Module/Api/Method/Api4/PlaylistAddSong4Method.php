@@ -71,8 +71,9 @@ final class PlaylistAddSong4Method implements MethodInterface
         ob_end_clean();
         $playlist = new Playlist((int) $input['filter']);
         $song     = (int) $input['song'];
+        // a missing playlist answers as an access failure
         if ($playlist->isNew()) {
-            Api4::message('error', 'Library item not found', '404', $input['api_format']);
+            Api4::message('error', 'Access denied to this playlist', '401', $input['api_format']);
 
             return $response;
         }

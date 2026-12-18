@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api5;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -77,7 +78,7 @@ final class UrlToSong5Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('url', $input)) {
+        if (!array_key_exists('url', $input) || Api::parameter_exists($input, ['url']) !== true) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'url')
             );

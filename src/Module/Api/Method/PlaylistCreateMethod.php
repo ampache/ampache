@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -73,7 +74,7 @@ final class PlaylistCreateMethod implements MethodInterface
             throw new AccessFailedException(sprintf('Require: %s', AccessLevelEnum::USER->value));
         }
 
-        if (!array_key_exists('name', $input)) {
+        if (!array_key_exists('name', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['name']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'name')
             );

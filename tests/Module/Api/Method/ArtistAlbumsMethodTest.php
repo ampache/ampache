@@ -75,6 +75,17 @@ class ArtistAlbumsMethodTest extends MockeryTestCase
         ];
     }
 
+    /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function emptyFilterProvider(): array
+    {
+        return [
+            'api6' => [6, true],
+            'api8' => [8, false],
+        ];
+    }
+
     #[DataProvider(methodName: 'albumSortConfigProvider')]
     public function testHandleDerivesDefaultSortFromAlbumSortConfig(
         string $albumSortConfig,
@@ -307,6 +318,29 @@ class ArtistAlbumsMethodTest extends MockeryTestCase
             $output,
             ['api_format' => 'json', 'auth' => 'some-auth'],
             $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'emptyFilterProvider')]
+    public function testHandleTreatsEmptyFilterAsMissingBelowApi8(int $apiVersion, bool $missing): void
+    {
+        if ($missing) {
+            $this->expectException(\Ampache\Module\Api\Method\Exception\RequestParamMissingException::class);
+            $this->expectExceptionMessage('Bad Request: filter');
+        } else {
+            $item = $this->mock(\Ampache\Repository\Model\Artist::class);
+            $item->shouldReceive('isNew')->andReturnTrue();
+            $this->modelFactory->shouldReceive('createArtist')->with(0)->once()->andReturn($item);
+            $this->expectException(\Ampache\Module\Api\Method\Exception\ResultEmptyException::class);
+        }
+
+        $this->subject->handle(
+            $this->mock(\Ampache\Module\Api\Authentication\GatekeeperInterface::class),
+            $this->mock(\Psr\Http\Message\ResponseInterface::class),
+            $this->mock(\Ampache\Module\Api\Output\ApiOutputInterface::class),
+            ['filter' => '', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(\Ampache\Repository\Model\User::class),
             $apiVersion
         );
     }

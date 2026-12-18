@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -57,10 +58,14 @@ final class AdvancedSearchMethod implements MethodInterface
      * @param array<string, mixed> $input
      * @throws AccessDeniedException|RequestParamMissingException
      */
-    public function checkRules(array $input): void
+    public function checkRules(array $input, int $apiVersion = 8): void
     {
         foreach (['rule_1', 'rule_1_operator', 'rule_1_input'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            // versions below 8 treat an empty value as missing
+            $missing = ($apiVersion < 8)
+                ? Api::parameter_exists($input, [$parameter]) !== true
+                : !array_key_exists($parameter, $input);
+            if ($missing) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -125,11 +130,12 @@ final class AdvancedSearchMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        $this->checkRules($input);
+        $this->checkRules($input, $apiVersion);
 
         $type = (isset($input['type'])) ? strtolower((string) $input['type']) : 'song';
 
-        if (!$this->isSearchableType($type)) {
+        // folder is not a searchable type before version 8
+        if (($apiVersion < 8 && $type === 'folder') || !$this->isSearchableType($type)) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
@@ -138,16 +144,6 @@ final class AdvancedSearchMethod implements MethodInterface
                     self::ACTION,
                     'type'
                 )
-            );
-
-            return $response;
-        }
-
-        // older versions have no folder formatter, so they get an empty result rather than
-        // folders rendered as songs
-        if ($apiVersion < 8 && strtolower($type) === 'folder') {
-            $response->getBody()->write(
-                $output->writeEmpty($apiVersion, $type)
             );
 
             return $response;
