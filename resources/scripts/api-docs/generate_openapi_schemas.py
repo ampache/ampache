@@ -503,6 +503,7 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     ("put", "preference_create"): "PreferenceObject",
     ("patch", "preference_edit"): "PreferenceObject",
     ("post", "update_art"): "UpdateArtResponse",
+    ("post", "upload_art"): "UpdateArtResponse",
     # the create endpoints answer with the object they just made (`$object: false`)
     ("post", "share_create"): "ShareObject",
     ("put", "share_create"): "ShareObject",

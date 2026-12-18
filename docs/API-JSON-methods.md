@@ -4,6 +4,8 @@ Let's go through some calls and examples that you can do for each JSON method.
 
 Parameters may be sent as a query string, or (for `POST`/`PUT`/`PATCH`/`DELETE`) as a form-encoded or `application/json` request body. See [API](API.md#news) for details.
 
+A JSON body is a flat object of the same parameter names, with no nesting: lists are comma-separated strings and rules are numbered keys (`rule_1`, `rule_1_input`). Body values win over the query string, and a request with a file in it uses a raw or multipart body instead (see [upload](#upload)).
+
 Valid responses will always return a HTTP 200 response.
 
 Error responses return codes based on the error type:
@@ -51,10 +53,39 @@ This is the function that handles verifying a new handshake. Takes a timestamp, 
 | 'auth'      | string  | $passphrase (Timestamp . Password SHA hash) OR (API Key) |       NO |
 | 'user'      | string  | $username (Required if login/password authentication)    |      YES |
 | 'timestamp' | integer | UNIXTIME() The timestamp used in seed of password hash   |      YES |
-|             |         | (Required if login/password authentication)              |          |
 | 'version'   | string  | $version (API Version that the application understands)  |      YES |
 
 **NOTE** For privacy, send `auth` in a request body or the `Authorization: Bearer` header rather than the query string. Query-string support for `auth` is deprecated but still accepted for backward compatibility.
+
+**NOTE** the passphrase is `SHA256(TIMESTAMP + SHA256(PASSWORD))` with `user` and `timestamp` sent beside it; the timestamp must be within 30 minutes of the server clock. To sign in with an API key send `SHA256(USERNAME + SHA256(API_KEY))` as `auth` with no `user` or `timestamp`, so the key never travels. The key itself is also accepted as `auth`.
+
+**NOTE** the returned `auth` token is the session. Send it as `Authorization: Bearer <token>` on every later request. `session_expire` is a date, or `0` when the server keeps sessions perpetual, and `streamtoken` is used for stream urls.
+
+Password login. Credentials in a JSON body keep them out of the url and the server logs:
+
+```shell
+TIME=$(date +%s)
+AUTH=$(printf "%s" "$TIME$(printf "%s" "$PASSWORD" | sha256sum | cut -d" " -f1)" | sha256sum | cut -d" " -f1)
+curl -X POST -H "Content-Type: application/json" \
+  -d "{\"auth\": \"$AUTH\", \"user\": \"$USERNAME\", \"timestamp\": $TIME, \"version\": \"8.0.0\"}" \
+  "https://ampache.example.com/server/json.server.php?action=handshake"
+```
+
+API key login. The hashed key is sent with no `user` or `timestamp`:
+
+```shell
+AUTH=$(printf "%s" "$USERNAME$(printf "%s" "$API_KEY" | sha256sum | cut -d" " -f1)" | sha256sum | cut -d" " -f1)
+curl -X POST -H "Content-Type: application/json" -d "{\"auth\": \"$AUTH\"}" \
+  "https://ampache.example.com/server/json.server.php?action=handshake"
+```
+
+The same handshake over REST, then a call using the token it returned:
+
+```shell
+curl -X POST -H "Content-Type: application/json" -d "{\"auth\": \"$AUTH\", \"user\": \"$USERNAME\", \"timestamp\": $TIME}" \
+  "https://ampache.example.com/rest/8/json/handshake"
+curl -H "Authorization: Bearer $TOKEN" "https://ampache.example.com/rest/8/json/albums?limit=5"
+```
 
 * return object
 
@@ -360,7 +391,6 @@ Returns a single object.
 "error": ""
 ```
 
-[Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/json-responses/system_update.json)
 
 ### system_preferences
 
@@ -759,8 +789,7 @@ Each `song` entry ([SongObject](#url_to_song)):
 
 This returns the disks of a specified album
 
-Album disks are the browsing unit whenever the `album_group` preference is disabled. This method is
-API 8 only; `albums` and `album` never change shape based on that preference.
+Album disks are the browsing unit whenever the `album_group` preference is disabled. `albums` and `album` never change shape based on that preference.
 
 | Input     | Type    | Description                                                | Optional |
 |-----------|---------|------------------------------------------------------------|---------:|
@@ -1517,13 +1546,13 @@ Each `browse` entry ([BrowseObject](#browse)):
 
 This searches the catalogs and returns... catalogs
 
-| Input    | Type    | Description                                                                    | Optional |
-|----------|---------|--------------------------------------------------------------------------------|---------:|
-| 'filter' | string  | `music`, `clip`, `tvshow`, `movie`, `personal_video`, `podcast` (Catalog type) |      YES |
-| 'offset' | integer | Return results starting from this index position                               |      YES |
-| 'limit'  | integer | Maximum number of results to return                                            |      YES |
-| 'cond'   | string  | Apply additional filters to the browse using `;` separated comma string pairs  |      YES |
-|          |         | (e.g. 'filter1,value1;filter2,value2')                                         |          |
+| Input    | Type    | Description                                                                                                          | Optional |
+|----------|---------|----------------------------------------------------------------------------------------------------------------------|---------:|
+| 'filter' | string  | `music`, `clip`, `tvshow`, `movie`, `personal_video`, `podcast` (Catalog type)                                       |      YES |
+| 'offset' | integer | Return results starting from this index position                                                                     |      YES |
+| 'limit'  | integer | Maximum number of results to return                                                                                  |      YES |
+| 'cond'   | string  | Apply additional filters to the browse using `;` separated comma string pairs (e.g. 'filter1,value1;filter2,value2') |      YES |
+| 'sort'   | string  | Sort name or comma separated key pair. Order default `ASC` (e.g. 'name,ASC' and 'name' are the same)                 |      YES |
 
 * return array
 
@@ -2158,6 +2187,14 @@ Returns a single object.
 "error": ""
 ```
 
+The ids are one comma-separated string, not a JSON array:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"id": "12,15,20", "client": "My Player", "current": 2, "position": 31}' \
+  "https://ampache.example.com/server/json.server.php?action=play_queue_save"
+```
+
 ### play_queue_edit
 
 Rename a saved queue, or change the item and the second it resumes from. An empty `name` removes the name.
@@ -2395,7 +2432,7 @@ This flags a library item as a favorite
 
 ### folders
 
-Return children of a parent object in a folder traversal style **Ampache 8.0.0+**
+Return children of a parent object in a folder traversal style
 
 | Input    | Type       | Description                                                                                        | Optional |
 |----------|------------|----------------------------------------------------------------------------------------------------|---------:|
@@ -2978,11 +3015,11 @@ This takes a collection of inputs and returns ID + name for the object type
 
 Return Database lyrics or search with plugins by Song id
 
-| Input     | Type   | Description                                                | Optional |
-|-----------|--------|------------------------------------------------------------|---------:|
-| 'filter'  | string | $song_id to find                                           |       NO |
-| 'plugins' | string | `0`, `1`, if false disable plugin lookup (default: 1)      |      YES |
-| 'force'   | string | `0`, `1`, API8: search plugins even when lyrics are stored |      YES |
+| Input     | Type   | Description                                           | Optional |
+|-----------|--------|-------------------------------------------------------|---------:|
+| 'filter'  | string | $song_id to find                                      |       NO |
+| 'plugins' | string | `0`, `1`, if false disable plugin lookup (default: 1) |      YES |
+| 'force'   | string | `0`, `1`, search plugins even when lyrics are stored  |      YES |
 
 * return object
 
@@ -3985,7 +4022,6 @@ This adds a song to a playlist. Setting check=1 will not add duplicates to the p
 "error": ""
 ```
 
-[Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/json-responses/playlist_add_song.json)
 
 ### playlist_create
 
@@ -5903,6 +5939,14 @@ Returns a single object.
 "error": ""
 ```
 
+The rules are flat keys numbered from 1, so a JSON body is just the parameters (`PUT /smartlists` over REST):
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name": "Recent rock", "type": "private", "rule_1": "genre", "rule_1_operator": 0, "rule_1_input": "Rock"}' \
+  "https://ampache.example.com/server/json.server.php?action=smartlist_create"
+```
+
 ### smartlist_edit
 
 MINIMUM_API_VERSION=800000
@@ -6533,11 +6577,11 @@ Sync and download new podcast episodes
 
 **NOTE** There was an error in documentation listing `id` as a valid parameter. (`id` will work in Ampache 7.9.0 / API 6.9.1+)
 
-| Input      | Type    | Description                                                                                                          | Optional |
-|------------|---------|----------------------------------------------------------------------------------------------------------------------|---------:|
-| 'filter'   | string  | $object_id                                                                                                           |       NO |
-| 'id'       | string  | Alias of `filter` (Ampache 7.9.0+)                                                                                   |      YES |
-| 'download' | integer | 0,1 (API8) `0` refreshes the feed only, `1` also downloads every pending episode, omitted keeps the configured limit |      YES |
+| Input      | Type    | Description                                                                                                   | Optional |
+|------------|---------|---------------------------------------------------------------------------------------------------------------|---------:|
+| 'filter'   | string  | $object_id                                                                                                    |       NO |
+| 'id'       | string  | Alias of `filter` (Ampache 7.9.0+)                                                                            |      YES |
+| 'download' | integer | 0,1 `0` refreshes the feed only, `1` also downloads every pending episode, omitted keeps the configured limit |      YES |
 
 * return object
 
@@ -6579,6 +6623,84 @@ Send the file either as a multipart form field named `upl`, or as the raw reques
 ```JSON
 "success": ""
 ```
+
+* throws object
+
+```JSON
+"error": ""
+```
+
+Multipart upload, the file sent as the `upl` field (the optional inputs go in the query string):
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -F "upl=@song.mp3;type=audio/mpeg" \
+  "https://ampache.example.com/server/json.server.php?action=upload&artist_name=Some%20Artist&album_name=Some%20Album"
+```
+
+Raw body upload, the file is the whole request body and `filename` names it:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: audio/mpeg" --data-binary @song.mp3 \
+  "https://ampache.example.com/server/json.server.php?action=upload&filename=song.mp3"
+```
+
+The same upload over REST:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: audio/mpeg" --data-binary @song.mp3 \
+  "https://ampache.example.com/rest/8/json/upload?filename=song.mp3"
+```
+
+### upload_art
+
+Replace the art of an object with an image you send.
+
+Send the image either as a multipart form field named `upl`, or as the raw request body. The image type is read from the image itself, so no file name is needed.
+
+**ACCESS REQUIRED:** 50 (Content Manager) for any object, or 25 (User) for an object you own
+
+**NOTE** this is a `POST`. On REST it is `POST /{type}/{id}/art` for `albums`, `album-disks`, `artists`, `playlists`, `podcasts`, `smartlists` and `songs`, the same path `GET` reads the image from.
+
+**NOTE** send a real `Content-Type` (e.g. `image/jpeg`) with a raw body. A form-encoded content type makes PHP parse the image as request variables.
+
+**NOTE** the image must pass the `art_min_width`/`art_max_width`/`art_min_height`/`art_max_height` limits and the art size limit, and existing art for the object is replaced. A smartlist id may carry the `smart_` prefix. `podcast`, `label` and `video` need their feature enabled.
+
+| Input    | Type   | Description                                                                                                  | Optional |
+|----------|--------|--------------------------------------------------------------------------------------------------------------|---------:|
+| 'type'   | string | `song`, `artist`, `album`, `album_disk`, `label`, `live_stream`, `playlist`, `podcast`, `smartlist`, `video` |       NO |
+| 'filter' | string | $object_id                                                                                                   |       NO |
+
+Multipart upload, the image sent as the `upl` field:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -F "upl=@cover.jpg;type=image/jpeg" \
+  "https://ampache.example.com/server/json.server.php?action=upload_art&type=album&filter=5"
+```
+
+Raw body upload, the image is the whole request body:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: image/jpeg" --data-binary @cover.jpg \
+  "https://ampache.example.com/server/json.server.php?action=upload_art&type=album&filter=5"
+```
+
+The same upload over REST:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: image/jpeg" --data-binary @cover.jpg \
+  "https://ampache.example.com/rest/8/json/albums/5/art"
+```
+
+* return object
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+The success message plus the url of the art that was gathered.
+
+| Field   | Type   | Nullable | Optional | Notes |
+|---------|--------|:--------:|:--------:|-------|
+| success | string |    NO    |    NO    |       |
+| art     | string |    NO    |    NO    |       |
+<!-- GENERATED:RESPONSE:END -->
 
 * throws object
 
@@ -7083,18 +7205,27 @@ Downloads a given media file. Set format=raw to download the full file
 
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `id` is deprecated and will be removed in **API9**.
 
-| Input     | Type    | Description                                                                             | Optional |
-|-----------|---------|-----------------------------------------------------------------------------------------|---------:|
-| 'filter'  | string  | $object_id                                                                              |       NO |
-| 'type'    | string  | `song`, `podcast_episode`, `search`, `playlist`                                         |       NO |
-| 'bitrate' | integer | max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps)                 |      YES |
-| 'format'  | string  | `mp3`, `ogg`, `raw`, etc (raw returns the original format)                              |      YES |
-| 'stats'   | boolean | `0`, `1`, if false disable stat recording when playing the object (default: 1)          |      YES |
-| 'zip'     | integer | 0,1 download as a zip when the object is a container and zipping is enabled (API8 only) |      YES |
+| Input     | Type    | Description                                                                    | Optional |
+|-----------|---------|--------------------------------------------------------------------------------|---------:|
+| 'filter'  | string  | $object_id                                                                     |       NO |
+| 'type'    | string  | `song`, `podcast_episode`, `search`, `playlist`                                |       NO |
+| 'bitrate' | integer | max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps)        |      YES |
+| 'format'  | string  | `mp3`, `ogg`, `raw`, etc (raw returns the original format)                     |      YES |
+| 'stats'   | boolean | `0`, `1`, if false disable stat recording when playing the object (default: 1) |      YES |
+| 'zip'     | integer | 0,1 download as a zip when the object is a container and zipping is enabled    |      YES |
 
 * return file (HTTP 200 OK)
 * throws (HTTP 400 Bad Request)
 * throws (HTTP 404 Not Found)
+
+Download the original file, or a playlist as a zip:
+
+```shell
+curl -L -H "Authorization: Bearer $TOKEN" -o song.flac \
+  "https://ampache.example.com/server/json.server.php?action=download&type=song&filter=12&format=raw"
+curl -L -H "Authorization: Bearer $TOKEN" -o playlist.zip \
+  "https://ampache.example.com/server/json.server.php?action=download&type=playlist&filter=3&zip=1"
+```
 
 ### get_art
 
@@ -7102,12 +7233,12 @@ Get an art image.
 
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `id` is deprecated and will be removed in **API9**.
 
-| Input      | Type    | Description                                                | Optional |
-|------------|---------|------------------------------------------------------------|---------:|
-| 'filter'   | string  | $object_id                                                 |       NO |
-| 'type'     | string  | `song`, `artist`, `album`, `playlist`, `search`, `podcast` |       NO |
-| 'size'     | string  | width x height ('640x480')                                 |      YES |
-| 'fallback' | integer | 0,1 return the default art when the object has none        |      YES |
+| Input      | Type    | Description                                                                                                                    | Optional |
+|------------|---------|--------------------------------------------------------------------------------------------------------------------------------|---------:|
+| 'filter'   | string  | $object_id                                                                                                                     |       NO |
+| 'type'     | string  | `song`, `artist`, `album`, `album_disk`, `label`, `live_stream`, `playlist`, `podcast`, `search`, `smartlist`, `user`, `video` |       NO |
+| 'size'     | string  | width x height ('640x480')                                                                                                     |      YES |
+| 'fallback' | integer | 0,1 return the default art when the object has none                                                                            |      YES |
 
 * return image (HTTP 200 OK)
 * throws (HTTP 400 Bad Request)
@@ -7137,9 +7268,16 @@ Get an art image.
 | 12    | 300   | 300    |
 | 999   | 400   | 400    |
 
+Save the image to a file, here resized to 300x300:
+
+```shell
+curl -H "Authorization: Bearer $TOKEN" -o cover.jpg \
+  "https://ampache.example.com/server/json.server.php?action=get_art&type=album&filter=5&size=300x300"
+```
+
 ### random
 
-Picks a random object and redirects (302) to its stream url. **Ampache 8.0.0+**
+Picks a random object and redirects (302) to its stream url.
 
 Mirrors [stream](#stream)'s transcode parameters. A container type resolves to a random song from within it, so `filter` names that container.
 
@@ -7157,6 +7295,13 @@ Mirrors [stream](#stream)'s transcode parameters. A container type resolves to a
 * return file (HTTP 302 Found; redirects to the stream url)
 * throws (HTTP 400 Bad Request)
 * throws (HTTP 404 Not Found)
+
+Follow the redirect (`-L`) to save a random song from a genre:
+
+```shell
+curl -L -H "Authorization: Bearer $TOKEN" -o random.mp3 \
+  "https://ampache.example.com/server/json.server.php?action=random&type=genre&filter=7"
+```
 
 ### stream
 
@@ -7181,6 +7326,15 @@ Streams a given media file. Takes the file id in parameter with optional max bit
 * return file (HTTP 200 OK)
 * throws (HTTP 400 Bad Request)
 * throws (HTTP 404 Not Found)
+
+Save a song transcoded to mp3, or ask for just the first kilobyte with a `Range` header:
+
+```shell
+curl -L -H "Authorization: Bearer $TOKEN" -o song.mp3 \
+  "https://ampache.example.com/server/json.server.php?action=stream&type=song&filter=12&format=mp3&bitrate=192000"
+curl -L -H "Authorization: Bearer $TOKEN" -H "Range: bytes=0-1023" -o first-kb.bin \
+  "https://ampache.example.com/server/json.server.php?action=stream&type=song&filter=12&format=raw"
+```
 
 ## Control Methods
 

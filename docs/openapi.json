@@ -7719,13 +7719,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UpdateArtResponse"
                 },
                 "examples": {
                   "success": {
                     "summary": "upload_art",
                     "value": {
-                      "success": "Art uploaded for: 1 (album)"
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
                     }
                   }
                 }
@@ -8844,13 +8845,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UpdateArtResponse"
                 },
                 "examples": {
                   "success": {
                     "summary": "upload_art",
                     "value": {
-                      "success": "Art uploaded for: 1 (album)"
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
                     }
                   }
                 }
@@ -10785,13 +10787,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UpdateArtResponse"
                 },
                 "examples": {
                   "success": {
                     "summary": "upload_art",
                     "value": {
-                      "success": "Art uploaded for: 1 (album)"
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
                     }
                   }
                 }
@@ -24235,13 +24238,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UpdateArtResponse"
                 },
                 "examples": {
                   "success": {
                     "summary": "upload_art",
                     "value": {
-                      "success": "Art uploaded for: 1 (album)"
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
                     }
                   }
                 }
@@ -83420,13 +83424,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UpdateArtResponse"
                 },
                 "examples": {
                   "success": {
                     "summary": "upload_art",
                     "value": {
-                      "success": "Art uploaded for: 1 (album)"
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
                     }
                   }
                 }
@@ -92496,13 +92501,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UpdateArtResponse"
                 },
                 "examples": {
                   "success": {
                     "summary": "upload_art",
                     "value": {
-                      "success": "Art uploaded for: 1 (album)"
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
                     }
                   }
                 }
@@ -95815,13 +95821,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UpdateArtResponse"
                 },
                 "examples": {
                   "success": {
                     "summary": "upload_art",
                     "value": {
-                      "success": "Art uploaded for: 1 (album)"
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
                     }
                   }
                 }
