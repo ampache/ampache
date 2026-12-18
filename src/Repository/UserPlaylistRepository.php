@@ -59,7 +59,7 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
         }
 
         $this->connection->query(
-            'INSERT INTO `user_playlist` (`playqueue_time`, `playqueue_client`, `user`, `object_type`, `object_id`, `track`, `random_type`) VALUES ' . implode(',', $placeholders) . ';',
+            'INSERT INTO `user_playlist` (`playqueue_time`, `playqueue_client`, `user`, `object_type`, `object_id`, `track`, `random_type`) VALUES ' . implode(',', $placeholders) . ' ON DUPLICATE KEY UPDATE `object_type` = VALUES(`object_type`), `object_id` = VALUES(`object_id`), `random_type` = VALUES(`random_type`);',
             $values
         );
     }
