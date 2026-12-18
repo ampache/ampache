@@ -2348,7 +2348,7 @@ final class Json8_Data
     public function now_playing(array $results): string
     {
         $JSON   = $this->now_playing_array($results);
-        $output = ["total_count" => count($results), "md5" => md5(serialize($JSON)), "now_playing" => $JSON];
+        $output = ["total_count" => count($results), "md5" => md5(serialize(array_map(static fn($row): array => [$row['media']->getId(), $row['client']->getId(), $row['expire']], $results))), "now_playing" => $JSON];
 
         return json_encode($output, JSON_PRETTY_PRINT) ?: '';
     }
