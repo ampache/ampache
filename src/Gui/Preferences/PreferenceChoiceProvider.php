@@ -78,8 +78,8 @@ final readonly class PreferenceChoiceProvider implements PreferenceChoiceProvide
             'personalfav_smartlist' => ($owner instanceof User) ? Search::get_search_array($owner->getId()) : [],
             'notify_method' => [
                 'message' => T_('Private Message'),
-                'email' => T_('Email'),
-                'both' => T_('Private Message and E-Mail'),
+                'email' => T_('E-mail'),
+                'both' => T_('Private Message and E-mail'),
             ],
             'play_type' => $this->getPlayTypes($held),
             'playlist_method' => [
