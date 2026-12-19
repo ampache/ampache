@@ -65,7 +65,7 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
 
         // A member whose object was deleted is dropped; the collection itself survives
         foreach (Collection::VALID_TYPES as $objectType) {
-            $table        = ($objectType === 'genre') ? 'tag' : $objectType;
+            $table        = Collection::normalizeType($objectType);
             $statements[] = [
                 sprintf(
                     'DELETE FROM `collection_map` WHERE `object_type` = ? AND `object_id` NOT IN (SELECT `id` FROM `%s`);',

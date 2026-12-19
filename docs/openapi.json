@@ -5521,6 +5521,14 @@
           "object_type": {
             "type": "string",
             "description": "Type of the object"
+          },
+          "contents": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Add the items inside an album, album disk, artist, folder, genre, label, podcast, playlist or smartlist instead of the container"
           }
         },
         "required": [
@@ -14697,6 +14705,19 @@
               "type": "string"
             },
             "description": "Type of the object"
+          },
+          {
+            "in": "query",
+            "name": "contents",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            },
+            "description": "Add the items inside an album, album disk, artist, folder, genre, label, podcast, playlist or smartlist instead of the container"
           }
         ],
         "responses": {

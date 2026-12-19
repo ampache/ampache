@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Gui\Collection;
 
 use Ampache\Gui\View\AbstractView;
+use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\container_item;
 use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\library_item;
@@ -114,11 +115,11 @@ final class CollectionItemRowView extends AbstractView
     }
 
     /**
-     * `tag` is the table; `genre` is what the API and the rest of the ui call it.
+     * `tag` and `search` are the tables; `genre` and `smartlist` are what the API and the rest of the ui call them.
      */
     public function getTypeLabel(): string
     {
-        return ($this->objectType === 'tag') ? 'genre' : $this->objectType;
+        return Collection::denormalizeType($this->objectType);
     }
 
     public function getWebPath(): string

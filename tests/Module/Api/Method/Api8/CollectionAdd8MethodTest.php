@@ -27,8 +27,10 @@ namespace Ampache\Module\Api\Method\Api8;
 
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Database\Query\Smartlist;
 use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -73,6 +75,51 @@ class CollectionAdd8MethodTest extends MockeryTestCase
         ));
     }
 
+    public function testHandleAddsASmartlistGivenItsPrefixedId(): void
+    {
+        $user       = $this->mock(User::class);
+        $collection = $this->mock(Collection::class);
+        $smartlist  = $this->mock(Smartlist::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $stream     = $this->mock(StreamInterface::class);
+
+        $this->expectEditableCollection($collection, $user);
+        $this->collectionRepository->shouldReceive('objectExists')->with('smartlist', 9)->once()->andReturnTrue();
+        $this->modelFactory->shouldReceive('createSmartlist')->with(9)->once()->andReturn($smartlist);
+        $smartlist->shouldReceive('isVisible')->with($user)->once()->andReturnTrue();
+        $collection->shouldReceive('add_item')->with(9, 'smartlist')->once()->andReturnTrue();
+        $output->shouldReceive('success')->with(8, 'added to collection')->once()->andReturn('ok');
+        $response->shouldReceive('getBody')->andReturn($stream);
+        $stream->shouldReceive('write')->with('ok')->once();
+
+        self::assertSame($response, $this->handle($user, 'smartlist', 'smart_9', $response, $output));
+    }
+
+    public function testHandleAddsTheMediaInsideAnAlbumWhenAskedForItsContents(): void
+    {
+        $user       = $this->mock(User::class);
+        $collection = $this->mock(Collection::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $stream     = $this->mock(StreamInterface::class);
+
+        $this->expectEditableCollection($collection, $user);
+        $this->collectionRepository->shouldReceive('objectExists')->with('album', 9)->once()->andReturnTrue();
+        $collection->shouldReceive('expandContents')->with('album', 9, $user)->once()->andReturn([
+            ['object_id' => 4, 'object_type' => 'song'],
+            ['object_id' => 6, 'object_type' => 'song'],
+        ]);
+        $collection->shouldReceive('add_item')->with(4, 'song')->once()->andReturnTrue();
+        $collection->shouldReceive('add_item')->with(6, 'song')->once()->andReturnTrue();
+        $collection->shouldNotReceive('add_item')->with(9, 'album');
+        $output->shouldReceive('success')->with(8, 'added to collection')->once()->andReturn('ok');
+        $response->shouldReceive('getBody')->andReturn($stream);
+        $stream->shouldReceive('write')->with('ok')->once();
+
+        self::assertSame($response, $this->handle($user, 'album', '9', $response, $output, '1'));
+    }
+
     public function testHandleDoesNotLookAtVisibilityForOtherTypes(): void
     {
         $user       = $this->mock(User::class);
@@ -106,6 +153,35 @@ class CollectionAdd8MethodTest extends MockeryTestCase
         $this->handle($user, 'playlist', '9');
     }
 
+    public function testHandleRefusesAPrivateSmartlistTheCallerCannotSee(): void
+    {
+        $user       = $this->mock(User::class);
+        $collection = $this->mock(Collection::class);
+        $smartlist  = $this->mock(Smartlist::class);
+
+        $this->expectEditableCollection($collection, $user);
+        $this->collectionRepository->shouldReceive('objectExists')->with('smartlist', 9)->once()->andReturnTrue();
+        $this->modelFactory->shouldReceive('createSmartlist')->with(9)->once()->andReturn($smartlist);
+        $smartlist->shouldReceive('isVisible')->with($user)->once()->andReturnFalse();
+        $collection->shouldNotReceive('add_item');
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->handle($user, 'smartlist', '9');
+    }
+
+    public function testHandleRefusesContentsOfAnObjectThatIsNotAContainer(): void
+    {
+        $user       = $this->mock(User::class);
+        $collection = $this->mock(Collection::class);
+
+        $this->expectEditableCollection($collection, $user);
+
+        $this->expectException(RequestParamMissingException::class);
+
+        $this->handle($user, 'song', '9', null, null, '1');
+    }
+
     #[Override]
     protected function setUp(): void
     {
@@ -123,13 +199,19 @@ class CollectionAdd8MethodTest extends MockeryTestCase
         $collection->shouldReceive('acceptsType')->andReturnTrue();
     }
 
-    private function handle(User $user, string $type, string $id): ResponseInterface
-    {
+    private function handle(
+        User $user,
+        string $type,
+        string $id,
+        ?ResponseInterface $response = null,
+        ?ApiOutputInterface $output = null,
+        string $contents = '0',
+    ): ResponseInterface {
         return $this->subject->handle(
             $this->mock(GatekeeperInterface::class),
-            $this->mock(ResponseInterface::class),
-            $this->mock(ApiOutputInterface::class),
-            ['filter' => '5', 'id' => $id, 'object_type' => $type, 'api_format' => 'json', 'auth' => 'some-auth'],
+            $response ?? $this->mock(ResponseInterface::class),
+            $output ?? $this->mock(ApiOutputInterface::class),
+            ['filter' => '5', 'id' => $id, 'object_type' => $type, 'contents' => $contents, 'api_format' => 'json', 'auth' => 'some-auth'],
             $user,
             8
         );

@@ -61,13 +61,6 @@ abstract class DatabaseTestCase extends TestCase
         self::$pdo->exec(sprintf('DROP DATABASE IF EXISTS `%1$s`; CREATE DATABASE `%1$s` CHARACTER SET utf8mb4; USE `%1$s`', self::$database));
         self::$pdo->exec((string) file_get_contents(__DIR__ . '/../resources/sql/ampache.sql'));
 
-        // the dump predates the tables later migrations create, so the ones the code now writes to are added here
-        self::$pdo->exec('CREATE TABLE IF NOT EXISTS `rating_average` (`object_type` varchar(32) NOT NULL, `object_id` int(11) UNSIGNED NOT NULL, `average` decimal(4,2) NOT NULL DEFAULT 0, `latest` int(11) UNSIGNED NOT NULL DEFAULT 0, `voters` int(11) UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (`object_type`, `object_id`))');
-
-        self::$pdo->exec('CREATE TABLE IF NOT EXISTS `user_playlist_queue` (`id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, `user` int(11) NOT NULL, `client` varchar(255) NOT NULL, PRIMARY KEY (`id`), UNIQUE KEY `user_playlist_queue_user_client_IDX` (`user`, `client`))');
-
-        self::$pdo->exec('ALTER TABLE `object_count` ADD KEY `object_count_user_date_IDX` (`user`, `count_type`, `object_type`, `date`, `object_id`)');
-
         AmpConfig::set_by_array([
             'database_hostname' => $host,
             'database_port' => $port,

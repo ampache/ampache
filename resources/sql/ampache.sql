@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS `album` (
   KEY `mbid_group_IDX` (`mbid_group`) USING BTREE,
   KEY `album_last_played_IDX` (`last_played`),
   KEY `addition_time` (`addition_time`),
+  KEY `album_total_count_IDX` (`total_count`),
   FULLTEXT KEY `name_2` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -145,11 +146,11 @@ DROP TABLE IF EXISTS `album_map`;
 CREATE TABLE IF NOT EXISTS `album_map` (
   `album_id` int(11) unsigned NOT NULL,
   `object_id` int(11) unsigned NOT NULL,
-  `object_type` enum('album','song') DEFAULT NULL,
+  `object_type` enum('album','song') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
   UNIQUE KEY `unique_album_map` (`object_id`,`object_type`,`album_id`),
   KEY `album_id_type_index` (`album_id`,`object_type`),
   KEY `object_type_id_IDX` (`object_type`,`object_id`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -185,6 +186,7 @@ CREATE TABLE IF NOT EXISTS `artist` (
   KEY `artist_last_played_IDX` (`last_played`),
   KEY `addition_time` (`addition_time`),
   KEY `artist_mbid_IDX` (`mbid`),
+  KEY `artist_total_count_IDX` (`total_count`),
   FULLTEXT KEY `name_2` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -198,10 +200,10 @@ DROP TABLE IF EXISTS `artist_map`;
 CREATE TABLE IF NOT EXISTS `artist_map` (
   `artist_id` int(11) unsigned NOT NULL,
   `object_id` int(11) unsigned NOT NULL,
-  `object_type` enum('album','song') DEFAULT NULL,
+  `object_type` enum('album','song') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
   UNIQUE KEY `unique_artist_map` (`object_id`,`object_type`,`artist_id`),
   KEY `artist_id_object_type_id_IDX` (`artist_id`,`object_type`,`object_id`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -384,7 +386,7 @@ CREATE TABLE IF NOT EXISTS `collection` (
   `user` int(11) DEFAULT NULL,
   `username` varchar(128) DEFAULT NULL,
   `type` enum('private','public') DEFAULT 'private',
-  `object_type` enum('album','album_disk','artist','folder','genre','label','live_stream','playlist','podcast','podcast_episode','song','video') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
+  `object_type` enum('album','album_disk','artist','folder','genre','label','live_stream','playlist','podcast','podcast_episode','smartlist','song','video') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
   `date` int(11) unsigned NOT NULL DEFAULT 0,
   `last_update` int(11) unsigned NOT NULL DEFAULT 0,
   `last_count` int(11) DEFAULT NULL,
@@ -406,7 +408,7 @@ CREATE TABLE IF NOT EXISTS `collection_map` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `collection` int(11) unsigned NOT NULL DEFAULT 0,
   `object_id` int(11) unsigned NOT NULL DEFAULT 0,
-  `object_type` enum('album','album_disk','artist','folder','genre','label','live_stream','playlist','podcast','podcast_episode','song','video') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
+  `object_type` enum('album','album_disk','artist','folder','genre','label','live_stream','playlist','podcast','podcast_episode','smartlist','song','video') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
   `track` int(11) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `collection_track_IDX` (`collection`,`track`),
@@ -844,6 +846,21 @@ CREATE TABLE IF NOT EXISTS `mood_map` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `musicbrainz_cache`
+--
+
+DROP TABLE IF EXISTS `musicbrainz_cache`;
+CREATE TABLE IF NOT EXISTS `musicbrainz_cache` (
+  `cache_key` varchar(128) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
+  `data` mediumtext DEFAULT NULL,
+  `fetched` int(11) unsigned NOT NULL DEFAULT 0,
+  `attempted` int(11) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`cache_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `now_playing`
 --
 
@@ -890,7 +907,9 @@ CREATE TABLE IF NOT EXISTS `object_count` (
   KEY `object_count_idx_count_type_date_id` (`count_type`,`object_type`,`date`,`object_id`) USING BTREE,
   KEY `object_count_idx_count_type_id` (`count_type`,`object_type`,`object_id`) USING BTREE,
   KEY `object_count_geo_IDX` (`geo_latitude`,`geo_longitude`),
-  KEY `object_count_history_IDX` (`count_type`,`user`,`object_type`,`object_id`,`date`)
+  KEY `object_count_history_IDX` (`count_type`,`user`,`object_type`,`object_id`,`date`),
+  KEY `object_count_count_type_date_IDX` (`count_type`,`date`),
+  KEY `object_count_user_date_IDX` (`user`,`count_type`,`object_type`,`date`,`object_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1169,7 +1188,25 @@ CREATE TABLE IF NOT EXISTS `rating` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `unique_rating` (`user`,`object_type`,`object_id`),
   KEY `object_id` (`object_id`),
-  KEY `user_object_id_IDX` (`user`,`object_id`) USING BTREE
+  KEY `user_object_id_IDX` (`user`,`object_id`) USING BTREE,
+  KEY `rating_object_type_id_IDX` (`object_type`,`object_id`,`rating`,`date`,`user`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `rating_average`
+--
+
+DROP TABLE IF EXISTS `rating_average`;
+CREATE TABLE IF NOT EXISTS `rating_average` (
+  `object_type` varchar(32) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL,
+  `object_id` int(11) unsigned NOT NULL,
+  `average` decimal(4,2) NOT NULL DEFAULT 0.00,
+  `latest` int(11) unsigned NOT NULL DEFAULT 0,
+  `voters` int(11) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`object_type`,`object_id`),
+  KEY `rating_average_rank` (`object_type`,`average`,`latest`,`voters`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1381,6 +1418,9 @@ CREATE TABLE IF NOT EXISTS `song` (
   KEY `song_last_played_IDX` (`last_played`),
   KEY `user_upload` (`user_upload`),
   KEY `file_sort_IDX` (`file_sort`,`time`),
+  KEY `song_weight_file_sort_IDX` (`weight` DESC,`file_sort`),
+  KEY `song_catalog_time_size_IDX` (`catalog`,`time`,`size`),
+  KEY `song_total_count_IDX` (`total_count`),
   FULLTEXT KEY `title` (`title`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1687,7 +1727,8 @@ CREATE TABLE IF NOT EXISTS `user_flag` (
   UNIQUE KEY `unique_userflag` (`user`,`object_type`,`object_id`),
   KEY `object_id` (`object_id`),
   KEY `user_object_id_IDX` (`user`,`object_id`) USING BTREE,
-  KEY `object_type_date_IDX` (`object_type`,`date`)
+  KEY `object_type_date_IDX` (`object_type`,`date`),
+  KEY `user_flag_object_type_id_IDX` (`object_type`,`object_id`,`date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1741,6 +1782,21 @@ CREATE TABLE IF NOT EXISTS `user_playlist_map` (
   `playlist_id` varchar(16) DEFAULT NULL,
   `user_id` int(11) unsigned NOT NULL,
   UNIQUE KEY `playlist_user` (`playlist_id`,`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `user_playlist_queue`
+--
+
+DROP TABLE IF EXISTS `user_playlist_queue`;
+CREATE TABLE IF NOT EXISTS `user_playlist_queue` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user` int(11) NOT NULL,
+  `client` varchar(255) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_playlist_queue_user_client_IDX` (`user`,`client`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -1878,8 +1934,41 @@ CREATE TABLE IF NOT EXISTS `wanted` (
   `year` int(4) DEFAULT NULL,
   `date` int(11) unsigned NOT NULL DEFAULT 0,
   `accepted` tinyint(1) NOT NULL DEFAULT 0,
+  `track_min` smallint(5) unsigned DEFAULT NULL,
+  `track_max` smallint(5) unsigned DEFAULT NULL,
+  `artist_name` varchar(255) DEFAULT NULL,
+  `release_type` varchar(64) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `unique_wanted` (`user`,`artist`,`mbid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `wanted_download`
+--
+
+DROP TABLE IF EXISTS `wanted_download`;
+CREATE TABLE IF NOT EXISTS `wanted_download` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user` int(11) NOT NULL,
+  `wanted` int(11) unsigned DEFAULT NULL,
+  `artist` int(11) DEFAULT NULL,
+  `artist_name` varchar(255) DEFAULT NULL,
+  `mbid` varchar(36) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci DEFAULT NULL,
+  `name` varchar(255) DEFAULT NULL,
+  `state` varchar(16) NOT NULL DEFAULT 'pending',
+  `peer` varchar(255) DEFAULT NULL,
+  `directory` text DEFAULT NULL,
+  `files` mediumtext DEFAULT NULL,
+  `expected` int(11) unsigned NOT NULL DEFAULT 0,
+  `format` varchar(16) DEFAULT NULL,
+  `detail` varchar(255) DEFAULT NULL,
+  `created` int(11) unsigned NOT NULL DEFAULT 0,
+  `updated` int(11) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `wanted_download_state_IDX` (`state`),
+  KEY `wanted_download_mbid_IDX` (`mbid`,`user`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -1893,7 +1982,7 @@ CREATE TABLE IF NOT EXISTS `wanted` (
 --
 
 INSERT INTO `update_info` (`key`, `value`) VALUES
-('db_version', '851009');
+('db_version', '860010');
 
 COMMIT;
 
