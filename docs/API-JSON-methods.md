@@ -2027,11 +2027,12 @@ Whether a collection may hold the same object twice is the user's `unique_playli
 
 A pinned collection refuses anything but its own type, and an object that does not exist is refused rather than stored as a dangling id.
 
-| Input         | Type   | Description               | Optional |
-|---------------|--------|---------------------------|---------:|
-| 'filter'      | string | UID of Collection         |       NO |
-| 'id'          | string | UID of the object to add  |       NO |
-| 'object_type' | string | type of the object to add |       NO |
+| Input         | Type    | Description                                                    | Optional |
+|---------------|---------|----------------------------------------------------------------|---------:|
+| 'filter'      | string  | UID of Collection                                              |       NO |
+| 'id'          | string  | UID of the object to add, a smartlist may be `smart_` prefixed |       NO |
+| 'object_type' | string  | type of the object to add                                      |       NO |
+| 'contents'    | integer | 0,1 add the items inside a container instead of the container  |      YES |
 
 * return object
 
