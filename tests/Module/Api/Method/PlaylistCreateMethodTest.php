@@ -27,12 +27,15 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\User;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 
 /**
  * Creating the playlist goes through the Playlist::create() database static, so only the missing
@@ -55,13 +58,66 @@ class PlaylistCreateMethodTest extends MockeryTestCase
         ];
     }
 
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string, 3: string}>
+     */
+    public static function refusedInputProvider(): array
+    {
+        return [
+            'unknown type' => ['Mix', 'bogus', 'Bad Request: bogus', 'type'],
+            'empty name' => ['', 'private', 'Bad Request: name', 'name'],
+            'blank name' => ['   ', 'public', 'Bad Request: name', 'name'],
+        ];
+    }
+
+    public function testHandleRefusesAGuest(): void
+    {
+        $this->expectException(AccessFailedException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['name' => 'Mix', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->userWithAccess(5),
+            8
+        );
+    }
+
+    #[DataProvider(methodName: 'refusedInputProvider')]
+    public function testHandleRefusesAnUnknownTypeAndAnEmptyName(string $name, string $type, string $message, string $field): void
+    {
+        $output = $this->mock(ApiOutputInterface::class);
+        $output->shouldReceive('error')
+            ->with(8, ErrorCodeEnum::BAD_REQUEST, $message, 'playlist_create', $field)
+            ->once()
+            ->andReturn('refused');
+
+        $body = $this->mock(StreamInterface::class);
+        $body->shouldReceive('write')->with('refused')->once();
+        $response = $this->mock(ResponseInterface::class);
+        $response->shouldReceive('getBody')->andReturn($body);
+
+        $this->assertSame(
+            $response,
+            $this->subject->handle(
+                $this->mock(GatekeeperInterface::class),
+                $response,
+                $output,
+                ['name' => $name, 'type' => $type, 'api_format' => 'json', 'auth' => 'some-auth'],
+                $this->userWithAccess(25),
+                8
+            )
+        );
+    }
+
     #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleThrowsIfNameIsMissing(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
         $response   = $this->mock(ResponseInterface::class);
         $output     = $this->mock(ApiOutputInterface::class);
-        $user       = $this->mock(User::class);
+        $user       = $this->userWithAccess(25);
 
         $this->expectException(RequestParamMissingException::class);
         $this->expectExceptionMessage(sprintf(T_('Bad Request: %s'), 'name'));
@@ -80,5 +136,13 @@ class PlaylistCreateMethodTest extends MockeryTestCase
     protected function setUp(): void
     {
         $this->subject = new PlaylistCreateMethod();
+    }
+
+    private function userWithAccess(int $access): User
+    {
+        $user         = $this->mock(User::class);
+        $user->access = $access;
+
+        return $user;
     }
 }

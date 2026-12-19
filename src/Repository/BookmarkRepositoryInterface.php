@@ -37,7 +37,7 @@ interface BookmarkRepositoryInterface
     public function collectGarbage(): void;
 
     /**
-     * Stores a new bookmark, dropping the user's previous one for that object when only the latest is kept
+     * Stores a new bookmark and returns its id, dropping the user's previous one for that object when only the latest is kept
      */
     public function create(
         int $userId,
@@ -47,7 +47,7 @@ interface BookmarkRepositoryInterface
         int $objectId,
         int $updateDate,
         bool $latestOnly,
-    ): void;
+    ): int;
 
     public function delete(int $bookmarkId): void;
 

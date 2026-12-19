@@ -250,6 +250,9 @@ class Ldap
             throw new LdapException('Could not set option PROTOCOL_VERSION to ' . $protocol_version);
         }
 
+        // AD and Samba answer a search from the domain root with referrals, which fail as "Operations error"
+        ldap_set_option($link, LDAP_OPT_REFERRALS, 0);
+
         if (AmpConfig::get('ldap_start_tls', "false") != "false" && !ldap_start_tls($link)) {
             throw new LdapException('Could not use StartTLS');
         }

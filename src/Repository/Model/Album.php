@@ -365,13 +365,13 @@ class Album extends database_object implements
         }
 
         // Remove from wanted album list if any request on it
-        if (!empty($mbid) && AmpConfig::get('wanted')) {
+        if (!empty($mbid_group) && AmpConfig::get('wanted')) {
             $user = Core::get_global('user');
 
             try {
                 if ($user instanceof User) {
                     self::getWantedManager()->delete(
-                        $mbid,
+                        $mbid_group,
                         $user
                     );
                 }
@@ -1018,9 +1018,15 @@ class Album extends database_object implements
     public function update(array $data): int
     {
         //debug_event(self::class, "update: " . print_r($data, true), 4);
-        $name           = $data['name'] ?? $this->name;
+        // a missing or blank name keeps the current one, as an empty name is the shared orphan album
+        $name = trim((string) ($data['name'] ?? ''));
+        if ($name === '') {
+            $name = $this->get_fullname(true);
+        }
+
         $album_artist   = (isset($data['album_artist']) && (int) $data['album_artist'] > 0) ? (int) $data['album_artist'] : null;
-        $year           = (int) ($data['year'] ?? 0);
+        // a save that sends no year keeps the one it has, as a blank name keeps its name
+        $year           = (int) ($data['year'] ?? $this->year);
         $mbid           = $data['mbid'] ?? null;
         $mbid_group     = $data['mbid_group'] ?? null;
         $release_type   = $data['release_type'] ?? null;
@@ -1072,7 +1078,7 @@ class Album extends database_object implements
             debug_event(self::class, sprintf('Updating %d to new id and migrating stats {', $this->id) . $album_id . '}.', 4);
 
             foreach ($songs as $song_id) {
-                Song::update_album($album_id, $song_id, $this->id, false);
+                Song::update_album($album_id, $song_id, $this->id);
                 Song::update_year($year, $song_id);
             }
 

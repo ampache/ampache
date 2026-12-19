@@ -28,6 +28,8 @@ namespace Ampache\Module\Application\Artist;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Plugin\Plugin;
@@ -49,6 +51,10 @@ final readonly class UpdateFromMusicBrainzAction implements ApplicationActionInt
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)) {
+            throw new AccessDeniedException();
+        }
+
         $artistId = (int) ($request->getQueryParams()['artist'] ?? 0);
         $user     = (Core::get_global('user') instanceof User)
             ? Core::get_global('user')

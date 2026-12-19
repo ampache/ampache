@@ -35,14 +35,12 @@ use Ampache\Repository\Model\Share;
 
 $itemId = $this->getItemId();
 $type   = $this->getObjectType(); ?>
-<?php if ($this->canMultiselect()) { ?>
+<?php if ($this->showMultiselect()) { ?>
 <td class="cel_select">
-    <?php if ($this->showMultiselect()) { ?>
     <input type="checkbox" class="multiselect-item" title="<?php echo T_('Select'); ?>"
            data-id="<?php echo $itemId; ?>"
            data-type="<?php echo $this->e($type); ?>"
            data-track-id="<?php echo $this->e($this->getTrackId()); ?>" />
-    <?php } ?>
 </td>
 <?php } ?>
 <td class="cel_play">

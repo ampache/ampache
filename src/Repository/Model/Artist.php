@@ -66,24 +66,24 @@ class Artist extends database_object implements
     public int $album_disk_count    = 0;
     public bool $enabled            = true;
     public int $id                  = 0;
-    public int $last_update;
-    public ?string $lastfm_url  = null;
-    public ?string $link        = null;
-    public bool $manual_update;
-    public ?string $mbid        = null; // MusicBrainz ID
-    public ?string $name        = null;
-    public ?string $placeformed = null;
-    public ?string $prefix      = null;
-    public int $song_count      = 0;
-    public ?string $summary     = null;
-    public ?int $time           = null;
-    public int $total_count     = 0;
-    public int $total_skip      = 0;
-    public ?int $user           = null;
-    public ?int $yearformed     = null;
-    private ?string $f_link     = null;
-    private ?string $f_name     = null; // Prefix + Name, generated
-    private ?bool $has_art      = null;
+    public int $last_update         = 0;
+    public ?string $lastfm_url      = null;
+    public ?string $link            = null;
+    public bool $manual_update      = false;
+    public ?string $mbid            = null; // MusicBrainz ID
+    public ?string $name            = null;
+    public ?string $placeformed     = null;
+    public ?string $prefix          = null;
+    public int $song_count          = 0;
+    public ?string $summary         = null;
+    public ?int $time               = null;
+    public int $total_count         = 0;
+    public int $total_skip          = 0;
+    public ?int $user               = null;
+    public ?int $yearformed         = null;
+    private ?string $f_link         = null;
+    private ?string $f_name         = null; // Prefix + Name, generated
+    private ?bool $has_art          = null;
 
     /** @var array<int, array{id: int, name: string, user: int, count: int}> $moods */
     private ?array $moods = null;
@@ -982,8 +982,11 @@ class Artist extends database_object implements
     public function update(array $data): int
     {
         //debug_event(self::class, "update: " . print_r($data, true), 5);
-        // Save our current ID
-        $full_name   = $data['name'] ?? '';
+        // a missing or blank name keeps the current one, as an empty name is the shared orphan artist
+        $full_name = trim((string) ($data['name'] ?? ''));
+        if ($full_name === '') {
+            $full_name = (string) $this->get_fullname();
+        }
         $prefix      = Catalog::trim_prefix($full_name)['prefix'];
         $name        = Catalog::trim_prefix($full_name)['string'];
         $mbid        = $data['mbid'] ?? null;
@@ -1016,7 +1019,7 @@ class Artist extends database_object implements
                 $time  = time();
                 $songs = $this->getSongRepository()->getByArtist($this->id);
                 foreach ($songs as $song_id) {
-                    Song::update_artist($artist_id, $song_id, $this->id, false);
+                    Song::update_artist($artist_id, $song_id, $this->id);
                     Song::update_utime($song_id, $time);
                 }
 

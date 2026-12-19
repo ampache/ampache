@@ -128,14 +128,14 @@ final class AlbumsMethod implements MethodInterface
         $results = $browse->get_objects();
         $include = [];
         if (array_key_exists('include', $input)) {
-            if (is_array($input['include'])) {
-                foreach ($input['include'] as $item) {
-                    if ($item === 'songs' || $item == '1') {
-                        $include[] = 'songs';
-                    }
+            $items = is_array($input['include'])
+                ? $input['include']
+                : explode(',', html_entity_decode((string) $input['include']));
+            foreach ($items as $item) {
+                if ($item === 'songs' || $item == '1') {
+                    $include[] = 'songs';
+                    break;
                 }
-            } elseif ($input['include'] === 'songs' || $input['include'] == '1') {
-                $include[] = 'songs';
             }
         }
 

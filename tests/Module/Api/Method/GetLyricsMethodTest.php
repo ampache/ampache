@@ -34,6 +34,7 @@ use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Mockery\MockInterface;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 
@@ -43,7 +44,19 @@ class GetLyricsMethodTest extends MockeryTestCase
     private ?GetLyricsMethod $subject;
 
     // the web lyrics refuse a song the caller is not shown, so the api must not hand its text out either
-    public function testHandleRefusesASongTheCallerIsNotShown(): void
+    /**
+     * @return array<string, array{0: int, 1: int}>
+     */
+    public static function refusedCodeProvider(): array
+    {
+        return [
+            'api8 says not found' => [8, ErrorCodeEnum::NOT_FOUND],
+            'api6 keeps bad request' => [6, ErrorCodeEnum::BAD_REQUEST],
+        ];
+    }
+
+    #[DataProvider('refusedCodeProvider')]
+    public function testHandleRefusesASongTheCallerIsNotShown(int $apiVersion, int $code): void
     {
         $output   = $this->mock(ApiOutputInterface::class);
         $response = $this->mock(ResponseInterface::class);
@@ -68,7 +81,7 @@ class GetLyricsMethodTest extends MockeryTestCase
             ->never();
 
         $output->shouldReceive('error')
-            ->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: 666', GetLyricsMethod::ACTION, 'filter')
+            ->with($apiVersion, $code, 'Bad Request: 666', GetLyricsMethod::ACTION, 'filter')
             ->once()
             ->andReturn('some-error');
 
@@ -88,7 +101,7 @@ class GetLyricsMethodTest extends MockeryTestCase
                 $output,
                 ['filter' => '666', 'api_format' => 'json', 'auth' => 'some-auth'],
                 $user,
-                8
+                $apiVersion
             )
         );
     }

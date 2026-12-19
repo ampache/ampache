@@ -43,29 +43,29 @@ if (!$readOnly) { ?>
         <?php if ($this->showField('fullname')) { ?>
         <tr>
             <td><?php echo T_('Full Name'); ?>:</td>
-            <td><?php echo ($readOnly) ? $this->e($this->getFullname()) : '<input type="text" name="fullname" id="fullname" value="' . $this->e($this->getFullname()) . '" />'; ?></td>
+            <td><?php echo ($readOnly) ? $this->e($this->getFullname()) : '<input type="text" name="fullname" autocomplete="name" id="fullname" value="' . $this->e($this->getFullname()) . '" />'; ?></td>
         </tr>
         <?php } ?>
         <tr>
             <td><?php echo T_('E-mail'); ?>:</td>
-            <td><?php echo ($readOnly) ? $this->e($this->getEmail()) : '<input type="text" name="email" id="email" value="' . $this->e($this->getEmail()) . '" />'; ?></td>
+            <td><?php echo $this->raw(AmpError::display('email')); ?><?php echo ($readOnly) ? $this->e($this->getEmail()) : '<input type="text" name="email" pattern="[^@\s]+@[^@\s]+" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" id="email" value="' . $this->e($this->getEmail()) . '" />'; ?></td>
         </tr>
         <?php if ($this->showField('website')) { ?>
         <tr>
             <td><?php echo T_('Website'); ?>:</td>
-            <td><?php echo ($readOnly) ? $this->e($this->getWebsite()) : '<input type="text" name="website" id="website" value="' . $this->e($this->getWebsite()) . '" />'; ?></td>
+            <td><?php echo ($readOnly) ? $this->e($this->getWebsite()) : '<input type="text" name="website" pattern="\w[\w+.\-]*://\S+" title="' . scrub_out(T_('A full address with its scheme, such as https://example.org')) . '" autocomplete="url" inputmode="url" autocapitalize="none" spellcheck="false" id="website" value="' . $this->e($this->getWebsite()) . '" />'; ?></td>
         </tr>
         <?php } ?>
         <?php if ($this->showField('state')) { ?>
         <tr>
             <td><?php echo T_('State'); ?>:</td>
-            <td><?php echo ($readOnly) ? $this->e($this->getState()) : '<input type="text" name="state" id="state" value="' . $this->e($this->getState()) . '" />'; ?></td>
+            <td><?php echo ($readOnly) ? $this->e($this->getState()) : '<input type="text" name="state" autocomplete="address-level1" id="state" value="' . $this->e($this->getState()) . '" />'; ?></td>
         </tr>
         <?php } ?>
         <?php if ($this->showField('city')) { ?>
         <tr>
             <td><?php echo T_('City'); ?>:</td>
-            <td><?php echo ($readOnly) ? $this->e($this->getCity()) : '<input type="text" name="city" id="city" value="' . $this->e($this->getCity()) . '" />'; ?></td>
+            <td><?php echo ($readOnly) ? $this->e($this->getCity()) : '<input type="text" name="city" autocomplete="address-level2" id="city" value="' . $this->e($this->getCity()) . '" />'; ?></td>
         </tr>
         <?php } ?>
         <?php if (!$readOnly) { ?>

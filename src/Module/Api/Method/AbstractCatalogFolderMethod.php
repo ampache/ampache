@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -90,7 +91,7 @@ abstract class AbstractCatalogFolderMethod implements MethodInterface
      * Single folder versions of catalog add, clean and verify.
      * Make sure you remember to urlencode those folder names!
      *
-     * folder  = (string) urlencode(FULL path to local folder)
+     * folder  = (string) urlencode(FULL path to a local folder inside the catalog)
      * task    = (string) 'add', 'clean', 'verify', 'remove' (can be comma separated)
      * catalog = (integer) $catalog_id
      *
@@ -125,14 +126,14 @@ abstract class AbstractCatalogFolderMethod implements MethodInterface
         }
 
         $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($filter === null) {
+        if ($filter === null || ($apiVersion < 8 && $filter === '')) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );
         }
 
         foreach (['folder', 'task'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -149,13 +150,6 @@ abstract class AbstractCatalogFolderMethod implements MethodInterface
         ) {
             throw new AccessDeniedException(
                 'Enable: delete_from_disk'
-            );
-        }
-
-        if (!file_exists($folder) && !in_array('clean', $tasks)) {
-            throw new ResultEmptyException(
-                $folder,
-                'folder'
             );
         }
 
@@ -199,6 +193,15 @@ abstract class AbstractCatalogFolderMethod implements MethodInterface
             return $response;
         }
 
+        // a path outside the catalog answers the same as a missing one, so nothing says what exists on the server
+        /** @var Catalog_local $catalog */
+        if (!$catalog->containsPath($folder) || (!file_exists($folder) && !in_array('clean', $tasks))) {
+            throw new ResultEmptyException(
+                $folder,
+                'folder'
+            );
+        }
+
         [$type, $tables, $className] = match ($catalog->gather_types) {
             'podcast' => ['podcast_episode', ['podcast_episode', 'podcast'], Podcast_Episode::class],
             'video' => ['video', ['video'], Video::class],
@@ -219,7 +222,7 @@ abstract class AbstractCatalogFolderMethod implements MethodInterface
         foreach ($fileIds as $fileId) {
             /** @var Podcast_Episode|Song|Video $media */
             $media = new $className($fileId);
-            if ($media->isNew()) {
+            if ($media->isNew() || $media->getCatalogId() !== $catalog->getId()) {
                 continue;
             }
 

@@ -471,7 +471,7 @@ class Daap_Api
         // Create a new daap session
         $sql = "INSERT INTO `daap_session` (`creationdate`) VALUES (?)";
         Dba::write($sql, [time()]);
-        $sid = Dba::insert_id();
+        $sid = (int) Dba::insert_id();
 
         $output = self::_tlv('dmap.status', 200);
         $output .= self::_tlv('dmap.sessionid', $sid);
@@ -491,7 +491,7 @@ class Daap_Api
         }
 
         $sql = "DELETE FROM `daap_session` WHERE `id` = ?;";
-        Dba::write($sql, [$input['session-id']]);
+        Dba::write($sql, [Core::get_get('session-id')]);
 
         self::_setHeaders();
         header("HTTP/1.0 204 Logout Successful", true, 204);
@@ -793,10 +793,8 @@ class Daap_Api
     {
         // Really?! PHP...
         // Need to split value into two 32-bit integer because php pack function doesn't support 64-bit integer...
-        $highMap = 0xffffffff00000000;
-        $lowMap  = 0x00000000ffffffff;
-        $higher  = ($value & $highMap) >> 32;
-        $lower   = $value & $lowMap;
+        $higher = ($value >> 32) & 0xffffffff;
+        $lower  = $value & 0xffffffff;
 
         return $tag . "\x00\x00\x00\x08" . pack("NN", $higher, $lower);
     }

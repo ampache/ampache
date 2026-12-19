@@ -70,7 +70,7 @@ final readonly class SongDeleter implements SongDeleterInterface
                     if ($song->enabled) {
                         // one known row moves the totals by what it held; without those values, recount
                         (isset($song->time, $song->size))
-                            ? $this->catalogCounter->adjust(CountableTableEnum::SONG, -1, -$song->time, -($song->size / 1024 / 1024))
+                            ? $this->catalogCounter->adjust(CountableTableEnum::SONG, -1, -$song->time, -($song->size / 1024 / 1024), $song->getCatalogId())
                             : $this->catalogCounter->count(CountableTableEnum::SONG);
                     }
                 }

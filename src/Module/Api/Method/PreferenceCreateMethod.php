@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -102,7 +103,7 @@ final class PreferenceCreateMethod implements MethodInterface
         }
 
         foreach (['filter', 'type', 'default', 'category'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -120,7 +121,7 @@ final class PreferenceCreateMethod implements MethodInterface
             return $this->writeBadRequest($response, $output, $apiVersion, $prefName, 'filter');
         }
 
-        $type = (string) $input['type'];
+        $type = strtolower((string) $input['type']);
         if (!in_array(strtolower($type), ['boolean', 'integer', 'string', 'special'])) {
             return $this->writeBadRequest($response, $output, $apiVersion, $type, 'type');
         }

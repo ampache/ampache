@@ -218,8 +218,8 @@ class Api6
 
     public static string $auth_version    = '350001';
     public static ?Browse $browse         = null;
-    public static string $version         = '6.9.2'; // AMPACHE_VERSION
-    public static string $version_numeric = '692004'; // AMPACHE_VERSION
+    public static string $version         = '6.9.3'; // AMPACHE_VERSION
+    public static string $version_numeric = '693001'; // AMPACHE_VERSION
 
     /**
      * check_access

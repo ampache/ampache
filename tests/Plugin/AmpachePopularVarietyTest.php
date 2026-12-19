@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Plugin;
 
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -44,7 +45,7 @@ class AmpachePopularVarietyTest extends TestCase
 
     public function testAPreferenceItDoesNotOwnIsLeftToWhoeverDoes(): void
     {
-        $this->assertNull(new AmpachePopularVariety()->getPreferenceHelp('catalogfav_max_items', '5'));
+        $this->assertNull(new AmpachePopularVariety($this->createStub(StatsListBuilderInterface::class))->getPreferenceHelp('catalogfav_max_items', '5'));
     }
 
     public function testARecordAlreadyShownIsSkippedEvenWithAnotherPerformer(): void
@@ -65,7 +66,7 @@ class AmpachePopularVarietyTest extends TestCase
 
     public function testEveryPreferenceItInstallsIsExplained(): void
     {
-        $plugin = new AmpachePopularVariety();
+        $plugin = new AmpachePopularVariety($this->createStub(StatsListBuilderInterface::class));
 
         foreach (['popularvariety_max_items', 'popularvariety_order'] as $name) {
             $this->assertNotNull(
@@ -84,7 +85,7 @@ class AmpachePopularVarietyTest extends TestCase
     {
         $this->assertSame(
             AmpachePopularVariety::class,
-            PluginEnum::LIST[strtolower(new AmpachePopularVariety()->name)] ?? null,
+            PluginEnum::LIST[strtolower(new AmpachePopularVariety($this->createStub(StatsListBuilderInterface::class))->name)] ?? null,
             'the screen finds a plugin by lowercasing its name, so a space in it silently hides the help'
         );
     }
@@ -103,7 +104,7 @@ class AmpachePopularVarietyTest extends TestCase
      */
     private function isFirstOfBoth(int $album, ?int $artist, array $albums, array $artists): bool
     {
-        $plugin = new AmpachePopularVariety();
+        $plugin = new AmpachePopularVariety($this->createStub(StatsListBuilderInterface::class));
         $method = new ReflectionMethod($plugin, 'isFirstOfBoth');
 
         return $method->invoke($plugin, $album, $artist, $albums, $artists);

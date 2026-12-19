@@ -135,6 +135,20 @@ class Stream
     }
 
     /**
+     * find_now_playing_id
+     *
+     * Returns the id a play of this item is already recorded under, so a client reports into that row instead of adding its own.
+     */
+    public static function find_now_playing_id(int $object_id, string $type, int $uid): ?string
+    {
+        $sql = "SELECT `id` FROM `now_playing` WHERE `object_id` = ? AND `object_type` = ? AND `user` = ? ORDER BY `expire` DESC LIMIT 1;";
+        $id  = Dba::read($sql, [$object_id, strtolower($type), $uid]);
+        $row = Dba::fetch_assoc($id);
+
+        return isset($row['id']) ? (string) $row['id'] : null;
+    }
+
+    /**
      * garbage_collection
      *
      * This will garbage collect the Now Playing data,
@@ -251,7 +265,7 @@ class Stream
         }
 
         $web_path = ($local)
-            ? AmpConfig::get('local_web_path')
+            ? AmpConfig::get_local_web_path()
             : AmpConfig::get_web_path();
         if (empty($web_path) && !empty(AmpConfig::get('fallback_url'))) {
             $web_path = rtrim((string) AmpConfig::get('fallback_url'), '/');
@@ -273,6 +287,20 @@ class Stream
         }
 
         return $web_path . $base_url;
+    }
+
+    /**
+     * The rate in kbps a transcode of this media will have, which names its cache file.
+     *
+     * @param array<string, mixed> $options
+     */
+    public static function get_cache_bitrate(Podcast_Episode|Video|Song $media, ?string $target, array $options = [], ?string $player = null): int
+    {
+        $settings = $media->get_transcode_settings($target, $player, $options);
+
+        return ($settings === [])
+            ? 0
+            : (int) round(self::get_transcode_bitrate($media, $settings, $options, $player) / 1000);
     }
 
     /**
@@ -443,7 +471,9 @@ class Stream
             $sql .= "INNER JOIN (SELECT MAX(`insertion`) AS `max_insertion`, `user` FROM `now_playing` GROUP BY `user`) `np2` ON `np`.`user` = `np2`.`user` AND `np`.`insertion` = `np2`.`max_insertion` ";
         }
 
-        $sql .= "WHERE `np`.`object_type` IN ('song', 'video') ";
+        // a row past its expiry stays in the table until the garbage collection, but nothing is playing from it
+        $sql .= "WHERE `np`.`object_type` IN ('song', 'video') AND `np`.`expire` > ? ";
+        $params[] = time();
 
         // We need to check only for users which have allowed view of personal info
         if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN) && Core::get_global('user') instanceof User) {
@@ -567,8 +597,9 @@ class Stream
      */
     public static function get_stream_types_for_type(string $type, ?string $player = 'webplayer'): array
     {
-        $types     = [];
-        $transcode = self::_transcode_mode('transcode_' . $type, AmpConfig::get('transcode_' . $type));
+        $types         = [];
+        $transcode_raw = AmpConfig::get('transcode_' . $type);
+        $transcode     = self::_transcode_mode('transcode_' . $type, $transcode_raw);
         if ($player !== '') {
             $player_setting   = 'transcode_player_' . $player . '_' . $type;
             $player_transcode = AmpConfig::get($player_setting);
@@ -577,8 +608,8 @@ class Stream
                 // Override the default TYPE transcoding behavior on a per-player basis
                 // (e.g. transcode_player_webplayer_flac = "required")
                 $transcode = self::_transcode_mode($player_setting, $player_transcode);
-            } elseif ($player_encode) {
-                // an output format named for this player (e.g. encode_player_webplayer_target = "ogg") means transcoding to it is available
+            } elseif ($player_encode && ($transcode !== 'false' || in_array($transcode_raw, [null, ''], true))) {
+                // a player output format makes transcoding available, unless the type is explicitly set to false
                 $transcode = 'allowed';
             }
         }
@@ -754,6 +785,23 @@ class Stream
     }
 
     /**
+     * Binds the stream session to the user and returns the url parameter that lets the play action know them.
+     */
+    public static function get_user_session_param(User $user): string
+    {
+        // use_auth with require_session already puts the session or the stream token in the base url itself
+        $inBaseUrl = AmpConfig::get('use_auth') && AmpConfig::get('require_session');
+        if ($inBaseUrl && !in_array($user->streamtoken, [null, '', '0'], true)) {
+            return '';
+        }
+
+        $session_id = self::get_session();
+        Session::update_username($session_id, (string) $user->username);
+
+        return $inBaseUrl ? '' : '&ssid=' . $session_id;
+    }
+
+    /**
      * insert_now_playing
      *
      * This will insert the Now Playing data.
@@ -823,7 +871,7 @@ class Stream
 
             proc_close($transcoder['process']);
         } else {
-            debug_event(self::class, 'Process is not running, kill skipped.', 5);
+            debug_event(self::class, 'Process is not running, kill skipped.', 3);
         }
     }
 
@@ -958,7 +1006,7 @@ class Stream
      * This is a rather complex function that starts the transcoding or
      * resampling of a media and returns the opened file handle.
      * @param array{format?: string, command?: string} $transcode_settings
-     * @param array{bitrate?: float|int, maxbitrate?: int, subtitle?: string, resolution?: string, quality?: int, frame?: float, duration?: float}|string $options
+     * @param array{bitrate?: float|int, maxbitrate?: int, subtitle?: string, resolution?: string, quality?: int, frame?: float, duration?: float, out_file?: string}|string $options
      * @return array{
      *     handle?: resource|null,
      *     process?: resource|null,
@@ -976,6 +1024,10 @@ class Stream
         if (is_string($options)) {
             $out_file = $options;
             $options  = [];
+        } elseif (isset($options['out_file'])) {
+            // an array can carry the file too, so a cached transcode can ask for its own rate
+            $out_file = (string) $options['out_file'];
+            unset($options['out_file']);
         }
 
         // Bail out early if we're unutterably broken

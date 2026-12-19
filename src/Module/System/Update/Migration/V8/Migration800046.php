@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Add `bpm` to the `song_data` table
@@ -37,6 +38,15 @@ use Ampache\Module\System\Update\Migration\AbstractMigration;
 final class Migration800046 extends AbstractMigration
 {
     protected array $changelog = ['Add `bpm` to `song_data` table'];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800046) {
+            return;
+        }
+
+        yield 'column song_data.bpm' => "ALTER TABLE `song_data` ADD COLUMN `bpm` decimal(6,2) NULL DEFAULT NULL;";
+    }
 
     public function migrate(): void
     {

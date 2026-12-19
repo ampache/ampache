@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -104,7 +105,7 @@ abstract class AbstractTimelineMethod implements MethodInterface
         }
 
         $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($filter === null) {
+        if ($filter === null || ($apiVersion < 8 && $filter === '')) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );
@@ -114,7 +115,7 @@ abstract class AbstractTimelineMethod implements MethodInterface
             ? User::get_from_id((int) $filter)
             : User::get_from_username((string) $filter);
 
-        // an unknown user, or one who keeps their activity private, simply renders nothing
+        // an unknown user, or one who keeps their activity private, gets an empty timeline
         if (
             !$leadUser instanceof User
             || (
@@ -122,6 +123,10 @@ abstract class AbstractTimelineMethod implements MethodInterface
                 && !Preference::get_by_user($leadUser->getId(), 'allow_personal_info_recent')
             )
         ) {
+            $response->getBody()->write(
+                $output->timeline($apiVersion, [])
+            );
+
             return $response;
         }
 

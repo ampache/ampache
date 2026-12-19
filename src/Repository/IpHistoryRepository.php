@@ -60,7 +60,7 @@ final readonly class IpHistoryRepository implements IpHistoryRepositoryInterface
                 [86400 * $this->configContainer->getInt('user_ip_cardinality')]
             );
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbage error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );

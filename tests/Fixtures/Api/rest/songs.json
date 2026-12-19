@@ -36,7 +36,7 @@
             "disksubtitle": null,
             "bpm": null,
             "track": 2,
-            "filename": "/media/music\/Digital Island Fantasy Akita\/(2013) 3rd Street Promenade\/1-02 - \u06de.flac",
+            "filename": "\/media\/music\/Digital Island Fantasy Akita\/(2013) 3rd Street Promenade\/1-02 - \u06de.flac",
             "genre": [],
             "mood": [],
             "playlisttrack": 1,
@@ -73,7 +73,10 @@
             "replaygain_track_gain": -4.89,
             "replaygain_track_peak": 1,
             "r128_album_gain": null,
-            "r128_track_gain": null
+            "r128_track_gain": null,
+            "addition_time": 1766102000,
+            "update_time": 1766102000,
+            "skipcount": 0
         },
         {
             "id": "818816",
@@ -109,7 +112,7 @@
             "disksubtitle": null,
             "bpm": null,
             "track": 8,
-            "filename": "/media/music\/Lebanon Hanover\/(2012) The World Is Getting Colder [[none]]\/1-08 - _.mp3",
+            "filename": "\/media\/music\/Lebanon Hanover\/(2012) The World Is Getting Colder [[none]]\/1-08 - _.mp3",
             "genre": [
                 {
                     "id": "4",
@@ -167,7 +170,10 @@
             "replaygain_track_gain": -7.24,
             "replaygain_track_peak": 0.944,
             "r128_album_gain": null,
-            "r128_track_gain": null
+            "r128_track_gain": null,
+            "addition_time": 1766102000,
+            "update_time": 1766102000,
+            "skipcount": 0
         }
     ]
 }

@@ -242,7 +242,7 @@ class WebFetcherTest extends TestCase
             ->method('close');
 
         $this->logger->expects(static::once())
-            ->method('debug')
+            ->method('notice')
             ->with(
                 sprintf('Download to file completed: %s', $destinationFilePath),
                 [LegacyLogger::CONTEXT_TYPE => WebFetcher::class]

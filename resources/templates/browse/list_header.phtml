@@ -60,7 +60,7 @@ $('#browse_<?php echo $id; ?>_scroll').jscroll({
         <span><?php echo $this->raw(Ajax::text('?page=browse&action=page&browse_id=' . $id . '&start=' . $this->getPrevOffset() . '&browse_uid=' . $uid . $param, T_('Prev'), 'browse_' . $uid . 'prev', '', 'prev')); ?></span>
         &nbsp;
         <span class="page-text"><?php echo '&nbsp;' . T_('Page') . ':'; ?></span>
-        <input class="list-header-navmenu-input" type="text" id="browse_<?php echo $id; ?>_custom_value_<?php echo $suffix; ?>" name="value" value="<?php echo $this->getCurrentPage() + 1; ?>">
+        <input class="list-header-navmenu-input" type="text" id="browse_<?php echo $id; ?>_custom_value_<?php echo $suffix; ?>" name="value" inputmode="numeric" value="<?php echo $this->getCurrentPage() + 1; ?>">
         <script>
             $('#browse_<?php echo $id; ?>_custom_value_<?php echo $suffix; ?>').on('blur keydown',function(e) {
                 if (e.type === 'blur' || e.key === "Enter") {
@@ -94,7 +94,7 @@ $('#browse_<?php echo $id; ?>_scroll').jscroll({
             <span>
                 <form id="browse_<?php echo $id; ?>_limit_form_<?php echo $suffix; ?>" method="post" action="javascript:void(0);">
                     <label id="limit_label_<?php echo $id; ?>_<?php echo $suffix; ?>" for="multi_alpha_filter"><?php echo T_('Limit'); ?>:</label>
-                    <input type="text" id="limit_value_<?php echo $id; ?>_<?php echo $suffix; ?>" name="value" value="<?php echo $this->getLimit(); ?>">
+                    <input type="text" id="limit_value_<?php echo $id; ?>_<?php echo $suffix; ?>" name="value" inputmode="numeric" value="<?php echo $this->getLimit(); ?>">
                     <script>
                         $('#limit_value_<?php echo $id; ?>_<?php echo $suffix; ?>').on('blur keydown',function(e) {
                             if (e.type === 'blur' || e.key === "Enter") {
@@ -124,7 +124,10 @@ $('#browse_<?php echo $id; ?>_scroll').jscroll({
         <?php } ?>
     </span>
 </div>
-<span class="item-count"><?php echo T_('Item Count') . ': ' . $this->getTotal(); ?></span>
+<span class="item-count"><?php echo T_('Item Count') . ': ' . $this->getTotal() . (($browse->is_total_capped()) ? '+' : ''); ?></span>
+<?php if ($browse->is_total_capped()) { ?>
+<a href="javascript:<?php echo $this->raw(Ajax::action('?page=browse&action=options&browse_id=' . $id . '&option=count_all&value=true' . $param, 'browse_' . $id . '_count_all_' . $suffix)); ?>" id="browse_<?php echo $id; ?>_count_all_<?php echo $suffix; ?>"><?php echo T_('More'); ?></a>
+<?php } ?>
 <?php if (!$usePages && $this->isHeader()) { ?>
 <div id="browse_<?php echo $id; ?>_scroll">
 <p>

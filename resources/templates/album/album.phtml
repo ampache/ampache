@@ -76,21 +76,19 @@ Ui::show_box_top('', 'info-box'); ?>
             </a>
         </li>
         <?php } ?>
-        <?php if ($this->mayManage()) { ?>
-        <?php if ($this->showGraphs()) { ?>
+        <?php if ($this->maySeeGraphs() && $this->showGraphs()) { ?>
         <li>
             <a href="<?php echo $this->e($webPath); ?>/stats.php?action=graph&object_type=<?php echo $this->e($type); ?>&object_id=<?php echo $albumId; ?>">
                 <?php echo $this->raw(Ui::get_material_symbol('bar_chart', T_('Graphs'))); ?><?php echo T_('Graphs'); ?>
             </a>
         </li>
         <?php } ?>
+        <?php if ($this->isEditable()) { ?>
         <li>
             <a href="javascript:NavigateTo('<?php echo $this->e($this->getRetagUrl()); ?>');" data-confirm="<?php echo $this->e(T_('Do you really want to update from tags?')); ?>">
                 <?php echo $this->raw(Ui::get_material_symbol('sync_alt', T_('Update from tags'))); ?>&nbsp;<?php echo T_('Update from tags'); ?>
             </a>
         </li>
-        <?php } ?>
-        <?php if ($this->isEditable()) { ?>
         <?php if ($this->mayUpload()) { ?>
         <li>
             <a href="<?php echo $this->e($webPath); ?>/upload.php?artist=<?php echo $this->e($this->getArtistId()); ?>&album=<?php echo $this->e($this->getUploadAlbumId()); ?>">

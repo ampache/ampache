@@ -152,7 +152,7 @@ class AmpacheAudioMuse extends AmpachePlugin implements PluginSonicAnalysisInter
      */
     public function install(): bool
     {
-        return Preference::insert('audiomuse_site_url', T_('AudioMuse-AI server URL'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('audiomuse_site_url', 'AudioMuse-AI server URL', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
     }
 
     /**

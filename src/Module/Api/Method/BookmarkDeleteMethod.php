@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -89,14 +90,14 @@ final class BookmarkDeleteMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
         }
 
         $objectId = (int) $input['filter'];
-        $type     = (string) ($input['type'] ?? 'bookmark');
+        $type     = strtolower((string) ($input['type'] ?? 'bookmark'));
         $comment  = (isset($input['client'])) ? scrub_in((string) $input['client']) : null;
 
         if (

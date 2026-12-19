@@ -28,7 +28,6 @@ namespace Ampache\Module\Api\Method;
 use Ampache\Module\Api\ApiMessage;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
-use Ampache\Module\System\Dba;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\User;
 
@@ -70,8 +69,7 @@ final class GoodbyeMethod
 
         // Check and see if we should destroy the api session (done if valid session is passed)
         if (Session::exists(AccessTypeEnum::API->value, $input['auth'])) {
-            $sql = "DELETE FROM `session` WHERE `id` = ? AND (`type` = ? OR `type` = ?);";
-            Dba::write($sql, [$input['auth'], AccessTypeEnum::API->value, 'api']);
+            Session::destroy_api($input['auth']);
 
             ob_end_clean();
             ApiMessage::message($apiVersion, $input['auth'], $input['api_format']);

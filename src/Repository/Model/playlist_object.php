@@ -427,7 +427,7 @@ abstract class playlist_object extends database_object implements
      *     last_duration?: ?int,
      *     random?: ?int,
      *     limit?: int,
-     *     operator?: int,
+     *     operator?: string,
      *     folder?: ?int,
      * } $data
      */

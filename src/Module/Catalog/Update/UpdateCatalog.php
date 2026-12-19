@@ -28,6 +28,7 @@ namespace Ampache\Module\Catalog\Update;
 use Ahc\Cli\IO\Interactor;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Catalog\Catalog_local;
 use Ampache\Module\Catalog\GarbageCollector\CatalogGarbageCollectorInterface;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Dba;
@@ -59,6 +60,7 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
         bool $updateInfo,
         bool $optimizeDatabase,
         bool $collectGarbage,
+        bool $skipGarbage,
         bool $scanFolders,
         string $catalogType,
         ?string $catalogName,
@@ -109,7 +111,8 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
                 sprintf(T_('Reading Catalog: "%s"'), $catalog->name),
                 true
             );
-            if (property_exists($catalog, 'path') && $catalog->path && !Core::is_readable($catalog->path)) {
+            // only a local catalog's path is on this disk, a Dropbox one is a folder of the Dropbox app
+            if ($catalog instanceof Catalog_local && $catalog->path && !Core::is_readable($catalog->path)) {
                 $interactor->error(
                     T_('Catalog root unreadable, stopping check'),
                     true
@@ -342,7 +345,8 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
 
         // Shares its lock key with Catalog::process_action()'s 'garbage_collect' case, so a cron run here and a web-triggered sweep can't race each other.
         if (
-            ($collectGarbage || $addNew || $cleanup || (($verification || $scanFolders) && $changed > 0) || ($changed > 0 && !$missing))
+            !$skipGarbage
+            && ($collectGarbage || $addNew || $cleanup || (($verification || $scanFolders) && $changed > 0) || $changed > 0)
             && $this->catalogRepository->tryAcquireActionLock('garbage_collect')
         ) {
             try {
@@ -432,6 +436,13 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
 
             $interactor->info(
                 '------------------',
+                true
+            );
+        }
+
+        if ($skipGarbage && $changed > 0) {
+            $interactor->warn(
+                sprintf(T_('%d items changed but garbage collection was skipped, run `run:updateCatalog -t` to update table mapping, counts and delete garbage data'), $changed),
                 true
             );
         }

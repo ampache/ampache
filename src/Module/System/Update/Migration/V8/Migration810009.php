@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Index the play history the way a smart playlist reads it
@@ -34,6 +35,15 @@ use Ampache\Module\System\Update\Migration\AbstractMigration;
 final class Migration810009 extends AbstractMigration
 {
     protected array $changelog = ['Add an index on `object_count` for the play history rules a smart playlist searches on'];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 810009) {
+            return;
+        }
+
+        yield 'index object_count.object_count_history_IDX' => 'ALTER TABLE `object_count` ADD KEY `object_count_history_IDX` (`count_type`, `user`, `object_type`, `object_id`, `date`);';
+    }
 
     public function migrate(): void
     {

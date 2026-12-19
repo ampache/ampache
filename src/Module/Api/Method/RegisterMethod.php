@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -98,16 +99,16 @@ final class RegisterMethod implements MethodInterface
         }
 
         foreach (['username', 'password', 'email'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
             }
         }
 
-        $username           = (string) $input['username'];
+        $username           = trim((string) $input['username']);
         $fullname           = $input['fullname'] ?? $username;
-        $email              = urldecode((string) $input['email']);
+        $email              = trim(urldecode((string) $input['email']));
         $password           = (string) $input['password'];
         $adminRequired      = (bool) $this->configContainer->get(ConfigurationKeyEnum::ADMIN_ENABLE_REQUIRED);
         $access             = AccessLevelEnum::fromTextual((string) ($this->configContainer->get(ConfigurationKeyEnum::AUTO_USER) ?? 'guest'));

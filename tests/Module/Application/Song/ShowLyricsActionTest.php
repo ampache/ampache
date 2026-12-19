@@ -28,8 +28,6 @@ namespace Ampache\Module\Application\Song;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Exception\ObjectNotFoundException;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
@@ -64,9 +62,8 @@ class ShowLyricsActionTest extends MockeryTestCase
     {
         $request = $this->mock(ServerRequestInterface::class);
         $request->shouldReceive('getParsedBody')->andReturn(['lyrics_action' => 'clear']);
-        $this->gatekeeper->shouldReceive('mayAccess')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            ->andReturnFalse();
+        // the owner of an upload edits its lyrics only while upload_allow_edit lets them edit the song
+        $this->gatekeeper->shouldReceive('mayEditUpload')->with(7)->once()->andReturnFalse();
         $this->requestParser->shouldNotReceive('verifyForm');
         $this->song->shouldNotReceive('get_lyrics');
 
@@ -79,9 +76,7 @@ class ShowLyricsActionTest extends MockeryTestCase
     {
         $request = $this->mock(ServerRequestInterface::class);
         $request->shouldReceive('getParsedBody')->andReturn(['lyrics_action' => 'save', 'lyrics' => 'some-lyrics']);
-        $this->gatekeeper->shouldReceive('mayAccess')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            ->andReturnTrue();
+        $this->gatekeeper->shouldReceive('mayEditUpload')->with(7)->once()->andReturnTrue();
         $this->requestParser->shouldReceive('verifyForm')->with(ShowLyricsAction::FORM_NAME)->once()->andReturnFalse();
         $this->song->shouldNotReceive('get_lyrics');
 

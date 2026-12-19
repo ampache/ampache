@@ -28,6 +28,7 @@ namespace Ampache\Module\Util\Rss\Surrogate;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\library_item;
+use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast_Episode;
@@ -180,6 +181,55 @@ class PlayableItemRssItemAdapterTest extends TestCase
         self::assertSame(
             'Music With Rocks In & more',
             $method->invoke($this->subject, $episode),
+        );
+    }
+
+    public function testGetAuthorMusicBrainzUrlUsesParentArtistMbidForAlbum(): void
+    {
+        $album = $this->createMock(Album::class);
+        $album->method('get_parent')->willReturn([
+            'object_type' => LibraryItemEnum::ARTIST,
+            'object_id' => 999,
+        ]);
+
+        $artist       = $this->createMock(Artist::class);
+        $artist->mbid = '3fbf9c4a-93f5-4d09-9fbe-6d10dac45017';
+
+        $this->libraryItemLoader->expects(static::once())
+            ->method('load')
+            ->with(LibraryItemEnum::ARTIST, 999, [Artist::class])
+            ->willReturn($artist);
+
+        $subject = new PlayableItemRssItemAdapter(
+            $this->libraryItemLoader,
+            $this->modelFactory,
+            $album,
+            $this->user,
+        );
+
+        self::assertSame(
+            'https://musicbrainz.org/artist/3fbf9c4a-93f5-4d09-9fbe-6d10dac45017',
+            $subject->getAuthorMusicBrainzUrl()
+        );
+    }
+
+    public function testGetAuthorMusicBrainzUrlUsesSongArtistMbid(): void
+    {
+        $song               = $this->createMock(Song::class);
+        $song->artist_mbid  = 'cf157aed-60a1-4442-bc6f-490f418f496b';
+        $song->expects(static::never())
+            ->method('get_parent');
+
+        $subject = new PlayableItemRssItemAdapter(
+            $this->libraryItemLoader,
+            $this->modelFactory,
+            $song,
+            $this->user,
+        );
+
+        self::assertSame(
+            'https://musicbrainz.org/artist/cf157aed-60a1-4442-bc6f-490f418f496b',
+            $subject->getAuthorMusicBrainzUrl()
         );
     }
 

@@ -35,7 +35,7 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Random;
 use Ampache\Module\Statistics\Rating;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Statistics\Userflag;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
@@ -60,6 +60,7 @@ final class ItemsMethod implements JellyfinMethodInterface
         private readonly ArtistRepositoryInterface $artistRepository,
         private readonly JellyfinItemMapper $mapper,
         private readonly PlaylistRepositoryInterface $playlistRepository,
+        private readonly StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     public function handle(ServerRequestInterface $request, ?User $user): JellyfinResponse
@@ -138,7 +139,7 @@ final class ItemsMethod implements JellyfinMethodInterface
                 'random' => ($fetchSize > 0)
                     ? $this->albumRepository->getRandom($user->getId(), $fetchSize)
                     : $this->shuffleArray(Catalog::get_albums(0, 0, $catalogs)),
-                'newest' => Stats::get_newest('album', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
+                'newest' => $this->statsListBuilder->newest('album', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
                 default => Catalog::get_albums($fetchSize, 0, $catalogs),
             };
             $albumIds = $this->applyOrder($albumIds, $sort, $descending);
@@ -191,7 +192,7 @@ final class ItemsMethod implements JellyfinMethodInterface
             'random' => ($fetchSize > 0)
                 ? $this->artistRepository->getRandom($user->getId(), $fetchSize)
                 : $this->shuffleArray(array_map(static fn(Artist $artist): int => $artist->id, Catalog::get_artists($catalogs))),
-            'newest' => Stats::get_newest('artist', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
+            'newest' => $this->statsListBuilder->newest('artist', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
         };
         $artistIds = $this->applyOrder($artistIds, $sort, $descending);
 
@@ -224,7 +225,7 @@ final class ItemsMethod implements JellyfinMethodInterface
 
         if ($onlyFavorite) {
             // intersect rather than querying favorites alone, so a stale flag never outruns visibility
-            $favoriteIds = Userflag::get_latest('playlist', $user, -1, 0, 0, 0, true);
+            $favoriteIds = $this->statsListBuilder->flagged('playlist', $user, -1, 0, 0, 0, true);
             $ids         = array_values(array_intersect($ids, $favoriteIds));
         }
 
@@ -264,7 +265,7 @@ final class ItemsMethod implements JellyfinMethodInterface
                 'random' => ($fetchSize > 0)
                     ? Random::get_default($fetchSize, $user)
                     : $this->shuffleArray(Catalog::get_all_song_ids(0, 0, $catalogs)),
-                'newest' => Stats::get_newest('song', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
+                'newest' => $this->statsListBuilder->newest('song', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
                 default => Catalog::get_all_song_ids($fetchSize, 0, $catalogs),
             };
             $songIds = $this->applyOrder($songIds, $sort, $descending);
@@ -354,7 +355,7 @@ final class ItemsMethod implements JellyfinMethodInterface
      */
     private function favoriteIds(string $type, User $user, int $fetchSize, ?string $sort, bool $descending): array
     {
-        $ids = Userflag::get_latest($type, $user, ($fetchSize > 0) ? $fetchSize : -1, 0, 0, 0, true);
+        $ids = $this->statsListBuilder->flagged($type, $user, ($fetchSize > 0) ? $fetchSize : -1, 0, 0, 0, true);
 
         return ($sort === 'random') ? $this->shuffleArray($ids) : $this->applyOrder($ids, 'newest', $descending);
     }

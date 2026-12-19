@@ -31,4 +31,5 @@ return [
     StreamProxyInterface::class => autowire(StreamProxy::class),
     LowRatedSongFilterInterface::class => autowire(LowRatedSongFilter::class),
     PlaylistUrlResolverInterface::class => autowire(PlaylistUrlResolver::class),
+    PlayQueueRestorerInterface::class => autowire(PlayQueueRestorer::class),
 ];

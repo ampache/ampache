@@ -102,8 +102,6 @@ interface SongViewAdapterInterface extends TemplateInterface
 
     public function getGenre(): string;
 
-    public function getGlobalRating(): string;
-
     public function getHeader(): ObjectHeaderView;
 
     /**
@@ -122,6 +120,8 @@ interface SongViewAdapterInterface extends TemplateInterface
     public function getNumberSkipped(): int;
 
     public function getPlayDuration(): string;
+
+    public function getPlayHistoryUrl(): string;
 
     public function getPlayNote(): string;
 

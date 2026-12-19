@@ -37,6 +37,7 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
@@ -122,6 +123,46 @@ class StatsMethodTest extends MockeryTestCase
         $this->assertSame(
             $results,
             $method->invoke($this->subject, 'playlist', $user, $targetId, $viewerId, 10, [])
+        );
+    }
+
+    public function testHandleListsOnlyTheFlagsOfTheUserTheRequestIsAbout(): void
+    {
+        $viewer   = $this->mock(User::class);
+        $response = $this->mock(ResponseInterface::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+        $builder  = $this->mock(StatsListBuilderInterface::class);
+
+        $viewer->shouldReceive('getId')->andReturn(1);
+        $viewer->shouldReceive('isNew')->andReturnFalse();
+        $this->configContainer->shouldReceive('getInt')->with(ConfigurationKeyEnum::POPULAR_THRESHOLD)->andReturn(10);
+
+        $builder->shouldReceive('flagged')
+            ->with('song', $viewer, 10, 0, 0, 0, true)
+            ->once()
+            ->andReturn([]);
+
+        $output->shouldReceive('writeEmpty')->with(8, 'song')->andReturn('empty-result');
+        $response->shouldReceive('getBody')->andReturn($stream);
+        $stream->shouldReceive('write')->with('empty-result')->once();
+
+        $subject = new StatsMethod(
+            $this->albumRepository,
+            $this->artistRepository,
+            $this->configContainer,
+            $this->modelFactory,
+            $this->browseFactory,
+            $builder
+        );
+
+        $subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['type' => 'song', 'filter' => 'flagged', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $viewer,
+            8
         );
     }
 
@@ -298,7 +339,8 @@ class StatsMethodTest extends MockeryTestCase
             $this->artistRepository,
             $this->configContainer,
             $this->modelFactory,
-            $this->browseFactory
+            $this->browseFactory,
+            $this->createStub(StatsListBuilderInterface::class)
         );
     }
 }

@@ -104,15 +104,8 @@ final class UserSearch implements SearchInterface
                 case 'name':
                 case 'title':
                     // 'name' searches the same three columns as the user browse; 'title' is what a generic search sends
-                    $negative = in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE', 'NOT REGEXP'], true);
-                    $positive = match ($operator_sql) {
-                        '!=' => '=',
-                        'NOT LIKE' => 'LIKE',
-                        'NOT SOUNDS LIKE' => 'SOUNDS LIKE',
-                        'NOT REGEXP' => 'REGEXP',
-                        default => $operator_sql,
-                    };
-                    $columns = sprintf("`user`.`username` %s ? OR COALESCE(`user`.`fullname`, '') %s ? OR COALESCE(`user`.`email`, '') %s ?", $positive, $positive, $positive);
+                    [$negative, $positive] = TagFilter::split($operator_sql);
+                    $columns               = sprintf("`user`.`username` %s ? OR COALESCE(`user`.`fullname`, '') %s ? OR COALESCE(`user`.`email`, '') %s ?", $positive, $positive, $positive);
 
                     $where[] = ($negative)
                         ? sprintf('NOT (%s)', $columns)
@@ -121,11 +114,7 @@ final class UserSearch implements SearchInterface
                     $parameters = array_merge($parameters, [$input, $input, $input]);
                     break;
                 case 'username':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`user`.`username` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`user`.`username` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`user`.`username`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

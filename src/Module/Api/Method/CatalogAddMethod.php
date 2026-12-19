@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -103,7 +104,7 @@ final class CatalogAddMethod implements MethodInterface
         }
 
         foreach (['name', 'path'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -112,7 +113,7 @@ final class CatalogAddMethod implements MethodInterface
 
         $path          = (string) $input['path'];
         $name          = (string) $input['name'];
-        $type          = (string) ($input['type'] ?? 'local');
+        $type          = strtolower((string) ($input['type'] ?? 'local'));
         $renamePattern = (string) ($input['file_pattern'] ?? '%T - %t');
         $sortPattern   = (string) ($input['folder_pattern'] ?? '%a/%A');
         $username      = (isset($input['username'])) ? (string) $input['username'] : null;

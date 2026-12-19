@@ -31,6 +31,7 @@ use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
@@ -96,6 +97,7 @@ final class Download5Method implements MethodInterface
         if ($format && in_array($type, ['song', 'search', 'playlist'])) {
             $params .= '&format=' . $format;
         }
+        $params .= Stream::get_user_session_param($user);
 
         $url = '';
         if ($type == 'song') {

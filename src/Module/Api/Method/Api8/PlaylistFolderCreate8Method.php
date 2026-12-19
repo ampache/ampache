@@ -95,7 +95,7 @@ final class PlaylistFolderCreate8Method implements MethodInterface
         $type = ((string) ($input['type'] ?? 'private') === 'public') ? 'public' : 'private';
         if ($type === 'public' && $user->access < AccessLevelEnum::CONTENT_MANAGER->value) {
             $response->getBody()->write(
-                $output->error($apiVersion, ErrorCodeEnum::ACCESS_DENIED, 'Access Denied', self::ACTION, 'type')
+                $output->error($apiVersion, ErrorCodeEnum::FAILED_ACCESS_CHECK, 'Access Denied', self::ACTION, 'type')
             );
 
             return $response;

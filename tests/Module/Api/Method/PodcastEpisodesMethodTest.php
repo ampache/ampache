@@ -29,6 +29,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Browse;
@@ -339,8 +340,14 @@ class PodcastEpisodesMethodTest extends TestCase
     {
         $podcastId = 666;
 
-        static::expectException(ResultEmptyException::class);
-        static::expectExceptionMessage((string) $podcastId);
+        // API6 reports the filter as a bad request, API8 reports not found
+        if ($apiVersion === 6) {
+            static::expectException(RequestParamMissingException::class);
+            static::expectExceptionMessage('Bad Request: filter');
+        } else {
+            static::expectException(ResultEmptyException::class);
+            static::expectExceptionMessage((string) $podcastId);
+        }
 
         $this->configContainer->expects(static::once())
             ->method('get')

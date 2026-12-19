@@ -61,5 +61,17 @@ if ($this->getCollectionsEnabled()) { ?>
 <?php   } ?>
         </ul>
     </div>
+<?php }
+if ($this->getContentsEnabled()) { ?>
+    <div class="playlistdialog_group">
+        <h4 class="playlistdialog_heading"><?php echo $this->e($this->getContentsHeading()); ?></h4>
+        <ul>
+<?php   foreach ($this->getContentsCollections() as $collection) { ?>
+            <li>
+                <a href="javascript:void(0);" id="rb_append_dcontents_<?php echo $collection->id; ?>" onclick="handlePlaylistAction('<?php echo $ajaxUri; ?>?page=collection&action=append_item&contents=1&collection_id=<?php echo $collection->id; ?>&item_type=<?php echo $objectType; ?>&item_id=<?php echo $objectIds; ?>', 'rb_append_dcontents_<?php echo $collection->id; ?>', '<?php echo $objectGroups; ?>', 'collection_id');"><?php echo $this->e($collection->get_fullname()); ?></a>
+            </li>
+<?php   } ?>
+        </ul>
+    </div>
 <?php } ?>
 </div>

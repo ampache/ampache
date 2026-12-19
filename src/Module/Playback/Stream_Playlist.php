@@ -45,6 +45,7 @@ use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\Song_Preview;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Video;
+use Ampache\Repository\Model\WithdrawableInterface;
 
 /**
  * Stream_Playlist Class
@@ -70,6 +71,10 @@ class Stream_Playlist
     ];
 
     public ?string $id    = null;
+
+    /** @var ?string `index:seconds` the web player starts at, set when a saved queue is resumed */
+    public ?string $resume = null;
+
     public ?string $title = null;
 
     /** @var list<Stream_Url> */
@@ -164,6 +169,7 @@ class Stream_Playlist
         string $additional_params = '',
         string $urltype = 'web',
         ?User $user = null,
+        bool $withWithdrawn = false,
     ): ?Stream_Url {
         // @todo use LibraryItemLoader
         $type      = $media['object_type']->value ?? null;
@@ -212,7 +218,7 @@ class Stream_Playlist
         }
 
         if ($object instanceof Media) {
-            return self::_media_object_to_url($object, $additional_params, $urltype, $user);
+            return self::_media_object_to_url($object, $additional_params, $urltype, $user, $withWithdrawn);
         }
 
         if ($object instanceof Broadcast) {
@@ -238,11 +244,11 @@ class Stream_Playlist
      * }> $media
      * @return list<Stream_Url>
      */
-    public static function media_to_urlarray(array $media, string $additional_params = '', ?User $user = null): array
+    public static function media_to_urlarray(array $media, string $additional_params = '', ?User $user = null, bool $withWithdrawn = false): array
     {
         $urls = [];
         foreach ($media as $medium) {
-            $surl = self::media_to_url($medium, $additional_params, 'web', $user);
+            $surl = self::media_to_url($medium, $additional_params, 'web', $user, $withWithdrawn);
             if ($surl != null) {
                 $urls[] = $surl;
             }
@@ -270,7 +276,7 @@ class Stream_Playlist
         return new Stream_Url($url);
     }
 
-    private static function _media_object_to_url(Media $object, string $additional_params = '', string $urltype = 'web', ?User $user = null): ?Stream_Url
+    private static function _media_object_to_url(Media $object, string $additional_params = '', string $urltype = 'web', ?User $user = null, bool $withWithdrawn = false): ?Stream_Url
     {
         $url = self::STREAM_PLAYLIST_ROW;
         if (!$user instanceof User) {
@@ -283,7 +289,13 @@ class Stream_Playlist
 
         // Don't add disabled media objects to the stream playlist
         // Playing a disabled media return a 404 error that could make failed the player (mpd ...)
-        if (property_exists($object, 'enabled') && $object->enabled !== null && make_bool($object->enabled) === false) {
+        // a withdrawn one is kept when asked, as its play url judges who gets it, which a video's does not
+        if (
+            property_exists($object, 'enabled')
+            && $object->enabled !== null
+            && make_bool($object->enabled) === false
+            && (!$withWithdrawn || !$object instanceof WithdrawableInterface)
+        ) {
             debug_event(self::class, 'media_object_to_url: SKIP {' . $object->getId() . '} of type {' . $type->value . '} is disabled', 5);
 
             return null;
@@ -391,9 +403,9 @@ class Stream_Playlist
      *     custom_play_action?: string
      * }> $media
      */
-    public function add(array $media = [], string $additional_params = '', ?User $user = null): void
+    public function add(array $media = [], string $additional_params = '', ?User $user = null, bool $withWithdrawn = false): void
     {
-        $urls = self::media_to_urlarray($media, $additional_params, $user);
+        $urls = self::media_to_urlarray($media, $additional_params, $user, $withWithdrawn);
         $this->_add_urls($urls);
     }
 

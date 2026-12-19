@@ -25,9 +25,14 @@ declare(strict_types=1);
 
 namespace Ampache\Gui\Song;
 
+use Ampache\Config\AmpConfig;
 use Ampache\MockeryTestCase;
+use Ampache\Module\Util\AjaxUriRetrieverInterface;
 use Ampache\Repository\Model\LyricsSourceEnum;
 use Ampache\Repository\Model\Song;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class LyricsViewTest extends MockeryTestCase
 {
@@ -75,5 +80,38 @@ class LyricsViewTest extends MockeryTestCase
             ],
             $subject->getCandidates()
         );
+    }
+
+    public function testPlayActionsFollowDirectPlayAndThePlayType(): void
+    {
+        $song = $this->mock(Song::class);
+        $song->shouldReceive('getId')->andReturn(7);
+        $subject = new LyricsView('https://music.example', $song, [], false, false);
+
+        $uri = $this->mock(AjaxUriRetrieverInterface::class);
+        $uri->shouldReceive('getAjaxUri')->andReturn('https://music.example/server/ajax.server.php');
+        $container = $this->mock(ContainerInterface::class);
+        $container->shouldReceive('get')->with(AjaxUriRetrieverInterface::class)->andReturn($uri);
+        $container->shouldReceive('get')->with(LoggerInterface::class)->andReturn(new NullLogger());
+        $previous       = $GLOBALS['dic'] ?? null;
+        $GLOBALS['dic'] = $container;
+
+        AmpConfig::set('directplay', false, true);
+        AmpConfig::set('play_type', 'web_player', true);
+        $this->assertSame([], $subject->getPlayActions());
+
+        AmpConfig::set('directplay', true, true);
+        AmpConfig::set('play_type', 'stream', true);
+        $this->assertCount(1, $subject->getPlayActions());
+
+        AmpConfig::set('directplay', true, true);
+        AmpConfig::set('play_type', 'web_player', true);
+        $actions = $subject->getPlayActions();
+        $this->assertCount(3, $actions);
+        $this->assertStringContainsString('object_id=7', $actions[0]);
+        $this->assertStringContainsString('playnext=true', $actions[1]);
+        $this->assertStringContainsString('append=true', $actions[2]);
+
+        $GLOBALS['dic'] = $previous;
     }
 }

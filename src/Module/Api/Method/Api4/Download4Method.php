@@ -29,6 +29,7 @@ use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Playback\Stream;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
@@ -83,6 +84,7 @@ final class Download4Method implements MethodInterface
         if ($format && $type == 'song') {
             $params .= '&format=' . $format;
         }
+        $params .= Stream::get_user_session_param($user);
         if ($type == 'song') {
             $media = new Song($fileid);
             $url   = $media->play_url($params, 'api', false, $user->id, $user->streamtoken);

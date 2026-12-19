@@ -45,6 +45,13 @@ interface InstallationHelperInterface
      */
     public function generate_config(array $current): string;
 
+    /**
+     * Installed htaccess files under public/ missing a directive of their `.dist`, copied as is or prefixed.
+     *
+     * @return list<string>
+     */
+    public function getOutdatedHtaccessFiles(string $web_path): array;
+
     public function install_check_rewrite_rules(string $file, string $web_path, bool $fix = false): bool|string;
 
     /**

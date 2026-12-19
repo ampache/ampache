@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Ajax\Handler;
 
+use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Playback\Tmp_Playlist;
 use Ampache\Module\Util\RequestParserInterface;
@@ -128,6 +129,41 @@ class DefaultAjaxHandlerTest extends TestCase
             ->willReturn($medias);
 
         self::assertSame($medias, $this->runBasket($playlist));
+    }
+
+    // the search results' queue button names a browse; the queue gets whatever that browse unrolls to
+    public function testBasketQueuesTheMediasOfABrowse(): void
+    {
+        $medias = [['object_type' => LibraryItemEnum::SONG, 'object_id' => 3]];
+        $browse = $this->createMock(Browse::class);
+        $browse->method('get_medias')
+            ->willReturn($medias);
+
+        $this->requestParser->method('getFromRequest')
+            ->willReturnMap([
+                ['action', 'basket'],
+                ['type', 'browse_set'],
+                ['id', ''],
+                ['browse_id', '7'],
+            ]);
+
+        $this->browseFactory->expects(static::once())
+            ->method('create')
+            ->with(7)
+            ->willReturn($browse);
+
+        $queue = $this->createMock(Tmp_Playlist::class);
+        $queue->expects(static::once())
+            ->method('add_medias')
+            ->with($medias);
+
+        $user = $this->createMock(User::class);
+        $user->method('getPlaylist')
+            ->willReturn($queue);
+
+        ob_start();
+        $this->subject->handle($user);
+        ob_end_clean();
     }
 
     // a collection is a private list too, so someone else's must not expand into the queue either

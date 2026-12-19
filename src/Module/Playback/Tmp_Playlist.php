@@ -197,6 +197,14 @@ class Tmp_Playlist extends database_object
     }
 
     /**
+     * Appends a random pick that resolves to a song when it plays
+     */
+    public function add_random(string $random_type, int $object_id): void
+    {
+        self::getTmpPlaylistRepository()->addRandomItem($this->id, $random_type, $object_id);
+    }
+
+    /**
      * clear
      * This clears all the objects out of a single playlist
      */
@@ -231,7 +239,7 @@ class Tmp_Playlist extends database_object
 
     /**
      * get_items
-     * Returns an array of all object_ids currently in this Tmp_Playlist.
+     * Returns the media currently in this Tmp_Playlist; a random pick is not media, see get_rows().
      * @return array<int, array{
      *     object_type: LibraryItemEnum,
      *     object_id: int,
@@ -242,13 +250,16 @@ class Tmp_Playlist extends database_object
     public function get_items(int $limit = 0): array
     {
         $items = [];
-        $count = 1;
-        foreach (self::getTmpPlaylistRepository()->getItems($this->_row_playlist(), $limit) as $row) {
+        foreach ($this->get_rows($limit) as $row) {
+            if ($row['random_type'] !== null) {
+                continue;
+            }
+
             $items[] = [
                 'object_type' => LibraryItemEnum::from($row['object_type']),
                 'object_id' => $row['object_id'],
-                'track_id' => $row['id'],
-                'track' => $count++
+                'track_id' => $row['track_id'],
+                'track' => $row['track'],
             ];
         }
 
@@ -262,6 +273,34 @@ class Tmp_Playlist extends database_object
     public function get_next_object(): ?int
     {
         return self::getTmpPlaylistRepository()->getNextObjectId($this->id);
+    }
+
+    /**
+     * get_rows
+     * Returns every row in order, including random picks, whose `random_type` names what they pick from.
+     * @return array<int, array{
+     *     object_type: string,
+     *     object_id: int,
+     *     track_id: int,
+     *     track: int,
+     *     random_type: ?string
+     * }>
+     */
+    public function get_rows(int $limit = 0): array
+    {
+        $rows  = [];
+        $count = 1;
+        foreach (self::getTmpPlaylistRepository()->getItems($this->_row_playlist(), $limit) as $row) {
+            $rows[] = [
+                'object_type' => $row['object_type'],
+                'object_id' => $row['object_id'],
+                'track_id' => $row['id'],
+                'track' => $count++,
+                'random_type' => $row['random_type'],
+            ];
+        }
+
+        return $rows;
     }
 
     public function getId(): int

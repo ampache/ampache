@@ -76,4 +76,9 @@ $(function() {
                 return false;
             }
         });
+    // the page changes without a reload: left open, the suggestions would hide a phone's whole results page;
+    // the blur also cancels a lookup still on its way, and puts the phone's keyboard away
+    $( "#searchString" ).closest( "form" ).on( "submit", function() {
+        $( "#searchString" ).trigger( "blur" ).catcomplete( "close" );
+    });
 });

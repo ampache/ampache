@@ -91,14 +91,38 @@ class TagRepositoryTest extends TestCase
         self::assertSame(7, $this->subject->addMap(666, 'song', 42, 0));
     }
 
+    public function testCollectGarbageSkipsTypesWithNoMapsAndTheDuplicateSweepWhenTheKeyExists(): void
+    {
+        $statements = [];
+        $this->connection->method('query')
+            ->willReturnCallback(function (string $sql) use (&$statements): PDOStatement {
+                $statements[] = $sql;
+                $result       = $this->createMock(PDOStatement::class);
+                $result->method('fetchAll')->willReturn(['song']);
+                $result->method('fetchColumn')->willReturn('unique_tag_map');
+
+                return $result;
+            });
+
+        $this->subject->collectGarbage();
+
+        $sweeps = array_filter($statements, static fn(string $sql): bool => str_starts_with($sql, 'DELETE FROM `tag_map` USING'));
+        self::assertCount(1, $sweeps);
+        self::assertStringContainsString("`tag_map`.`object_type`='song'", (string) reset($sweeps));
+        self::assertEmpty(array_filter($statements, static fn(string $sql): bool => str_starts_with($sql, 'DELETE `b` FROM')));
+    }
+
     public function testCollectGarbageSweepsEveryMappableTypeAndRecountsAfterwards(): void
     {
         $statements = [];
         $this->connection->method('query')
             ->willReturnCallback(function (string $sql) use (&$statements): PDOStatement {
                 $statements[] = $sql;
+                $result       = $this->createMock(PDOStatement::class);
+                $result->method('fetchAll')->willReturn(['album', 'album_disk', 'artist', 'catalog', 'label', 'live_stream', 'playlist', 'podcast', 'podcast_episode', 'search', 'song', 'tag', 'user', 'video']);
+                $result->method('fetchColumn')->willReturn(false);
 
-                return $this->createMock(PDOStatement::class);
+                return $result;
             });
 
         $this->subject->collectGarbage();

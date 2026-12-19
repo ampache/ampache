@@ -31,6 +31,7 @@ use Ampache\Gui\Install\TestErrorPageView;
 use Ampache\Gui\Install\TestPageView;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\System\InstallationHelperInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Module\Util\EnvironmentInterface;
 use Exception;
@@ -47,6 +48,7 @@ final readonly class ShowAction implements ApplicationActionInterface
         private ConfigContainerInterface $configContainer,
         private ResponseFactoryInterface $responseFactory,
         private EnvironmentInterface $environment,
+        private InstallationHelperInterface $installationHelper,
     ) {}
 
     /**
@@ -92,7 +94,7 @@ final readonly class ShowAction implements ApplicationActionInterface
         }
 
         load_gettext();
-        echo new TestPageView($this->environment, __DIR__ . '/../../../../config/ampache.cfg.php')->render();
+        echo new TestPageView($this->environment, __DIR__ . '/../../../../config/ampache.cfg.php', $this->installationHelper)->render();
 
         return null;
     }

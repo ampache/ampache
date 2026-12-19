@@ -33,11 +33,11 @@ use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Userflag;
-use Ampache\Module\System\Dba;
 use Ampache\Module\User\Activity\Useractivity;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\Ui;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -88,20 +88,25 @@ final class Xml8_Data
         private PlaylistFolderRepositoryInterface $playlistFolderRepository,
         private PodcastRepositoryInterface $podcastRepository,
         private SongRepositoryInterface $songRepository,
+        private ApiChildRepositoryInterface $apiChildRepository,
     ) {}
 
     /**
      * empty
      *
-     * This generates an empty root element
+     * This generates an empty root element, carrying the count of a list that has nothing in it
      */
-    public static function empty(): string
+    public static function empty(?string $type = null): string
     {
         http_response_code(404);
         header(sprintf('Content-type: text/xml; charset=%s', AmpConfig::get('site_charset')));
         header('Content-Disposition: inline; filename=information.xml');
 
-        return "<?xml version=\"1.0\" encoding=\"" . AmpConfig::get('site_charset', 'UTF-8') . "\" ?>\n<root>\n</root>\n";
+        $header = (!empty($type))
+            ? "<total_count>0</total_count>\n<md5>" . md5(serialize([])) . "</md5>\n"
+            : '';
+
+        return "<?xml version=\"1.0\" encoding=\"" . AmpConfig::get('site_charset', 'UTF-8') . "\" ?>\n<root>\n" . $header . "</root>\n";
     }
 
     /**
@@ -143,7 +148,7 @@ final class Xml8_Data
     /**
      * The opening tag and scalar fields of a collection, left unclosed so contents can be nested inside it.
      */
-    private static function _collection_row(Collection $collection): string
+    private static function _collection_row(Collection $collection, string $auth = ''): string
     {
         return "<collection id=\"" . $collection->getId() . "\">
 "
@@ -157,7 +162,13 @@ final class Xml8_Data
 "
             . "	<items>" . $collection->get_item_count() . "</items>
 "
+            . "	<art><![CDATA[" . Art::url($collection->getId(), 'collection', $auth) . "]]></art>
+"
             . "	<has_art>" . ((int) $collection->has_art()) . "</has_art>
+"
+            . "	<creation_date>" . (int) $collection->date . "</creation_date>
+"
+            . "	<last_update>" . (int) $collection->last_update . "</last_update>
 ";
     }
 
@@ -241,12 +252,11 @@ final class Xml8_Data
      */
     public function album_disks(array $objects, array $include, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
-        $totalCount  = $this->count ?: Catalog::get_update_info('album_disk', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . $totalCount . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
         // original year (fall back to regular year)
         $original_year = AmpConfig::get('use_original_year');
 
@@ -293,7 +303,7 @@ final class Xml8_Data
 
             // Build the Art URL, include session
             $art_url = Art::url($album_disk->id, 'album_disk', $auth);
-            $string .= "\t<disk>" . $album_disk->disk . "</disk>\n\t<disksubtitle><![CDATA[" . $album_disk->disksubtitle . "]]></disksubtitle>\n\t<time>" . $album_disk->time . "</time>\n\t<year>" . $year . "</year>\n\t<tracks>" . $songs . "</tracks>\n\t<songcount>" . $album_disk->song_count . "</songcount>\n\t<type>" . $album_disk->release_type . "</type>\n" . self::_genre_string($album_disk->get_tags()) . "\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($album_disk->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid><![CDATA[" . $album_disk->mbid . "]]></mbid>\n\t<mbid_group><![CDATA[" . $album_disk->mbid_group . "]]></mbid_group>\n\t<catalog>" . $album_disk->getCatalogId() . "</catalog>\n</album_disk>\n";
+            $string .= "\t<disk>" . $album_disk->disk . "</disk>\n\t<disksubtitle><![CDATA[" . $album_disk->disksubtitle . "]]></disksubtitle>\n\t<time>" . $album_disk->time . "</time>\n\t<year>" . $year . "</year>\n\t<tracks>" . $songs . "</tracks>\n\t<songcount>" . $album_disk->song_count . "</songcount>\n\t<type>" . $album_disk->release_type . "</type>\n" . self::_genre_string($album_disk->get_tags()) . "\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($album_disk->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid><![CDATA[" . $album_disk->mbid . "]]></mbid>\n\t<mbid_group><![CDATA[" . $album_disk->mbid_group . "]]></mbid_group>\n\t<catalog>" . $album_disk->getCatalogId() . "</catalog>\n\t<addition_time>" . (int) $album_disk->addition_time . "</addition_time>\n\t<playcount>" . $album_disk->total_count . "</playcount>\n\t<skipcount>" . $album_disk->total_skip . "</skipcount>\n\t<original_year>" . (int) $album_disk->original_year . "</original_year>\n\t<release_status><![CDATA[" . $album_disk->release_status . "]]></release_status>\n\t<barcode><![CDATA[" . $album_disk->barcode . "]]></barcode>\n\t<catalog_number><![CDATA[" . $album_disk->catalog_number . "]]></catalog_number>\n\t<version><![CDATA[" . $album_disk->version . "]]></version>\n</album_disk>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -310,12 +320,11 @@ final class Xml8_Data
      */
     public function albums(array $objects, array $include, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
-        $totalCount  = $this->count ?: Catalog::get_update_info('album', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . $totalCount . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
         // original year (fall back to regular year)
         $original_year = AmpConfig::get('use_original_year');
 
@@ -364,7 +373,7 @@ final class Xml8_Data
 
             // Build the Art URL, include session
             $art_url = Art::url($album->id, 'album', $auth);
-            $string .= "\t<time>" . $album->time . "</time>\n\t<year>" . $year . "</year>\n\t<tracks>" . $songs . "</tracks>\n\t<songcount>" . $album->song_count . "</songcount>\n\t<diskcount>" . $album->disk_count . "</diskcount>\n\t<type>" . $album->release_type . "</type>\n" . self::_genre_string($album->get_tags()) . "\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($album->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid><![CDATA[" . $album->mbid . "]]></mbid>\n\t<mbid_group><![CDATA[" . $album->mbid_group . "]]></mbid_group>\n\t<catalog>" . $album->getCatalogId() . "</catalog>\n</album>\n";
+            $string .= "\t<time>" . $album->time . "</time>\n\t<year>" . $year . "</year>\n\t<tracks>" . $songs . "</tracks>\n\t<songcount>" . $album->song_count . "</songcount>\n\t<diskcount>" . $album->disk_count . "</diskcount>\n\t<type>" . $album->release_type . "</type>\n" . self::_genre_string($album->get_tags()) . "\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($album->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid><![CDATA[" . $album->mbid . "]]></mbid>\n\t<mbid_group><![CDATA[" . $album->mbid_group . "]]></mbid_group>\n\t<catalog>" . $album->getCatalogId() . "</catalog>\n\t<addition_time>" . (int) $album->addition_time . "</addition_time>\n\t<last_played>" . ($album->last_played ? date(DATE_ATOM, $album->last_played) : '') . "</last_played>\n\t<playcount>" . $album->total_count . "</playcount>\n\t<skipcount>" . $album->total_skip . "</skipcount>\n\t<original_year>" . (int) $album->original_year . "</original_year>\n\t<release_status><![CDATA[" . $album->release_status . "]]></release_status>\n\t<barcode><![CDATA[" . $album->barcode . "]]></barcode>\n\t<catalog_number><![CDATA[" . $album->catalog_number . "]]></catalog_number>\n\t<version><![CDATA[" . $album->version . "]]></version>\n</album>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -382,12 +391,11 @@ final class Xml8_Data
      */
     public function artists(array $objects, array $include, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
-        $totalCount  = $this->count ?: Catalog::get_update_info('artist', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . $totalCount . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Artist::build_cache($objects);
         Rating::build_cache('artist', $objects);
@@ -420,7 +428,7 @@ final class Xml8_Data
             $albums = (in_array("albums", $include)) ? $this->albums($this->albumRepository->getAlbumByArtist($artist->id), [], $user, $auth, false) : '';
             $songs  = (in_array("songs", $include)) ? $this->songs($this->songRepository->getByArtist($artist->id), $user, $auth, false) : '';
 
-            $string .= "<artist id=\"" . $artist->id . "\">\n\t<name><![CDATA[" . $artist->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $artist->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $artist->name . "]]></basename>\n" . $tag_string . "\t<albums>" . $albums . "</albums>\n\t<albumcount>" . $artist->album_count . "</albumcount>\n\t<songs>" . $songs . "</songs>\n\t<songcount>" . $artist->song_count . "</songcount>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($artist->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid><![CDATA[" . $artist->mbid . "]]></mbid>\n\t<summary><![CDATA[" . $artist->summary . "]]></summary>\n\t<time><![CDATA[" . $artist->time . "]]></time>\n\t<yearformed>" . (int) $artist->yearformed . "</yearformed>\n\t<placeformed><![CDATA[" . $artist->placeformed . "]]></placeformed>\n</artist>\n";
+            $string .= "<artist id=\"" . $artist->id . "\">\n\t<name><![CDATA[" . $artist->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $artist->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $artist->name . "]]></basename>\n" . $tag_string . "\t<albums>" . $albums . "</albums>\n\t<albumcount>" . $artist->album_count . "</albumcount>\n\t<songs>" . $songs . "</songs>\n\t<songcount>" . $artist->song_count . "</songcount>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($artist->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid><![CDATA[" . $artist->mbid . "]]></mbid>\n\t<summary><![CDATA[" . $artist->summary . "]]></summary>\n\t<time><![CDATA[" . $artist->time . "]]></time>\n\t<yearformed>" . (int) $artist->yearformed . "</yearformed>\n\t<placeformed><![CDATA[" . $artist->placeformed . "]]></placeformed>\n\t<addition_time>" . (int) $artist->addition_time . "</addition_time>\n\t<last_update>" . (int) $artist->last_update . "</last_update>\n\t<playcount>" . $artist->total_count . "</playcount>\n\t<skipcount>" . $artist->total_skip . "</skipcount>\n</artist>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -433,12 +441,17 @@ final class Xml8_Data
      *
      * @param int[] $bookmarks Bookmark id's to include
      * @param bool $include if true include the object in the bookmark
+     * @param bool $list false for a single bookmark, which carries no total_count or md5
      */
-    public function bookmarks(array $bookmarks, string $auth, bool $include = false): string
+    public function bookmarks(array $bookmarks, string $auth, bool $include = false, bool $list = true): string
     {
+        $this->count = $this->count ?: count($bookmarks);
+        $md5         = md5(serialize($bookmarks));
+        $bookmarks   = Api::filter_objects($bookmarks, $this->count, $this->offset, $this->limit, $list);
+
         $bookmarkRepository = $this->bookmarkRepository;
 
-        $string = "";
+        $string = ($list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
         foreach ($bookmarks as $bookmark_id) {
             $bookmark = $bookmarkRepository->findById($bookmark_id);
             if ($bookmark === null) {
@@ -517,7 +530,7 @@ final class Xml8_Data
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . Catalog::get_update_info('catalog', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Catalog::build_cache($objects);
 
@@ -551,7 +564,7 @@ final class Xml8_Data
         $ordered     = Api::filter_objects($ordered, $this->count, $this->offset, $this->limit);
 
         // `contents` rather than `items`, which the collection row already uses for the member count
-        $string = self::_collection_row($collection) . "	<contents>
+        $string = self::_collection_row($collection, $auth) . "	<contents>
 ";
 
         $rendered = [];
@@ -588,7 +601,6 @@ final class Xml8_Data
      */
     public function collections(array $objects, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
-        unset($auth);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
@@ -602,7 +614,7 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= self::_collection_row($collection) . self::_placement_row($placements, 'collection', $collection->getId()) . "</collection>
+            $string .= self::_collection_row($collection, $auth) . self::_placement_row($placements, 'collection', $collection->getId()) . "</collection>
 ";
         }
 
@@ -634,9 +646,10 @@ final class Xml8_Data
     public function deleted(string $object_type, array $objects): string
     {
         $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
-        $string = '';
+        $string = "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n";
         // here is where we call the object type
         foreach ($objects as $row) {
             switch ($object_type) {
@@ -678,7 +691,7 @@ final class Xml8_Data
     {
         $democratic = Democratic::get_current_playlist($user);
 
-        $string = '';
+        $string = "<total_count>" . count($object_ids) . "</total_count>\n<md5>" . md5(serialize($object_ids)) . "</md5>\n";
         foreach ($object_ids as $data) {
             $className = ObjectTypeToClassNameMapper::map($data['object_type']->value);
             /** @var Song $song */
@@ -853,13 +866,13 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects Genre id's to include
      */
-    public function genres(array $objects, User $user, bool $list = true): string
+    public function genres(array $objects, User $user, bool $list = true, bool $full_xml = true): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
-        $string = ($list) ? "<total_count>" . Catalog::get_update_info('tag', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Tag::build_cache($objects);
 
@@ -882,7 +895,7 @@ final class Xml8_Data
             $string .= "\n</genre>\n";
         }
 
-        return Api::output_xml($string);
+        return Api::output_xml($string, $full_xml);
     }
 
     /**
@@ -908,10 +921,8 @@ final class Xml8_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<artist id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'album';";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<album id=\"" . $row['album_id'] . "\"/>\n";
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, 'album', true) as $childId) {
+                            $string .= "<album id=\"" . $childId . "\"/>\n";
                         }
                         $string .= "</artist>\n";
                     } else {
@@ -923,10 +934,8 @@ final class Xml8_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<artist id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ? AND `album_map`.`object_type` = 'song';";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<album id=\"" . $row['album_id'] . "\"/>\n";
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, 'song', true) as $childId) {
+                            $string .= "<album id=\"" . $childId . "\"/>\n";
                         }
                         $string .= "</artist>\n";
                     } else {
@@ -938,10 +947,8 @@ final class Xml8_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<artist id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `album_map`.`album_id` FROM `album_map` WHERE `album_map`.`object_id` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<album id=\"" . $row['album_id'] . "\"/>\n";
+                        foreach ($this->apiChildRepository->getAlbumIdsOfArtist((int) $object_id, null, true) as $childId) {
+                            $string .= "<album id=\"" . $childId . "\"/>\n";
                         }
                         $string .= "</artist>\n";
                     } else {
@@ -953,10 +960,8 @@ final class Xml8_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<album id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `song`.`id` FROM `song` WHERE `song`.`album` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<song id=\"" . $row['id'] . "\"/>\n";
+                        foreach ($this->apiChildRepository->getSongIdsOfAlbum((int) $object_id, true) as $childId) {
+                            $string .= "<song id=\"" . $childId . "\"/>\n";
                         }
                         $string .= "</album>\n";
                     } else {
@@ -968,10 +973,8 @@ final class Xml8_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<album_disk id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `song`.`id` FROM `song` INNER JOIN `album_disk` ON `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk` WHERE `album_disk`.`id` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<song id=\"" . $row['id'] . "\"/>\n";
+                        foreach ($this->apiChildRepository->getSongIdsOfAlbumDisk((int) $object_id) as $childId) {
+                            $string .= "<song id=\"" . $childId . "\"/>\n";
                         }
                         $string .= "</album_disk>\n";
                     } else {
@@ -994,10 +997,8 @@ final class Xml8_Data
                                 $string .= "<song id=\"" . $song['object_id'] . "\"></song>\n";
                             }
                         } else {
-                            $sql        = "SELECT `playlist_data`.`id`, `playlist_data`.`object_id`, `playlist_data`.`object_type` FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? ORDER BY `playlist_data`.`track`;";
-                            $db_results = Dba::read($sql, [$object_id]);
-                            while ($row = Dba::fetch_assoc($db_results)) {
-                                $string .= "<" . $row['object_type'] . " id=\"" . $row['object_id'] . "\"></" . $row['object_type'] . ">\n";
+                            foreach ($this->apiChildRepository->getPlaylistItems((int) $object_id, true) as $item) {
+                                $string .= "<" . $item['object_type'] . " id=\"" . $item['object_id'] . "\"></" . $item['object_type'] . ">\n";
                             }
                         }
                         $string .= "</playlist>\n";
@@ -1010,10 +1011,8 @@ final class Xml8_Data
                 foreach ($objects as $object_id) {
                     if ($include) {
                         $string .= "<podcast id=\"" . $object_id . "\">\n";
-                        $sql        = "SELECT DISTINCT `podcast_episode`.`id` FROM `podcast_episode` WHERE `podcast_episode`.`podcast` = ?;";
-                        $db_results = Dba::read($sql, [$object_id]);
-                        while ($row = Dba::fetch_assoc($db_results)) {
-                            $string .= "<podcast_episode id=\"" . $row['id'] . "\"></podcast_episode>\n";
+                        foreach ($this->apiChildRepository->getEpisodeIdsOfPodcast((int) $object_id) as $childId) {
+                            $string .= "<podcast_episode id=\"" . $childId . "\"></podcast_episode>\n";
                         }
                         $string .= "</podcast>\n";
                     } else {
@@ -1054,9 +1053,6 @@ final class Xml8_Data
     public function indexes(array $objects, string $object_type, User $user, string $auth, bool $full_xml = true, bool $include = false): string
     {
         // you might not want the joined tables for playlists
-        $total_count = $this->count ?: ((AmpConfig::get('hide_search', false) && $object_type == 'playlist')
-            ? Catalog::get_update_info('search', $user->id) + Catalog::get_update_info('playlist', $user->id)
-            : Catalog::get_update_info($object_type, $user->id));
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
@@ -1082,7 +1078,7 @@ final class Xml8_Data
                 break;
         }
 
-        $string = ($full_xml) ? "<total_count>" . $total_count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         // here is where we call the object type
         switch ($object_type) {
@@ -1214,7 +1210,7 @@ final class Xml8_Data
                 $string .= $this->videos($objects, $user, $auth, false);
                 break;
             case 'live_stream':
-                $string .= $this->live_streams($objects, $user, false);
+                $string .= $this->live_streams($objects, $user, false, true, $auth);
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1227,13 +1223,13 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects
      */
-    public function labels(array $objects, User $user, bool $list = true): string
+    public function labels(array $objects, User $user, bool $list = true, bool $full_xml = true, string $auth = ''): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
-        $string = ($list) ? "<total_count>" . Catalog::get_update_info('label', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         $labelRepository = $this->labelRepository;
 
@@ -1245,10 +1241,10 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= "<label id=\"$label_id\">\n\t<name><![CDATA[" . $label->get_fullname() . "]]></name>\n\t<artists><![CDATA[" . $label->get_artist_count() . "]]></artists>\n\t<summary><![CDATA[" . $label->summary . "]]></summary>\n\t<external_link><![CDATA[" . $label->get_link() . "]]></external_link>\n\t<address><![CDATA[" . $label->address . "]]></address>\n\t<category><![CDATA[" . $label->category . "]]></category>\n\t<email><![CDATA[" . $label->email . "]]></email>\n\t<website><![CDATA[" . $label->website . "]]></website>\n\t<user><![CDATA[" . $label->user . "]]></user>\n</label>\n";
+            $string .= "<label id=\"$label_id\">\n\t<name><![CDATA[" . $label->get_fullname() . "]]></name>\n\t<artists><![CDATA[" . $label->get_artist_count() . "]]></artists>\n\t<summary><![CDATA[" . $label->summary . "]]></summary>\n\t<external_link><![CDATA[" . $label->get_link() . "]]></external_link>\n\t<address><![CDATA[" . $label->address . "]]></address>\n\t<category><![CDATA[" . $label->category . "]]></category>\n\t<email><![CDATA[" . $label->email . "]]></email>\n\t<website><![CDATA[" . $label->website . "]]></website>\n\t<user><![CDATA[" . $label->user . "]]></user>\n\t<creation_date>" . (int) $label->creation_date . "</creation_date>\n\t<mbid><![CDATA[" . $label->mbid . "]]></mbid>\n\t<country><![CDATA[" . $label->country . "]]></country>\n\t<active>" . ((bool) $label->active ? 1 : 0) . "</active>\n\t<art><![CDATA[" . Art::url((int) $label_id, 'label', $auth) . "]]></art>\n\t<has_art>" . ($label->has_art() ? 1 : 0) . "</has_art>\n</label>\n";
         }
 
-        return Api::output_xml($string);
+        return Api::output_xml($string, $full_xml);
     }
 
     /**
@@ -1264,7 +1260,7 @@ final class Xml8_Data
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
-        $string = ($list) ? "<total_count>" . Catalog::get_update_info('license', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         $licenses = $this->licenseRepository->findByIds(array_values(array_map(intval(...), $objects)));
 
@@ -1314,13 +1310,13 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects
      */
-    public function live_streams(array $objects, User $user, bool $full_xml = true, bool $list = true): string
+    public function live_streams(array $objects, User $user, bool $full_xml = true, bool $list = true, string $auth = ''): string
     {
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . Catalog::get_update_info('live_stream', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Live_Stream::build_cache($objects);
 
@@ -1330,7 +1326,7 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= "<live_stream id=\"" . $live_stream_id . "\">\n\t<name><![CDATA[" . $live_stream->get_fullname() . "]]></name>\n\t<url><![CDATA[" . $live_stream->url . "]]></url>\n\t<codec><![CDATA[" . $live_stream->codec . "]]></codec>\n\t<catalog>" . $live_stream->catalog . "</catalog>\n\t<site_url><![CDATA[" . $live_stream->site_url . "]]></site_url>\n</live_stream>\n";
+            $string .= "<live_stream id=\"" . $live_stream_id . "\">\n\t<name><![CDATA[" . $live_stream->get_fullname() . "]]></name>\n\t<url><![CDATA[" . $live_stream->url . "]]></url>\n\t<codec><![CDATA[" . $live_stream->codec . "]]></codec>\n\t<catalog>" . $live_stream->catalog . "</catalog>\n\t<site_url><![CDATA[" . $live_stream->site_url . "]]></site_url>\n\t<art><![CDATA[" . Art::url((int) $live_stream_id, 'live_stream', $auth) . "]]></art>\n\t<has_art>" . ($live_stream->has_art() ? 1 : 0) . "</has_art>\n</live_stream>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1350,7 +1346,7 @@ final class Xml8_Data
      */
     public function now_playing(array $results): string
     {
-        $string = "";
+        $string = "<total_count>" . count($results) . "</total_count>\n<md5>" . md5(serialize(array_map(static fn($row): array => [$row['media']->getId(), $row['client']->getId(), $row['expire']], $results))) . "</md5>\n";
 
         foreach ($results as $now_playing) {
             $user = $now_playing['client'];
@@ -1362,6 +1358,54 @@ final class Xml8_Data
         }
 
         return Api::output_xml($string);
+    }
+
+    /**
+     * play_queues
+     *
+     * A list of saved play queues, or one queue with its contents.
+     *
+     * @param array<int, array{
+     *     id: int,
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     count: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: list<array{track: int, object_type: string, id: int}>
+     * }> $queues
+     */
+    public function play_queues(array $queues, bool $full_xml = true, bool $list = true): string
+    {
+        $this->count = $this->count ?: count($queues);
+        $md5         = md5(serialize($queues));
+        $queues      = Api::filter_objects($queues, $this->count, $this->offset, $this->limit, $full_xml);
+
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        foreach ($queues as $queue) {
+            $string .= "<play_queue id=\"" . $queue['id'] . "\">\n"
+                . "\t<client><![CDATA[" . $queue['client'] . "]]></client>\n"
+                . "\t<name><![CDATA[" . ($queue['name'] ?? '') . "]]></name>\n"
+                . "\t<time>" . $queue['time'] . "</time>\n"
+                . "\t<items>" . $queue['count'] . "</items>\n";
+            if (isset($queue['contents'])) {
+                $current = $queue['current_track'] ?? 0;
+                $string .= "\t<current_track>" . $current . "</current_track>\n"
+                    . "\t<current_time>" . ($queue['current_time'] ?? 0) . "</current_time>\n";
+                foreach ($queue['contents'] as $item) {
+                    $string .= "\t<contents track=\"" . $item['track'] . "\">\n"
+                        . "\t\t<object_type>" . $item['object_type'] . "</object_type>\n"
+                        . "\t\t<id>" . $item['id'] . "</id>\n"
+                        . "\t\t<current>" . (($item['track'] === $current) ? 1 : 0) . "</current>\n"
+                        . "\t</contents>\n";
+                }
+            }
+
+            $string .= "</play_queue>\n";
+        }
+
+        return Api::output_xml($string, $full_xml);
     }
 
     /**
@@ -1426,7 +1470,7 @@ final class Xml8_Data
         foreach ($folders as $folder) {
             $folderId = $folder?->getId() ?? PlaylistFolder::ROOT;
             $hidden   = in_array($folderId, $hiddenIds, true) ? 1 : 0;
-            $string .= "<playlist_folder id=\"" . $folderId . "\">\n\t<name><![CDATA[" . ($folder?->getName() ?? '') . "]]></name>\n\t<parent>" . ($folder?->getParentId() ?? PlaylistFolder::ROOT) . "</parent>\n\t<sort_order>" . ($folder?->getSortOrder() ?? 0) . "</sort_order>\n\t<type>" . ($folder?->getType() ?? 'private') . "</type>\n\t<hidden>" . $hidden . "</hidden>\n\t<items>" . ($counts[$folderId] ?? 0) . "</items>\n</playlist_folder>\n";
+            $string .= "<playlist_folder id=\"" . $folderId . "\">\n\t<name><![CDATA[" . ($folder?->getName() ?? '') . "]]></name>\n\t<parent>" . ($folder?->getParentId() ?? PlaylistFolder::ROOT) . "</parent>\n\t<sort_order>" . ($folder?->getSortOrder() ?? 0) . "</sort_order>\n\t<type>" . ($folder?->getType() ?? 'private') . "</type>\n\t<hidden>" . $hidden . "</hidden>\n\t<items>" . ($counts[$folderId] ?? 0) . "</items>\n\t<creation_date>" . (($folder instanceof PlaylistFolder) ? $folder->date : 0) . "</creation_date>\n\t<last_update>" . (($folder instanceof PlaylistFolder) ? $folder->last_update : 0) . "</last_update>\n</playlist_folder>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1441,14 +1485,11 @@ final class Xml8_Data
      */
     public function playlists(array $objects, User $user, string $auth, bool $songs = false, bool $full_xml = true, bool $list = true): string
     {
-        $total_count = $this->count ?: ((AmpConfig::get('hide_search', false))
-            ? Catalog::get_update_info('search', $user->id) + Catalog::get_update_info('playlist', $user->id)
-            : Catalog::get_update_info('playlist', $user->id));
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . $total_count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         $placements = $this->playlistFolderRepository->getPlacementMap($user);
 
@@ -1520,7 +1561,7 @@ final class Xml8_Data
             $has_collaborate = $has_access ?: $playlist->has_collaborate($user);
 
             // Build this element
-            $string .= "<playlist id=\"" . $playlist_id . "\">\n\t<name><![CDATA[" . $playlist_name . "]]></name>\n\t<owner><![CDATA[" . $playlist_username . "]]></owner>\n\t<user id=\"" . $playlist_user . "\">\n\t\t<username><![CDATA[" . $playlist_username . "]]></username>\n\t</user>\n\t<items>" . $items . "</items>\n\t<type>" . $playlist_type . "</type>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_access>" . (($has_access) ? 1 : 0) . "</has_access>\n\t<has_collaborate>" . (($has_collaborate) ? 1 : 0) . "</has_collaborate>\n\t<has_art>" . ($playlist->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<md5>" . $md5 . "</md5>\n\t<last_update>" . $last_update . "</last_update>\n\t<time>" . ($duration ?: $last_duration) . "</time>\n" . self::_placement_row($placements, $object_type, $playlist->id) . "</playlist>\n";
+            $string .= "<playlist id=\"" . $playlist_id . "\">\n\t<name><![CDATA[" . $playlist_name . "]]></name>\n\t<owner><![CDATA[" . $playlist_username . "]]></owner>\n\t<user id=\"" . $playlist_user . "\">\n\t\t<username><![CDATA[" . $playlist_username . "]]></username>\n\t</user>\n\t<items>" . $items . "</items>\n\t<type>" . $playlist_type . "</type>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_access>" . (($has_access) ? 1 : 0) . "</has_access>\n\t<has_collaborate>" . (($has_collaborate) ? 1 : 0) . "</has_collaborate>\n\t<has_art>" . ($playlist->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<md5>" . $md5 . "</md5>\n\t<creation_date>" . $playlist->date . "</creation_date>\n\t<last_update>" . $last_update . "</last_update>\n\t<time>" . ($duration ?: $last_duration) . "</time>\n" . self::_placement_row($placements, $object_type, $playlist->id) . "</playlist>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1536,12 +1577,11 @@ final class Xml8_Data
      */
     public function podcast_episodes(array $objects, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
-        $totalCount  = $this->count ?: Catalog::get_update_info('podcast_episode', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . $totalCount . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Podcast_Episode::build_cache($objects);
         Rating::build_cache('podcast_episode', $objects);
@@ -1557,7 +1597,7 @@ final class Xml8_Data
             $user_rating = $rating->get_user_rating($user->getId());
             $flag        = new Userflag($episode->id, 'podcast_episode');
             $art_url     = Art::url($episode->podcast, 'podcast', $auth);
-            $string .= "\t<podcast_episode id=\"$episode_id\">\n\t\t<title><![CDATA[" . $episode->get_fullname() . "]]></title>\n\t\t<name><![CDATA[" . $episode->get_fullname() . "]]></name>\n\t\t<podcast id=\"$episode->podcast\">\n\t\t\t<name><![CDATA[" . $episode->getPodcastName() . "]]></name></podcast>\n\t\t<description><![CDATA[" . $episode->get_description() . "]]></description>\n\t\t<category><![CDATA[" . $episode->getCategory() . "]]></category>\n\t\t<author><![CDATA[" . $episode->getAuthor() . "]]></author>\n\t\t<author_full><![CDATA[" . $episode->getAuthor() . "]]></author_full>\n\t\t<website><![CDATA[" . $episode->getWebsite() . "]]></website>\n\t\t<pubdate><![CDATA[" . $episode->getPubDate()->format(DATE_ATOM) . "]]></pubdate>\n\t\t<state><![CDATA[" . $episode->getState()->toDescription() . "]]></state>\n\t\t<filelength><![CDATA[" . $episode->get_f_time(true) . "]]></filelength>\n\t\t<filesize><![CDATA[" . $episode->getSizeFormatted() . "]]></filesize>\n\t\t<filename><![CDATA[" . $episode->getFileName() . "]]></filename>\n\t\t<mime><![CDATA[" . ((isset($episode->mime)) ? $episode->mime : '') . "]]></mime>\n\t\t<time>" . $episode->time . "</time>\n\t\t<size>" . $episode->size . "</size>\n\t<bitrate>" . $episode->bitrate . "</bitrate>\n\t<stream_bitrate>" . $episode->bitrate . "</stream_bitrate>\n\t<rate>" . $episode->rate . "</rate>\n\t<mode><![CDATA[" . $episode->mode . "]]></mode>\n\t<channels>" . $episode->channels . "</channels>\n\t\t<public_url><![CDATA[" . $episode->get_link() . "]]></public_url>\n\t\t<url><![CDATA[" . $episode->play_url('', 'api', false, $user->getId(), $user->streamtoken) . "]]></url>\n\t\t<catalog>" . $episode->catalog . "</catalog>\n\t\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($episode->has_art() ? 1 : 0) . "</has_art>\n\t\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t\t\t<rating>" . $user_rating . "</rating>\n\t\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t\t<playcount>" . $episode->total_count . "</playcount>\n\t\t<last_played><![CDATA[" . (($episode->last_played) ? date(DATE_ATOM, $episode->last_played) : '') . "]]></last_played>\n\t\t<played>" . $episode->played . "</played>\n\t</podcast_episode>\n";
+            $string .= "\t<podcast_episode id=\"$episode_id\">\n\t\t<title><![CDATA[" . $episode->get_fullname() . "]]></title>\n\t\t<name><![CDATA[" . $episode->get_fullname() . "]]></name>\n\t\t<podcast id=\"$episode->podcast\">\n\t\t\t<name><![CDATA[" . $episode->getPodcastName() . "]]></name></podcast>\n\t\t<description><![CDATA[" . $episode->get_description() . "]]></description>\n\t\t<category><![CDATA[" . $episode->getCategory() . "]]></category>\n\t\t<author><![CDATA[" . $episode->getAuthor() . "]]></author>\n\t\t<author_full><![CDATA[" . $episode->getAuthor() . "]]></author_full>\n\t\t<website><![CDATA[" . $episode->getWebsite() . "]]></website>\n\t\t<pubdate><![CDATA[" . $episode->getPubDate()->format(DATE_ATOM) . "]]></pubdate>\n\t\t<state><![CDATA[" . $episode->getState()->toDescription() . "]]></state>\n\t\t<filelength><![CDATA[" . $episode->get_f_time(true) . "]]></filelength>\n\t\t<filesize><![CDATA[" . $episode->getSizeFormatted() . "]]></filesize>\n\t\t<filename><![CDATA[" . $episode->getFileName() . "]]></filename>\n\t\t<mime><![CDATA[" . ((isset($episode->mime)) ? $episode->mime : '') . "]]></mime>\n\t\t<time>" . $episode->time . "</time>\n\t\t<size>" . $episode->size . "</size>\n\t<bitrate>" . $episode->bitrate . "</bitrate>\n\t<stream_bitrate>" . $episode->bitrate . "</stream_bitrate>\n\t<rate>" . $episode->rate . "</rate>\n\t<mode><![CDATA[" . $episode->mode . "]]></mode>\n\t<channels>" . $episode->channels . "</channels>\n\t\t<public_url><![CDATA[" . $episode->get_link() . "]]></public_url>\n\t\t<url><![CDATA[" . $episode->play_url('', 'api', false, $user->getId(), $user->streamtoken) . "]]></url>\n\t\t<catalog>" . $episode->catalog . "</catalog>\n\t\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($episode->has_art() ? 1 : 0) . "</has_art>\n\t\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t\t\t<rating>" . $user_rating . "</rating>\n\t\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t\t<playcount>" . $episode->total_count . "</playcount>\n\t\t<last_played><![CDATA[" . (($episode->last_played) ? date(DATE_ATOM, $episode->last_played) : '') . "]]></last_played>\n\t\t<played>" . $episode->played . "</played>\n\t\t\t<addition_time>" . (int) $episode->addition_time . "</addition_time>\n\t\t<update_time>" . (int) $episode->update_time . "</update_time>\n\t\t<guid><![CDATA[" . $episode->guid . "]]></guid>\n\t\t<skipcount>" . $episode->total_skip . "</skipcount>\n</podcast_episode>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1573,14 +1613,13 @@ final class Xml8_Data
      */
     public function podcasts(array $objects, User $user, string $auth, bool $episodes = false, bool $list = true): string
     {
-        $totalCount  = $this->count ?: Catalog::get_update_info('podcast', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
         $podcastRepository = $this->podcastRepository;
 
-        $string = ($list) ? "<total_count>" . $totalCount . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Podcast::build_cache($objects);
         Rating::build_cache('podcast', $objects);
@@ -1596,7 +1635,7 @@ final class Xml8_Data
             $user_rating = $rating->get_user_rating($user->getId());
             $flag        = new Userflag($podcast->getId(), 'podcast');
             $art_url     = Art::url($podcast->getId(), 'podcast', $auth);
-            $string .= "<podcast id=\"$podcast_id\">\n\t<name><![CDATA[" . $podcast->get_fullname() . "]]></name>\n\t<description><![CDATA[" . $podcast->get_description() . "]]></description>\n\t<language><![CDATA[" . scrub_out($podcast->getLanguage()) . "]]></language>\n\t<copyright><![CDATA[" . scrub_out($podcast->getCopyright()) . "]]></copyright>\n\t<feed_url><![CDATA[" . $podcast->getFeedUrl() . "]]></feed_url>\n\t<generator><![CDATA[" . scrub_out($podcast->getGenerator()) . "]]></generator>\n\t<website><![CDATA[" . scrub_out($podcast->getWebsite()) . "]]></website>\n\t<build_date><![CDATA[" . $podcast->getLastBuildDate()->format(DATE_ATOM) . "]]></build_date>\n\t<sync_date><![CDATA[" . $podcast->getLastSyncDate()->format(DATE_ATOM) . "]]></sync_date>\n\t<public_url><![CDATA[" . $podcast->get_link() . "]]></public_url>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($podcast->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<catalog>" . $podcast->getCatalogId() . "</catalog>\n";
+            $string .= "<podcast id=\"$podcast_id\">\n\t<name><![CDATA[" . $podcast->get_fullname() . "]]></name>\n\t<description><![CDATA[" . $podcast->get_description() . "]]></description>\n\t<language><![CDATA[" . scrub_out($podcast->getLanguage()) . "]]></language>\n\t<copyright><![CDATA[" . scrub_out($podcast->getCopyright()) . "]]></copyright>\n\t<feed_url><![CDATA[" . $podcast->getFeedUrl() . "]]></feed_url>\n\t<generator><![CDATA[" . scrub_out($podcast->getGenerator()) . "]]></generator>\n\t<website><![CDATA[" . scrub_out($podcast->getWebsite()) . "]]></website>\n\t<build_date><![CDATA[" . $podcast->getLastBuildDate()->format(DATE_ATOM) . "]]></build_date>\n\t<sync_date><![CDATA[" . $podcast->getLastSyncDate()->format(DATE_ATOM) . "]]></sync_date>\n\t<public_url><![CDATA[" . $podcast->get_link() . "]]></public_url>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($podcast->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<catalog>" . $podcast->getCatalogId() . "</catalog>\n\t<episodecount>" . $podcast->getEpisodeCount() . "</episodecount>\n\t<playcount>" . $podcast->getTotalCount() . "</playcount>\n\t<skipcount>" . $podcast->getTotalSkip() . "</skipcount>\n";
             if ($episodes) {
                 $results = $podcast->getEpisodeIds();
                 if (!empty($results)) {
@@ -1630,80 +1669,34 @@ final class Xml8_Data
             switch ($object_type) {
                 case 'artist':
                     $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
-                    Artist::build_cache($objects);
-                    foreach ($objects as $object_id) {
-                        $artist = new Artist((int) $object_id);
-                        if ($artist->isNew()) {
-                            continue;
-                        }
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $artist->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $artist->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $artist->name . "]]></basename>\n</$object_type>\n";
-                    }
+                    $string .= $this->artists($objects, [], $user, $auth, false, false);
+                    break;
+                case 'song_artist':
+                case 'album_artist':
+                    $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
+                    $string .= "<$object_type>\n" . $this->artists($objects, [], $user, $auth, false, false) . "</$object_type>\n";
                     break;
                 case 'album':
                     $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
-                    Album::build_cache($objects);
-                    foreach ($objects as $object_id) {
-                        $album = new Album((int) $object_id);
-                        if ($album->isNew()) {
-                            continue;
-                        }
-
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $album->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $album->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $album->name . "]]></basename>\n";
-                        if ($album->get_parent_fullname() != "") {
-                            $album_artist = [
-                                "id" => $album->findAlbumArtist(),
-                                "name" => $album->get_parent_fullname(),
-                                "prefix" => $album->artist_prefix,
-                                "basename" => $album->artist_name
-                            ];
-                            $string .= "\t<artist id=\"" . $album_artist['id'] . "\">\t<name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</artist>\n";
-                        }
-                        $string .= "</$object_type>\n";
-                    }
+                    $string .= $this->albums($objects, [], $user, $auth, false, false);
                     break;
                 case 'song':
                     $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
-                    Song::build_cache($objects);
-                    foreach ($objects as $object_id) {
-                        $song = new Song((int) $object_id);
-                        if ($song->isNew()) {
-                            continue;
-                        }
-
-                        $song_album  = $this->albumRepository->getNames($song->album);
-                        $song_artist = Artist::get_name_array_by_id($song->artist);
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<title><![CDATA[" . $song->get_fullname() . "]]></title>\n\t<name><![CDATA[" . $song->get_fullname() . "]]></name>\n"
-                            . "\t<artist id=\"" . $song->artist . "\"><name><![CDATA[" . $song_artist['name'] . "]]></name><prefix><![CDATA[" . $song_artist['prefix'] . "]]></prefix><basename><![CDATA[" . $song_artist['basename'] . "]]></basename></artist>\n"
-                            . "\t<album id=\"" . $song->album . "\"><name><![CDATA[" . $song_album['name'] . "]]></name>\n\t<prefix><![CDATA[" . $song_album['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $song_album['basename'] . "]]></basename>\n</album>\n";
-                        if ($song->get_album_artist_fullname() != "") {
-                            $album_artist = ($song->artist !== $song->albumartist)
-                                ? Artist::get_name_array_by_id($song->albumartist)
-                                : $song_artist;
-                            $string .= "\t<albumartist id=\"" . $song->albumartist . "\"><name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</albumartist>\n";
-                        }
-                        $string .= "\t<disk><![CDATA[" . $song->disk . "]]></disk>\n\t<track>" . $song->track . "</track>\n</$object_type>\n";
-                    }
+                    $string .= $this->songs($objects, $user, $auth, false, false);
+                    break;
+                case 'genre':
+                case 'tag':
+                    $string .= "<genre>\n" . $this->genres($objects, $user, false, false) . "</genre>\n";
+                    break;
+                case 'label':
+                    $string .= "<label>\n" . $this->labels($objects, $user, false, false, $auth) . "</label>\n";
+                    break;
+                case 'user':
+                    $string .= "<user>\n" . $this->users($objects, false) . "</user>\n";
                     break;
                 case 'playlist':
                     $objects = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
-                    foreach ($objects as $object_id) {
-                        if ((int) $object_id === 0) {
-                            $playlist       = new Search((int) str_replace('smart_', '', (string) $object_id), 'song', $user);
-                            $playitem_total = $playlist->last_count;
-                        } else {
-                            $playlist       = new Playlist((int) $object_id);
-                            $playitem_total = $playlist->last_count;
-                        }
-
-                        if ($playlist->isNew()) {
-                            continue;
-                        }
-
-                        $playlist_name = $playlist->get_fullname();
-                        $playlist_user = $playlist->username;
-
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $playlist_name . "]]></name>\n\t<items>" . (int) $playitem_total . "</items>\n\t<owner><![CDATA[" . $playlist_user . "]]></owner>\n\t<type><![CDATA[" . $playlist->type . "]]></type>\n</$object_type>\n";
-                    }
+                    $string .= $this->playlists($objects, $user, $auth, false, false, false);
                     break;
                 case 'share':
                     $string .= $this->shares($objects, $user, false);
@@ -1725,7 +1718,7 @@ final class Xml8_Data
                     $string .= $this->videos($objects, $user, $auth, false);
                     break;
                 case 'live_stream':
-                    $string .= $this->live_streams($objects, $user, false);
+                    $string .= $this->live_streams($objects, $user, false, true, $auth);
             }
         }
         $string .= "</search>";
@@ -1788,7 +1781,7 @@ final class Xml8_Data
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . Catalog::get_update_info('share', $user->id) . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Share::build_cache($objects);
         foreach ($objects as $share_id) {
@@ -1797,7 +1790,7 @@ final class Xml8_Data
                 continue;
             }
 
-            $string .= "<share id=\"$share_id\">\n\t<name><![CDATA[" . $share->getObjectName() . "]]></name>\n\t<owner><![CDATA[" . $share->getUserName() . "]]></owner>\n\t<allow_stream>" . $share->allow_stream . "</allow_stream>\n\t<allow_download>" . $share->allow_download . "</allow_download>\n\t<creation_date>" . $share->creation_date . "</creation_date>\n\t<lastvisit_date>" . $share->lastvisit_date . "</lastvisit_date>\n\t<object_type><![CDATA[" . $share->object_type . "]]></object_type>\n\t<object_id>" . $share->object_id . "</object_id>\n\t<expire_days>" . $share->expire_days . "</expire_days>\n\t<max_counter>" . $share->max_counter . "</max_counter>\n\t<counter>" . $share->counter . "</counter>\n\t<secret><![CDATA[" . $share->secret . "]]></secret>\n\t<public_url><![CDATA[" . $share->public_url . "]]></public_url>\n\t<description><![CDATA[" . $share->description . "]]></description>\n</share>\n";
+            $string .= "<share id=\"$share_id\">\n\t<name><![CDATA[" . $share->getObjectName() . "]]></name>\n\t<owner><![CDATA[" . $share->getUserName() . "]]></owner>\n\t<allow_stream>" . (int) $share->allow_stream . "</allow_stream>\n\t<allow_download>" . (int) $share->allow_download . "</allow_download>\n\t<creation_date>" . $share->creation_date . "</creation_date>\n\t<lastvisit_date>" . $share->lastvisit_date . "</lastvisit_date>\n\t<object_type><![CDATA[" . $share->object_type . "]]></object_type>\n\t<object_id>" . $share->object_id . "</object_id>\n\t<expire_days>" . $share->expire_days . "</expire_days>\n\t<max_counter>" . $share->max_counter . "</max_counter>\n\t<counter>" . $share->counter . "</counter>\n\t<secret><![CDATA[" . $share->secret . "]]></secret>\n\t<public_url><![CDATA[" . $share->public_url . "]]></public_url>\n\t<description><![CDATA[" . $share->description . "]]></description>\n</share>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1812,7 +1805,7 @@ final class Xml8_Data
      */
     public function shouts(array $shouts): string
     {
-        $string = "";
+        $string = "<total_count>" . count($shouts) . "</total_count>\n<md5>" . md5(serialize(array_map(static fn($shout): int => $shout->getId(), $shouts))) . "</md5>\n";
 
         foreach ($shouts as $shout) {
             $user = $shout->getUser();
@@ -1944,20 +1937,19 @@ final class Xml8_Data
      */
     public function songs(array $objects, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
-        $totalCount  = $this->count ?: Catalog::get_update_info('song', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
+        // a page continues the numbering of the pages before it
+        $playlist_track = ($full_xml && $this->limit !== null && ($this->count > $this->limit || $this->offset > 0)) ? $this->offset : 0;
+        $objects        = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . $totalCount . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Song::build_cache($objects);
         Rating::build_cache('song', $objects);
         Userflag::build_cache('song', $objects);
         Art::build_cache($objects, 'song');
         Stream::set_session($auth);
-
-        $playlist_track = 0;
 
         // Foreach the ids!
         foreach ($objects as $song_id) {
@@ -2012,11 +2004,14 @@ final class Xml8_Data
                 $field = $metadata->getField();
 
                 if ($field !== null) {
-                    $meta_name = str_replace([' ', '(', ')', '/', '\\', '#'], '_', $field->getName());
+                    $meta_name = Api::xml_element_name($field->getName());
                     $string .= "\t<" . $meta_name . "><![CDATA[" . $metadata->getData() . "]]></" . $meta_name . ">\n";
                 }
             }
 
+            $string .= "\t<addition_time>" . (int) $song->addition_time . "</addition_time>\n";
+            $string .= "\t<update_time>" . (int) $song->update_time . "</update_time>\n";
+            $string .= "\t<skipcount>" . $song->total_skip . "</skipcount>\n";
             $string .= "</song>\n";
         }
 
@@ -2067,7 +2062,7 @@ final class Xml8_Data
      */
     public function timeline(array $activities): string
     {
-        $string = "";
+        $string = "<total_count>" . count($activities) . "</total_count>\n<md5>" . md5(serialize($activities)) . "</md5>\n";
         foreach ($activities as $activity_id) {
             $activity = new Useractivity($activity_id);
             $user     = new User($activity->user);
@@ -2093,7 +2088,7 @@ final class Xml8_Data
         if ($fullinfo) {
             $string .= "\t<auth><![CDATA[" . $user->apikey . "]]></auth>\n\t<email><![CDATA[" . $user->email . "]]></email>\n\t<access>" . $user->access . "</access>\n\t<streamtoken>" . $user->streamtoken . "</streamtoken>\n\t<fullname_public>" . (int) $user->fullname_public . "</fullname_public>\n\t<validation><![CDATA[" . $user->validation . "]]></validation>\n\t<disabled>" . (int) $user->disabled . "</disabled>\n";
         }
-        $string .= "\t<create_date>" . (int) $user->create_date . "</create_date>\n\t<last_seen>" . $user->last_seen . "</last_seen>\n\t<link><![CDATA[" . $user->get_link() . "]]></link>\n\t<website><![CDATA[" . $user->website . "]]></website>\n\t<state><![CDATA[" . $user->state . "]]></state>\n\t<city><![CDATA[" . $user->city . "]]></city>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art><![CDATA[" . $user->has_art() . "]]></has_art>\n";
+        $string .= "\t<create_date>" . (int) $user->create_date . "</create_date>\n\t<last_seen>" . $user->last_seen . "</last_seen>\n\t<link><![CDATA[" . $user->get_link() . "]]></link>\n\t<website><![CDATA[" . $user->website . "]]></website>\n\t<state><![CDATA[" . $user->state . "]]></state>\n\t<city><![CDATA[" . $user->city . "]]></city>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . (int) $user->has_art() . "</has_art>\n";
         if ($user->fullname_public || $fullinfo) {
             $string .= "\t<fullname><![CDATA[" . $user->fullname . "]]></fullname>\n";
         }
@@ -2109,13 +2104,14 @@ final class Xml8_Data
      *
      * @param array<int|string> $objects User identifier list
      */
-    public function users(array $objects): string
+    public function users(array $objects, bool $full_xml = true): string
     {
         $this->count = $this->count ?: count($objects);
+        $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit);
 
         User::build_cache($objects);
-        $string = "";
+        $string = ($full_xml) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
         foreach ($objects as $user_id) {
             $user = new User((int) $user_id);
             if ($user->isNew() === false) {
@@ -2123,7 +2119,7 @@ final class Xml8_Data
             }
         }
 
-        return Api::output_xml($string);
+        return Api::output_xml($string, $full_xml);
     }
 
     /**
@@ -2135,12 +2131,11 @@ final class Xml8_Data
      */
     public function videos(array $objects, User $user, string $auth, bool $full_xml = true, bool $list = true): string
     {
-        $totalCount  = $this->count ?: Catalog::get_update_info('video', $user->id);
         $this->count = $this->count ?: count($objects);
         $md5         = md5(serialize($objects));
         $objects     = Api::filter_objects($objects, $this->count, $this->offset, $this->limit, $full_xml);
 
-        $string = ($full_xml && $list) ? "<total_count>" . $totalCount . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
+        $string = ($full_xml && $list) ? "<total_count>" . $this->count . "</total_count>\n<md5>" . $md5 . "</md5>\n" : '';
 
         Video::build_cache($objects);
         Rating::build_cache('video', $objects);
@@ -2156,7 +2151,7 @@ final class Xml8_Data
             $flag        = new Userflag($video->id, 'video');
             $art_url     = Art::url($video->id, 'video', $auth);
 
-            $string .= "<video id=\"" . $video->id . "\">\n\t<title><![CDATA[" . $video->title . "]]></title>\n\t<mime><![CDATA[" . $video->mime . "]]></mime>\n\t<resolution><![CDATA[" . $video->get_f_resolution() . "]]></resolution>\n\t<size>" . $video->size . "</size>\n" . self::_genre_string($video->get_tags()) . "\t<time><![CDATA[" . $video->time . "]]></time>\n\t<url><![CDATA[" . $video->play_url('', 'api', false, $user->getId(), $user->streamtoken) . "]]></url>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($video->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<playcount>" . $video->total_count . "</playcount>\n\t<last_played><![CDATA[" . (($video->last_played) ? date(DATE_ATOM, $video->last_played) : '') . "]]></last_played>\n\t<catalog>" . $video->getCatalogId() . "</catalog>\n</video>\n";
+            $string .= "<video id=\"" . $video->id . "\">\n\t<title><![CDATA[" . $video->title . "]]></title>\n\t<mime><![CDATA[" . $video->mime . "]]></mime>\n\t<resolution><![CDATA[" . $video->get_f_resolution() . "]]></resolution>\n\t<size>" . $video->size . "</size>\n" . self::_genre_string($video->get_tags()) . "\t<time><![CDATA[" . $video->time . "]]></time>\n\t<url><![CDATA[" . $video->play_url('', 'api', false, $user->getId(), $user->streamtoken) . "]]></url>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($video->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<playcount>" . $video->total_count . "</playcount>\n\t<last_played><![CDATA[" . (($video->last_played) ? date(DATE_ATOM, $video->last_played) : '') . "]]></last_played>\n\t<catalog>" . $video->getCatalogId() . "</catalog>\n\t<addition_time>" . (int) $video->addition_time . "</addition_time>\n\t<update_time>" . (int) $video->update_time . "</update_time>\n\t<release_date>" . (int) $video->release_date . "</release_date>\n\t<skipcount>" . $video->total_skip . "</skipcount>\n</video>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -2176,11 +2171,12 @@ final class Xml8_Data
             'artist' => $this->artists($ids, [], $user, $auth, false),
             'folder' => $this->folder_list($ids, $user, $auth, false),
             'genre' => $this->genres($ids, $user),
-            'label' => $this->labels($ids, $user),
-            'live_stream' => $this->live_streams($ids, $user, false),
+            'label' => $this->labels($ids, $user, true, true, $auth),
+            'live_stream' => $this->live_streams($ids, $user, false, true, $auth),
             'playlist' => $this->playlists($ids, $user, $auth, false, false),
             'podcast' => $this->podcasts($ids, $user, $auth),
             'podcast_episode' => $this->podcast_episodes($ids, $user, $auth, false),
+            'smartlist' => $this->playlists(array_map(static fn(int $id): string => 'smart_' . $id, $ids), $user, $auth, false, false),
             'song' => $this->songs($ids, $user, $auth, false),
             'video' => $this->videos($ids, $user, $auth, false),
             default => null,

@@ -25,10 +25,12 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -70,7 +72,7 @@ final class SongTagsMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -80,6 +82,11 @@ final class SongTagsMethod implements MethodInterface
 
         $song = $this->modelFactory->createSong($objectId);
         if ($song->isNew()) {
+            throw new ResultEmptyException((string) $objectId);
+        }
+
+        // a disabled or catalog-filtered song is refused like an id that was never there
+        if (!$song->isVisible($user) || !Catalog::has_access($song->getCatalogId(), $user->getId())) {
             throw new ResultEmptyException((string) $objectId);
         }
 

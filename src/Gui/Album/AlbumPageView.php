@@ -292,9 +292,9 @@ final class AlbumPageView extends AbstractView
     }
 
     /**
-     * Reordering, retagging and graphs are for the uploader or a manager.
+     * Graphs are for the uploader or a manager.
      */
-    public function mayManage(): bool
+    public function maySeeGraphs(): bool
     {
         $ownerId = $this->album->get_user_owner();
 

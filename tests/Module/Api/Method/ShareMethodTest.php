@@ -61,6 +61,27 @@ class ShareMethodTest extends MockeryTestCase
         ];
     }
 
+    public function testApi8RefusesAShareTheCallerMayNotSee(): void
+    {
+        $user  = $this->mock(User::class);
+        $share = $this->mock(Share::class);
+
+        $this->configContainer->shouldReceive('get')->with(ConfigurationKeyEnum::SHARE)->andReturnTrue();
+        $this->shareRepository->shouldReceive('findById')->with(666)->andReturn($share);
+        $share->shouldReceive('isAccessible')->with($user)->andReturnFalse();
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            8
+        );
+    }
+
     #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsErrorIfDisabled(int $apiVersion): void
     {
@@ -129,7 +150,7 @@ class ShareMethodTest extends MockeryTestCase
         $this->shareRepository->shouldReceive('findById')
             ->with($objectId)
             ->once()
-            ->andReturn($this->mock(Share::class));
+            ->andReturn($this->mock(Share::class)->shouldReceive('isAccessible')->andReturnTrue()->getMock());
 
         // the resolved api version must reach the output untouched
         $output->shouldReceive('shares')

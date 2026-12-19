@@ -84,7 +84,7 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
                 $params = $query[1];
                 $this->connection->query($sql, $params);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -109,19 +109,26 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
      *
      * The album half is one statement rather than collectGarbage()'s two, because the scanner sweeps
      * an album with no album_artist and an album with no songs together.
+     *
+     * @param list<int>|null $albumIds only sweep these albums, or every album and song row when null
      */
-    public function collectOrphanedMaps(): void
+    public function collectOrphanedMaps(?array $albumIds = null): void
     {
-        $queries = [
-            "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'album' AND (`artist_map`.`object_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL) OR `artist_map`.`object_id` NOT IN (SELECT `album` FROM `song`));",
-            "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`object_id` NOT IN (SELECT `id` FROM `song`);",
-        ];
+        // a song update removes its own song rows, so the scoped sweep only looks at the albums it touched
+        $queries = ($albumIds === null)
+            ? [
+                "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'album' AND (`artist_map`.`object_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL) OR `artist_map`.`object_id` NOT IN (SELECT `album` FROM `song`));",
+                "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`object_id` NOT IN (SELECT `id` FROM `song`);",
+            ]
+            : [
+                "DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'album' AND `artist_map`.`object_id` IN (" . implode(',', array_map(intval(...), $albumIds)) . ") AND (`artist_map`.`object_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL) OR `artist_map`.`object_id` NOT IN (SELECT `album` FROM `song`));",
+            ];
 
         foreach ($queries as $sql) {
             try {
                 $this->connection->query($sql);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectOrphanedMaps error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -157,6 +164,13 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
             'DELETE FROM `artist` WHERE `id` = ?',
             [$artist->getId()]
         );
+    }
+
+    public function findById(int $id): ?Artist
+    {
+        $artist = new Artist($id);
+
+        return $artist->isNew() ? null : $artist;
     }
 
     /**
@@ -216,11 +230,20 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
      */
     public function findIdByName(string $name, string $fullName, bool $withMbid): ?int
     {
-        $sql = ($withMbid)
-            ? "SELECT `id` FROM `artist` WHERE `mbid` IS NOT NULL AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) ORDER BY `id` LIMIT 1;"
-            : "SELECT `id` FROM `artist` WHERE `mbid` IS NULL AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) ORDER BY `id` LIMIT 1;";
+        // `name` is indexed, so the prefixed form only has to be checked on the rows whose name is a tail of it
+        $candidates = [$name, $fullName];
+        for ($offset = strpos($fullName, ' '); $offset !== false; $offset = strpos($fullName, ' ', $offset + 1)) {
+            $candidates[] = substr($fullName, $offset + 1);
+        }
 
-        $artistId = $this->connection->fetchOne($sql, [$name, $fullName]);
+        $candidates = array_values(array_unique($candidates));
+        $sql        = sprintf(
+            "SELECT `id` FROM `artist` WHERE `mbid` IS %s NULL AND `artist`.`name` IN (%s) AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) ORDER BY `id` LIMIT 1;",
+            ($withMbid) ? 'NOT' : '',
+            implode(',', array_fill(0, count($candidates), '?'))
+        );
+
+        $artistId = $this->connection->fetchOne($sql, [...$candidates, $name, $fullName]);
 
         return ($artistId === false)
             ? null
@@ -234,9 +257,19 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
      */
     public function findIdsByNameWithoutMbid(string $name, string $fullName): array
     {
+        $candidates = [$name, $fullName];
+        for ($offset = strpos($fullName, ' '); $offset !== false; $offset = strpos($fullName, ' ', $offset + 1)) {
+            $candidates[] = substr($fullName, $offset + 1);
+        }
+
+        $candidates = array_values(array_unique($candidates));
+
         $result = $this->connection->query(
-            "SELECT `id` FROM `artist` WHERE (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) AND `mbid` IS NULL;",
-            [$name, $fullName]
+            sprintf(
+                "SELECT `id` FROM `artist` WHERE `artist`.`name` IN (%s) AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) AND `mbid` IS NULL;",
+                implode(',', array_fill(0, count($candidates), '?'))
+            ),
+            [...$candidates, $name, $fullName]
         );
 
         $artistIds = [];
@@ -534,7 +567,7 @@ final readonly class ArtistRepository implements ArtistRepositoryInterface
         int $userId,
         ?int $count = 1,
     ): array {
-        $where = "WHERE EXISTS (SELECT 1 FROM `artist_map` INNER JOIN `song` ON `song`.`artist` = `artist_map`.`artist_id` WHERE `artist_map`.`artist_id` = `artist`.`id` AND `song`.`catalog` IN (" . implode(',', Catalog::get_catalogs('', $userId, true)) . ")) ";
+        $where = "WHERE EXISTS (SELECT 1 FROM `artist_map` INNER JOIN `song` ON `song`.`id` = `artist_map`.`object_id` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`artist_id` = `artist`.`id` AND `song`.`catalog` IN (" . implode(',', Catalog::get_catalogs('', $userId, true)) . ")) ";
 
         $rating_filter = AmpConfig::get_rating_filter();
         if ($rating_filter > 0 && $rating_filter <= 5 && $userId > 0) {

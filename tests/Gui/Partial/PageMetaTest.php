@@ -44,16 +44,6 @@ class PageMetaTest extends TestCase
         ];
     }
 
-    public function testAppendsNoSvgToTheBeautifiedArtRouteToo(): void
-    {
-        PageMeta::set([], 'profile', 'An artist', 'https://x/artists.php?artist=1', 'https://x/play/art/abc123/artist/1/size600x600.png');
-
-        self::assertStringContainsString(
-            'og:image" content="https://x/play/art/abc123/artist/1/size600x600.png&amp;nosvg=1"',
-            PageMeta::render()
-        );
-    }
-
     public function testAsksArtForTheRasterSinceAScraperRendersNoSvg(): void
     {
         PageMeta::set([], 'music.album', 'An album', 'https://x/albums.php?album=1', 'https://x/image.php?object_id=1&object_type=album&size=600x600');
@@ -104,6 +94,16 @@ class PageMetaTest extends TestCase
         PageMeta::set([], 'music.album', 'An album', 'https://x/albums.php?album=1', 'https://x/themes/reborn/images/logo.png');
 
         self::assertStringContainsString('og:image" content="https://x/themes/reborn/images/logo.png"', PageMeta::render());
+    }
+
+    public function testLeavesTheBeautifiedArtRouteAsItIs(): void
+    {
+        PageMeta::set([], 'profile', 'An artist', 'https://x/artists.php?artist=1', 'https://x/play/art/abc123/artist/1/7/size600x600.png');
+
+        self::assertStringContainsString(
+            'og:image" content="https://x/play/art/abc123/artist/1/7/size600x600.png"',
+            PageMeta::render()
+        );
     }
 
     public function testRendersNothingWhenNoPageSetAnything(): void

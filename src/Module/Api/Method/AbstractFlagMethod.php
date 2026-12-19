@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -36,6 +37,7 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Statistics\Userflag;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\library_item;
+use Ampache\Repository\Model\playlist_object;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -102,24 +104,39 @@ abstract class AbstractFlagMethod implements MethodInterface
         }
 
         $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($filter === null) {
-            throw new RequestParamMissingException(
-                sprintf('Bad Request: %s', static::FILTER_KEY)
-            );
-        }
 
-        foreach (['type', 'flag'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+        // versions below 8 report the first missing of type, id and flag
+        $required = ($apiVersion < 8) ? ['type', static::FILTER_KEY, 'flag'] : [static::FILTER_KEY, 'type', 'flag'];
+        foreach ($required as $parameter) {
+            $missing = ($parameter === static::FILTER_KEY)
+                ? ($filter === null || ($apiVersion < 8 && Api::parameter_exists([$parameter => $filter], [$parameter]) !== true))
+                : (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true));
+            if ($missing) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
             }
         }
 
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) ($input['type'] ?? ''));
         $objectId = (int) $filter;
-        $flag     = make_bool($input['flag']);
+        // versions below 8 read any other value as true
+        $flag     = ($apiVersion < 8) ? make_bool((string) ($input['flag'] ?? '')) : filter_var($input['flag'] ?? '', FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
         $date     = (int) ($input['date'] ?? time());
+
+        if ($flag === null) {
+            $response->getBody()->write(
+                $output->error(
+                    $apiVersion,
+                    ErrorCodeEnum::BAD_REQUEST,
+                    sprintf('Bad Request: %s', (string) ($input['flag'] ?? '')),
+                    static::ACTION,
+                    'flag'
+                )
+            );
+
+            return $response;
+        }
 
         // confirm the correct data
         if (!Userflag::is_valid(strtolower($type))) {
@@ -143,6 +160,14 @@ abstract class AbstractFlagMethod implements MethodInterface
         /** @var library_item $item */
         $item = new $className($objectId);
         if ($item->isNew()) {
+            throw new ResultEmptyException(
+                (string) $objectId,
+                'id'
+            );
+        }
+
+        // a private list you cannot see answers like an id that does not exist
+        if ($item instanceof playlist_object && !$item->isVisible($user)) {
             throw new ResultEmptyException(
                 (string) $objectId,
                 'id'

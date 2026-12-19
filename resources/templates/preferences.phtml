@@ -37,6 +37,14 @@ if (!$this->hasTab()) {
 
 Ui::show_box_top($this->getTitle(), 'box box_preferences');
 
+if ($this->isOtherUser()) { ?>
+<nav class="pref-sections">
+    <?php foreach ($this->getUserTabs() as $userTab) { ?>
+    <a href="<?php echo $this->e($userTab['url']); ?>"<?php echo $userTab['current'] ? ' class="current" aria-current="page"' : ''; ?>><?php echo $this->e($userTab['label']); ?></a>
+    <?php } ?>
+</nav>
+<?php }
+
 if ($this->hasPreferenceForm()) { ?>
 <div class="pref-screen" data-preferences-scope>
 <div class="pref-bar">

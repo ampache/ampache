@@ -102,11 +102,11 @@ class AmpacheShoutHome extends AmpachePlugin implements PluginDisplayHomeInterfa
      */
     public function install(): bool
     {
-        if (!Preference::insert('shouthome_max_items', T_('Shoutbox on homepage max items'), 5, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('shouthome_max_items', 'Shoutbox on homepage max items', 5, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('shouthome_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+        return Preference::insert('shouthome_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
     }
 
     /**
@@ -152,7 +152,7 @@ class AmpacheShoutHome extends AmpachePlugin implements PluginDisplayHomeInterfa
         }
 
         if ($from_version < (int) $this->version) {
-            Preference::insert('shouthome_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+            Preference::insert('shouthome_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
         }
 
         return true;

@@ -30,15 +30,21 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Song\UploaderRefilingResolverInterface;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\LabelRepositoryInterface;
+use Ampache\Repository\Model\Album;
+use Ampache\Repository\Model\AlbumDisk;
+use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Mood;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Share;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\Tag;
 use Ampache\Repository\ShareRepositoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -55,6 +61,7 @@ final class EditObjectAction extends AbstractEditAction
     private LabelRepositoryInterface $labelRepository;
     private ResponseFactoryInterface $responseFactory;
     private StreamFactoryInterface $streamFactory;
+    private UploaderRefilingResolverInterface $uploaderRefilingResolver;
 
     public function __construct(
         ConfigContainerInterface $configContainer,
@@ -65,12 +72,15 @@ final class EditObjectAction extends AbstractEditAction
         ShareRepositoryInterface $shareRepository,
         BrowseFactoryInterface $browseFactory,
         StreamFactoryInterface $streamFactory,
+        UploaderRefilingResolverInterface $uploaderRefilingResolver,
     ) {
         parent::__construct($configContainer, $libraryItemLoader, $logger, $shareRepository, $browseFactory);
         $this->labelRepository = $labelRepository;
         $this->logger          = $logger;
         $this->responseFactory = $responseFactory;
         $this->streamFactory   = $streamFactory;
+
+        $this->uploaderRefilingResolver = $uploaderRefilingResolver;
     }
 
     protected function handle(
@@ -97,13 +107,35 @@ final class EditObjectAction extends AbstractEditAction
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
         if (
-            $libitem->get_user_owner() === $userId
-            && AmpConfig::get('upload_allow_edit')
+            $this->isUpload($libitem)
             && !$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
         ) {
-            // an uploader editing their own item may not re-file it, so the ownership and parent keys are dropped
-            // TODO: improve this uniqueness check
-            unset($data['user'], $data['user_upload'], $data['artist'], $data['artist_name'], $data['album'], $data['album_name']);
+            // an uploader may not re-file their own item onto another account, so the ownership and parent keys are dropped
+            $requested = $data;
+            unset($data['user'], $data['user_upload'], $data['artist'], $data['artist_name'], $data['album'], $data['album_name'], $data['catalog']);
+            // mbid and mbid_group identify the item, so a forged one could slip a rename past the guard below
+            $data['mbid'] = $libitem->mbid;
+            // an album keeps its own album artist, as a missing one would leave it with no owner at all
+            if ($libitem instanceof Album || $libitem instanceof AlbumDisk) {
+                $data['mbid_group']   = $libitem->mbid_group;
+                $data['album_artist'] = $libitem->album_artist;
+            }
+            // a new name is looked up as Artist::update will, mbid first: a match not theirs takes their songs
+            $name = trim((string) ($data['name'] ?? ''));
+            if ($libitem instanceof Artist && $name !== '' && $name !== (string) $libitem->get_fullname()) {
+                $match = (int) Artist::check(Catalog::trim_prefix($name)['string'], $libitem->mbid, null, true);
+                if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
+                    $response = $this->responseFactory->createResponse(409)
+                        ->withHeader('Content-Type', 'text/plain; charset=UTF-8');
+                    $response->getBody()->write(T_('That name already exists'));
+
+                    return $response;
+                }
+            }
+            // only the resolver picks the artist and album, put first so the song moves album before disk
+            if ($libitem instanceof Song && $userId !== null) {
+                $data = $this->uploaderRefilingResolver->resolve($libitem, $userId, $requested) + $data;
+            }
             if (isset($data['edit_tags'])) {
                 $data['edit_tags'] = Tag::clean_to_existing($data['edit_tags']);
             }
@@ -112,13 +144,6 @@ final class EditObjectAction extends AbstractEditAction
             }
             if (isset($data['edit_labels'])) {
                 $data['edit_labels'] = $this->clean_to_existing($data['edit_labels']);
-            }
-            // Check mbid and *_mbid match as it is used as identifier
-            if (isset($data['mbid']) && isset($libitem->mbid)) {
-                $data['mbid'] = $libitem->mbid;
-            }
-            if (isset($data['mbid_group']) && isset($libitem->mbid_group)) {
-                $data['mbid_group'] = $libitem->mbid_group;
             }
         }
 

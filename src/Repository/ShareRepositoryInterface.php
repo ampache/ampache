@@ -38,7 +38,7 @@ use DateTimeInterface;
 interface ShareRepositoryInterface
 {
     /**
-     * Cleanup old shares
+     * Removes expired and used-up shares, and those whose object no longer exists
      */
     public function collectGarbage(): void;
 

@@ -74,7 +74,7 @@ final class UpdateFromTags4Method implements MethodInterface
         if (!Api4::check_access(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER, $user->id, self::ACTION, $input['api_format'])) {
             return $response;
         }
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $object_id = (int) $input['id'];
 
         // confirm the correct data

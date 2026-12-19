@@ -26,6 +26,8 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Ajax;
 
 use Ampache\Module\Api\Ajax\Handler\AjaxHandlerInterface;
+use Ampache\Module\Api\Ajax\Handler\AlbumAjaxHandler;
+use Ampache\Module\Api\Ajax\Handler\ArtistAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\BrowseAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\CatalogAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\CollectionAjaxHandler;
@@ -35,6 +37,7 @@ use Ampache\Module\Api\Ajax\Handler\IndexAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\LocalPlayAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\PlayerAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\PlaylistAjaxHandler;
+use Ampache\Module\Api\Ajax\Handler\PlayQueueAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\PodcastAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\RandomAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\SearchAjaxHandler;
@@ -52,12 +55,15 @@ final readonly class AjaxApplication implements ApiApplicationInterface
 {
     /** @var array<string, class-string> */
     private const array HANDLER_LIST = [
+        'album' => AlbumAjaxHandler::class,
+        'artist' => ArtistAjaxHandler::class,
         'browse' => BrowseAjaxHandler::class,
         'catalog' => CatalogAjaxHandler::class,
         'collection' => CollectionAjaxHandler::class,
         'democratic' => DemocraticPlaybackAjaxHandler::class,
         'index' => IndexAjaxHandler::class,
         'localplay' => LocalPlayAjaxHandler::class,
+        'play_queue' => PlayQueueAjaxHandler::class,
         'player' => PlayerAjaxHandler::class,
         'playlist' => PlaylistAjaxHandler::class,
         'podcast' => PodcastAjaxHandler::class,

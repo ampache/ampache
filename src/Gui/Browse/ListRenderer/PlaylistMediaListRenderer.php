@@ -55,20 +55,14 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
         private readonly LibraryItemLoaderInterface $libraryItemLoader,
     ) {}
 
-    public function canMultiselect(): bool
-    {
-        return !$this->getBrowse()->is_grid_view()
-            && $this->getRows() !== []
-            && ($this->mayRemove() || $this->mayAdd() || $this->isDirectPlay());
-    }
-
     /**
      * @return list<array{class: string, label: string, header: bool}>
      */
     public function getColumns(): array
     {
         $columns = [];
-        if ($this->canMultiselect()) {
+        // only with its checkboxes: an empty column would sit before the play buttons with nothing to click
+        if ($this->showMultiselect()) {
             $columns[] = ['class' => 'cel_select essential persist', 'label' => '', 'header' => false];
         }
 
@@ -236,7 +230,6 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
             $this->showParent(),
             $this->showComposer(),
             (bool) $this->configContainer->get('extended_playlist_links'),
-            $this->canMultiselect(),
             $this->showMultiselect(),
             $this->isDirectPlay(),
             Stream_Playlist::check_autoplay_next(),
@@ -255,7 +248,10 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
 
     public function showMultiselect(): bool
     {
-        return $this->canMultiselect() && $this->getBrowse()->is_use_select();
+        return $this->getBrowse()->is_use_select()
+            && !$this->getBrowse()->is_grid_view()
+            && $this->getRows() !== []
+            && ($this->mayRemove() || $this->mayAdd() || $this->isDirectPlay());
     }
 
     public function showParent(): bool

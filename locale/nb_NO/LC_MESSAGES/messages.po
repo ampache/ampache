@@ -1,19 +1,19 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
 # This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 # 
 # Translators:
-# solvemon, 2017
-# Thor Arne Hvidsten <thor.arne.hvidsten@gmail.com>, 2020
+# lachlan <lachlan.00@gmail.com>, 2026
 # 
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-10-20 13:11+1000\n"
+"POT-Creation-Date: 2026-12-05 07:28+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
-"Last-Translator: Thor Arne Hvidsten <thor.arne.hvidsten@gmail.com>, 2020\n"
+"Last-Translator: lachlan <lachlan.00@gmail.com>, 2026\n"
 "Language-Team: Norwegian Bokmål (Norway) (https://app.transifex.com/ampache/teams/40984/nb_NO/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -151,6 +151,9 @@ msgid "E-mail"
 msgstr "E-post"
 
 msgid "Website"
+msgstr ""
+
+msgid "A full address with its scheme, such as https://example.org"
 msgstr ""
 
 msgid "State"
@@ -337,6 +340,9 @@ msgstr "Rediger Artist"
 msgid "Albums"
 msgstr "Album"
 
+msgid "Playlists"
+msgstr "Spillelister"
+
 msgid "Top Tracks"
 msgstr ""
 
@@ -448,9 +454,6 @@ msgstr ""
 msgid "Next"
 msgstr "Neste"
 
-msgid "View"
-msgstr "Vis"
-
 msgid "Pages"
 msgstr ""
 
@@ -462,6 +465,15 @@ msgstr ""
 
 msgid "Alphabet"
 msgstr ""
+
+msgid "Sort By"
+msgstr ""
+
+msgid "Order"
+msgstr ""
+
+msgid "View"
+msgstr "Vis"
 
 msgid "Item Count"
 msgstr ""
@@ -588,6 +600,9 @@ msgstr "Base for spilleliste"
 
 msgid "Cooldown Time"
 msgstr "Nedkjølingstid"
+
+msgid "Digits only"
+msgstr ""
 
 msgid "minutes"
 msgstr "minutter"
@@ -801,6 +816,9 @@ msgstr "Kommentar"
 msgid "Label"
 msgstr ""
 
+msgid "Lyrics"
+msgstr ""
+
 msgid "Music License"
 msgstr ""
 
@@ -824,6 +842,9 @@ msgstr ""
 
 msgid "Actions"
 msgstr "Handlinger"
+
+msgid "Open in WebDAV"
+msgstr ""
 
 msgid "Add Current Host"
 msgstr "Legg til nåværende vert"
@@ -875,6 +896,9 @@ msgstr "IPv4 eller IPv6 adresser"
 
 msgid "Start"
 msgstr "Start"
+
+msgid "An IPv4 or IPv6 address"
+msgstr ""
 
 msgid "End"
 msgstr "Slutt"
@@ -938,6 +962,9 @@ msgid "Music"
 msgstr ""
 
 msgid "Add Label"
+msgstr ""
+
+msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
 msgstr ""
 
 msgid "Personal"
@@ -1106,14 +1133,8 @@ msgstr ""
 msgid "External Link"
 msgstr ""
 
-msgid "Order"
-msgstr ""
-
 msgid "Top Rated"
 msgstr ""
-
-msgid "Playlists"
-msgstr "Spillelister"
 
 msgid "Importing a Playlist from a File"
 msgstr "Importerer spilleliste fra fil"
@@ -1915,6 +1936,35 @@ msgid ""
 "then your web_path is not set correctly."
 msgstr ""
 
+msgid ""
+"These URLs reached the web server but not Ampache, so their rewrite rules "
+"are not in place:"
+msgstr ""
+
+msgid "URL rewriting"
+msgstr ""
+
+msgid ""
+"This requests one rewritten URL for each of play, rest, rss and jellyfin. "
+"Ampache answers each of them, even for a feature you turned off; a 404 from "
+"the web server means the rules are missing: no .htaccess in that folder, "
+"Apache ignoring it (AllowOverride), or an nginx/other server config without "
+"them."
+msgstr ""
+
+msgid ".htaccess files"
+msgstr ""
+
+msgid ""
+"This compares each .htaccess under public/ with the .htaccess.dist shipped "
+"with this version. An upgrade only replaces the .dist files, so new rules "
+"never reach an installed .htaccess on their own. Missing files are skipped, "
+"as only Apache uses them."
+msgstr ""
+
+msgid "Update these files from their .htaccess.dist:"
+msgstr ""
+
 msgid "Date"
 msgstr "Dato"
 
@@ -1939,7 +1989,25 @@ msgstr ""
 msgid "Song Lyrics"
 msgstr ""
 
+msgid "Get Lyrics"
+msgstr ""
+
+msgid "Song Edit"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "User set"
+msgstr ""
+
 msgid "Show more"
+msgstr ""
+
+msgid "Plugins"
+msgstr ""
+
+msgid "No lyrics found."
 msgstr ""
 
 msgid "Primary"
@@ -2021,6 +2089,15 @@ msgstr ""
 msgid "No items"
 msgstr ""
 
+msgid "Link copied"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Advanced Share"
+msgstr ""
+
 msgid "This player is no longer available"
 msgstr ""
 
@@ -2032,10 +2109,10 @@ msgstr ""
 msgid "Log out"
 msgstr "Logg ut"
 
-msgid "Show Lyrics"
+msgid "Playback failed"
 msgstr ""
 
-msgid "Playback failed"
+msgid "Show Lyrics"
 msgstr ""
 
 msgid "Add All to playlist"
@@ -2201,9 +2278,6 @@ msgstr ""
 msgid "Filter by name, description or key"
 msgstr ""
 
-msgid "Clear"
-msgstr ""
-
 msgid "Differs from default"
 msgstr ""
 
@@ -2358,8 +2432,11 @@ msgstr "Størrelsesgrense"
 msgid "Permalink"
 msgstr ""
 
-msgid "Options"
-msgstr "Valg"
+msgid "Start a new search?"
+msgstr ""
+
+msgid "New Search"
+msgstr ""
 
 msgid "Play Random Selection"
 msgstr "Spill tilfeldig utvalg"
@@ -2370,9 +2447,6 @@ msgstr "Legg i kø"
 msgid "Item Limit"
 msgstr ""
 
-msgid "Rules"
-msgstr ""
-
 msgid "Match"
 msgstr ""
 
@@ -2380,15 +2454,6 @@ msgid "all groups"
 msgstr ""
 
 msgid "any groups"
-msgstr ""
-
-msgid "all rules"
-msgstr ""
-
-msgid "any rule"
-msgstr ""
-
-msgid "Add Another Rule"
 msgstr ""
 
 msgid "Add Group"
@@ -2617,6 +2682,12 @@ msgstr "Velidering feilet"
 msgid "The validation key used isn't correct"
 msgstr "Valideringsnøkkelen som ble brukt er ikke korrekt"
 
+msgid "Do you really want to delete this Play Queue?"
+msgstr ""
+
+msgid "Remove"
+msgstr "Fjern"
+
 msgid "Send private message"
 msgstr ""
 
@@ -2643,6 +2714,9 @@ msgstr "Bruker er pålogget nå"
 
 msgid "User is Offline Now"
 msgstr "Bruker er avlogget nå"
+
+msgid "Play Queues"
+msgstr ""
 
 msgid "Following"
 msgstr ""
@@ -3247,8 +3321,8 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Adds a lyrics link to the web player control bar. The lyrics page itself "
-"stays reachable either way."
+"Adds a lyrics button to the web player, opening a panel that follows the "
+"playing song. The lyrics page itself stays reachable either way."
 msgstr ""
 
 msgid ""
@@ -3311,8 +3385,8 @@ msgstr ""
 
 msgid ""
 "Seconds of inactivity before the web player fades into a full-screen artist "
-"slideshow. 0 turns it off, and it needs the Flickr plugin key to have "
-"anything to show."
+"slideshow. 0 turns it off. Uses the Flickr plugin key if set, otherwise the "
+"artist and album art already in the catalog."
 msgstr ""
 
 msgid ""
@@ -3355,6 +3429,11 @@ msgid ""
 "Pauses this tab when another tab starts playing, so two players do not talk "
 "over each other. Tabs agree through browser storage, so it only covers the "
 "same browser profile."
+msgstr ""
+
+msgid ""
+"Saves what the web player is playing so you can continue it after signing in"
+" again. Off stops saving and hides Continue."
 msgstr ""
 
 msgid ""
@@ -3708,8 +3787,21 @@ msgid ""
 msgstr ""
 
 msgid ""
+"Lowest access level shown sharing links on song, album and artist pages, "
+"Disabled hides it. Set it to Guest to let visitors of an instance without "
+"logins share too."
+msgstr ""
+
+msgid ""
 "Days a new share link stays valid, used when the person creating it picks no"
 " date. 0 creates links that never expire."
+msgstr ""
+
+msgid ""
+"The sentence posted with a shared link, using any of {title}, {artist}, "
+"{album}, {site}, {tags} (as hashtags), {user} and {license} in any order. A "
+"part in [brackets] is left out when one of its variables is empty, as in "
+"{title}[ by {artist}]. Empty keeps the built-in sentences."
 msgstr ""
 
 msgid ""
@@ -3834,7 +3926,7 @@ msgid ""
 "written to your files."
 msgstr ""
 
-msgid "The favourites widget is off, so this list is never shown."
+msgid "The favorites widget is off, so this list is never shown."
 msgstr ""
 
 msgid ""
@@ -3857,7 +3949,7 @@ msgid "Video is disabled on this server, so this panel never appears."
 msgstr ""
 
 msgid ""
-"Licensing is off in the server configuration file, so no licence is ever "
+"Licensing is off in the server configuration file, so no license is ever "
 "shown."
 msgstr ""
 
@@ -3885,7 +3977,7 @@ msgid ""
 "here: pick another one, nothing plays with it."
 msgstr ""
 
-msgid "The matching limit is unlimited, so this window is never used."
+msgid "Every matching limit is unlimited, so this window is never used."
 msgstr ""
 
 msgid ""
@@ -4033,10 +4125,10 @@ msgstr "Tilgang nektes"
 msgid "Localplay Controller Not Defined"
 msgstr "Kontroller for lokalavspilling er ikke definert"
 
-msgid "No lyrics found."
+msgid "These lyrics were set by hand and will be lost. Clear them?"
 msgstr ""
 
-msgid "Song Edit"
+msgid "Clear the stored lyrics?"
 msgstr ""
 
 #, php-format
@@ -4077,9 +4169,6 @@ msgid "ISRC"
 msgstr ""
 
 msgid "Last Updated"
-msgstr ""
-
-msgid "Lyrics"
 msgstr ""
 
 msgid "Licensing"
@@ -4186,7 +4275,7 @@ msgstr ""
 msgid "Upload complete"
 msgstr ""
 
-msgid "Upload cancelled"
+msgid "Upload canceled"
 msgstr ""
 
 msgid "Error during upload"
@@ -4206,9 +4295,6 @@ msgstr ""
 
 msgid "tap to undo"
 msgstr ""
-
-msgid "Remove"
-msgstr "Fjern"
 
 msgid "Abort"
 msgstr ""
@@ -4369,6 +4455,8 @@ msgstr "Katalogen har blitt slettet"
 msgid "There Was a Problem"
 msgstr "Det var ett Problem"
 
+#. HINT: Artist, Album, Song, Catalog, Video, Catalog Filter
+#. HINT: Artist, Album, Song, Catalog, Video, Catalog Filter, Disk
 #. HINT: Artist, Album, Song, Catalog, Video, Catalog Filter
 #, php-format
 msgid "Couldn't delete this %s"
@@ -4651,7 +4739,13 @@ msgstr ""
 msgid "The Album has been deleted"
 msgstr ""
 
+msgid "The Disk has been deleted"
+msgstr ""
+
 msgid "The Album and all files will be deleted"
+msgstr ""
+
+msgid "The Disk and all files will be deleted"
 msgstr ""
 
 msgid "Starting Update from Tags"
@@ -4887,6 +4981,9 @@ msgstr ""
 msgid "Please fill in your city"
 msgstr ""
 
+msgid "Invalid e-mail address"
+msgstr ""
+
 msgid "Update failed"
 msgstr ""
 
@@ -4930,13 +5027,22 @@ msgstr ""
 msgid "You must enter a Username"
 msgstr ""
 
-msgid "Invalid e-mail address"
-msgstr ""
-
 msgid "You must enter a password"
 msgstr "Du må skrive inn et passord"
 
 msgid "Failed to create user"
+msgstr ""
+
+msgid "Remove Group"
+msgstr ""
+
+msgid "Add Another Rule"
+msgstr ""
+
+msgid "all rules"
+msgstr ""
+
+msgid "any rule"
 msgstr ""
 
 #, php-format
@@ -4971,6 +5077,31 @@ msgid "Failed to create share"
 msgstr ""
 
 msgid "Share has been deleted"
+msgstr ""
+
+#. HINT: %1 video title, %3 site name
+#, php-format
+msgid "I'm watching %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 playlist name, %3 site name
+#, php-format
+msgid "I'm listening to the playlist %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 artist, or a song or album without one, %3 site name
+#, php-format
+msgid "I'm listening to %1$s on %3$s"
+msgstr ""
+
+#. HINT: %1 album title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to the album %1$s by %2$s on %3$s"
+msgstr ""
+
+#. HINT: %1 song title, %2 artist name, %3 site name
+#, php-format
+msgid "I'm listening to %1$s by %2$s on %3$s"
 msgstr ""
 
 msgid "The Share will be deleted and no longer accessible to others"
@@ -5052,6 +5183,9 @@ msgstr ""
 #, php-format
 msgid "Unable to add %s"
 msgstr ""
+
+msgid "Updated"
+msgstr "Oppdatert"
 
 msgid "Beets Catalog was selected, but no Beets DB file was provided"
 msgstr ""
@@ -5195,6 +5329,9 @@ msgstr ""
 msgid "File was not found or is 0 Bytes: %s"
 msgstr ""
 
+msgid "Start scanning folders"
+msgstr ""
+
 #, php-format
 msgid "File count: %d"
 msgstr ""
@@ -5240,11 +5377,11 @@ msgid ""
 "processed."
 msgstr ""
 
-msgid "Updated"
-msgstr "Oppdatert"
-
 msgid "No Update Needed"
 msgstr "Ingen oppdatering nødvendig"
+
+msgid "Skipping catalog, already being processed"
+msgstr ""
 
 msgid "Catalog Cleaned"
 msgstr ""
@@ -5424,9 +5561,6 @@ msgstr ""
 msgid "Reading Catalog: \"%s\""
 msgstr ""
 
-msgid "Skipping catalog, already being processed"
-msgstr ""
-
 msgid "Look for missing file media entries"
 msgstr ""
 
@@ -5444,9 +5578,6 @@ msgstr ""
 msgid "Start verifying media related to Catalog entries"
 msgstr ""
 
-msgid "Start scanning folders"
-msgstr ""
-
 msgid "Start searching new media art"
 msgstr ""
 
@@ -5455,6 +5586,9 @@ msgstr ""
 
 msgid ""
 "Update Label information and fetch details using the MusicBrainz plugin"
+msgstr ""
+
+msgid "Updating counts"
 msgstr ""
 
 msgid "Update table mapping, counts and delete garbage data"
@@ -5522,6 +5656,15 @@ msgid "Created %s user %s with password %s"
 msgstr ""
 
 msgid "User creation failed"
+msgstr ""
+
+msgid "Check the .htaccess files against their .htaccess.dist"
+msgstr ""
+
+msgid "List the .htaccess files that need updating"
+msgstr ""
+
+msgid "The .htaccess files are up to date"
 msgstr ""
 
 msgid ""
@@ -5595,9 +5738,6 @@ msgstr ""
 msgid "List all pluggable modules and their installed state"
 msgstr ""
 
-msgid "Plugins"
-msgstr ""
-
 msgid "Users List"
 msgstr ""
 
@@ -5656,6 +5796,10 @@ msgstr ""
 msgid "Update the config file"
 msgstr ""
 
+msgid ""
+"Some .htaccess files are out of date, run admin:checkHtaccess to list them"
+msgstr ""
+
 msgid "Running in Write Mode. Make sure you've tested first!"
 msgstr ""
 
@@ -5678,6 +5822,14 @@ msgstr ""
 
 msgid ""
 "Your database is missing these tables. Use -e|--execute to recreate them"
+msgstr ""
+
+msgid "Missing database columns and indexes have been created"
+msgstr ""
+
+msgid ""
+"Your database is missing these columns or indexes. Use -e|--execute to "
+"recreate them"
 msgstr ""
 
 #, php-format
@@ -6073,9 +6225,6 @@ msgstr ""
 msgid "%d rows restored, %d album/artist/podcast rows rebuilt"
 msgstr ""
 
-msgid "Updating counts"
-msgstr ""
-
 #, php-format
 msgid "%d rows would be restored (dry-run)"
 msgstr ""
@@ -6387,6 +6536,15 @@ msgstr ""
 msgid "MusicBrainz ID (Album)"
 msgstr ""
 
+msgid "Playable"
+msgstr ""
+
+msgid "My Favorite Folders"
+msgstr ""
+
+msgid "Parent Folder"
+msgstr ""
+
 msgid "public"
 msgstr ""
 
@@ -6520,9 +6678,6 @@ msgstr ""
 msgid "Ampache podcast subscriptions"
 msgstr ""
 
-msgid "Advanced Share"
-msgstr ""
-
 msgid "Temporary direct link"
 msgstr ""
 
@@ -6569,15 +6724,6 @@ msgstr ""
 msgid " Stars"
 msgstr ""
 
-#, php-format
-msgid "%d vote"
-msgid_plural "%d votes"
-msgstr[0] ""
-msgstr[1] ""
-
-msgid "Average from all users"
-msgstr ""
-
 msgid "not rated yet"
 msgstr "ikke ratet enda"
 
@@ -6586,6 +6732,15 @@ msgid "%s of 5"
 msgstr "%s av 5"
 
 msgid "Current rating"
+msgstr ""
+
+#, php-format
+msgid "%d vote"
+msgid_plural "%d votes"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Average from all users"
 msgstr ""
 
 msgid "Unfavorite"
@@ -6835,24 +6990,6 @@ msgstr ""
 msgid "Unknown Artist"
 msgstr ""
 
-msgid "Amazon art search"
-msgstr ""
-
-msgid "Amazon base url"
-msgstr ""
-
-msgid "Amazon max results pages"
-msgstr ""
-
-msgid "Amazon Access Key ID"
-msgstr ""
-
-msgid "Amazon Secret Access Key"
-msgstr ""
-
-msgid "Amazon associate tag"
-msgstr ""
-
 msgid "Sonic similarity from an AudioMuse-AI server"
 msgstr ""
 
@@ -6887,9 +7024,6 @@ msgid "Plugin CSS order"
 msgstr ""
 
 msgid "Catalog favorites media row display"
-msgstr ""
-
-msgid "Get lyrics from ChartLyrics"
 msgstr ""
 
 msgid "Song preview from Deezer"
@@ -7169,6 +7303,9 @@ msgstr ""
 msgid "Stream control bandwidth history (days)"
 msgstr ""
 
+msgid "Stream control maximal bandwidth per IP (month)"
+msgstr ""
+
 msgid "Control hits per user"
 msgstr ""
 
@@ -7176,6 +7313,9 @@ msgid "Stream control maximal hits"
 msgstr ""
 
 msgid "Stream control hits history (days)"
+msgstr ""
+
+msgid "Stream control maximal hits per IP"
 msgstr ""
 
 msgid "Control time per user"
@@ -7187,13 +7327,22 @@ msgstr ""
 msgid "Stream control time history (days)"
 msgstr ""
 
+msgid "Stream control maximal time per IP (minutes)"
+msgstr ""
+
+msgid "Telegram share"
+msgstr ""
+
 msgid "TheAudioDb metadata integration"
 msgstr ""
 
 msgid "TheAudioDb API key"
 msgstr ""
 
-msgid "Twitter share"
+msgid "X (Twitter) share"
+msgstr ""
+
+msgid "WhatsApp share"
 msgstr ""
 
 msgid "URL shorteners on shared links with YOURLS"
@@ -7229,9 +7378,6 @@ msgstr ""
 msgid "URL is invalid, must be mms://, https:// or http://"
 msgstr ""
 
-msgid "User set"
-msgstr ""
-
 msgid "Share Edit"
 msgstr ""
 
@@ -7239,9 +7385,6 @@ msgid "Track MusicBrainzID"
 msgstr ""
 
 msgid "User avatar"
-msgstr ""
-
-msgid "Username is required"
 msgstr ""
 
 msgid "Afar"
@@ -7938,8 +8081,140 @@ msgstr ""
 msgid "Home Dashboard"
 msgstr ""
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
+#: Search::BASE_TYPES
+msgid "after"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "contains"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not contain"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not equal"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not match regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not sound like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "ends with"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "equals"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has loved"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has not rated"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 1 star"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 5 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is false"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is true"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "matches regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "sounds like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "starts with"
 msgstr ""
 
 # This file lists all translatable strings from the Ampache preference table
@@ -8420,11 +8695,31 @@ msgid "Download Rate Limit"
 msgstr ""
 
 #: Ampache preference description
+msgid "Hide low rated albums and artists from browse, random picks and stats"
+msgstr ""
+
+#: Ampache preference description
+msgid "Hide albums and artists rated this many stars or fewer"
+msgstr ""
+
+#: Ampache preference description
 msgid "Always show the rightbar"
 msgstr ""
 
 #: Ampache preference description
+msgid "Rotate the api key and stream token when the account password changes"
+msgstr ""
+
+#: Ampache preference description
 msgid "Share links default expiration days (0=never)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share Access Level"
+msgstr ""
+
+#: Ampache preference description
+msgid "Share text posted with the link"
 msgstr ""
 
 #: Ampache preference description
@@ -8556,6 +8851,11 @@ msgid "Website Title"
 msgstr ""
 
 #: Ampache preference description
+msgid ""
+"Skip songs rated this many stars or fewer when playing an album (0 is off)"
+msgstr ""
+
+#: Ampache preference description
 msgid "Artist slideshow inactivity time"
 msgstr ""
 
@@ -8678,6 +8978,10 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid ""
 "Remove tracks before the current playlist item in the webplayer when played"
 msgstr ""
@@ -8727,6 +9031,10 @@ msgid "Metadata"
 msgstr ""
 
 #: Ampache preference subcategory
+msgid "Mpd"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Notification"
 msgstr ""
 
@@ -8743,9 +9051,25 @@ msgid "Query"
 msgstr ""
 
 #: Ampache preference subcategory
+msgid "Security"
+msgstr ""
+
+#: Ampache preference subcategory
 msgid "Sidebar"
 msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Upnp"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
 msgstr ""

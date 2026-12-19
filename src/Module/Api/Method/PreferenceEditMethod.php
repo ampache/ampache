@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -101,7 +102,7 @@ final class PreferenceEditMethod implements MethodInterface
         }
 
         foreach (['filter', 'value'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -124,7 +125,16 @@ final class PreferenceEditMethod implements MethodInterface
             );
         }
 
-        if (!Preference::update($prefName, $userId, $input['value'], $all, $default)) {
+        // a value must fit the preference type, and a boolean is stored as 0 or 1
+        $value = $input['value'];
+        if ($preference[0]['type'] === 'integer') {
+            $value = filter_var($value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+        } elseif ($preference[0]['type'] === 'boolean') {
+            $value = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            $value = ($value === null) ? null : (int) $value;
+        }
+
+        if ($value === null || !Preference::update($prefName, $userId, $value, $all, $default)) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,

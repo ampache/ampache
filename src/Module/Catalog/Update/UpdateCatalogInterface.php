@@ -41,6 +41,7 @@ interface UpdateCatalogInterface
         bool $updateInfo,
         bool $optimizeDatabase,
         bool $collectGarbage,
+        bool $skipGarbage,
         bool $scanFolders,
         string $catalogType,
         ?string $catalogName,

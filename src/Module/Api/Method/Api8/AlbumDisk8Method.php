@@ -91,7 +91,7 @@ final class AlbumDisk8Method implements MethodInterface
         }
 
         $albumDisk = $this->modelFactory->createAlbumDisk((int) $objectId);
-        if ($albumDisk->isNew()) {
+        if ($albumDisk->isNew() || !$albumDisk->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 

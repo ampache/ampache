@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -88,14 +89,16 @@ final class ShareMethod implements MethodInterface
             return $response;
         }
 
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
         }
 
         $objectId = (int) $input['filter'];
-        if ($this->shareRepository->findById($objectId) === null) {
+        $share    = $this->shareRepository->findById($objectId);
+        // API8 refuses a share the caller may not see like one that is not there, as it lists none of them
+        if ($share === null || ($apiVersion === 8 && !$share->isAccessible($user))) {
             throw new ResultEmptyException(
                 (string) $objectId
             );

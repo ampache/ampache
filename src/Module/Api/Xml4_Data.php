@@ -747,7 +747,7 @@ class Xml4_Data
                 $field = $metadata->getField();
 
                 if ($field !== null) {
-                    $meta_name = str_replace([' ', '(', ')', '/', '\\', '#'], '_', $field->getName());
+                    $meta_name = Api::xml_element_name($field->getName());
                     $string .= "\t<" . $meta_name . "><![CDATA[" . $metadata->getData() . "]]></" . $meta_name . ">\n";
                 }
             }

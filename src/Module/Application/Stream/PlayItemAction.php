@@ -62,47 +62,21 @@ final class PlayItemAction extends AbstractStreamAction
             return null;
         }
 
-        $object_type = $_REQUEST['object_type'] ?? '';
-        if ($object_type === 'browse') {
-            $browse     = $this->browseFactory->create((int) Core::get_get('object_id'));
-            $objectIds  = [];
-            $objectType = null;
-            $saved      = $browse->get_saved();
-            if ($saved !== [] && is_array($saved[0])) {
-                // search data is stored in arrays
-                foreach ($saved as $item) {
-                    if (isset($item['object_id'])) {
-                        $objectIds[] = $item['object_id'];
-                    }
-
-                    if (
-                        !$objectType
-                        && isset($item['object_type']) && (
-                            ($item['object_type'] instanceof LibraryItemEnum && in_array($item['object_type']->value, ['album', 'artist', 'song']))
-                            || (is_string($item['object_type']) && in_array($item['object_type'], ['album', 'artist', 'song'], true))
-                        )
-                    ) {
-                        $objectType = ($item['object_type'] instanceof LibraryItemEnum)
-                            ? $item['object_type']
-                            : LibraryItemEnum::tryFrom($item['object_type']);
-                    }
-                }
-            } else {
-                // other browse types store int lists
-                $objectIds  = $saved;
-                $objectType = LibraryItemEnum::tryFrom($browse->get_type());
-            }
-        } else {
-            $objectType = LibraryItemEnum::tryFrom($_REQUEST['object_type'] ?? '');
-            $objectIds  = explode(',', Core::get_get('object_id'));
-        }
-
-        if ($objectType === null) {
+        $user       = $gatekeeper->getUser();
+        $mediaIds   = [];
+        $objectIds  = [];
+        $objectType = LibraryItemEnum::tryFrom($_REQUEST['object_type'] ?? '');
+        if (($_REQUEST['object_type'] ?? '') === 'browse') {
+            $browse = $this->browseFactory->create((int) Core::get_get('object_id'));
+            // the browse's own type still decides below whether album and disk results skip their low rated songs
+            $objectType = LibraryItemEnum::tryFrom($browse->get_type());
+            $mediaIds   = $browse->get_medias();
+        } elseif ($objectType === null) {
             return null;
+        } else {
+            $objectIds = explode(',', Core::get_get('object_id'));
         }
 
-        $user     = $gatekeeper->getUser();
-        $mediaIds = [];
         foreach ($objectIds as $object_id) {
             $item = $this->libraryItemLoader->load(
                 $objectType,

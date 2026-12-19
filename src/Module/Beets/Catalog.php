@@ -45,7 +45,6 @@ use Ampache\Repository\Model\Video;
 abstract class Catalog extends \Ampache\Module\Catalog\Catalog
 {
     protected int $addedSongs = 0;
-    protected string $description;
 
     // command which provides the list of all songs
     protected string $listCommand;
@@ -134,11 +133,7 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
         if ($this->checkSong($song)) {
             debug_event(self::class, 'Skipping existing song ' . $song['file'], 5);
         } else {
-            $album_artist_id = (isset($song['album_artist']))
-                ? Artist::check($song['album_artist'], $song['mb_albumartistid'] ?? null)
-                : null;
-            $album_id         = Album::check($song['catalog'], $song['album'], $song['year'], $song['mbid'] ?? null, $song['mb_releasegroupid'] ?? null, $album_artist_id, $song['release_type'] ?? null, $song['release_status'] ?? null, $song['original_year'] ?? null, $song['barcode'] ?? null, $song['catalog_number'] ?? null, $song['version'] ?? null);
-            $song['album_id'] = $album_id;
+            $song['album_id'] = $this->checkAlbum($song);
             $songId           = $this->insertSong($song);
             if (
                 $this->getMetadataManager()->isCustomMetadataEnabled()
@@ -205,15 +200,6 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
     public function count_scan_folders(?Interactor $interactor = null): void {}
 
     /**
-     * get_description
-     * This returns the description of this catalog
-     */
-    public function get_description(): string
-    {
-        return $this->description;
-    }
-
-    /**
      * get_rel_path
      */
     public function get_rel_path(string $file_path): string
@@ -268,7 +254,7 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
      */
     public function prepare_media(Podcast_Episode|Video|Song $media): array
     {
-        debug_event(self::class, 'Play: Started remote stream - ' . $media->file, 5);
+        debug_event(self::class, 'Play: Started remote stream - ' . $media->file, 4);
 
         return [
             'file_path' => (string) $media->file,
@@ -304,7 +290,7 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
      */
     public function verify_catalog_proc(?int $limit = 0, ?Interactor $interactor = null): int
     {
-        debug_event(self::class, 'Verify: Starting on ' . $this->name, 5);
+        debug_event(self::class, 'Verify: Starting on ' . $this->name, 4);
         set_time_limit(0);
 
         $date   = time();
@@ -328,7 +314,11 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
         $beetsSong['album_id'] = $song->album;
 
         if ($song->isNew() === false) {
-            $song->update($beetsSong);
+            // beets sends names where Song::update takes ids, so "10cc" re-filed the song onto artist 10
+            $data            = $beetsSong;
+            $data['artist']  = (int) Artist::check((string) $beetsSong['artist'], (string) ($beetsSong['mb_artistid'] ?? ''));
+            $data['album']   = $this->checkAlbum($beetsSong + ['catalog' => $this->id]);
+            $song->update($data);
             if ($this->getMetadataManager()->isCustomMetadataEnabled()) {
                 $this->updateMetadata($song, $beetsSong);
             }
@@ -419,9 +409,28 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
                 ? sprintf('%d - %s', $count, scrub_out($this->getVirtualSongPath($song)))
                 : $count;
 
-            // ignoreTicker also marks the final, run-closing update, so give that one more time on screen
-            Ui::update_text($label, $value, $ignoreTicker ? 10000 : 5000);
+            // ignoreTicker also marks the final, run-closing update, which stays on screen until clicked away
+            Ui::update_text($label, $value, $ignoreTicker ? 0 : 5000);
         }
+    }
+
+    /**
+     * The album a beets song belongs to, found or created the same way whether the song is added or verified
+     * @param array<string, mixed> $song
+     */
+    private function checkAlbum(array $song): int
+    {
+        $album_artist_id = (isset($song['albumartist']) && $song['albumartist'] !== '')
+            ? Artist::check($song['albumartist'], $song['mb_albumartistid'] ?? null)
+            : null;
+        // the command line handler sends every field as a string, where Album::check takes typed arguments
+        $text          = static fn(string $key): ?string => (isset($song[$key])) ? (string) $song[$key] : null;
+        $original_year = null;
+        if (is_numeric($song['original_year'] ?? null)) {
+            $original_year = (int) $song['original_year'];
+        }
+
+        return Album::check((int) $song['catalog'], (string) ($song['album'] ?? ''), (int) ($song['year'] ?? 0), $text('mb_albumid'), $text('mb_releasegroupid'), $album_artist_id, $text('release_type'), $text('release_status'), $original_year, $text('barcode'), $text('catalog_number'), $text('version'));
     }
 
     private function getMetadataManager(): MetadataManagerInterface

@@ -246,7 +246,7 @@ final class RefreshUpdatedAction extends AbstractEditAction
                     (bool) AmpConfig::get('directplay'),
                     Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER),
                     (!AmpConfig::get('use_auth') || Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)) && (bool) AmpConfig::get('sociable'),
-                    (!AmpConfig::get('use_auth') || Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)) && canEditArtist($libitem, $gatekeeper->getUserId()),
+                    (!AmpConfig::get('use_auth') || Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)) && $gatekeeper->mayEditUpload($libitem->get_user_owner()),
                     (!AmpConfig::get('use_auth') || Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)) && Catalog::can_remove($libitem)
                 )->render();
                 break;

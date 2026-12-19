@@ -41,4 +41,47 @@ class SongQueryTest extends TestCase
 
         self::assertSame('`artist`.`name` ASC, `song`.`title` ,', $sql);
     }
+
+    public function testPlayedByFilterSelectsSongsTheUserPlayed(): void
+    {
+        $query = new Query(0, false);
+        $query->set_filter('played_by', 7);
+
+        $sql = (new SongQuery())->get_sql_filter($query, 'played_by', 7);
+
+        self::assertStringContainsString("`object_type` = 'song'", $sql);
+        self::assertStringContainsString('AND `user` = 7', $sql);
+    }
+
+    public function testPlayedFilterTakesOneOrZero(): void
+    {
+        $query = new Query(0, false);
+        $song  = new SongQuery();
+
+        self::assertSame(' `song`.`last_played` > 0 AND ', $song->get_sql_filter($query, 'played', 1));
+        self::assertSame(' COALESCE(`song`.`last_played`, 0) = 0 AND ', $song->get_sql_filter($query, 'played', 0));
+        self::assertSame('', $song->get_sql_filter($query, 'played', 5));
+    }
+
+    public function testPlaySortsCountOnlyThePlaysTheFiltersSelect(): void
+    {
+        $query = new Query(0, false);
+        $query->set_filter('played_by', 7);
+        $query->set_filter('played_gt', 1700000000);
+
+        $sql = (new SongQuery())->get_sql_sort($query, 'play_count', 'DESC');
+
+        self::assertStringContainsString('COUNT(*)', $sql);
+        self::assertStringContainsString('`object_count`.`user` = 7', $sql);
+        self::assertStringContainsString('`object_count`.`date` >= 1700000000', $sql);
+    }
+
+    public function testPlaySortsReadTheSongTotalsWhenNothingNarrowsThePlays(): void
+    {
+        $query = new Query(0, false);
+        $song  = new SongQuery();
+
+        self::assertSame('`song`.`last_played` DESC,', $song->get_sql_sort($query, 'play_date', 'DESC'));
+        self::assertSame('`song`.`total_count` DESC,', $song->get_sql_sort($query, 'play_count', 'DESC'));
+    }
 }

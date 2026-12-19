@@ -18,7 +18,11 @@
             "averagerating": null,
             "playcount": 1,
             "last_played": null,
-            "catalog": "68"
+            "catalog": "68",
+            "addition_time": 1766102000,
+            "update_time": 1766102000,
+            "release_date": 0,
+            "skipcount": 0
         },
         {
             "id": "1470",
@@ -36,7 +40,11 @@
             "averagerating": null,
             "playcount": 0,
             "last_played": null,
-            "catalog": "68"
+            "catalog": "68",
+            "addition_time": 1766102000,
+            "update_time": 1766102000,
+            "release_date": 0,
+            "skipcount": 0
         }
     ]
 }

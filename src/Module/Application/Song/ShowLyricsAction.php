@@ -30,8 +30,6 @@ use Ampache\Gui\Song\LyricsView;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Exception\ObjectNotFoundException;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
@@ -67,8 +65,7 @@ final readonly class ShowLyricsAction implements ApplicationActionInterface
             throw new ObjectNotFoundException($song_id);
         }
 
-        $mayEdit = $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            || $user->getId() === $song->get_user_owner();
+        $mayEdit = $gatekeeper->mayEditUpload($song->get_user_owner());
 
         $body = $request->getParsedBody();
         if (is_array($body) && isset($body['lyrics_action'])) {

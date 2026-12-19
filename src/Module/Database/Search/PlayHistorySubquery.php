@@ -43,6 +43,8 @@ use Ampache\Config\ConfigurationKeyEnum;
  */
 final class PlayHistorySubquery
 {
+    // Each builder selects `object_id` + 0 so MariaDB cannot split the grouped derived table into a per-row lookup.
+
     /**
      * COUNT of plays grouped per object/user. Columns: object_id, object_type, user, total.
      *
@@ -50,14 +52,36 @@ final class PlayHistorySubquery
      */
     public static function count(string $type, array $countTypes, ?int $userId): string
     {
-        $oc = "SELECT `object_id`, `object_type`, `user`, COUNT(`object_id`) AS `total` FROM `object_count` WHERE `object_count`.`object_type` = '" . $type . "' AND " . self::_countTypeSql('object_count', $countTypes) . self::_userSql('object_count', $userId) . " GROUP BY `object_id`, `object_type`, `user`";
+        $oc = "SELECT `object_id` + 0 AS `object_id`, `object_type`, `user`, COUNT(`object_id`) AS `total` FROM `object_count` WHERE `object_count`.`object_type` = '" . $type . "' AND " . self::_countTypeSql('object_count', $countTypes) . self::_userSql('object_count', $userId) . " GROUP BY `object_id`, `object_type`, `user`";
         if (!self::usesSummary()) {
             return '(' . $oc . ')';
         }
 
         $summary = "SELECT `object_id`, `object_type`, `user`, `count` AS `total` FROM `object_count_summary` WHERE `object_count_summary`.`object_type` = '" . $type . "' AND " . self::_countTypeSql('object_count_summary', $countTypes) . self::_userSql('object_count_summary', $userId);
 
-        return "(SELECT `object_id`, `object_type`, `user`, SUM(`total`) AS `total` FROM (" . $oc . " UNION ALL " . $summary . ") AS `combined` GROUP BY `object_id`, `object_type`, `user`)";
+        return "(SELECT `object_id` + 0 AS `object_id`, `object_type`, `user`, SUM(`total`) AS `total` FROM (" . $oc . " UNION ALL " . $summary . ") AS `combined` GROUP BY `object_id`, `object_type`, `user`)";
+    }
+
+    /**
+     * Plays of the songs under an album or an artist, totalled. Columns: object_id, total.
+     * An artist owns a song it is the song artist of and every song on an album it is album artist of, once each.
+     * Only the user's own counts are read, so a song nobody counted simply has no row.
+     *
+     * @param 'album'|'artist' $parent
+     * @param list<string> $countTypes
+     */
+    public static function countByParent(string $parent, array $countTypes, int $userId): string
+    {
+        $count = self::count('song', $countTypes, $userId);
+        if ($parent === 'album') {
+            return "(SELECT `song_rollup`.`album` AS `object_id`, SUM(`song_count`.`total`) AS `total` FROM " . $count . " AS `song_count` INNER JOIN `song` AS `song_rollup` ON `song_rollup`.`id` = `song_count`.`object_id` GROUP BY `song_rollup`.`album`)";
+        }
+
+        return "(SELECT `owned`.`artist_id` AS `object_id`, SUM(`owned`.`total`) AS `total` FROM ("
+            . "SELECT `artist_map`.`artist_id`, `song_count`.`object_id` AS `song_id`, `song_count`.`total` FROM " . $count . " AS `song_count` INNER JOIN `artist_map` ON `artist_map`.`object_id` = `song_count`.`object_id` AND `artist_map`.`object_type` = 'song'"
+            . " UNION "
+            . "SELECT `artist_map`.`artist_id`, `song_count`.`object_id` AS `song_id`, `song_count`.`total` FROM " . $count . " AS `song_count` INNER JOIN `song` AS `song_rollup` ON `song_rollup`.`id` = `song_count`.`object_id` INNER JOIN `artist_map` ON `artist_map`.`object_id` = `song_rollup`.`album` AND `artist_map`.`object_type` = 'album'"
+            . ") AS `owned` GROUP BY `owned`.`artist_id`)";
     }
 
     /**
@@ -67,14 +91,14 @@ final class PlayHistorySubquery
      */
     public static function exists(string $type, array $countTypes, ?int $userId): string
     {
-        $oc = "SELECT `object_id`, `object_type`, `user` FROM `object_count` WHERE `object_count`.`object_type` = '" . $type . "' AND " . self::_countTypeSql('object_count', $countTypes) . self::_userSql('object_count', $userId) . " GROUP BY `object_id`, `object_type`, `user`";
+        $oc = "SELECT `object_id` + 0 AS `object_id`, `object_type`, `user` FROM `object_count` WHERE `object_count`.`object_type` = '" . $type . "' AND " . self::_countTypeSql('object_count', $countTypes) . self::_userSql('object_count', $userId) . " GROUP BY `object_id`, `object_type`, `user`";
         if (!self::usesSummary()) {
             return '(' . $oc . ')';
         }
 
         $summary = "SELECT `object_id`, `object_type`, `user` FROM `object_count_summary` WHERE `object_count_summary`.`object_type` = '" . $type . "' AND " . self::_countTypeSql('object_count_summary', $countTypes) . self::_userSql('object_count_summary', $userId);
 
-        return "(SELECT `object_id`, `object_type`, `user` FROM (" . $oc . " UNION ALL " . $summary . ") AS `combined` GROUP BY `object_id`, `object_type`, `user`)";
+        return "(SELECT `object_id` + 0 AS `object_id`, `object_type`, `user` FROM (" . $oc . " UNION ALL " . $summary . ") AS `combined` GROUP BY `object_id`, `object_type`, `user`)";
     }
 
     /**
@@ -100,18 +124,41 @@ final class PlayHistorySubquery
      * MAX play date grouped per object/user. Columns: object_id, object_type, user, date.
      * The summary's `date_to` is the newest date it consolidated, so GREATEST(detail, summary) is exact.
      *
+     * $stopSplit is false where the result is only ever rolled up to a parent, as the plain form is faster there.
+     *
      * @param list<string> $countTypes
      */
-    public static function lastDate(string $type, array $countTypes, ?int $userId): string
+    public static function lastDate(string $type, array $countTypes, ?int $userId, bool $stopSplit = true): string
     {
-        $oc = "SELECT `object_id`, `object_type`, `user`, MAX(`date`) AS `date` FROM `object_count` WHERE `object_count`.`object_type` = '" . $type . "' AND " . self::_countTypeSql('object_count', $countTypes) . self::_userSql('object_count', $userId) . " GROUP BY `object_id`, `object_type`, `user`";
+        $oc = "SELECT `object_id`" . ($stopSplit ? ' + 0 AS `object_id`' : '') . ", `object_type`, `user`, MAX(`date`) AS `date` FROM `object_count` WHERE `object_count`.`object_type` = '" . $type . "' AND " . self::_countTypeSql('object_count', $countTypes) . self::_userSql('object_count', $userId) . " GROUP BY `object_id`, `object_type`, `user`";
         if (!self::usesSummary()) {
             return '(' . $oc . ')';
         }
 
         $summary = "SELECT `object_id`, `object_type`, `user`, MAX(`date_to`) AS `date` FROM `object_count_summary` WHERE `object_count_summary`.`object_type` = '" . $type . "' AND " . self::_countTypeSql('object_count_summary', $countTypes) . self::_userSql('object_count_summary', $userId) . " GROUP BY `object_id`, `object_type`, `user`";
 
-        return "(SELECT `object_id`, `object_type`, `user`, MAX(`date`) AS `date` FROM (" . $oc . " UNION ALL " . $summary . ") AS `combined` GROUP BY `object_id`, `object_type`, `user`)";
+        return "(SELECT `object_id`" . ($stopSplit ? ' + 0 AS `object_id`' : '') . ", `object_type`, `user`, MAX(`date`) AS `date` FROM (" . $oc . " UNION ALL " . $summary . ") AS `combined` GROUP BY `object_id`, `object_type`, `user`)";
+    }
+
+    /**
+     * Newest play or skip date of the songs under an album or an artist, owned as `countByParent()` has it.
+     * Columns: object_id, date.
+     *
+     * @param 'album'|'artist' $parent
+     * @param list<string> $countTypes
+     */
+    public static function lastDateByParent(string $parent, array $countTypes, int $userId): string
+    {
+        $last = self::lastDate('song', $countTypes, $userId);
+        if ($parent === 'album') {
+            return "(SELECT `song_rollup`.`album` AS `object_id`, MAX(`song_last`.`date`) AS `date` FROM " . $last . " AS `song_last` INNER JOIN `song` AS `song_rollup` ON `song_rollup`.`id` = `song_last`.`object_id` GROUP BY `song_rollup`.`album`)";
+        }
+
+        return "(SELECT `owned`.`artist_id` AS `object_id`, MAX(`owned`.`date`) AS `date` FROM ("
+            . "SELECT `artist_map`.`artist_id`, `song_last`.`date` FROM " . $last . " AS `song_last` INNER JOIN `artist_map` ON `artist_map`.`object_id` = `song_last`.`object_id` AND `artist_map`.`object_type` = 'song'"
+            . " UNION ALL "
+            . "SELECT `artist_map`.`artist_id`, `song_last`.`date` FROM " . $last . " AS `song_last` INNER JOIN `song` AS `song_rollup` ON `song_rollup`.`id` = `song_last`.`object_id` INNER JOIN `artist_map` ON `artist_map`.`object_id` = `song_rollup`.`album` AND `artist_map`.`object_type` = 'album'"
+            . ") AS `owned` GROUP BY `owned`.`artist_id`)";
     }
 
     /**
@@ -123,7 +170,7 @@ final class PlayHistorySubquery
      */
     public static function lastSongDateBy(string $parent, array $countTypes, ?int $userId): string
     {
-        return "(SELECT `parent_song`.`" . $parent . "` AS `object_id`, '" . $parent . "' AS `object_type`, `song_date`.`user`, MAX(`song_date`.`date`) AS `date` FROM " . self::lastDate('song', $countTypes, $userId) . " AS `song_date` INNER JOIN `song` AS `parent_song` ON `parent_song`.`id` = `song_date`.`object_id` GROUP BY `parent_song`.`" . $parent . "`, `song_date`.`user`)";
+        return "(SELECT `parent_song`.`" . $parent . "` + 0 AS `object_id`, '" . $parent . "' AS `object_type`, `song_date`.`user`, MAX(`song_date`.`date`) AS `date` FROM " . self::lastDate('song', $countTypes, $userId, false) . " AS `song_date` INNER JOIN `song` AS `parent_song` ON `parent_song`.`id` = `song_date`.`object_id` GROUP BY `parent_song`.`" . $parent . "`, `song_date`.`user`)";
     }
 
     /**

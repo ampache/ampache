@@ -29,9 +29,8 @@ use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
-use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Stats;
-use Ampache\Module\Statistics\Userflag;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\Model\User;
@@ -45,6 +44,7 @@ final class Stats3Method implements MethodInterface
     public function __construct(
         private AlbumRepositoryInterface $albumRepository,
         private StreamFactoryInterface $streamFactory,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -101,11 +101,11 @@ final class Stats3Method implements MethodInterface
 
         $results = [];
         if ($type == "newest") {
-            $results = Stats::get_newest("album", $limit, $offset, 0, $user);
+            $results = $this->statsListBuilder->newest("album", $limit, $offset, 0, $user);
         } elseif ($type == "highest") {
-            $results = Rating::get_highest("album", $limit, $offset, $user->getId());
+            $results = $this->statsListBuilder->highest("album", $limit, $offset, $user->getId());
         } elseif ($type == "frequent") {
-            $results = Stats::get_top("album", $limit, 0, $offset, $user);
+            $results = $this->statsListBuilder->top("album", $limit, 0, $offset, $user);
         } elseif ($type == "recent") {
             if (!empty($username)) {
                 if ($user->isNew()) {
@@ -114,10 +114,10 @@ final class Stats3Method implements MethodInterface
                     $results = $user->get_recently_played('album', $limit);
                 }
             } else {
-                $results = Stats::get_recent('album', $limit, $offset);
+                $results = $this->statsListBuilder->recent('album', $limit, $offset);
             }
         } elseif ($type == "flagged") {
-            $results = Userflag::get_latest('album');
+            $results = $this->statsListBuilder->flagged('album');
         } else {
             if (!$limit) {
                 $limit = AmpConfig::get_int('popular_threshold', 10);

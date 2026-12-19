@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api5;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -37,6 +38,7 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\library_item;
+use Ampache\Repository\Model\playlist_object;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -91,14 +93,14 @@ final class Rate5Method implements MethodInterface
         }
 
         foreach (['type', 'id', 'rating'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || Api::parameter_exists($input, [$parameter]) !== true) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
             }
         }
 
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $object_id = (int) $input['id'];
         $rating    = (string) $input['rating'];
 
@@ -129,6 +131,14 @@ final class Rate5Method implements MethodInterface
         /** @var library_item $item */
         $item = new $className($object_id);
         if ($item->isNew()) {
+            throw new ResultEmptyException(
+                (string) $object_id,
+                'id'
+            );
+        }
+
+        // a private list you cannot see answers like an id that does not exist
+        if ($item instanceof playlist_object && !$item->isVisible($user)) {
             throw new ResultEmptyException(
                 (string) $object_id,
                 'id'

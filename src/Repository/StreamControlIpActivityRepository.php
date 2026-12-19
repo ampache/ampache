@@ -53,7 +53,7 @@ final readonly class StreamControlIpActivityRepository implements StreamControlI
                 [time() - (86400 * self::MAX_RETENTION_DAYS)]
             );
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbage error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );

@@ -25,8 +25,11 @@ declare(strict_types=1);
 
 namespace Ampache\Gui\Song;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\Api\Ajax;
 use Ampache\Module\Application\Song\ShowLyricsAction;
+use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\System\Core;
 use Ampache\Repository\Model\LyricsSourceEnum;
 use Ampache\Repository\Model\Song;
@@ -132,6 +135,31 @@ final class LyricsView extends AbstractView
         $url = $this->lyrics['url'] ?? null;
 
         return ($url === '') ? null : $url;
+    }
+
+    /**
+     * Play, play next and play last as html buttons; none when direct play is off.
+     *
+     * @return list<string>
+     */
+    public function getPlayActions(): array
+    {
+        if (!AmpConfig::get_bool('directplay')) {
+            return [];
+        }
+
+        $songId = $this->song->getId();
+        $url    = '?page=stream&action=directplay&object_type=song&object_id=' . $songId;
+        $result = [Ajax::button_with_text($url, 'play_circle', T_('Play'), 'play_song_' . $songId)];
+        if (Stream_Playlist::check_autoplay_next()) {
+            $result[] = Ajax::button_with_text($url . '&playnext=true', 'menu_open', T_('Play next'), 'nextplay_song_' . $songId);
+        }
+
+        if (Stream_Playlist::check_autoplay_append()) {
+            $result[] = Ajax::button_with_text($url . '&append=true', 'low_priority', T_('Play last'), 'addplay_song_' . $songId);
+        }
+
+        return $result;
     }
 
     public function getRefreshUrl(): string

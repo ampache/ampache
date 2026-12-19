@@ -46,7 +46,7 @@ class PlaylistLoaderTest extends TestCase
 
         $this->playlistRepository->expects(static::once())
             ->method('findEditableIds')
-            ->with($userId)
+            ->with($userId, false)
             ->willReturn([7, 42]);
 
         $this->modelFactory->expects(static::exactly(2))
@@ -73,13 +73,23 @@ class PlaylistLoaderTest extends TestCase
         $this->subject->loadByUserId(21);
     }
 
+    public function testLoadByUserIdPassesTheAdminFlagToTheRepository(): void
+    {
+        $this->playlistRepository->expects(static::once())
+            ->method('findEditableIds')
+            ->with(21, true)
+            ->willReturn([]);
+
+        self::assertSame([], $this->subject->loadByUserId(21, true));
+    }
+
     public function testLoadByUserIdReturnsEmptyArrayWhenUserHasNoPlaylists(): void
     {
         $userId = 21;
 
         $this->playlistRepository->expects(static::once())
             ->method('findEditableIds')
-            ->with($userId)
+            ->with($userId, false)
             ->willReturn([]);
 
         $this->modelFactory->expects(static::never())

@@ -29,6 +29,7 @@ use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
@@ -48,7 +49,7 @@ final class Stream4Method implements MethodInterface
      *
      * id = (string) $song_id|$podcast_episode_id
      * type = (string) 'song'|'podcast'
-     * bitrate = (integer) max bitrate for transcoding in bytes (e.g 192000=192Kb)
+     * bitrate = (integer) max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps)
      * format = (string) 'mp3'|'ogg', etc use 'raw' to skip transcoding SONG ONLY
      * offset = (integer) time offset in seconds
      * length = (integer) 0,1 // ask for an estimated Content-Length; unreliable unless the transcode is cached
@@ -99,6 +100,8 @@ final class Stream4Method implements MethodInterface
         if ($timeOffset) {
             $params .= '&frame=' . $timeOffset;
         }
+
+        $params .= Stream::get_user_session_param($user);
 
         $url = '';
         if ($type == 'song') {

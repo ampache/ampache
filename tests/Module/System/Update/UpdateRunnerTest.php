@@ -31,6 +31,7 @@ use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\System\Update\Migration\MigrationInterface;
 use Ampache\Repository\UpdateInfoRepositoryInterface;
 use ArrayIterator;
+use PDOStatement;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,6 +46,80 @@ class UpdateRunnerTest extends TestCase
     private LoggerInterface&MockObject $logger;
     private UpdateRunner $subject;
     private UpdateInfoRepositoryInterface&MockObject $updateInfoRepository;
+
+    public function testRunColumnCheckAddsAMissingColumnWhenAsked(): void
+    {
+        $migration = $this->createMock(MigrationInterface::class);
+        $migration->method('getSchemaMigrations')->willReturn(new ArrayIterator(['column song.file_sort' => 'some-sql']));
+
+        $this->connection->expects(static::exactly(2))
+            ->method('query')
+            ->willReturnCallback(function (string $sql): PDOStatement {
+                if ($sql === 'SELECT `file_sort` FROM `song` LIMIT 0') {
+                    throw new QueryFailedException();
+                }
+
+                self::assertSame('some-sql', $sql);
+
+                return $this->createMock(PDOStatement::class);
+            });
+
+        self::assertSame('column song.file_sort', $this->subject->runSchemaCheck(new ArrayIterator([['migration' => $migration]]), true, 851002)->current());
+    }
+
+    public function testRunColumnCheckReportsAMissingColumnWithoutAddingIt(): void
+    {
+        $migration = $this->createMock(MigrationInterface::class);
+        $migration->method('getSchemaMigrations')->willReturn(new ArrayIterator(['column song.file_sort' => 'some-sql']));
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with('SELECT `file_sort` FROM `song` LIMIT 0')
+            ->willThrowException(new QueryFailedException());
+
+        self::assertSame('column song.file_sort', $this->subject->runSchemaCheck(new ArrayIterator([['migration' => $migration]]), false, 851002)->current());
+    }
+
+    public function testRunColumnCheckSkipsAColumnThatExists(): void
+    {
+        $migration = $this->createMock(MigrationInterface::class);
+        $migration->method('getSchemaMigrations')->willReturn(new ArrayIterator(['column song.file_sort' => 'some-sql']));
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with('SELECT `file_sort` FROM `song` LIMIT 0');
+
+        self::assertNull($this->subject->runSchemaCheck(new ArrayIterator([['migration' => $migration]]), true, 851002)->current());
+    }
+
+    public function testRunSchemaCheckLooksUpAnIndexInTheInformationSchema(): void
+    {
+        $migration = $this->createMock(MigrationInterface::class);
+        $migration->method('getSchemaMigrations')->willReturn(new ArrayIterator(['index tag_map.tag_object_IDX' => 'some-sql']));
+
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->method('fetchColumn')->willReturn(false);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(static::stringContains('INDEX_NAME'), ['tag_map', 'tag_object_IDX'])
+            ->willReturn($statement);
+
+        self::assertSame('index tag_map.tag_object_IDX', $this->subject->runSchemaCheck(new ArrayIterator([['migration' => $migration]]), false, 851001)->current());
+    }
+
+    public function testRunSchemaCheckSkipsAnIndexThatExists(): void
+    {
+        $migration = $this->createMock(MigrationInterface::class);
+        $migration->method('getSchemaMigrations')->willReturn(new ArrayIterator(['index tag_map.tag_object_IDX' => 'some-sql']));
+
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->method('fetchColumn')->willReturn('1');
+
+        $this->connection->expects(static::once())->method('query')->willReturn($statement);
+
+        self::assertNull($this->subject->runSchemaCheck(new ArrayIterator([['migration' => $migration]]), true, 851001)->current());
+    }
 
     public function testRunTableCheckReturnsNullIfEverythingIsAlright(): void
     {

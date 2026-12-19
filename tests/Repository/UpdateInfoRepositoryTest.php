@@ -118,6 +118,25 @@ class UpdateInfoRepositoryTest extends TestCase
         );
     }
 
+    public function testRemoveUnknownPluginVersionsIssuesNoStatementForAnEmptyList(): void
+    {
+        $this->connection->expects(static::never())->method('query');
+
+        $this->subject->removeUnknownPluginVersions([]);
+    }
+
+    public function testRemoveUnknownPluginVersionsKeepsTheListedPlugins(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(
+                static::stringContains('`key` NOT IN (?, ?)'),
+                ['Plugin_slskd', 'Plugin_Last.FM']
+            );
+
+        $this->subject->removeUnknownPluginVersions(['slskd', 'Last.FM']);
+    }
+
     public function testSetCountByKeyReplacesTheRow(): void
     {
         $this->connection->expects(static::once())

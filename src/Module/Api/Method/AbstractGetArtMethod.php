@@ -27,10 +27,12 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Art\Art;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -100,7 +102,7 @@ abstract class AbstractGetArtMethod implements MethodInterface
      *     api_format: string,
      *     auth: string,
      * } $input
-     * @throws AccessDeniedException|RequestParamMissingException
+     * @throws AccessDeniedException|RequestParamMissingException|ResultEmptyException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -111,25 +113,27 @@ abstract class AbstractGetArtMethod implements MethodInterface
         int $apiVersion,
     ): ResponseInterface {
         $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($filter === null) {
+        if ($filter === null || ($apiVersion < 8 && Api::parameter_exists(['filter' => $filter], ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );
         }
 
-        if (!array_key_exists('type', $input)) {
+        if (!array_key_exists('type', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['type']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'type')
             );
         }
 
-        $type = (string) $input['type'];
+        $type = strtolower((string) $input['type']);
 
         $this->checkTypeIsEnabled($type);
 
-        $objectId = (int) $filter;
-        $size     = (string) ($input['size'] ?? 'original');
-        $fallback = (array_key_exists('fallback', $input) && (int) $input['fallback'] === 1);
+        // a smartlist id carries a smart_ prefix, which a playlist request may also use
+        $isSmartlist = in_array($type, ['playlist', 'search', 'smartlist'], true) && str_starts_with((string) $filter, 'smart_');
+        $objectId    = (int) str_replace('smart_', '', (string) $filter);
+        $size        = (string) ($input['size'] ?? 'original');
+        $fallback    = (array_key_exists('fallback', $input) && (int) $input['fallback'] === 1);
 
         // confirm the correct data (album_disk is api version 8 only)
         if (
@@ -149,11 +153,15 @@ abstract class AbstractGetArtMethod implements MethodInterface
             return $response;
         }
 
-        $art = $this->resolveArt($type, $objectId, $user);
+        $art = $this->resolveArt(($isSmartlist) ? 'search' : $type, $objectId, $user);
 
         $image = $art->getImage($size, $fallback);
         if ($image === null) {
-            // art not found
+            // art not found; API8 says so in the body, as every other error does
+            if ($apiVersion === 8) {
+                throw new ResultEmptyException((string) $filter);
+            }
+
             return $response->withStatus(404);
         }
 
@@ -203,12 +211,15 @@ abstract class AbstractGetArtMethod implements MethodInterface
         }
 
         if ($type === 'search' || $type === 'smartlist') {
-            $objectId  = (int) str_replace('smart_', '', (string) $objectId);
             $smartlist = $this->modelFactory->createSmartlist($objectId, $user);
             $listitems = $smartlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
+            if ($listitems === []) {
+                return new Art($objectId, $type);
+            }
 
-            if (!Art::has_db($objectId, 'song')) {
+            $item = $listitems[array_rand($listitems)];
+
+            if (!Art::has_db($item['object_id'], 'song')) {
                 $song = $this->modelFactory->createSong($item['object_id']);
 
                 return new Art($song->album, 'album');
@@ -227,8 +238,12 @@ abstract class AbstractGetArtMethod implements MethodInterface
         if ($type === 'playlist' && !Art::has_db($objectId, $type)) {
             $playlist  = $this->modelFactory->createPlaylist($objectId);
             $listitems = $playlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $song      = $this->modelFactory->createSong($item['object_id']);
+            if ($listitems === []) {
+                return new Art($objectId, $type);
+            }
+
+            $item = $listitems[array_rand($listitems)];
+            $song = $this->modelFactory->createSong($item['object_id']);
 
             return new Art($song->album, 'album');
         }

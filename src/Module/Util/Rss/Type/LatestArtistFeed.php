@@ -26,7 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Util\Rss\Type;
 
 use Ampache\Module\Art\Art;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\User;
 use Generator;
@@ -37,6 +37,7 @@ final readonly class LatestArtistFeed extends AbstractGenericRssFeed
     public function __construct(
         private ?User $user,
         private ServerRequestInterface $request,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     protected function getItems(): Generator
@@ -44,7 +45,7 @@ final readonly class LatestArtistFeed extends AbstractGenericRssFeed
         $queryParams = $this->request->getQueryParams();
         $count       = (int) ($queryParams['count'] ?? 10);
         $offset      = (int) ($queryParams['offset'] ?? 0);
-        $ids         = Stats::get_newest('artist', $count, $offset, 0, $this->user);
+        $ids         = $this->statsListBuilder->newest('artist', $count, $offset, 0, $this->user);
 
         foreach ($ids as $artistid) {
             $artist = new Artist($artistid);

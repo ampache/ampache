@@ -118,11 +118,6 @@ final readonly class FolderViewAdapter implements FolderViewAdapterInterface
         );
     }
 
-    public function canShowYear(): bool
-    {
-        return $this->getDisplayYear() > 0;
-    }
-
     public function getAddToPlaylistIcon(): string
     {
         return Ui::get_material_symbol('playlist_add', Ui::get_add_to_list_label());
@@ -263,13 +258,6 @@ final readonly class FolderViewAdapter implements FolderViewAdapterInterface
         );
     }
 
-    public function getDisplayYear(): int
-    {
-        return ((property_exists($this->object, 'original_year')) && $this->configContainer->get('use_original_year') && $this->object->original_year)
-            ? $this->object->original_year ?? 0
-            : (property_exists($this->object, 'year') ? $this->object->year : 0);
-    }
-
     public function getEditButtonTitle(): string
     {
         return T_('Folder Edit');
@@ -377,13 +365,7 @@ final readonly class FolderViewAdapter implements FolderViewAdapterInterface
 
     public function isEditable(): bool
     {
-        return (
-            $this->object_type !== 'folder'
-            && (
-                $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-                || $this->gatekeeper->getUserId() == $this->object->get_user_owner()
-            )
-        );
+        return $this->object_type !== 'folder' && $this->gatekeeper->mayEditUpload($this->object->get_user_owner());
     }
 
     /**

@@ -60,6 +60,9 @@ $expander  = T_('Expand/Collapse'); ?>
             <?php if ($this->showQuickConnect()) { ?>
             <li id="sb_preference_account_quickconnect"><a href="<?php echo $this->e($webPath); ?>/preferences.php?tab=quickconnect"><?php echo T_('QuickConnect'); ?></a></li>
             <?php } ?>
+            <?php if ($this->showWanted()) { ?>
+            <li id="sb_preference_account_wanted"><a href="<?php echo $this->e($webPath); ?>/stats.php?action=wanted&mine=1"><?php echo T_('Wanted'); ?></a></li>
+            <?php } ?>
         </ul>
     </li>
     <?php if ($this->mayManage()) { ?>

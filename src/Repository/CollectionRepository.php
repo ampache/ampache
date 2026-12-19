@@ -65,7 +65,7 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
 
         // A member whose object was deleted is dropped; the collection itself survives
         foreach (Collection::VALID_TYPES as $objectType) {
-            $table        = ($objectType === 'genre') ? 'tag' : $objectType;
+            $table        = Collection::normalizeType($objectType);
             $statements[] = [
                 sprintf(
                     'DELETE FROM `collection_map` WHERE `object_type` = ? AND `object_id` NOT IN (SELECT `id` FROM `%s`);',
@@ -83,7 +83,7 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
             try {
                 $this->connection->query($statement[0], $statement[1]);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement[0],
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -111,6 +111,7 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
     {
         $this->connection->query('DELETE FROM `collection_map` WHERE `collection` = ?;', [$collectionId]);
         $this->connection->query('DELETE FROM `collection` WHERE `id` = ?;', [$collectionId]);
+        $this->connection->query("DELETE FROM `playlist_folder_map` WHERE `object_type` = 'collection' AND `object_id` = ?;", [$collectionId]);
 
         $this->invalidate($collectionId);
     }

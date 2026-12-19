@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Catalog;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Repository\UpdateInfoRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
@@ -140,7 +141,7 @@ final class CatalogCounter implements CatalogCounterInterface
      * A caller that removed or added rows it can measure knows the deltas already, so nothing is scanned.
      * Drift is repaired by CatalogGarbageCollector::collect(), which recounts from the tables.
      */
-    public function adjust(CountableTableEnum $table, int $items, int $time = 0, float $size = 0.0): void
+    public function adjust(CountableTableEnum $table, int $items, int $time = 0, float $size = 0.0, int $catalogId = 0): void
     {
         if ($items === 0 && $time === 0 && $size === 0.0) {
             return;
@@ -150,6 +151,7 @@ final class CatalogCounter implements CatalogCounterInterface
 
         if (!in_array($table, self::MEDIA_TABLES, true)) {
             $this->setStoredCounts([$table->value => max(0, (int) ($stored[$table->value] ?? 0) + $items)]);
+            $this->adjustUserCounts($table, $items, $time, $size, $catalogId);
 
             return;
         }
@@ -164,6 +166,7 @@ final class CatalogCounter implements CatalogCounterInterface
 
         // the map was read before the write, so hand the sum the values that are now stored
         $this->sumMediaTotals(false, array_merge($stored, $moved));
+        $this->adjustUserCounts($table, $items, $time, $size, $catalogId);
     }
 
     public function count(CountableTableEnum $table): int
@@ -172,6 +175,7 @@ final class CatalogCounter implements CatalogCounterInterface
         if (in_array($table, self::MEDIA_TABLES, true)) {
             $totals = $this->refreshMediaTable($table, false);
             $this->sumMediaTotals(false);
+            $this->refreshUserCounts([$table]);
 
             return $totals['items'];
         }
@@ -180,6 +184,7 @@ final class CatalogCounter implements CatalogCounterInterface
 
         // a catalog id of 0 means the whole table, which is the only shape worth caching
         $this->setStoredCount($table->value, $count);
+        $this->refreshUserCounts([$table]);
 
         return $count;
     }
@@ -263,7 +268,12 @@ final class CatalogCounter implements CatalogCounterInterface
     {
         $stored = ($userId > 0)
             ? array_map(intval(...), $this->userRepository->getUserData($userId, null))
-            : $this->updateInfoRepository->getAllCounts();
+            : [];
+
+        // a user the garbage collection has not reached yet reads the server counts instead of zeros
+        if ($stored === []) {
+            $stored = $this->updateInfoRepository->getAllCounts();
+        }
 
         return array_merge(self::SERVER_COUNTS, $stored);
     }
@@ -289,11 +299,91 @@ final class CatalogCounter implements CatalogCounterInterface
         }
     }
 
+    public function refreshUserCounts(array $tables = []): void
+    {
+        $tables = ($tables === []) ? CountableTableEnum::cases() : $tables;
+
+        if (!AmpConfig::get_bool('catalog_filter')) {
+            // without a catalog filter every user sees the server total, so one statement per key covers them all
+            $stored = $this->getStoredCounts(0);
+            foreach ($this->userCountKeys($tables) as $key) {
+                $this->userRepository->setUserDataForAll($key, $stored[$key] ?? 0);
+            }
+
+            return;
+        }
+
+        $catalogDisable = AmpConfig::get_bool('catalog_disable');
+        $mediaChanged   = array_filter($tables, static fn(CountableTableEnum $table): bool => in_array($table, self::MEDIA_TABLES, true)) !== [];
+        foreach ($this->userRepository->getAllIds() as $userId) {
+            // `search`, `user` and `license` carry no catalog, so the filter cannot narrow them
+            foreach ($tables as $table) {
+                if ($table === CountableTableEnum::ALBUM_DISK) {
+                    continue;
+                }
+
+                $filtered = !in_array($table, [CountableTableEnum::SEARCH, CountableTableEnum::USER, CountableTableEnum::LICENSE], true);
+                $this->userRepository->setUserData($userId, $table->value, $this->userRepository->countForUser($table->value, $userId, $filtered));
+            }
+
+            if ($mediaChanged) {
+                $this->refreshUserMediaTotals($userId, $catalogDisable);
+            }
+
+            if (in_array(CountableTableEnum::ALBUM_DISK, $tables, true)) {
+                $this->userRepository->setUserData(
+                    $userId,
+                    CountableTableEnum::ALBUM_DISK->value,
+                    $this->userRepository->countAlbumDisksForCatalogs(Catalog::get_catalogs('', $userId, true))
+                );
+            }
+        }
+    }
+
     public function setStoredCount(string $key, float|int $value): void
     {
         $this->updateInfoRepository->setCountByKey($key, $value);
         // keep the read cache in step with the value we just stored
         $this->countCache[$key] = (int) $value;
+    }
+
+    /**
+     * Moves the `user_data` totals by a known change, recounting only when the filter hides who it applies to
+     */
+    private function adjustUserCounts(CountableTableEnum $table, int $items, int $time, float $size, int $catalogId): void
+    {
+        $isMedia = in_array($table, self::MEDIA_TABLES, true);
+        $deltas  = [$table->value => $items];
+        if ($isMedia) {
+            $deltas += ['items' => $items, 'time' => $time, 'size' => $size];
+        }
+
+        if (!AmpConfig::get_bool('catalog_filter')) {
+            // everyone sees the server total, so the value just stored is copied rather than counted
+            $stored = $this->getStoredCounts(0);
+            foreach (array_keys($deltas) as $key) {
+                $this->userRepository->setUserDataForAll($key, $stored[$key] ?? 0);
+            }
+
+            return;
+        }
+
+        $unscoped = in_array($table, [CountableTableEnum::SEARCH, CountableTableEnum::USER, CountableTableEnum::LICENSE], true);
+        if (!$unscoped && (!$table->hasCatalogColumn() || $catalogId <= 0)) {
+            $this->refreshUserCounts([$table]);
+
+            return;
+        }
+
+        foreach ($deltas as $key => $delta) {
+            if (!$delta) {
+                continue;
+            }
+
+            ($unscoped)
+                ? $this->userRepository->adjustUserDataForAll($key, $delta)
+                : $this->userRepository->adjustUserDataForCatalog($key, $delta, $catalogId);
+        }
     }
 
     /**
@@ -390,6 +480,31 @@ final class CatalogCounter implements CatalogCounterInterface
     }
 
     /**
+     * Rewrites one filtered user's media counts and the `items`, `time` and `size` totals over the catalogs they see
+     */
+    private function refreshUserMediaTotals(int $userId, bool $catalogDisable): void
+    {
+        $catalogIds = Catalog::get_catalogs('', $userId);
+        $items      = 0;
+        $time       = 0;
+        $size       = 0;
+        foreach (self::MEDIA_TABLES as $table) {
+            $totals = ($catalogIds === [])
+                ? ['count' => 0, 'time' => 0, 'size' => 0]
+                : $this->userRepository->getMediaTotals($table->value, $catalogIds, $catalogDisable);
+
+            $items += $totals['count'];
+            $time += $totals['time'];
+            $size += $totals['size'];
+            $this->userRepository->setUserData($userId, $table->value, $totals['count']);
+        }
+
+        $this->userRepository->setUserData($userId, 'items', $items);
+        $this->userRepository->setUserData($userId, 'time', $time);
+        $this->userRepository->setUserData($userId, 'size', $size);
+    }
+
+    /**
      * Stores several totals in one statement, keeping the read cache in step
      *
      * @param array<string, float|int> $counts
@@ -438,5 +553,21 @@ final class CatalogCounter implements CatalogCounterInterface
             'time' => $time,
             'size' => $size,
         ]);
+    }
+
+    /**
+     * The `user_data` keys that follow the given tables, which adds the media totals when a media table moved
+     *
+     * @param list<CountableTableEnum> $tables
+     * @return list<string>
+     */
+    private function userCountKeys(array $tables): array
+    {
+        $keys = array_map(static fn(CountableTableEnum $table): string => $table->value, $tables);
+        if (array_filter($tables, static fn(CountableTableEnum $table): bool => in_array($table, self::MEDIA_TABLES, true)) !== []) {
+            array_push($keys, 'items', 'time', 'size');
+        }
+
+        return array_values(array_unique($keys));
     }
 }

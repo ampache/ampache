@@ -51,7 +51,7 @@ final class AdminUpdateDatabaseCommand extends Command
             ->usage('<bold>  admin:updateDatabase</end> <comment> ## ' . T_('Display database update information') . '</end><eol/>');
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         $updated    = false;
         $interactor = $this->io();
@@ -76,7 +76,7 @@ final class AdminUpdateDatabaseCommand extends Command
             );
             $interactor->eol();
 
-            return;
+            return 1;
         }
 
         // an empty or partial schema has no version to migrate from, so the installer is the only way forward
@@ -87,7 +87,7 @@ final class AdminUpdateDatabaseCommand extends Command
             );
             $interactor->eol();
 
-            return;
+            return 1;
         }
 
         /* HINT: db version string (e.g. 5.2.0 Build: 006) */
@@ -116,6 +116,22 @@ final class AdminUpdateDatabaseCommand extends Command
                     );
                 }
             }
+
+            $missingSchema = $this->updater->checkSchema($execute, $build);
+            if ($missingSchema->valid()) {
+                $interactor->info(
+                    ($execute)
+                        ? T_('Missing database columns and indexes have been created')
+                        : T_('Your database is missing these columns or indexes. Use -e|--execute to recreate them'),
+                    true
+                );
+                foreach ($missingSchema as $schema_name) {
+                    $interactor->info(
+                        sprintf(T_('Missing: %s'), $schema_name),
+                        true
+                    );
+                }
+            }
         } catch (UpdateFailedException $updateFailedException) {
             $interactor->error(
                 sprintf(
@@ -125,7 +141,7 @@ final class AdminUpdateDatabaseCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         // Downgrade higher versions to the correct version
@@ -151,6 +167,8 @@ final class AdminUpdateDatabaseCommand extends Command
                         ),
                         true
                     );
+
+                    return 1;
                 }
             } else {
                 $interactor->error(
@@ -159,7 +177,7 @@ final class AdminUpdateDatabaseCommand extends Command
                 );
                 $interactor->eol();
 
-                return;
+                return 1;
             }
         }
 
@@ -179,7 +197,7 @@ final class AdminUpdateDatabaseCommand extends Command
                         true
                     );
 
-                    return;
+                    return 1;
                 }
             } else {
                 $interactor->warn(
@@ -226,6 +244,8 @@ final class AdminUpdateDatabaseCommand extends Command
                 }
             }
         }
+
+        return 0;
     }
 
     #[Override]

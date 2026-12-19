@@ -27,6 +27,7 @@ namespace Ampache\Module\Application\Stream;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Playback\LowRatedSongFilterInterface;
 use Ampache\Module\Statistics\Stats;
@@ -48,6 +49,40 @@ use Psr\Log\LoggerInterface;
 
 class PlayItemActionTest extends TestCase
 {
+    // a search's play buttons name its browse: its medias play as they come, minus an album's low rated songs
+    public function testABrowsePlaysItsMedias(): void
+    {
+        $_REQUEST['object_type'] = 'browse';
+        $_GET['object_id']       = '7';
+
+        $medias = [['object_type' => LibraryItemEnum::SONG, 'object_id' => 12]];
+        $browse = $this->createMock(Browse::class);
+        $browse->method('get_type')->willReturn('album');
+        $browse->expects(self::once())
+            ->method('get_medias')
+            ->willReturn($medias);
+
+        // the filter keeps nothing so the action stops short of the stream, which needs a database
+        $filter = $this->createMock(LowRatedSongFilterInterface::class);
+        $filter->method('thresholdFrom')->willReturn(2);
+        $filter->expects(self::once())
+            ->method('filter')
+            ->with($medias, 0, 2)
+            ->willReturn([]);
+
+        $browseFactory = $this->createMock(BrowseFactoryInterface::class);
+        $browseFactory->expects(self::once())
+            ->method('create')
+            ->with(7)
+            ->willReturn($browse);
+
+        $loader = $this->createMock(LibraryItemLoaderInterface::class);
+        $loader->expects(self::never())
+            ->method('load');
+
+        $this->play($loader, $browseFactory, $filter);
+    }
+
     // a playlist id is a plain request value, so expanding a private one streams someone else's list
     public function testAPrivatePlaylistIsNotExpanded(): void
     {
@@ -75,26 +110,13 @@ class PlayItemActionTest extends TestCase
         unset($_REQUEST['object_type'], $_GET['object_id']);
     }
 
-    private function playlist(bool $visible): Playlist
-    {
-        $playlist = $this->createMock(Playlist::class);
-        $playlist->method('isVisible')->willReturn($visible);
-
-        return $playlist;
-    }
-
-    private function stream(Playlist $playlist): void
-    {
+    private function play(
+        LibraryItemLoaderInterface $loader,
+        BrowseFactoryInterface $browseFactory,
+        LowRatedSongFilterInterface $filter,
+    ): void {
         $config = $this->createMock(ConfigContainerInterface::class);
         $config->method('get')->willReturn('');
-
-        $_REQUEST['object_type'] = 'playlist';
-        $_GET['object_id']       = '42';
-
-        $loader = $this->createMock(LibraryItemLoaderInterface::class);
-        $loader->method('load')
-            ->with(LibraryItemEnum::PLAYLIST, 42)
-            ->willReturn($playlist);
 
         $subject = new PlayItemAction(
             $this->createMock(LoggerInterface::class),
@@ -111,13 +133,38 @@ class PlayItemActionTest extends TestCase
                 $this->createMock(VideoRepositoryInterface::class),
                 $this->createMock(LoggerInterface::class),
             ),
-            $this->createMock(BrowseFactoryInterface::class),
-            $this->createMock(LowRatedSongFilterInterface::class),
+            $browseFactory,
+            $filter,
         );
 
         $gatekeeper = $this->createMock(GuiGatekeeperInterface::class);
         $gatekeeper->method('getUser')->willReturn($this->createMock(User::class));
 
         self::assertNull($subject->run($this->createMock(ServerRequestInterface::class), $gatekeeper));
+    }
+
+    private function playlist(bool $visible): Playlist
+    {
+        $playlist = $this->createMock(Playlist::class);
+        $playlist->method('isVisible')->willReturn($visible);
+
+        return $playlist;
+    }
+
+    private function stream(Playlist $playlist): void
+    {
+        $_REQUEST['object_type'] = 'playlist';
+        $_GET['object_id']       = '42';
+
+        $loader = $this->createMock(LibraryItemLoaderInterface::class);
+        $loader->method('load')
+            ->with(LibraryItemEnum::PLAYLIST, 42)
+            ->willReturn($playlist);
+
+        $this->play(
+            $loader,
+            $this->createMock(BrowseFactoryInterface::class),
+            $this->createMock(LowRatedSongFilterInterface::class),
+        );
     }
 }

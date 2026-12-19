@@ -201,15 +201,20 @@ function preferencesSummary($scope, changed) {
     );
 }
 
+// Accents are left out on both sides, so "icone" finds "icône".
+function preferencesFold(text) {
+    return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
 // Filtering hides rows rather than removing them, so the fields keep posting whatever they hold.
 function preferencesApplyFilter($scope) {
-    var needle = ($scope.find("[data-pref-filter]").val() || "").toString().trim().toLowerCase();
+    var needle = preferencesFold(($scope.find("[data-pref-filter]").val() || "").toString().trim());
     var mode = $scope.find("[data-pref-scope-filter][aria-pressed='true']").attr("data-pref-scope-filter") || "all";
     var shown = 0;
 
     $scope.find(".pref-row").each(function () {
         var $row = $(this);
-        var matches = needle === "" || ($row.attr("data-search") || "").indexOf(needle) !== -1;
+        var matches = needle === "" || preferencesFold($row.attr("data-search") || "").indexOf(needle) !== -1;
 
         if (matches && mode === "differing") {
             matches = $row.attr("data-pref-differs") === "1";

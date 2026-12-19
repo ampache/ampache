@@ -86,20 +86,20 @@ if ($this->showBiography()) {
             </a>
         </li>
         <?php } ?>
-        <?php if ($this->mayManage()) { ?>
+        <?php if ($this->mayEdit()) { ?>
         <li>
             <a href="javascript:NavigateTo('<?php echo $this->e($webPath); ?>/artists.php?action=update_from_tags&artist=<?php echo $artistId; ?>');" data-confirm="<?php echo $this->e(T_('Do you really want to update from tags?')); ?>">
                 <?php echo $this->raw(Ui::get_material_symbol('sync_alt', T_('Update from tags'))); ?>&nbsp;<?php echo T_('Update from tags'); ?>
             </a>
         </li>
-        <?php if ($this->showMusicbrainzUpdate()) { ?>
+        <?php } ?>
+        <?php if ($this->mayManage() && $this->showMusicbrainzUpdate()) { ?>
         <li>
             <a href="javascript:NavigateTo('<?php echo $this->e($webPath); ?>/artists.php?action=update_from_musicbrainz&artist=<?php echo $artistId; ?>');" data-confirm="<?php echo $this->e(T_('Are you sure? This will overwrite Artist details using MusicBrainz data')); ?>">
                 <?php echo $this->raw(Ui::get_icon('musicbrainz', T_('Update details from MusicBrainz'))); ?>
                 <?php echo T_('Update details from MusicBrainz'); ?>
             </a>
         </li>
-        <?php } ?>
         <?php } ?>
         <?php if ($this->showRss()) { ?>
         <li><?php echo $this->raw(Ui::getRssLink(RssFeedTypeEnum::LIBRARY_ITEM, $this->getUser(), T_('RSS Feed'), ['object_type' => 'artist', 'object_id' => (string) $artistId], $this->getFullname())); ?></li>

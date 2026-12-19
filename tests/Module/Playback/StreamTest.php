@@ -28,11 +28,24 @@ namespace Ampache\Module\Playback;
 use Ampache\Config\AmpConfig;
 use Ampache\MockeryTestCase;
 use Ampache\Repository\Model\Song;
+use Ampache\Repository\Model\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
 
 class StreamTest extends MockeryTestCase
 {
+    /**
+     * @return list<array{string, list<string>, ?string}>
+     */
+    public static function aiffOnlyWebplayerProvider(): array
+    {
+        return [
+            ['aiff', ['transcode'], 'mp3'],
+            ['flac', ['native'], null],
+            ['mp3', ['native'], 'mp3'],
+        ];
+    }
+
     /**
      * The current config syntax has no suffix, a pre-8.0.0 one keeps a lower or upper case `k`, and the last row
      * covers `%BITRATE%` not matching inside `%MAXBITRATE%`
@@ -78,6 +91,16 @@ class StreamTest extends MockeryTestCase
             ['true', ['native', 'transcode']],
             ['REQUIRED', ['transcode']],
         ];
+    }
+
+    public function testApiPlayerKeepsAiffNativeWhenOnlyTheWebplayerIsRequired(): void
+    {
+        AmpConfig::set('transcode_aiff', 'allowed', true);
+        AmpConfig::set('transcode_player_webplayer_aiff', 'required', true);
+        AmpConfig::set('transcode_player_api_aiff', '', true);
+        AmpConfig::set('encode_player_api_target', '', true);
+
+        $this->assertSame(['native', 'transcode'], Stream::get_stream_types_for_type('aiff', 'api'));
     }
 
     public function testGetAllowedBitrateReturnsUserBitrateInBpsWhenNoDownsampling(): void
@@ -169,6 +192,19 @@ class StreamTest extends MockeryTestCase
         $this->assertSame(128000, Stream::get_player_bitrate());
     }
 
+    public function testGetStreamTypesForTypeKeepsAnExplicitFalseOverAPlayerTarget(): void
+    {
+        AmpConfig::set('transcode_flac', 'false', true);
+        AmpConfig::set('transcode_player_webplayer_flac', '', true);
+        AmpConfig::set('encode_player_webplayer_target', 'mp3', true);
+        // a type that is not configured at all still gains transcoding from the player target
+        AmpConfig::set('transcode_ogg', '', true);
+        AmpConfig::set('transcode_player_webplayer_ogg', '', true);
+
+        $this->assertSame(['native'], Stream::get_stream_types_for_type('flac', 'webplayer'));
+        $this->assertSame(['native', 'transcode'], Stream::get_stream_types_for_type('ogg', 'webplayer'));
+    }
+
     #[DataProvider('transcodeModeProvider')]
     public function testGetStreamTypesForTypeReadsTheDocumentedModes(string $mode, array $expected): void
     {
@@ -207,6 +243,21 @@ class StreamTest extends MockeryTestCase
 
         // with no explicit request, the per-player override beats the default target
         $this->assertSame('opus', Stream::get_transcode_format('wav', null, 'api', 'song'));
+    }
+
+    public function testNoSessionIsMadeWhenTheStreamTokenIsAlreadyInTheUrl(): void
+    {
+        AmpConfig::set_by_array(['use_auth' => true, 'require_session' => true], true);
+
+        $user              = new User();
+        $user->streamtoken = 'a-token';
+
+        try {
+            // a session made here would reach the database, which this test has none of
+            static::assertSame('', Stream::get_user_session_param($user));
+        } finally {
+            AmpConfig::set_by_array(['use_auth' => false, 'require_session' => false], true);
+        }
     }
 
     /**
@@ -280,5 +331,25 @@ class StreamTest extends MockeryTestCase
     public function testValidateBitrateRoundsToKilobitStepsInBps(int $input, int $expected): void
     {
         $this->assertSame($expected, Stream::validate_bitrate($input));
+    }
+
+    /**
+     * @param list<string> $expectedTypes
+     */
+    #[DataProvider('aiffOnlyWebplayerProvider')]
+    public function testWebplayerOnlyTranscodesAiffWithPerCodecTarget(string $source, array $expectedTypes, ?string $expectedFormat): void
+    {
+        $GLOBALS['transcode'] = [];
+        foreach (['encode_target', 'encode_player_webplayer_target', 'encode_player_api_target', 'transcode_flac', 'transcode_mp3', 'encode_args_flac', 'encode_args_aiff'] as $key) {
+            AmpConfig::set($key, '', true);
+        }
+
+        AmpConfig::set('encode_args_mp3', '-f mp3 pipe:1', true);
+        AmpConfig::set('transcode_aiff', 'allowed', true);
+        AmpConfig::set('transcode_player_webplayer_aiff', 'required', true);
+        AmpConfig::set('encode_target_aiff', 'mp3', true);
+
+        $this->assertSame($expectedTypes, Stream::get_stream_types_for_type($source, 'webplayer'));
+        $this->assertSame($expectedFormat, Stream::get_transcode_format($source, null, 'webplayer'));
     }
 }

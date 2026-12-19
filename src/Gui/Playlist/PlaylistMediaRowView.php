@@ -52,7 +52,6 @@ final class PlaylistMediaRowView extends AbstractView
         private readonly bool $showParent,
         private readonly bool $showComposer,
         private readonly bool $extendedLinks,
-        private readonly bool $canMultiselect,
         private readonly bool $showMultiselect,
         private readonly bool $directPlay,
         private readonly bool $autoplayNext,
@@ -62,11 +61,6 @@ final class PlaylistMediaRowView extends AbstractView
         private readonly bool $mayShare,
         private readonly bool $mayRemove,
     ) {}
-
-    public function canMultiselect(): bool
-    {
-        return $this->canMultiselect;
-    }
 
     public function getArt(): string
     {

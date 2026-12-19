@@ -124,7 +124,7 @@ class Subsonic_Json_Data
     {
         $response['subsonic-response']['albumInfo'] = [
             'notes' => htmlspecialchars(trim((string) $info['summary'])),
-            'musicBrainzId' => $album->mbid,
+            'musicBrainzId' => (string) $album->mbid,
             'smallImageUrl' => htmlentities((string) $info['smallphoto']),
             'mediumImageUrl' => htmlentities((string) $info['mediumphoto']),
             'largeImageUrl' => htmlentities((string) $info['largephoto']),
@@ -371,7 +371,11 @@ class Subsonic_Json_Data
     {
         $json = ['bookmark' => []];
         foreach ($bookmarks as $bookmark) {
-            $json['bookmark'][] = $this->_getBookmark($bookmark);
+            $item = $this->_getBookmark($bookmark);
+            // a bookmark whose media is gone or disabled has nothing to resume
+            if (!empty($item['entry'])) {
+                $json['bookmark'][] = $item;
+            }
         }
 
         $response['subsonic-response']['bookmarks'] = (empty($json['bookmark'])) ? (object) [] : $json;
@@ -975,7 +979,7 @@ class Subsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -1028,7 +1032,7 @@ class Subsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -2605,8 +2609,8 @@ class Subsonic_Json_Data
         if (AmpConfig::get('transcode', 'default') != 'never') {
             $cache_path     = (string) AmpConfig::get('cache_path', '');
             $cache_target   = (string) AmpConfig::get('cache_target', '');
-            $file_target    = Catalog::get_cache_path($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
-            $transcode_type = ($file_target !== null && is_file($file_target))
+            $file_target    = Catalog::get_cached_file($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
+            $transcode_type = ($file_target !== null)
                 ? $cache_target
                 : Stream::get_transcode_format($song->type, null, 'api');
 

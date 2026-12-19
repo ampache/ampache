@@ -89,7 +89,7 @@ final readonly class CatalogMapRepository implements CatalogMapRepositoryInterfa
             try {
                 $this->connection->query($statement);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement,
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -109,8 +109,9 @@ final readonly class CatalogMapRepository implements CatalogMapRepositoryInterfa
                 "DELETE FROM `catalog_map` WHERE `object_type` = 'song_artist' AND `object_id` = ? AND NOT EXISTS (SELECT 1 FROM `artist_map` INNER JOIN `song` ON `song`.`id` = `artist_map`.`object_id` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`artist_id` = ?);",
                 [$objectId, $objectId]
             );
+            // roles read from a derived table, MySQL refuses a direct subquery of `catalog_map` (error 1093)
             $this->connection->query(
-                "DELETE FROM `catalog_map` WHERE `object_type` = 'artist' AND `object_id` = ? AND NOT EXISTS (SELECT 1 FROM `catalog_map` WHERE `object_type` IN ('song_artist', 'album_artist') AND `object_id` = ?);",
+                "DELETE FROM `catalog_map` WHERE `object_type` = 'artist' AND `object_id` = ? AND NOT EXISTS (SELECT 1 FROM (SELECT `object_id` FROM `catalog_map` WHERE `object_type` IN ('song_artist', 'album_artist') AND `object_id` = ?) AS `roles`);",
                 [$objectId, $objectId]
             );
 

@@ -54,7 +54,7 @@ final class WithdrawnFilter
      */
     public static function apply(string $whereSql, string $type, ?int $userId): string
     {
-        if (Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $userId)) {
+        if (self::seesWithdrawn($userId)) {
             return $whereSql;
         }
 
@@ -107,8 +107,16 @@ final class WithdrawnFilter
      */
     public static function conditionFor(string $type, ?string $idColumn, ?int $userId): string
     {
-        return (Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $userId))
+        return (self::seesWithdrawn($userId))
             ? ''
             : self::condition($type, $idColumn);
+    }
+
+    /**
+     * Whether that user sees withdrawn items, which a manager does to check them before turning them back on
+     */
+    public static function seesWithdrawn(?int $userId): bool
+    {
+        return Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $userId);
     }
 }

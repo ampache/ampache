@@ -28,7 +28,10 @@ namespace Ampache\Module\Application\Admin\Catalog;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Catalog\Catalog_remote;
+use Ampache\Module\Catalog\CatalogTypeEnum;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\CatalogRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -41,6 +44,7 @@ final class UpdateCatalogSettingsAction extends AbstractCatalogAction
     public function __construct(
         UiInterface $ui,
         private readonly ConfigContainerInterface $configContainer,
+        private readonly CatalogRepositoryInterface $catalogRepository,
     ) {
         parent::__construct($ui);
         $this->ui = $ui;
@@ -71,6 +75,20 @@ final class UpdateCatalogSettingsAction extends AbstractCatalogAction
             'sort_pattern' => (string) $data['sort_pattern'],
             'catalog_id' => (int) $data['catalog_id'],
         ]);
+
+        // a remote catalog also takes the account it logs in with; a blank password keeps the stored one
+        $catalog = Catalog::create_from_id((int) $data['catalog_id']);
+        if ($catalog instanceof Catalog_remote) {
+            $username = trim((string) ($data['username'] ?? ''));
+            if ($username !== '') {
+                $this->catalogRepository->updateSubTypeValue(CatalogTypeEnum::REMOTE, $catalog->getId(), 'username', $username);
+            }
+
+            $password = (string) ($data['password'] ?? '');
+            if ($password !== '') {
+                $this->catalogRepository->updateSubTypeValue(CatalogTypeEnum::REMOTE, $catalog->getId(), 'password', hash('sha256', $password));
+            }
+        }
 
         $url   = sprintf('%s/catalog.php', $this->configContainer->getWebPath('/admin'));
         $title = T_('No Problem');

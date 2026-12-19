@@ -29,6 +29,7 @@ use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Playlist;
@@ -55,6 +56,7 @@ class PlaylistDeleteMethodTest extends MockeryTestCase
     public static function apiVersionProvider(): array
     {
         return [
+            'api5' => [5],
             'api6' => [6],
             'api8' => [8],
         ];
@@ -75,6 +77,8 @@ class PlaylistDeleteMethodTest extends MockeryTestCase
             ->with($objectId)
             ->once()
             ->andReturn($playlist);
+
+        $playlist->shouldReceive('isNew')->andReturnFalse();
 
         $playlist->shouldReceive('has_access')
             ->with($user)
@@ -111,6 +115,28 @@ class PlaylistDeleteMethodTest extends MockeryTestCase
             $output,
             ['api_format' => 'json', 'auth' => 'some-auth'],
             $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleThrowsIfTheListDoesNotExist(int $apiVersion): void
+    {
+        $playlist = $this->mock(Playlist::class);
+        $playlist->shouldReceive('isNew')->andReturnTrue();
+        $playlist->shouldNotReceive('has_access');
+        $playlist->shouldNotReceive('delete');
+        $this->modelFactory->shouldReceive('createPlaylist')->once()->andReturn($playlist);
+
+        // API5 and API6 answer a missing playlist as an access failure, API8 as not found
+        $this->expectException(($apiVersion < 8) ? AccessFailedException::class : ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
             $apiVersion
         );
     }

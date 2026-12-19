@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -105,16 +106,16 @@ final class UserCreateMethod implements MethodInterface
         }
 
         foreach (['username', 'password', 'email'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
             }
         }
 
-        $username           = (string) $input['username'];
+        $username           = trim((string) $input['username']);
         $fullname           = $input['fullname'] ?? $username;
-        $email              = urldecode((string) $input['email']);
+        $email              = trim(urldecode((string) $input['email']));
         $password           = (string) $input['password'];
         $disable            = make_bool($input['disable'] ?? false);
         $catalogFilterGroup = (int) ($input['group'] ?? 0);
@@ -136,8 +137,13 @@ final class UserCreateMethod implements MethodInterface
         if ($userId > 0) {
             Catalog::count_table(CountableTableEnum::USER);
 
+            // API8 answers with the new account, as the creator is an admin and sees the full user
+            $created = ($apiVersion === 8) ? User::get_from_id($userId) : null;
+
             $response->getBody()->write(
-                $output->success($apiVersion, 'successfully created: ' . $username)
+                ($created instanceof User)
+                    ? $output->user($apiVersion, $created, true, $input['auth'], false)
+                    : $output->success($apiVersion, 'successfully created: ' . $username)
             );
 
             return $response;

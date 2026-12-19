@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-11-30 14:59+1000\n"
+"POT-Creation-Date: 2026-12-14 09:14+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: lachlan <lachlan.00@gmail.com>, 2026\n"
 "Language-Team: Indonesian (Indonesia) (https://app.transifex.com/ampache/teams/40984/id_ID/)\n"
@@ -132,6 +132,21 @@ msgstr "Tambah ke Daftar Putar Sementara"
 msgid "More"
 msgstr "Lebih banyak"
 
+msgid "Close"
+msgstr ""
+
+msgid "Error"
+msgstr "Kesalahan"
+
+msgid "Failed to open dialog"
+msgstr ""
+
+msgid "Connected through Server-Sent Events, processing..."
+msgstr ""
+
+msgid "Server-Sent Events connection error. Reconnecting..."
+msgstr ""
+
 msgid "Editing Existing User"
 msgstr "Mengedit Pengguna yang Ada"
 
@@ -152,6 +167,9 @@ msgstr "Email"
 
 msgid "Website"
 msgstr "Situs Web"
+
+msgid "A full address with its scheme, such as https://example.org"
+msgstr ""
 
 msgid "State"
 msgstr "Provinsi"
@@ -412,6 +430,9 @@ msgstr "Filter"
 msgid "Name"
 msgstr "Nama"
 
+msgid "Clear"
+msgstr ""
+
 msgid "Minimum Count"
 msgstr "Perhitungan Minimum"
 
@@ -429,9 +450,6 @@ msgstr "Katalog"
 
 msgid "All"
 msgstr "Semua"
-
-msgid "Toggle Artwork"
-msgstr "Alihkan SampulKarya"
 
 msgid "Add"
 msgstr "Tambah"
@@ -495,6 +513,9 @@ msgstr "Buat Lisensi"
 
 msgid "Refresh"
 msgstr "Menyegarkan"
+
+msgid "No recently played items found"
+msgstr "Tidak ada item yang baru diputar ditemukan"
 
 msgid "Hidden"
 msgstr ""
@@ -565,8 +586,9 @@ msgstr "Ekspor Katalog"
 msgid "Format"
 msgstr "Format"
 
-msgid "Make it ready .."
-msgstr "Siapkan.."
+#, php-format
+msgid "Connect to %s"
+msgstr ""
 
 msgid "Go"
 msgstr "Lanjutkan"
@@ -597,6 +619,9 @@ msgstr "Daftar Putar Dasar"
 
 msgid "Cooldown Time"
 msgstr "Waktu Tenang/Cooldown"
+
+msgid "Digits only"
+msgstr ""
 
 msgid "minutes"
 msgstr "menit"
@@ -891,6 +916,9 @@ msgstr "Alamat IPv4 atau IPv6"
 msgid "Start"
 msgstr "Mulai"
 
+msgid "An IPv4 or IPv6 address"
+msgstr ""
+
 msgid "End"
 msgstr "Hentikan"
 
@@ -955,6 +983,9 @@ msgstr "Musik"
 
 msgid "Add Label"
 msgstr "Tambah Label"
+
+msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
+msgstr ""
 
 msgid "Personal"
 msgstr "Pribadi"
@@ -1081,31 +1112,58 @@ msgstr "Cookie"
 msgid "Purpose"
 msgstr "Tujuan"
 
+msgid "Session"
+msgstr ""
+
 msgid "Ampache session"
 msgstr "Sesi Ampache"
+
+msgid "Session username"
+msgstr ""
 
 msgid "Ampache session username (if authenticated, information only)"
 msgstr "Nama pengguna sesi Ampache (jika ter-otentikasi, hanya informasi)"
 
+msgid "Remember Me"
+msgstr "Ingat Saya"
+
 msgid "Automatically authenticate users"
 msgstr "Otentikasi pengguna secara otomatis"
 
+msgid "jPlayer volume"
+msgstr ""
+
 msgid "Keep latest web player volume"
 msgstr "Simpan volume pemutar web terakhir"
+
+msgid "Browse [object_type] Column [column_index]"
+msgstr ""
 
 msgid "Show/Hide column [column_index] when browsing [object_type] objects"
 msgstr ""
 "Tampilkan/Sembunyikan kolom [column_index] ketika menelusuri obyek "
 "[object_type]"
 
+msgid "Browse [object_type] Alpha"
+msgstr ""
+
 msgid "Use alphabet when browsing [object_type] objects"
 msgstr "Gunakan alfabet ketika menelusuri obyek [object_type]"
+
+msgid "Browse [object_type] Pages"
+msgstr ""
 
 msgid "Use pages when browsing [object_type] objects"
 msgstr "Gunakan halaman ketika menelusuri obyek [object_type]"
 
+msgid "Sidebar [menu_section]"
+msgstr ""
+
 msgid "Collapse/Expand Sidebar [menu_section]"
 msgstr "Perkecil/Perluas [menu_section] Sidebar"
+
+msgid "Sidebar state"
+msgstr ""
 
 msgid "Collapse/Expand Sidebar"
 msgstr "Perkecil/Perluas Sidebar"
@@ -1184,9 +1242,6 @@ msgstr "Bersihkan Daftar Putar"
 
 msgid "Ampache"
 msgstr "Ampache"
-
-msgid "Remember Me"
-msgstr "Ingat Saya"
 
 msgid "Login"
 msgstr "Masuk"
@@ -1356,9 +1411,6 @@ msgstr "Halaman Kesalahan Ampache"
 
 msgid "For the Love of Music"
 msgstr "Untuk Kecintaan Pada Musik"
-
-msgid "Error"
-msgstr "Kesalahan"
 
 msgid ""
 "The following error has occurred, you will be automatically redirected in 10"
@@ -2050,6 +2102,35 @@ msgstr ""
 " dapat sampai ke halaman indeks. Jika Anda tidak melihat tanda centang di "
 "sini maka web_path Anda tidak diatur dengan benar."
 
+msgid ""
+"These URLs reached the web server but not Ampache, so their rewrite rules "
+"are not in place:"
+msgstr ""
+
+msgid "URL rewriting"
+msgstr ""
+
+msgid ""
+"This requests one rewritten URL for each of play, rest, rss and jellyfin. "
+"Ampache answers each of them, even for a feature you turned off; a 404 from "
+"the web server means the rules are missing: no .htaccess in that folder, "
+"Apache ignoring it (AllowOverride), or an nginx/other server config without "
+"them."
+msgstr ""
+
+msgid ".htaccess files"
+msgstr ""
+
+msgid ""
+"This compares each .htaccess under public/ with the .htaccess.dist shipped "
+"with this version. An upgrade only replaces the .dist files, so new rules "
+"never reach an installed .htaccess on their own. Missing files are skipped, "
+"as only Apache uses them."
+msgstr ""
+
+msgid "Update these files from their .htaccess.dist:"
+msgstr ""
+
 msgid "Date"
 msgstr "Tanggal"
 
@@ -2080,9 +2161,6 @@ msgstr ""
 msgid "Song Edit"
 msgstr "Edit Lagu"
 
-msgid "Clear"
-msgstr ""
-
 msgid "User set"
 msgstr ""
 
@@ -2097,6 +2175,9 @@ msgstr "Lirik tidak ditemukan."
 
 msgid "Primary"
 msgstr "Utama"
+
+msgid "Date Added"
+msgstr "Tanggal Ditambahkan"
 
 msgid "Missing Artists"
 msgstr "Artis yang hilang"
@@ -2124,9 +2205,6 @@ msgstr "Tampilkan/Sembunyikan Daftar Putar"
 
 msgid "Loading"
 msgstr "Memuat"
-
-msgid "Close"
-msgstr ""
 
 msgid "Your Ampache config file is out of date!"
 msgstr "Berkas konfigurasi Ampache Anda sudah usang!"
@@ -2463,8 +2541,9 @@ msgstr ""
 msgid "Approve"
 msgstr ""
 
-msgid "Sent by"
-msgstr "Dikirim oleh"
+#, php-format
+msgid "Sent by %1$s at %2$s"
+msgstr ""
 
 msgid "Reply"
 msgstr "Balasan"
@@ -2477,9 +2556,6 @@ msgstr "Cache Hits: "
 
 msgid "Load Time: "
 msgstr "Waktu Memuat: "
-
-msgid "No recently played items found"
-msgstr "Tidak ada item yang baru diputar ditemukan"
 
 msgid "No similar artist found"
 msgstr "Tidak ditemukan artis yang sama"
@@ -2495,6 +2571,9 @@ msgstr "Bidang Wajib"
 
 msgid "Captcha is required"
 msgstr "Captcha diperlukan"
+
+msgid "Captcha"
+msgstr ""
 
 msgid "I Accept"
 msgstr "Saya menerima"
@@ -2517,8 +2596,11 @@ msgstr "Batas ukuran"
 msgid "Permalink"
 msgstr ""
 
-msgid "Options"
-msgstr "Pilihan"
+msgid "Start a new search?"
+msgstr ""
+
+msgid "New Search"
+msgstr ""
 
 msgid "Play Random Selection"
 msgstr "Mainkan pemilihan acak"
@@ -2529,9 +2611,6 @@ msgstr "Antrikan"
 msgid "Item Limit"
 msgstr "Batas item"
 
-msgid "Rules"
-msgstr "Aturan"
-
 msgid "Match"
 msgstr "Pertandingan"
 
@@ -2540,15 +2619,6 @@ msgstr ""
 
 msgid "any groups"
 msgstr ""
-
-msgid "all rules"
-msgstr "semua aturan"
-
-msgid "any rule"
-msgstr "aturan apapun"
-
-msgid "Add Another Rule"
-msgstr "Tambahkan aturan lain"
 
 msgid "Add Group"
 msgstr ""
@@ -2582,6 +2652,9 @@ msgstr "Akun"
 
 msgid "QuickConnect"
 msgstr ""
+
+msgid "Wanted"
+msgstr "Ingin"
 
 msgid "Uploads"
 msgstr "Unggah"
@@ -2712,7 +2785,17 @@ msgstr "Konfigurasi Saat Ini"
 msgid "The following updates need to be performed:"
 msgstr "Pembaruan berikut perlu untuk dilakukan:"
 
+msgid "No Update Needed"
+msgstr "Tidak diperlukan pembaruan"
+
+msgid "Return to main page"
+msgstr ""
+
 msgid "Warning"
+msgstr ""
+
+#, php-format
+msgid "Please consider using the CLI for this update (%s)"
 msgstr ""
 
 msgid "Update Now!"
@@ -2776,6 +2859,12 @@ msgstr "Validasi gagal"
 msgid "The validation key used isn't correct"
 msgstr "Kunci validasi yang digunakan salah"
 
+msgid "Do you really want to delete this Play Queue?"
+msgstr ""
+
+msgid "Remove"
+msgstr "Menghapus"
+
 msgid "Send private message"
 msgstr "Kirim pesan pribadi"
 
@@ -2802,6 +2891,9 @@ msgstr "Pengguna online sekarang"
 
 msgid "User is Offline Now"
 msgstr "Pengguna sedang offline sekarang"
+
+msgid "Play Queues"
+msgstr ""
 
 msgid "Following"
 msgstr "Berikutnya"
@@ -2903,10 +2995,10 @@ msgid "%d album"
 msgid_plural "%d albums"
 msgstr[0] ""
 
-msgid "Starts With"
-msgstr "Mulai Dengan"
+msgid "starts with"
+msgstr ""
 
-msgid "Contains"
+msgid "contains"
 msgstr ""
 
 msgid "Listeners"
@@ -2966,9 +3058,6 @@ msgstr "URL Publik"
 
 msgid "Sticky"
 msgstr "Lengket"
-
-msgid "Date Added"
-msgstr "Tanggal Ditambahkan"
 
 msgid "Registration Date"
 msgstr "Tanggal registrasi"
@@ -3226,6 +3315,15 @@ msgstr "4 Bintang"
 
 msgid "5 Stars"
 msgstr "5 Bintang"
+
+msgid "Private Message"
+msgstr "Pesan pribadi"
+
+msgid "Email"
+msgstr ""
+
+msgid "Private Message and E-Mail"
+msgstr ""
 
 msgid "Never"
 msgstr "Tidak pernah"
@@ -3510,6 +3608,11 @@ msgid ""
 "Pauses this tab when another tab starts playing, so two players do not talk "
 "over each other. Tabs agree through browser storage, so it only covers the "
 "same browser profile."
+msgstr ""
+
+msgid ""
+"Saves what the web player is playing so you can continue it after signing in"
+" again. Off stops saving and hides Continue."
 msgstr ""
 
 msgid ""
@@ -3896,8 +3999,8 @@ msgstr ""
 
 msgid ""
 "Lets whoever uploaded a file edit its tags without being a content manager. "
-"They still cannot re-file it: the artist, album and owner fields are "
-"stripped from what they submit."
+"They can only re-file it under an artist and album of their own, and never "
+"hand it to another account."
 msgstr ""
 
 msgid ""
@@ -4186,9 +4289,6 @@ msgstr "Kelola Shoutbox"
 msgid "Clear Now Playing"
 msgstr "Bersihkan Sedang Diputar Sekarang"
 
-msgid "Wanted"
-msgstr "Ingin"
-
 msgid "Shares"
 msgstr "Saham"
 
@@ -4278,6 +4378,41 @@ msgid "Last Played"
 msgstr "Putar terakhir"
 
 #, php-format
+msgid "%d second ago"
+msgid_plural "%d seconds ago"
+msgstr[0] ""
+
+#, php-format
+msgid "%d minute ago"
+msgid_plural "%d minutes ago"
+msgstr[0] ""
+
+#, php-format
+msgid "%d hour ago"
+msgid_plural "%d hours ago"
+msgstr[0] ""
+
+#, php-format
+msgid "%d day ago"
+msgid_plural "%d days ago"
+msgstr[0] ""
+
+#, php-format
+msgid "%d week ago"
+msgid_plural "%d weeks ago"
+msgstr[0] ""
+
+#, php-format
+msgid "%d month ago"
+msgid_plural "%d months ago"
+msgstr[0] ""
+
+#, php-format
+msgid "%d year ago"
+msgid_plural "%d years ago"
+msgstr[0] ""
+
+#, php-format
 msgid "%d decade ago"
 msgid_plural "%d decades ago"
 msgstr[0] "%d dekade yang lalu"
@@ -4334,6 +4469,9 @@ msgstr ""
 "Halaman ini menangani semua pembaruan database ke Ampache mulai dengan %1$s."
 " Versi Anda saat ini adalah %2$s dengan versi database %3$s"
 
+msgid "Do you want to proceed with this action?"
+msgstr ""
+
 msgid ""
 "Drag & Drop your files or <span class=\"filepond--label-action\"> Browse "
 "</span>"
@@ -4377,9 +4515,6 @@ msgstr ""
 
 msgid "tap to undo"
 msgstr ""
-
-msgid "Remove"
-msgstr "Menghapus"
 
 msgid "Abort"
 msgstr ""
@@ -4470,6 +4605,9 @@ msgstr ""
 msgid "Added to playlist"
 msgstr "Ditambahkan ke daftar putar"
 
+msgid "That name already exists"
+msgstr ""
+
 #, php-format
 msgid "Ampache version: %s"
 msgstr ""
@@ -4486,8 +4624,8 @@ msgstr "Lagu berikutnya sudah dimulai"
 msgid "The next song failed to start"
 msgstr "Lagu selanjutnya gagal dimulai"
 
-msgid "UPnP"
-msgstr "UPNP"
+msgid "Upnp"
+msgstr ""
 
 msgid "IP Address version mismatch"
 msgstr "Versi alamat IP tidka cocok"
@@ -4590,9 +4728,6 @@ msgid "iTunes"
 msgstr "iTunes"
 
 msgid "A filter name is required"
-msgstr ""
-
-msgid "That name already exists"
 msgstr ""
 
 msgid "The new filter was not created"
@@ -4878,13 +5013,17 @@ msgstr ""
 msgid "Art file failed to insert, check the size does not exceed the limit."
 msgstr ""
 
-msgid "Failed to update_art for "
+#, php-format
+msgid "Failed to update art for %s"
 msgstr ""
 
 #, php-format
 msgid "%s and %d more item"
 msgid_plural "%s and %d more items"
 msgstr[0] ""
+
+msgid "Nothing to download"
+msgstr ""
 
 msgid "Broadcast has been deleted"
 msgstr "Siaran telah dihapus"
@@ -4957,6 +5096,9 @@ msgstr ""
 
 #, php-format
 msgid "%s - Now Playing"
+msgstr ""
+
+msgid "This file is disabled"
 msgstr ""
 
 msgid "Playlist created"
@@ -5071,6 +5213,9 @@ msgstr "Silakan isi negara Anda"
 msgid "Please fill in your city"
 msgstr "Silakan isi kota Anda"
 
+msgid "Invalid e-mail address"
+msgstr "Alamat email salah"
+
 msgid "Update failed"
 msgstr "Pembaharuan gagal"
 
@@ -5114,14 +5259,23 @@ msgstr "Anda harus menerima Perjanjian Pengguna"
 msgid "You must enter a Username"
 msgstr "Kamu harus memasukkan nama pengguna"
 
-msgid "Invalid e-mail address"
-msgstr "Alamat email salah"
-
 msgid "You must enter a password"
 msgstr "Kamu harus memasukkan kata sandi"
 
 msgid "Failed to create user"
 msgstr "Gagal membuat pengguna"
+
+msgid "Remove Group"
+msgstr ""
+
+msgid "Add Another Rule"
+msgstr "Tambahkan aturan lain"
+
+msgid "all rules"
+msgstr "semua aturan"
+
+msgid "any rule"
+msgstr "aturan apapun"
 
 #, php-format
 msgid "Your search has been saved as a Playlist with the name %s"
@@ -5200,7 +5354,14 @@ msgstr "Lagu akan dihapus"
 msgid "Clean Expired Shared Objects"
 msgstr ""
 
+msgid "Wanted Albums"
+msgstr "Dicari Album"
+
 msgid "Update failed. Please check the logs for further information."
+msgstr ""
+
+#, php-format
+msgid "Database version too old, please upgrade to %s first"
 msgstr ""
 
 msgid "Video has been deleted"
@@ -5277,63 +5438,118 @@ msgstr "Path ini milik katalog Beets yang telah tersedia: %s"
 msgid "Beets Database File"
 msgstr "Berkas basis data bit"
 
+msgid "Fetch songs from beets command over CLI."
+msgstr ""
+
+msgid ""
+"You have to ensure that the beets command ( beet ), the music directories "
+"and the Database file are accessible by the Webserver."
+msgstr ""
+
+msgid "Beets Catalog"
+msgstr ""
+
 msgid "Remote Catalog type was selected, but the path is not a URL"
 msgstr "Jenis katalog jarak jauh dipilih, tetapi jalur bukan URL"
 
 msgid "Beets Server URI"
 msgstr "Bits Server URI"
 
-msgid "Invalid \"dropbox-path\": "
-msgstr "\"path-dropbox\" tidak valid: "
+#, php-format
+msgid "Install Beets web plugin: %s"
+msgstr ""
+
+msgid "Start Beets web server"
+msgstr ""
+
+msgid ""
+"Specify URI including port (like http://localhost:8337). It will be shown "
+"when starting Beets web in console."
+msgstr ""
+
+msgid "Beets Remote Catalog"
+msgstr ""
+
+msgid ""
+"Error: App key, App secret and Dropbox code Required for Dropbox Catalogs"
+msgstr ""
 
 #, php-format
 msgid "Error: Catalog with %s already exists"
 msgstr "Kesalahan: Katalog dengan %s telah tersedia"
 
-msgid "Error: API Key, Secret and Access Token Required for Dropbox Catalogs"
+#, php-format
+msgid "Dropbox did not answer: %s"
 msgstr ""
-"Kesalahan: Kunci API, Token Akses dan Kunci Rahasia yang Diperlukan untuk "
-"Katalog Dropbox"
 
-msgid "Invalid \"API key\", \"secret\", or \"access token\": "
-msgstr "\"Kunci API\", \"kunci rahasia\", or \"token akses\" tidak valid: "
+#, php-format
+msgid "Your Dropbox app folder has no folder %s"
+msgstr ""
+
+#, php-format
+msgid "Dropbox did not take the code: %s"
+msgstr ""
 
 msgid "Running Dropbox Remote Update"
 msgstr "Menjalankan pembaruan jarak jauh Dropbox"
 
-msgid "Access Token"
-msgstr "Akses Token"
-
-msgid "Get chunked files on analyze"
-msgstr "Dapatkan berkas chunked pada analisis"
-
-msgid "API Error: cannot connect to Dropbox."
-msgstr "Keslahan API: tidak dapat terhubung ke Dropbox."
-
-msgid "Go to https://www.dropbox.com/developers/apps/create"
-msgstr "Pergi ke https://www.dropbox.com/developers/apps/create"
-
-msgid "Select 'Dropbox API app'"
-msgstr "Pilih 'Dropbox API App'"
-
-msgid "Select 'Full Dropbox'"
-msgstr "Pilih 'Dropbox penuh'"
-
-msgid "Give a name to your application and create it"
-msgstr "Berikan nama ke aplikasi Anda dan buat"
-
-msgid "Click the 'Generate' button to create an Access Token"
-msgstr "Klik tombol 'Hasilkan' untuk membuat token akses"
-
-msgid ""
-"Copy your App key and App secret and Access Token into the following fields."
+#, php-format
+msgid "On %s, create an app with %s and %s"
 msgstr ""
-"Salin kunci aplikasi dan rahasia aplikasi Anda dan akses Token ke bidang-"
-"bidang berikut."
+
+#, php-format
+msgid ""
+"Your music then goes in %s of your Dropbox, and Path below is a folder "
+"inside it"
+msgstr ""
+
+msgid "app name"
+msgstr ""
+
+#, php-format
+msgid "In its %s tab, tick %s and %s, then %s"
+msgstr ""
+
+#, php-format
+msgid "In its %s tab, copy the App key and the App secret here"
+msgstr ""
+
+msgid "App key"
+msgstr ""
+
+msgid "App secret"
+msgstr ""
+
+msgid "Paste the code Dropbox shows"
+msgstr ""
+
+msgid "Dropbox code"
+msgstr ""
+
+msgid "Dropbox Remote Catalog"
+msgstr ""
+
+msgid "The form expired, start again"
+msgstr ""
+
+msgid "Paste the code Dropbox shows after you allow Ampache"
+msgstr ""
+
+#, php-format
+msgid "Connect the Dropbox catalog \"%s\""
+msgstr ""
+
+msgid "Connect"
+msgstr ""
 
 #, php-format
 msgid "Catalog Update Finished.  Total Media: [%s]"
 msgstr "Pembaruan Katalog Selesai. Total Media: [%s]"
+
+#. HINT: filename (File path)
+#, php-format
+msgid "Removing song: \"%s\""
+msgstr "Menghapus lagu: \"%s\""
 
 #, php-format
 msgid "Updated song: \"%s\""
@@ -5343,10 +5559,29 @@ msgstr "Lagu yang diperbarui: \"%s\""
 msgid "Song up to date: \"%s\""
 msgstr "Lagu terkini: \"%s\""
 
-#. HINT: filename (File path)
 #, php-format
-msgid "Removing song: \"%s\""
-msgstr "Menghapus lagu: \"%s\""
+msgid "Click %s, sign in if asked, and click %s"
+msgstr ""
+
+msgid "Allow Ampache on Dropbox"
+msgstr ""
+
+msgid "Allow"
+msgstr ""
+
+msgid ""
+"This Dropbox catalog is not connected yet, click \"Connect to Dropbox\" on "
+"its row"
+msgstr ""
+
+#, php-format
+msgid ""
+"Dropbox no longer accepts this catalog (%s), click \"Connect to Dropbox\" on"
+" its row to allow Ampache again"
+msgstr ""
+
+msgid "API Error: cannot connect to Dropbox."
+msgstr "Keslahan API: tidak dapat terhubung ke Dropbox."
 
 msgid "Path was not specified"
 msgstr "PAthtidak ditentukan"
@@ -5413,6 +5648,9 @@ msgstr "Semua berkas akan dihapus. Tidak melakukan apa-apa"
 msgid "File was not found or is 0 Bytes: %s"
 msgstr "Berkas tidak ditemukan atau 0 Bytes: %s"
 
+msgid "Local Catalog"
+msgstr ""
+
 msgid "Start scanning folders"
 msgstr ""
 
@@ -5461,9 +5699,6 @@ msgstr ""
 "Subdirektori ini tidak ada di dalam katalog yang ada. Pembaruan tidak dapat "
 "diproses."
 
-msgid "No Update Needed"
-msgstr "Tidak diperlukan pembaruan"
-
 msgid "Skipping catalog, already being processed"
 msgstr ""
 
@@ -5500,6 +5735,9 @@ msgstr "Menjalankan pembaruan jarak jauh"
 msgid "URI"
 msgstr "URI"
 
+msgid "Ampache Remote Catalog"
+msgstr ""
+
 #. HINT: count of songs found
 #, php-format
 msgid "%s song was found"
@@ -5508,6 +5746,12 @@ msgstr[0] "%s lagu telah ditemukan"
 
 msgid "Remote Catalog Updated"
 msgstr "Remote Catalog Diperbarui"
+
+#. HINT: Song Title
+#. HINT: filename (file path)
+#, php-format
+msgid "Unable to insert song - %s"
+msgstr "Tidak dapat memasukkan lagu - %s"
 
 msgid "Completed updating remote Catalog(s)."
 msgstr "Selesai memperbarui katalog jarak jauh."
@@ -5588,10 +5832,8 @@ msgstr ""
 msgid "The default is tuned towards Seafile's default rate limit settings."
 msgstr "Standarnya disetel menuju pengaturan batas tingkat default Seafile."
 
-msgid ""
-"After creating the Catalog, you must 'Make it ready' on the Catalog table."
+msgid "Seafile Remote Catalog"
 msgstr ""
-"Setelah membuat katalog, Anda harus 'membuatnya siap' di atas meja katalog."
 
 #. HINT: filename (File path)
 #, php-format
@@ -5616,10 +5858,8 @@ msgstr "Path ini milik sebuah Katalog Subsonic yang telah tersedia: %s"
 msgid "Running Subsonic Remote Update"
 msgstr "Menjalankan pembaruan jarak jauh Subsonic"
 
-#. HINT: filename (file path)
-#, php-format
-msgid "Unable to insert song - %s"
-msgstr "Tidak dapat memasukkan lagu - %s"
+msgid "Subsonic Remote Catalog"
+msgstr ""
 
 msgid "Completed updating Subsonic Catalog(s)"
 msgstr "Selesai memperbarui katalog Subsonic"
@@ -5685,6 +5925,12 @@ msgstr ""
 msgid "Optimizing database tables"
 msgstr "Mengoptimalkan tabel database"
 
+#, php-format
+msgid ""
+"%d items changed but garbage collection was skipped, run `run:updateCatalog "
+"-t` to update table mapping, counts and delete garbage data"
+msgstr ""
+
 msgid "The new path is invalid"
 msgstr ""
 
@@ -5718,6 +5964,36 @@ msgstr "Menghapus Berkas: \"%s\""
 msgid "Reading File: \"%s\""
 msgstr "Membaca Berkas: \"%s\""
 
+#. HINT: count of wanted albums
+#, php-format
+msgid "%d wanted album the library already holds was skipped"
+msgid_plural "%d wanted albums the library already holds were skipped"
+msgstr[0] ""
+
+msgid "There are no download attempts yet"
+msgstr ""
+
+msgid "ID"
+msgstr ""
+
+msgid "Detail"
+msgstr ""
+
+msgid "Enable `wanted` in the config to scan"
+msgstr ""
+
+#, php-format
+msgid "User %s was not found"
+msgstr ""
+
+#, php-format
+msgid "Artists scanned: %d"
+msgstr ""
+
+#, php-format
+msgid "Albums added: %d"
+msgstr ""
+
 msgid "Create a local media catalog"
 msgstr ""
 
@@ -5745,6 +6021,15 @@ msgstr "Menciptakan %s pengguna %s dengan kata sandi %s"
 
 msgid "User creation failed"
 msgstr "Pembuatan pengguna gagal"
+
+msgid "Check the .htaccess files against their .htaccess.dist"
+msgstr ""
+
+msgid "List the .htaccess files that need updating"
+msgstr ""
+
+msgid "The .htaccess files are up to date"
+msgstr ""
 
 msgid ""
 "Clear a cache. Only `perpetual_api_session` persists; object caches live for"
@@ -5875,6 +6160,10 @@ msgstr ""
 msgid "Update the config file"
 msgstr ""
 
+msgid ""
+"Some .htaccess files are out of date, run admin:checkHtaccess to list them"
+msgstr ""
+
 msgid "Running in Write Mode. Make sure you've tested first!"
 msgstr ""
 "Berjalan dalam mode tulis. Pastikan mode Anda sudah diuji terlebih dahulu!"
@@ -5898,6 +6187,14 @@ msgstr ""
 
 msgid ""
 "Your database is missing these tables. Use -e|--execute to recreate them"
+msgstr ""
+
+msgid "Missing database columns and indexes have been created"
+msgstr ""
+
+msgid ""
+"Your database is missing these columns or indexes. Use -e|--execute to "
+"recreate them"
 msgstr ""
 
 #, php-format
@@ -6326,6 +6623,9 @@ msgstr ""
 msgid "Optimizes database tables"
 msgstr "Mengoptimalkan tabel database"
 
+msgid "Skip the garbage collection that follows an update"
+msgstr ""
+
 msgid "Scan Local Catalog folders for folder browsing"
 msgstr ""
 
@@ -6334,6 +6634,9 @@ msgstr "Untuk sementara waktu, menonaktifkan batas memori PHP"
 
 msgid "Update the local catalog called `some-catalog`"
 msgstr "Perbarui katalog lokal yang disebut `beberapa katalog`"
+
+msgid "Options --garbage and --skip-garbage cannot be used together"
+msgstr ""
 
 msgid "Perform catalog actions for a single file"
 msgstr "Lakukan tindakan katalog untuk satu berkas"
@@ -6401,6 +6704,32 @@ msgstr ""
 msgid "Failed to fix %s"
 msgstr ""
 
+msgid "Skip the wanted albums the library already holds"
+msgstr ""
+
+msgid "Skip wanted albums already in the library"
+msgstr ""
+
+msgid "List the latest download attempts"
+msgstr ""
+
+msgid "Show the last 20 download attempts"
+msgstr ""
+
+msgid ""
+"Add and accept the missing albums of favorite artists; nothing is searched "
+"or downloaded"
+msgstr ""
+
+msgid "Limit the scan to this username"
+msgstr ""
+
+msgid "Scan the favorite artists of every user"
+msgstr ""
+
+msgid "Scan the favorite artists of one user"
+msgstr ""
+
 msgid "Collection Items"
 msgstr ""
 
@@ -6415,9 +6744,6 @@ msgstr "Item daftar putar"
 
 msgid "Shoutbox Records"
 msgstr "Catatan Shoutbox"
-
-msgid "Wanted Albums"
-msgstr "Dicari Album"
 
 #, php-format
 msgid ""
@@ -6696,8 +7022,8 @@ msgstr ""
 msgid "Video Count"
 msgstr ""
 
-msgid "HTTPQ Active Instance"
-msgstr "Instance aktif httpq"
+msgid "Controls an httpQ instance, requires Ampache's httpQ version"
+msgstr ""
 
 msgid "Instance Name"
 msgstr "Nama instance"
@@ -6714,20 +7040,20 @@ msgstr "Berhenti"
 msgid "Paused"
 msgstr "Dijeda"
 
-msgid "MPD Active Instance"
-msgstr "Instance MPD Aktif"
+msgid "Controls an instance of MPD"
+msgstr ""
 
-msgid "UPnP Active Instance"
-msgstr "Contoh Aktif UPnP"
+msgid "Controls a UPnP instance"
+msgstr ""
 
 msgid "URL"
 msgstr "Alamat URL"
 
-msgid "VLC Active Instance"
-msgstr "Contoh Aktif VLC"
+msgid "Controls a VLC instance"
+msgstr ""
 
-msgid "XBMC Active Instance"
-msgstr "Contoh Aktif XBMC"
+msgid "Controls a XBMC instance"
+msgstr ""
 
 msgid "Ampache ASX Playlist"
 msgstr "Daftar Putar Ampache ASX"
@@ -6763,7 +7089,79 @@ msgstr "Teriakan Baru pada Konten Anda"
 msgid "by"
 msgstr "oleh"
 
+#, php-format
+msgid "Queuing %d accepted album that was never searched for"
+msgid_plural "Queuing %d accepted albums that were never searched for"
+msgstr[0] ""
+
+msgid "It did not finish within a week, so it was given up on."
+msgstr ""
+
+#, php-format
+msgid "A file did not download (%s)."
+msgstr ""
+
+msgid "Waiting for MusicBrainz to give the number of tracks"
+msgstr ""
+
+#, php-format
+msgid "Searching for \"%s\""
+msgstr ""
+
+#, php-format
+msgid "Found by \"%1$s\": %2$s from %3$s, %4$s"
+msgstr ""
+
+#, php-format
+msgid "Searched %s"
+msgstr ""
+
+msgid "Soulseek refused some of the files, so the album would be incomplete."
+msgstr ""
+
+#, php-format
+msgid ""
+"%1$d responses, %2$d audio folders, %3$d without flac or mp3, %4$d not "
+"naming \"%5$s\", %6$d with the wrong track count%7$s%8$s"
+msgstr ""
+
+#, php-format
+msgid " (expected %s)"
+msgstr ""
+
+#, php-format
+msgid ", e.g. %s"
+msgstr ""
+
+msgid "No flac or mp3"
+msgstr ""
+
+msgid "Wrong track count"
+msgstr ""
+
+msgid "Too few files for an album"
+msgstr ""
+
+msgid "Name does not match"
+msgstr ""
+
+#, php-format
+msgid "%d files, as many as the release has"
+msgstr ""
+
+#, php-format
+msgid "%1$d files, close to the %2$d the release has"
+msgstr ""
+
+#, php-format
+msgid "%d files, the release track count is not known"
+msgstr ""
+
 msgid "Various Artists"
+msgstr ""
+
+#, php-format
+msgid "Setting Various Artists name to: %s"
 msgstr ""
 
 #, php-format
@@ -6790,11 +7188,12 @@ msgid "Destin: %s"
 msgstr "Destinasi: %s"
 
 #, php-format
+msgid "Sort: %s"
+msgstr ""
+
+#, php-format
 msgid "Don't overwrite an existing file: \"%s\""
 msgstr "Jangan menimpa sebuah berkas yang sudah ada: \"%s\""
-
-msgid " Stars"
-msgstr ""
 
 msgid "not rated yet"
 msgstr "belum dinilai"
@@ -6823,10 +7222,12 @@ msgstr ""
 msgid "View changes"
 msgstr "Lihat Perubahan"
 
-msgid "Updating dependencies with `"
-msgstr "Memperbarui dependensi dengan `"
+#, php-format
+msgid "Updating dependencies with `%s` ..."
+msgstr ""
 
-msgid "Updating npm build with `"
+#, php-format
+msgid "Updating npm build with `%s` ..."
 msgstr ""
 
 #. HINT: comma separated list of filesystem paths
@@ -6834,8 +7235,9 @@ msgstr ""
 msgid "Unable to update dependencies: the web server user cannot write to %s"
 msgstr ""
 
-msgid "Updating Ampache sources with `"
-msgstr "Memperbarui sumber ampache dengan `"
+#, php-format
+msgid "Updating Ampache sources with `%s` ..."
+msgstr ""
 
 msgid ""
 "Unable to run the update: the PHP exec() function is disabled on this server"
@@ -6912,7 +7314,22 @@ msgstr ""
 msgid "Unable to update the database schema from version %s"
 msgstr ""
 
+#, php-format
+msgid ""
+"Warning: Unable to write to log (%s). Please check your log_path variable in"
+" ampache.cfg.php"
+msgstr ""
+
 msgid "You have Plugins that need an update!"
+msgstr ""
+
+msgid "Interface"
+msgstr ""
+
+msgid "Options"
+msgstr ""
+
+msgid "Streaming"
 msgstr ""
 
 msgid "commented on"
@@ -6957,9 +7374,6 @@ msgstr "Kata sandi telah disetel ke: %s"
 msgid "You received a new private message from %s."
 msgstr "Anda menerima pesan pribadi baru dari %s."
 
-msgid "Private Message"
-msgstr "Pesan pribadi"
-
 #. HINT: Ampache site_title
 #, php-format
 msgid "New User Registration at %s"
@@ -6976,11 +7390,9 @@ msgstr ""
 "sebagai berikut:"
 
 msgid ""
-"To begin using your account, you must verify your e-mail address by vising "
-"the following link:"
+"To begin using your account, you must verify your e-mail address by visiting"
+" the following link:"
 msgstr ""
-"Untuk mulai menggunakan akun Anda, Anda harus memverifikasi alamat email "
-"Anda dengan mengunjungi tautan berikut:"
 
 msgid "A new user has registered, the following values were entered:"
 msgstr "\"Pengguna baru telah mendaftar, nilai berikut yang telah dimasukkan:"
@@ -7075,20 +7487,68 @@ msgstr ""
 msgid "Unknown Artist"
 msgstr "Artis Tidak Dikenal"
 
-msgid "Sonic similarity from an AudioMuse-AI server"
+#, php-format
+msgid "%1$s by %2$s finished downloading from %3$s."
 msgstr ""
 
-msgid "AudioMuse-AI server URL"
+#. HINT: list of audio formats, e.g. "FLAC, MP3"
+#, php-format
+msgid ""
+"Warning: the files are not all FLAC or all MP3 (%s). They may play badly, so"
+" you may want to download it again."
+msgstr ""
+
+msgid ""
+"The album will be in your library after the next catalog update, and leaves "
+"your wanted list then."
+msgstr ""
+
+#, php-format
+msgid "Wanted album downloaded: %s"
+msgstr ""
+
+#, php-format
+msgid "The %3$s download of %1$s by %2$s did not finish."
+msgstr ""
+
+#, php-format
+msgid "Wanted album download failed: %s"
+msgstr ""
+
+#, php-format
+msgid "No complete copy of %1$s by %2$s was found on %3$s."
+msgstr ""
+
+#, php-format
+msgid "Wanted album not found: %s"
+msgstr ""
+
+#, php-format
+msgid "To add it to the wanted list again, open: %s"
+msgstr ""
+
+#. HINT: count of albums
+#, php-format
+msgid ""
+"The scan of your favorite artists added %d missing album to the wanted list."
+msgid_plural ""
+"The scan of your favorite artists added %d missing albums to the wanted "
+"list."
+msgstr[0] ""
+
+#. HINT: count of albums
+#, php-format
+msgid "And %d more."
+msgstr ""
+
+msgid "Missing albums found for your favorite artists"
+msgstr ""
+
+msgid "Sonic similarity from an AudioMuse-AI server"
 msgstr ""
 
 msgid "URL shorteners on shared links with Bit.ly"
 msgstr "Pengendaraan URL pada tautan bersama dengan bit.ly"
-
-msgid "Bit.ly Token"
-msgstr ""
-
-msgid "Bit.ly Group GUID"
-msgstr ""
 
 msgid "Bluesky share"
 msgstr ""
@@ -7099,29 +7559,11 @@ msgstr "Katalog Favorit di Homepage"
 msgid "Highlight"
 msgstr "Menyoroti"
 
-msgid "Catalog favorites max items"
-msgstr "Katalog Favorit Item Max"
-
-msgid "Catalog favorites grid view display"
-msgstr "Katalog Favorit Tampilan Grid Tampilan"
-
-msgid "Plugin CSS order"
-msgstr ""
-
-msgid "Catalog favorites media row display"
-msgstr ""
-
 msgid "Song preview from Deezer"
 msgstr ""
 
 msgid "Discogs metadata integration"
 msgstr "Discogs Metadata Integration"
-
-msgid "Discogs consumer key"
-msgstr "Discogs Kunci Konsumen"
-
-msgid "Discogs secret"
-msgstr "Rahasia Discogs"
 
 msgid "Facebook share"
 msgstr "Bagikan Facebook"
@@ -7129,23 +7571,14 @@ msgstr "Bagikan Facebook"
 msgid "Artist photos from Flickr"
 msgstr "Foto artis dari Flickr"
 
-msgid "Flickr API key"
-msgstr "Kunci Api Flickr"
-
 msgid "Friend's Timeline on homepage"
 msgstr "Timeline teman di beranda"
 
 msgid "Friends Timeline"
 msgstr "Timeline Teman"
 
-msgid "Friends timeline max items"
-msgstr "Friends Timeline Max Item"
-
 msgid "Google Analytics statistics"
 msgstr "Statistik Google Analytics"
-
-msgid "Google Analytics Tracking ID"
-msgstr "ID Pelacakan Google Analytics"
 
 msgid "Show user's location with Google Maps"
 msgstr "Tampilkan lokasi pengguna dengan Google Maps"
@@ -7156,9 +7589,6 @@ msgstr "Hits"
 msgid "Last activity"
 msgstr "Aktivitas terakhir"
 
-msgid "Google Maps API key"
-msgstr "Kunci Google Maps API"
-
 msgid "User's avatars from Gravatar"
 msgstr "Avatar Pengguna dari Gravatar"
 
@@ -7166,16 +7596,7 @@ msgid "Automatically download accepted Wanted List albums with Headphones"
 msgstr ""
 "Otomatis mengunduh album daftar yang diterima yang diterima dengan headphone"
 
-msgid "Headphones URL"
-msgstr "URL headphone"
-
-msgid "Headphones API key"
-msgstr "Headphone API Key"
-
 msgid "Show Album dashboard sections on the homepage"
-msgstr ""
-
-msgid "Home Dashboard max items"
 msgstr ""
 
 msgid "Song preview from the iTunes Search API"
@@ -7184,43 +7605,19 @@ msgstr ""
 msgid "Scrobble songs you play to your Last.FM account"
 msgstr "Lagu-lagu scrobble yang Anda mainkan ke akun Last.fm Anda"
 
-msgid "Last.FM Submit Challenge"
-msgstr "Last.fm menyerahkan tantangan"
-
-msgid "Last.FM Grant URL"
-msgstr "URL Hibah Last.fm"
-
 msgid "Users avatar's with Libravatar"
 msgstr "Pengguna Avatar dengan Libravatar"
 
 msgid "Scrobble songs you play to your Libre.FM Account"
 msgstr "Lagu-lagu cerdas yang Anda mainkan ke akun libre.fm Anda"
 
-msgid "Libre.FM Submit Challenge"
-msgstr "Libre.fm kirimkan tantangan"
-
-msgid "Libre.FM Grant URL"
-msgstr "Libre.fm Grant URL"
-
 msgid "Scrobble songs you play to your ListenBrainz Account"
 msgstr "Lagu-lagu scrobble yang Anda mainkan ke akun ListenBrainz Anda"
-
-msgid "ListenBrainz User Token"
-msgstr "Mendengar token pengguna"
-
-msgid "ListenBrainz API URL"
-msgstr ""
 
 msgid "Get lyrics from an LrcLib compatible server"
 msgstr ""
 
-msgid "LrcLib site URL"
-msgstr ""
-
 msgid "Get lyrics from a public Lyrist instance"
-msgstr ""
-
-msgid "Lyrist API URL"
 msgstr ""
 
 msgid "Mastodon share"
@@ -7228,12 +7625,6 @@ msgstr ""
 
 msgid "Matomo statistics"
 msgstr "Matomo Statistik"
-
-msgid "Matomo Site ID"
-msgstr "ID Situs Matomo"
-
-msgid "Matomo URL"
-msgstr "URL Matomo"
 
 msgid "MusicBrainz metadata integration"
 msgstr "Integrasi Metadata MusicBrainz"
@@ -7247,35 +7638,14 @@ msgstr "pada"
 msgid "PayPal - The safer, easier way to pay online!"
 msgstr "Paypal - cara yang lebih aman, lebih mudah untuk membayar online!"
 
-msgid "PayPal ID"
-msgstr "ID Paypal"
-
-msgid "PayPal Currency Code"
-msgstr "Kode Mata Uang Paypal"
-
 msgid "Personal favorites on homepage"
 msgstr "Favorit pribadi di beranda"
 
 msgid "Favorite Lists"
 msgstr "Daftar Favorit"
 
-msgid "Personal favorites on the homepage"
-msgstr "Favorit pribadi di beranda"
-
-msgid "Favorite Playlists"
-msgstr "Daftar putar favorit"
-
-msgid "Favorite Smartlists"
-msgstr "SmartLists favorit"
-
 msgid "Piwik statistics"
 msgstr "Statistik Piwik"
-
-msgid "Piwik Site ID"
-msgstr "ID Situs Piwik"
-
-msgid "Piwik URL"
-msgstr "Piwik URL"
 
 msgid "Popular songs on homepage, one per album and artist"
 msgstr ""
@@ -7289,9 +7659,6 @@ msgstr ""
 msgid ""
 "Where the panel sits among the other home page panels. Lower comes first, "
 "and panels sharing a number keep the order the plugins were installed in."
-msgstr ""
-
-msgid "Popular variety max items"
 msgstr ""
 
 msgid "Raise the album and artist rating to match the highest song rating"
@@ -7317,33 +7684,6 @@ msgid ""
 "the file elsewhere. Ampache must be able to write to your music files."
 msgstr ""
 
-msgid "Minimum star rating to match"
-msgstr "Peringkat bintang minimum yang cocok"
-
-msgid "When you love a track, flag the album and artist"
-msgstr "Ketika Anda menyukai trek, bendera album dan artis"
-
-msgid "Match rule for 1 Star ($play,$skip)"
-msgstr "Aturan Pertandingan untuk 1 bintang ($ Play, $ lewati)"
-
-msgid "Match rule for 2 Stars"
-msgstr "Cocokkan aturan untuk 2 bintang"
-
-msgid "Match rule for 3 Stars"
-msgstr "Pertandingan aturan untuk 3 bintang"
-
-msgid "Match rule for 4 Stars"
-msgstr "Cocokkan aturan untuk 4 bintang"
-
-msgid "Match rule for 5 Stars"
-msgstr "Cocokkan aturan untuk 5 bintang"
-
-msgid "Match rule for Flags"
-msgstr "Cocokkan aturan untuk bendera"
-
-msgid "Save ratings to file tags when changed"
-msgstr ""
-
 msgid "Right now: never applied."
 msgstr ""
 
@@ -7367,62 +7707,96 @@ msgstr ""
 msgid "RSS View"
 msgstr "RSS View"
 
-msgid "RSS Feed URL"
-msgstr "URL umpan RSS"
-
-msgid "RSS Feed max items"
-msgstr "RSS Feed Item Max"
-
 msgid "Shoutbox on homepage"
 msgstr "Shoutbox di beranda"
 
-msgid "Shoutbox on homepage max items"
-msgstr "Shoutbox pada homepage item maks"
+msgid ""
+"Download accepted Wanted List albums through a slskd server, the Soulseek "
+"network daemon"
+msgstr ""
+
+msgid "Search for and download the accepted wanted albums with slskd"
+msgstr ""
+
+msgid "Skip owned albums, then search and follow downloads (run it from cron)"
+msgstr ""
+
+msgid "Search for every pending album"
+msgstr ""
+
+msgid "Most slskd searches in one run, 0 for no limit"
+msgstr ""
+
+#, php-format
+msgid "Checked: %d"
+msgstr ""
+
+#, php-format
+msgid "Completed: %d"
+msgstr ""
+
+#, php-format
+msgid "Failed: %d"
+msgstr ""
+
+#, php-format
+msgid "Not Found: %d"
+msgstr ""
+
+#. HINT: count of albums
+#, php-format
+msgid "%d album is left for the next run"
+msgid_plural "%d albums are left for the next run"
+msgstr[0] ""
+
+msgid ""
+"Show how slskd results for an album are judged, without downloading anything"
+msgstr ""
+
+msgid "List every folder slskd found and why it is or is not used"
+msgstr ""
+
+msgid "Also judge the track count"
+msgstr ""
+
+msgid "Artist name"
+msgstr ""
+
+msgid "MusicBrainz release group id, to judge folders by its track count"
+msgstr ""
+
+msgid "Search text to send to slskd instead of the artist and album"
+msgstr ""
+
+msgid "Use the slskd settings of this username"
+msgstr ""
+
+msgid "Most folders to list, 0 for all"
+msgstr ""
+
+msgid "Set the slskd URL and API key first"
+msgstr ""
+
+msgid "Used"
+msgstr ""
+
+msgid "Verdict"
+msgstr ""
 
 msgid "Control bandwidth per user"
 msgstr "Kontrol bandwidth per pengguna"
 
-msgid "Stream control maximal bandwidth (month)"
-msgstr "Streaming Kontrol Bandwidth Maksimal (Bulan)"
-
-msgid "Stream control bandwidth history (days)"
-msgstr "Streaming Kontrol Bandwidth Sejarah (hari)"
-
-msgid "Stream control maximal bandwidth per IP (month)"
-msgstr ""
-
 msgid "Control hits per user"
 msgstr "Kontrol hit per pengguna"
 
-msgid "Stream control maximal hits"
-msgstr "Streaming Kontrol Hits Maksimal"
-
-msgid "Stream control hits history (days)"
-msgstr "Streaming Control hits sejarah (hari)"
-
-msgid "Stream control maximal hits per IP"
-msgstr ""
-
 msgid "Control time per user"
 msgstr "Waktu kontrol per pengguna"
-
-msgid "Stream control maximal time (minutes)"
-msgstr "Streaming Kontrol Waktu Maksimal (Menit)"
-
-msgid "Stream control time history (days)"
-msgstr "STREAM Sejarah Waktu Kontrol (hari)"
-
-msgid "Stream control maximal time per IP (minutes)"
-msgstr ""
 
 msgid "Telegram share"
 msgstr ""
 
 msgid "TheAudioDb metadata integration"
 msgstr "Integrasi Metadata Theudodb"
-
-msgid "TheAudioDb API key"
-msgstr "Kunci API Theudodb"
 
 msgid "X (Twitter) share"
 msgstr ""
@@ -7432,15 +7806,6 @@ msgstr ""
 
 msgid "URL shorteners on shared links with YOURLS"
 msgstr "Pengendaraan URL pada tautan bersama dengan Anda"
-
-msgid "YOURLS domain name"
-msgstr "Nama domain Anda"
-
-msgid "YOURLS use IDN"
-msgstr "Yours menggunakan IDN"
-
-msgid "YOURLS API key"
-msgstr "Kunci API Yourls"
 
 msgid "Album MusicBrainzID"
 msgstr "Album musicbrainzid"
@@ -8024,6 +8389,18 @@ msgstr "Cina"
 msgid "Zulu"
 msgstr "Zulu"
 
+msgid "Downloading"
+msgstr ""
+
+msgid "Not Found"
+msgstr ""
+
+msgid "ignored"
+msgstr ""
+
+msgid "accepted"
+msgstr ""
+
 msgid "Accept"
 msgstr "Menerima"
 
@@ -8166,8 +8543,132 @@ msgstr ""
 msgid "Home Dashboard"
 msgstr ""
 
-#: ./untranslated-strings.txt:269
-msgid "Mpd"
+#: Search::BASE_TYPES
+msgid "after"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not contain"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not equal"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not match regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "does not sound like"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "ends with"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "equals"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has loved"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has not rated"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 1 star"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 2 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 3 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 4 stars or more"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "has rated 5 stars"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is false"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is greater than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is less than or equal to"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not after (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is not before (x) days ago"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "is true"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "matches regular expression"
+msgstr ""
+
+#: Search::BASE_TYPES
+msgid "sounds like"
 msgstr ""
 
 # This file lists all translatable strings from the Ampache preference table
@@ -8265,6 +8766,10 @@ msgid "Hide smartlists that match playlist names in Subsonic and API clients"
 msgstr ""
 
 #: Ampache preference description
+msgid "AudioMuse-AI server URL"
+msgstr ""
+
+#: Ampache preference description
 msgid "AutoUpdate last check time"
 msgstr ""
 
@@ -8282,6 +8787,14 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Bit.ly API key"
+msgstr ""
+
+#: Ampache preference description
+msgid "Bit.ly Group GUID"
+msgstr ""
+
+#: Ampache preference description
+msgid "Bit.ly Token"
 msgstr ""
 
 #: Ampache preference description
@@ -8350,6 +8863,22 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Check library item at import time and disable duplicates"
+msgstr ""
+
+#: Ampache preference description
+msgid "Catalog favorites grid view display"
+msgstr "Katalog Favorit Tampilan Grid Tampilan"
+
+#: Ampache preference description
+msgid "Catalog favorites max items"
+msgstr "Katalog Favorit Item Max"
+
+#: Ampache preference description
+msgid "Catalog favorites media row display"
+msgstr ""
+
+#: Ampache preference description
+msgid "Plugin CSS order"
 msgstr ""
 
 #: Ampache preference description
@@ -8438,6 +8967,14 @@ msgid "Custom metadata - Disable these fields"
 msgstr ""
 
 #: Ampache preference description
+msgid "Discogs consumer key"
+msgstr "Discogs Kunci Konsumen"
+
+#: Ampache preference description
+msgid "Discogs secret"
+msgstr "Rahasia Discogs"
+
+#: Ampache preference description
 msgid "Allow Downloads"
 msgstr ""
 
@@ -8496,8 +9033,16 @@ msgid "Show MusicBrainz search icon on library items"
 msgstr ""
 
 #: Ampache preference description
+msgid "Flickr API key"
+msgstr "Kunci Api Flickr"
+
+#: Ampache preference description
 msgid "Force HTTP playback regardless of port"
 msgstr ""
+
+#: Ampache preference description
+msgid "Friends timeline max items"
+msgstr "Friends Timeline Max Item"
 
 #: Ampache preference description
 msgid "Draw artwork for items that have no cover"
@@ -8510,6 +9055,22 @@ msgstr ""
 #: Ampache preference description
 msgid "Allow Geolocation"
 msgstr ""
+
+#: Ampache preference description
+msgid "Google Maps API key"
+msgstr "Kunci Google Maps API"
+
+#: Ampache preference description
+msgid "Google Analytics Tracking ID"
+msgstr "ID Pelacakan Google Analytics"
+
+#: Ampache preference description
+msgid "Headphones API key"
+msgstr "Headphone API Key"
+
+#: Ampache preference description
+msgid "Headphones URL"
+msgstr "URL headphone"
 
 #: Ampache preference description
 msgid "Hide the Genre column in browse table rows"
@@ -8540,6 +9101,14 @@ msgid "Show all media types in Recently Played"
 msgstr ""
 
 #: Ampache preference description
+msgid "Home Dashboard max items"
+msgstr ""
+
+#: Ampache preference description
+msgid "HTTPQ Active Instance"
+msgstr "Instance aktif httpq"
+
+#: Ampache preference description
 msgid "Use Dashboard links for the index page header"
 msgstr ""
 
@@ -8552,6 +9121,14 @@ msgid "Default webplayer volume"
 msgstr ""
 
 #: Ampache preference description
+msgid "Last.FM Submit Challenge"
+msgstr "Last.fm menyerahkan tantangan"
+
+#: Ampache preference description
+msgid "Last.FM Grant URL"
+msgstr "URL Hibah Last.fm"
+
+#: Ampache preference description
 msgid ""
 "Alphabet browsing by default for following library items (album,artist,...)"
 msgstr ""
@@ -8561,12 +9138,44 @@ msgid "Library item context menu"
 msgstr ""
 
 #: Ampache preference description
+msgid "Libre.FM Submit Challenge"
+msgstr "Libre.fm kirimkan tantangan"
+
+#: Ampache preference description
+msgid "Libre.FM Grant URL"
+msgstr "Libre.fm Grant URL"
+
+#: Ampache preference description
+msgid "ListenBrainz API URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "ListenBrainz User Token"
+msgstr "Mendengar token pengguna"
+
+#: Ampache preference description
 msgid "Localplay Access"
 msgstr ""
 
 #: Ampache preference description
 msgid "Lock Songs"
 msgstr ""
+
+#: Ampache preference description
+msgid "LrcLib site URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "Lyrist API URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "Matomo Site ID"
+msgstr "ID Situs Matomo"
+
+#: Ampache preference description
+msgid "Matomo URL"
+msgstr "URL Matomo"
 
 #: Ampache preference description
 msgid ""
@@ -8580,6 +9189,10 @@ msgstr ""
 #: Ampache preference description
 msgid "Lock this user into the mini player interface"
 msgstr ""
+
+#: Ampache preference description
+msgid "MPD Active Instance"
+msgstr "Instance MPD Aktif"
 
 #: Ampache preference description
 msgid "MusicBrainz server URL, empty for musicbrainz.org"
@@ -8612,8 +9225,36 @@ msgid "Show an icon for the page type in the browser tab title"
 msgstr ""
 
 #: Ampache preference description
+msgid "PayPal ID"
+msgstr "ID Paypal"
+
+#: Ampache preference description
+msgid "PayPal Currency Code"
+msgstr "Kode Mata Uang Paypal"
+
+#: Ampache preference description
 msgid "API sessions do not expire"
 msgstr ""
+
+#: Ampache preference description
+msgid "Personal favorites on the homepage"
+msgstr "Favorit pribadi di beranda"
+
+#: Ampache preference description
+msgid "Favorite Playlists"
+msgstr "Daftar putar favorit"
+
+#: Ampache preference description
+msgid "Favorite Smartlists"
+msgstr "SmartLists favorit"
+
+#: Ampache preference description
+msgid "Piwik Site ID"
+msgstr "ID Situs Piwik"
+
+#: Ampache preference description
+msgid "Piwik URL"
+msgstr "Piwik URL"
 
 #: Ampache preference description
 msgid "Playlist Method"
@@ -8640,6 +9281,10 @@ msgid "Popular Threshold"
 msgstr ""
 
 #: Ampache preference description
+msgid "Popular variety max items"
+msgstr ""
+
+#: Ampache preference description
 msgid "Enable QuickConnect service"
 msgstr ""
 
@@ -8656,12 +9301,56 @@ msgid "Hide albums and artists rated this many stars or fewer"
 msgstr ""
 
 #: Ampache preference description
+msgid "Match rule for Flags"
+msgstr "Cocokkan aturan untuk bendera"
+
+#: Ampache preference description
+msgid "When you love a track, flag the album and artist"
+msgstr "Ketika Anda menyukai trek, bendera album dan artis"
+
+#: Ampache preference description
+msgid "Match rule for 1 Star ($play,$skip)"
+msgstr "Aturan Pertandingan untuk 1 bintang ($ Play, $ lewati)"
+
+#: Ampache preference description
+msgid "Match rule for 2 Stars"
+msgstr "Cocokkan aturan untuk 2 bintang"
+
+#: Ampache preference description
+msgid "Match rule for 3 Stars"
+msgstr "Pertandingan aturan untuk 3 bintang"
+
+#: Ampache preference description
+msgid "Match rule for 4 Stars"
+msgstr "Cocokkan aturan untuk 4 bintang"
+
+#: Ampache preference description
+msgid "Match rule for 5 Stars"
+msgstr "Cocokkan aturan untuk 5 bintang"
+
+#: Ampache preference description
+msgid "Minimum star rating to match"
+msgstr "Peringkat bintang minimum yang cocok"
+
+#: Ampache preference description
+msgid "Save ratings to file tags when changed"
+msgstr ""
+
+#: Ampache preference description
 msgid "Always show the rightbar"
 msgstr ""
 
 #: Ampache preference description
 msgid "Rotate the api key and stream token when the account password changes"
 msgstr ""
+
+#: Ampache preference description
+msgid "RSS Feed URL"
+msgstr "URL umpan RSS"
+
+#: Ampache preference description
+msgid "RSS Feed max items"
+msgstr "RSS Feed Item Max"
 
 #: Ampache preference description
 msgid "Share links default expiration days (0=never)"
@@ -8678,6 +9367,10 @@ msgstr ""
 #: Ampache preference description
 msgid "Allow Share"
 msgstr ""
+
+#: Ampache preference description
+msgid "Shoutbox on homepage max items"
+msgstr "Shoutbox pada homepage item maks"
 
 #: Ampache preference description
 msgid "Show 'Album Artists' link in the main sidebar"
@@ -8813,6 +9506,18 @@ msgid "Artist slideshow inactivity time"
 msgstr ""
 
 #: Ampache preference description
+msgid "slskd API Key"
+msgstr ""
+
+#: Ampache preference description
+msgid "slskd Prefer FLAC"
+msgstr ""
+
+#: Ampache preference description
+msgid "slskd URL"
+msgstr ""
+
+#: Ampache preference description
 msgid "Show current song in Web player page title"
 msgstr ""
 
@@ -8823,6 +9528,42 @@ msgstr ""
 #: Ampache preference description
 msgid "Enable URL Rewriting"
 msgstr ""
+
+#: Ampache preference description
+msgid "Stream control bandwidth history (days)"
+msgstr "Streaming Kontrol Bandwidth Sejarah (hari)"
+
+#: Ampache preference description
+msgid "Stream control maximal bandwidth per IP (month)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal bandwidth (month)"
+msgstr "Streaming Kontrol Bandwidth Maksimal (Bulan)"
+
+#: Ampache preference description
+msgid "Stream control hits history (days)"
+msgstr "Streaming Control hits sejarah (hari)"
+
+#: Ampache preference description
+msgid "Stream control maximal hits per IP"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal hits"
+msgstr "Streaming Kontrol Hits Maksimal"
+
+#: Ampache preference description
+msgid "Stream control time history (days)"
+msgstr "STREAM Sejarah Waktu Kontrol (hari)"
+
+#: Ampache preference description
+msgid "Stream control maximal time per IP (minutes)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal time (minutes)"
+msgstr "Streaming Kontrol Waktu Maksimal (Menit)"
 
 #: Ampache preference description
 msgid ""
@@ -8845,6 +9586,10 @@ msgstr ""
 #: Ampache preference description
 msgid "Use single user data for Subsonic API responses"
 msgstr ""
+
+#: Ampache preference description
+msgid "TheAudioDb API key"
+msgstr "Kunci API Theudodb"
 
 #: Ampache preference description
 msgid "Theme color"
@@ -8911,11 +9656,23 @@ msgid "Consider the user sender as the track's artist"
 msgstr ""
 
 #: Ampache preference description
+msgid "UPnP Active Instance"
+msgstr "Contoh Aktif UPnP"
+
+#: Ampache preference description
 msgid "Use UPnP backend"
 msgstr ""
 
 #: Ampache preference description
 msgid "Browse by Original Year for albums (falls back to Year)"
+msgstr ""
+
+#: Ampache preference description
+msgid "VLC Active Instance"
+msgstr "Contoh Aktif VLC"
+
+#: Ampache preference description
+msgid "Wanted Notification Method"
 msgstr ""
 
 #: Ampache preference description
@@ -8931,9 +9688,29 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid ""
 "Remove tracks before the current playlist item in the webplayer when played"
 msgstr ""
+
+#: Ampache preference description
+msgid "XBMC Active Instance"
+msgstr "Contoh Aktif XBMC"
+
+#: Ampache preference description
+msgid "YOURLS API key"
+msgstr "Kunci API Yourls"
+
+#: Ampache preference description
+msgid "YOURLS domain name"
+msgstr "Nama domain Anda"
+
+#: Ampache preference description
+msgid "YOURLS use IDN"
+msgstr "Yours menggunakan IDN"
 
 #: Ampache preference subcategory
 msgid "Api"
@@ -8964,10 +9741,6 @@ msgid "Httpq"
 msgstr ""
 
 #: Ampache preference subcategory
-msgid "Interface"
-msgstr ""
-
-#: Ampache preference subcategory
 msgid "Last.fm"
 msgstr ""
 
@@ -8978,6 +9751,10 @@ msgstr ""
 #: Ampache preference subcategory
 msgid "Metadata"
 msgstr "Metadata"
+
+#: Ampache preference subcategory
+msgid "Mpd"
+msgstr ""
 
 #: Ampache preference subcategory
 msgid "Notification"
@@ -9005,4 +9782,12 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
 msgstr ""

@@ -32,6 +32,7 @@ use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessFunctionEnum;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Playback\Tmp_Playlist;
 use Ampache\Module\Playlist\PlaylistLoaderInterface;
@@ -41,6 +42,8 @@ use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\Broadcast;
 use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\displayable_item;
+use Ampache\Repository\Model\library_item;
+use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Live_Stream;
 use Ampache\Repository\Model\Playlist;
@@ -84,6 +87,14 @@ final class RightbarView extends AbstractView
     public function canAutoplayNext(): bool
     {
         return Stream_Playlist::check_autoplay_next();
+    }
+
+    /**
+     * A saved queue was restored at login and the bar still holds it, so there is something to continue.
+     */
+    public function canResume(): bool
+    {
+        return ($_SESSION['resume_queue'] ?? false) === true && $this->getBasketCount() > 0;
     }
 
     public function getBasketCount(): int
@@ -143,18 +154,16 @@ final class RightbarView extends AbstractView
 
         $user = Core::get_global('user');
         $rows = (!defined('NO_SONGS') && $user instanceof User && $user->playlist instanceof Tmp_Playlist)
-            ? $user->playlist->get_items(self::DISPLAY_LIMIT)
+            ? $user->playlist->get_rows(self::DISPLAY_LIMIT)
             : [];
 
         $items = [];
         foreach ($rows as $row) {
-            $object = $this->libraryItemLoader->load(
-                $row['object_type'],
-                $row['object_id'],
-                [Broadcast::class, Live_Stream::class, Podcast_Episode::class, Song::class, Song_Preview::class, Video::class]
-            );
-            if ($object instanceof displayable_item) {
-                $items[] = ['link' => $object->get_f_link(), 'trackId' => (int) $row['track_id']];
+            $link = ($row['random_type'] !== null)
+                ? $this->getRandomLabel($row['random_type'], $row['object_id'])
+                : $this->getLink($row['object_type'], $row['object_id']);
+            if ($link !== null) {
+                $items[] = ['link' => $link, 'trackId' => $row['track_id']];
             }
         }
 
@@ -208,5 +217,56 @@ final class RightbarView extends AbstractView
     protected function templateFile(): string
     {
         return $this->findTemplate('partial/rightbar.phtml');
+    }
+
+    /**
+     * The link of a queued media or democratic item, or null when it can no longer be shown.
+     */
+    private function getLink(string $objectType, int $objectId): ?string
+    {
+        $type = LibraryItemEnum::tryFrom($objectType);
+        if ($type === null) {
+            return null;
+        }
+
+        if ($type === LibraryItemEnum::DEMOCRATIC) {
+            $democratic = new Democratic($objectId);
+
+            return $democratic->isNew() ? null : $this->wrapLabel(T_('Democratic') . ': ' . scrub_out((string) $democratic->name));
+        }
+
+        $object = $this->libraryItemLoader->load(
+            $type,
+            $objectId,
+            [Broadcast::class, Live_Stream::class, Podcast_Episode::class, Song::class, Song_Preview::class, Video::class]
+        );
+
+        return ($object instanceof displayable_item) ? $object->get_f_link() : null;
+    }
+
+    /**
+     * A random pick names what it picks from, and the object itself when that is still around.
+     */
+    private function getRandomLabel(string $randomType, int $objectId): string
+    {
+        $label  = T_('Random') . ' ' . scrub_out(ucfirst(str_replace('_', ' ', $randomType)));
+        $type   = LibraryItemEnum::tryFrom($randomType);
+        $object = ($type !== null && $objectId > 0)
+            ? $this->libraryItemLoader->load($type, $objectId)
+            : null;
+
+        return $this->wrapLabel(
+            ($object instanceof library_item)
+                ? $label . ': ' . scrub_out($object->get_fullname())
+                : $label
+        );
+    }
+
+    /**
+     * Gives a row that is not a link the cell a link row has, so the delete button stays on its right.
+     */
+    private function wrapLabel(string $label): string
+    {
+        return '<span class="rb_label">' . $label . '</span>';
     }
 }

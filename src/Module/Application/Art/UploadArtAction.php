@@ -99,7 +99,7 @@ final class UploadArtAction extends AbstractArtAction
             } else {
                 $this->ui->showContinue(
                     T_('There Was a Problem'),
-                    T_('Failed to update_art for ' . $item->getId()),
+                    sprintf(T_('Failed to update art for %s'), $item->getId()),
                     $burl
                 );
             }

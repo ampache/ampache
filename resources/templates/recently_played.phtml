@@ -76,7 +76,7 @@ Ui::show_box_top($this->getBoxTitle(), $this->getBoxClass()); ?>
             </td>
             <td class="cel_artist"><?php echo $this->raw($media->get_f_parent_link() ?? ''); ?></td>
             <td class="cel_album"><?php echo $this->raw(($grouped) ? $media->get_f_album_link() : $media->get_f_album_disk_link()); ?></td>
-            <td class="cel_year"><?php echo $this->e($media->getYear()); ?></td>
+            <td class="cel_year"><?php echo $this->e($media->getYear() ?: '-'); ?></td>
             <?php if ($this->showUser()) { ?>
             <td class="cel_username">
                 <a href="<?php echo $this->e($this->getUserUrl($row['userId'])); ?>"><?php echo $this->e($row['username']); ?></a>

@@ -127,7 +127,7 @@ final readonly class WebFetcher implements WebFetcherInterface
                 );
             }
 
-            $this->logger->debug(
+            $this->logger->notice(
                 sprintf('Download to file completed: %s', $destinationFilePath),
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );

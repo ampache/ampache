@@ -38,7 +38,11 @@
             "averagerating": null,
             "playcount": 0,
             "last_played": null,
-            "played": ""
+            "played": "",
+            "addition_time": 1766102000,
+            "update_time": 1766102000,
+            "guid": null,
+            "skipcount": 0
         },
         {
             "id": "18188",
@@ -76,7 +80,11 @@
             "averagerating": null,
             "playcount": 0,
             "last_played": null,
-            "played": ""
+            "played": "",
+            "addition_time": 1766102000,
+            "update_time": 1766102000,
+            "guid": null,
+            "skipcount": 0
         }
     ]
 }

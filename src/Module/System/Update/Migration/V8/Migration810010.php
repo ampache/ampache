@@ -29,6 +29,7 @@ use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 use Ampache\Repository\FolderRepositoryInterface;
+use Traversable;
 
 /**
  * Add `folder`.`time` so the folder API can report each folder's summed duration
@@ -48,6 +49,15 @@ final class Migration810010 extends AbstractMigration
         parent::__construct($connection);
 
         $this->folderRepository = $folderRepository;
+    }
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 810010) {
+            return;
+        }
+
+        yield 'column folder.time' => "ALTER TABLE `folder` ADD COLUMN `time` bigint(20) unsigned NOT NULL DEFAULT '0';";
     }
 
     public function migrate(): void

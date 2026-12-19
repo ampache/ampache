@@ -128,33 +128,6 @@ class Userflag extends database_object
         self::getUserflagRepository()->collectGarbage($object_type, $object_id);
     }
 
-    /**
-     * get_latest
-     * Get the latest user flagged objects
-     * @return int[]
-     */
-    public static function get_latest(
-        string $type,
-        ?User $user = null,
-        int $count = 0,
-        int $offset = 0,
-        int $since = 0,
-        int $before = 0,
-        bool $by_user = false,
-        int $catalog_id = 0,
-    ): array {
-        if ($count === 0) {
-            $count = AmpConfig::get_int('popular_threshold', 10);
-        }
-
-        if ($count === -1) {
-            $count  = 0;
-            $offset = 0;
-        }
-
-        return self::getUserflagRepository()->findLatestIds($type, $user, $count, $offset, $since, $before, $by_user, $catalog_id);
-    }
-
     public static function is_valid(string $type): bool
     {
         return in_array($type, self::FLAG_TYPES, true);

@@ -35,7 +35,7 @@ use Override;
 final class GraphsView extends AbstractView
 {
     // the value the browser's date picker reads and sends back, strtotime() reads it as is
-    private const string DATE_FORMAT = 'Y-m-d\TH:i';
+    private const string DATE_FORMAT = 'Y-m-d';
 
     /**
      * @param list<string> $graphTypes

@@ -130,7 +130,7 @@ class Ampacheflickr extends AmpachePlugin implements PluginGatherArtsInterface
      */
     public function install(): bool
     {
-        return Preference::insert('flickr_api_key', T_('Flickr API key'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('flickr_api_key', 'Flickr API key', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
     }
 
     /**

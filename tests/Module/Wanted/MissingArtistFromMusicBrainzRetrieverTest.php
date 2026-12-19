@@ -26,8 +26,9 @@ namespace Ampache\Module\Wanted;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\System\LegacyLogger;
+use Ampache\Repository\WantedDownloadRepositoryInterface;
+use Ampache\Repository\WantedRepositoryInterface;
 use Exception;
-use MusicBrainz\MusicBrainz;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -38,10 +39,12 @@ use Psr\SimpleCache\CacheInterface;
 class MissingArtistFromMusicBrainzRetrieverTest extends TestCase
 {
     private CacheInterface&MockObject $cache;
+    private WantedDownloadRepositoryInterface&MockObject $downloads;
     private LoggerInterface&MockObject $logger;
     private string $mbid = '12345-foobar';
-    private MusicBrainz&MockObject $musicBrainz;
+    private MusicBrainzLookupInterface&MockObject $musicBrainz;
     private MissingArtistFromMusicBrainzRetriever $subject;
+    private WantedRepositoryInterface&MockObject $wanted;
 
     public function testRetrieveCatchesServiceErrorAndReturnsDefaultResult(): void
     {
@@ -58,7 +61,7 @@ class MissingArtistFromMusicBrainzRetrieverTest extends TestCase
             ->willThrowException(new Exception($errorMessage));
 
         $this->logger->expects(static::once())
-            ->method('debug')
+            ->method('error')
             ->with(
                 sprintf(
                     'Error retrieving MusicBrainz info for artist `%s`: %s',
@@ -78,6 +81,19 @@ class MissingArtistFromMusicBrainzRetrieverTest extends TestCase
         );
     }
 
+    public function testRetrieveNamesTheArtistFromAStoredDownloadIfLookupFails(): void
+    {
+        $this->cache->method('get')->willReturn(null);
+        $this->cache->expects(static::never())->method('set');
+        $this->musicBrainz->method('lookup')->willReturn((object) ['error' => 'busy']);
+        $this->downloads->expects(static::once())
+            ->method('findArtistName')
+            ->with($this->mbid)
+            ->willReturn('Stored Name');
+
+        self::assertSame('Stored Name', $this->subject->retrieve($this->mbid)['name'] ?? null);
+    }
+
     public function testRetrieveReturnsCachedItem(): void
     {
         $item = ['some-item'];
@@ -93,7 +109,7 @@ class MissingArtistFromMusicBrainzRetrieverTest extends TestCase
         );
     }
 
-    public function testRetrieveReturnsDefaultResultIfMbidIsNotKnown(): void
+    public function testRetrieveReturnsDefaultResultWithoutCachingIfMbidIsNotKnown(): void
     {
         $defaultItem = [
             'mbid' => $this->mbid,
@@ -105,9 +121,7 @@ class MissingArtistFromMusicBrainzRetrieverTest extends TestCase
             ->method('get')
             ->with(sprintf('wanted:artist:%s', $this->mbid))
             ->willReturn(null);
-        $this->cache->expects(static::once())
-            ->method('set')
-            ->with(sprintf('wanted:artist:%s', $this->mbid), $defaultItem);
+        $this->cache->expects(static::never())->method('set');
 
         $this->musicBrainz->expects(static::once())
             ->method('lookup')
@@ -161,16 +175,38 @@ class MissingArtistFromMusicBrainzRetrieverTest extends TestCase
         );
     }
 
+    public function testRetrieveStoresTheNameItLooksUp(): void
+    {
+        $this->cache->method('get')->willReturn(null);
+        $this->musicBrainz->method('lookup')->willReturn((object) ['name' => 'Fresh Name']);
+        $this->wanted->expects(static::once())->method('setArtistName')->with($this->mbid, 'Fresh Name');
+
+        $this->subject->retrieve($this->mbid);
+    }
+
+    public function testRetrieveUsesTheStoredNameWithoutALookup(): void
+    {
+        $this->cache->method('get')->willReturn(null);
+        $this->wanted->method('findArtistName')->with($this->mbid)->willReturn('Kept Name');
+        $this->musicBrainz->expects(static::never())->method('lookup');
+
+        self::assertSame('Kept Name', $this->subject->retrieve($this->mbid)['name'] ?? null);
+    }
+
     protected function setup(): void
     {
-        $this->musicBrainz = $this->createMock(MusicBrainz::class);
+        $this->musicBrainz = $this->createMock(MusicBrainzLookupInterface::class);
         $this->cache       = $this->createMock(CacheInterface::class);
         $this->logger      = $this->createMock(LoggerInterface::class);
+        $this->downloads   = $this->createMock(WantedDownloadRepositoryInterface::class);
+        $this->wanted      = $this->createMock(WantedRepositoryInterface::class);
 
         $this->subject = new MissingArtistFromMusicBrainzRetriever(
             $this->musicBrainz,
             $this->cache,
             $this->logger,
+            $this->downloads,
+            $this->wanted,
         );
     }
 }

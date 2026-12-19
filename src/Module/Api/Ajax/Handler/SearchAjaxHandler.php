@@ -279,10 +279,15 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                     $sres  = $this->missingArtistFinder->find($search);
                     $count = 0;
                     foreach ($sres as $artist) {
+                        $label = $artist['name'];
+                        if ($artist['disambiguation'] !== '') {
+                            $label .= ' (' . $artist['disambiguation'] . ')';
+                        }
+
                         $results[] = [
                             'type' => T_('Missing Artists'),
                             'link' => $web_path . '/artists.php?action=show_missing&mbid=' . $artist['mbid'],
-                            'label' => scrub_out($artist['name']),
+                            'label' => scrub_out($label),
                             'value' => scrub_out($artist['name']),
                             'rels' => '',
                             'image' => '',

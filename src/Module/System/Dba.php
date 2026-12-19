@@ -439,6 +439,19 @@ class Dba
     }
 
     /**
+     * supports_generated_columns
+     *
+     * Whether the server can add a stored generated column: MySQL 5.7.6 and later, MariaDB 10.2.1 and later.
+     */
+    public static function supports_generated_columns(): bool
+    {
+        $db_results = self::read('SELECT VERSION() AS `version`;');
+        $row        = self::fetch_assoc($db_results);
+
+        return self::version_supports_generated_columns((string) ($row['version'] ?? ''));
+    }
+
+    /**
      * translate_to_mysqlcharset
      *
      * This translates the specified charset to a mysql charset.
@@ -491,6 +504,22 @@ class Dba
             'charset' => $target_charset,
             'collation' => $target_collation,
         ];
+    }
+
+    /**
+     * version_supports_generated_columns
+     *
+     * Reads a `VERSION()` string, which MariaDB can prefix with a replication-compatible `5.5.5-`.
+     */
+    public static function version_supports_generated_columns(string $version): bool
+    {
+        $mariadb = stripos($version, 'mariadb') !== false;
+        $version = (string) preg_replace('/^5\.5\.5-/', '', $version);
+        if (preg_match('/\d+\.\d+\.\d+/', $version, $match) !== 1) {
+            return false;
+        }
+
+        return version_compare($match[0], $mariadb ? '10.2.1' : '5.7.6', '>=');
     }
 
     /**
@@ -618,7 +647,7 @@ class Dba
             // are you trying to write to something that doesn't exist?
             self::$_error = $pdoException->getMessage();
             if (!$silent) {
-                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 5);
+                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 2);
                 debug_event(self::class, 'Error_query MSG: ' . $pdoException->getMessage(), 1);
             }
 
@@ -633,7 +662,7 @@ class Dba
         if (!$stmt) {
             self::$_error = (string) json_encode($dbh->errorInfo());
             if (!$silent) {
-                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 5);
+                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 2);
                 debug_event(self::class, 'Error_query MSG: ' . json_encode($dbh->errorInfo()), 1);
             }
 
@@ -641,7 +670,7 @@ class Dba
         } elseif ($stmt->errorCode() && $stmt->errorCode() !== '00000') {
             self::$_error = (string) json_encode($stmt->errorInfo());
             if (!$silent) {
-                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 5);
+                debug_event(self::class, 'Error_query SQL: ' . self::$_sql . ' ' . json_encode($params), 2);
                 debug_event(self::class, 'Error_query MSG: ' . json_encode($stmt->errorInfo()), 1);
             }
 

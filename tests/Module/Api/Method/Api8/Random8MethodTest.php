@@ -25,8 +25,11 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api8;
 
+use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
@@ -43,6 +46,7 @@ use Psr\Http\Message\ResponseInterface;
 
 class Random8MethodTest extends MockeryTestCase
 {
+    private ConfigContainerInterface|MockInterface|null $configContainer;
     private ModelFactoryInterface|MockInterface|null $modelFactory;
     private PodcastEpisodeRepositoryInterface|MockInterface|null $podcastEpisodeRepository;
     private ?Random8Method $subject;
@@ -172,6 +176,25 @@ class Random8MethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesLabelsWhenTheyAreDisabled(int $apiVersion): void
+    {
+        $this->configContainer->shouldReceive('get')->with(ConfigurationKeyEnum::LABEL)->andReturnFalse();
+        $this->modelFactory->shouldNotReceive('createSong');
+
+        $this->expectException(AccessDeniedException::class);
+        $this->expectExceptionMessage('Enable: label');
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['type' => 'label', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleThrowsExceptionIfNoRandomEpisodeIsAvailable(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
@@ -278,7 +301,11 @@ class Random8MethodTest extends MockeryTestCase
         $this->podcastEpisodeRepository = $this->mock(PodcastEpisodeRepositoryInterface::class);
         $this->videoRepository          = $this->mock(VideoRepositoryInterface::class);
 
+        $this->configContainer = $this->mock(ConfigContainerInterface::class);
+        $this->configContainer->shouldReceive('get')->andReturn(true)->byDefault();
+
         $this->subject = new Random8Method(
+            $this->configContainer,
             $this->modelFactory,
             $this->podcastEpisodeRepository,
             $this->videoRepository

@@ -27,7 +27,7 @@ $socket->on('message', function ($data, $remote) use ($socket) {
     } elseif ($command[0] == 'NOTIFY' && $command[1] == '*') {
         Upnp_Api::notify_request($data, $remote);
     } else {
-        debug_event('upnp', 'Unknown UPNP command from ' . $remote, 5);
+        debug_event('upnp', 'Unknown UPNP command from ' . $remote, 3);
         debug_event('upnp', $data, 5);
     }
 });

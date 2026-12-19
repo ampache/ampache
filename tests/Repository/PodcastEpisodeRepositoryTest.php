@@ -447,7 +447,7 @@ class PodcastEpisodeRepositoryTest extends TestCase
     {
         $calls = [];
 
-        $this->connection->expects(static::exactly(6))
+        $this->connection->expects(static::exactly(7))
             ->method('query')
             ->willReturnCallback(function (string $sql) use (&$calls): PDOStatement {
                 $calls[] = $sql;
@@ -464,11 +464,11 @@ class PodcastEpisodeRepositoryTest extends TestCase
         self::assertStringNotContainsString("`count_type` = 'skip'", $calls[0]);
     }
 
-    public function testUpdateAllCountsRunsTheSixEpisodeSweeps(): void
+    public function testUpdateAllCountsRunsTheSevenEpisodeSweeps(): void
     {
         $calls = [];
 
-        $this->connection->expects(static::exactly(6))
+        $this->connection->expects(static::exactly(7))
             ->method('query')
             ->willReturnCallback(function (string $sql) use (&$calls): PDOStatement {
                 $calls[] = $sql;

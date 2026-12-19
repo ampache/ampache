@@ -217,7 +217,7 @@ def describe_schema(spec: dict, schema: dict) -> tuple[str, list[str]]:
     is_list, key = is_list_envelope(schema)
     lines: list[str] = []
     if is_list and key is not None:
-        lines.append(f"Returns a `{key}` list.")
+        lines.append(f"Returns a list of `{key}`.")
         lines.append("")
         lines.extend(object_table(schema))
         item = schema["properties"][key].get("items", {})
@@ -247,7 +247,8 @@ def render_variants(spec: dict, schema: dict) -> list[str]:
         target = resolve_ref(spec, variant["$ref"]) if "$ref" in variant else variant
         label = link_ref(ref_name(variant["$ref"])) if "$ref" in variant else type_str(variant)
         block = [f"**{label}**"]
-        if target.get("description"):
+        # describe_schema() already prints an object's own description above its table
+        if target.get("description") and not target.get("properties"):
             block += ["", target["description"]]
         # A bare array variant has no fields to tabulate; the label says it all.
         if target.get("type") != "array":

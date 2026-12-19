@@ -1,8 +1,10 @@
 # API XML Methods
 
-Let's go through come calls and examples that you can do for each XML method.
+Let's go through some calls and examples that you can do for each XML method.
 
 Parameters may be sent as a query string, or (for `POST`/`PUT`/`PATCH`/`DELETE`) as a form-encoded or `application/json` request body. See [API](API.md#news) for details.
+
+A JSON body is a flat object of the same parameter names, with no nesting: lists are comma-separated strings and rules are numbered keys (`rule_1`, `rule_1_input`). Body values win over the query string, and a request with a file in it uses a raw or multipart body instead (see [upload](#upload)).
 
 Valid responses will always return a HTTP 200 response.
 
@@ -24,15 +26,15 @@ Error responses return codes based on the error type:
 * HTTP 500
   * Error '4702': GENERIC_ERROR
 
-Binary data methods will not return JSON; just the file/data you have requested.
+Binary data methods will not return XML; just the file/data you have requested.
 
 Binary methods will also return:
 
 * HTTP 400 responses for a bad or incomplete request
-* HTTP 404 responses where the requests data was not found
+* HTTP 404 responses where the requested data was not found
 * HTTP 416 responses where the stream is unable to return the requested content-range
 
-For information about about how playback works and what a client can expect from Ampache check out [API Media Methods](https://ampache.org/api/api-media-methods)
+For information about how playback works and what a client can expect from Ampache check out [API Media Methods](https://ampache.org/api/api-media-methods)
 
 ## Auth Methods
 
@@ -44,17 +46,46 @@ Remember that the auth parameter does not need to be sent as a parameter in the 
 
 ### handshake
 
-This is the function that handles verifying a new handshake Takes a timestamp, auth key, and username.
+This is the function that handles verifying a new handshake. Takes a timestamp, auth key, and username.
 
 | Input       | Type    | Description                                              | Optional |
 |-------------|---------|----------------------------------------------------------|---------:|
 | 'auth'      | string  | $passphrase (Timestamp . Password SHA hash) OR (API Key) |       NO |
 | 'user'      | string  | $username (Required if login/password authentication)    |      YES |
 | 'timestamp' | integer | UNIXTIME() The timestamp used in seed of password hash   |      YES |
-|             |         | (Required if login/password authentication)              |          |
 | 'version'   | string  | $version (API Version that the application understands)  |      YES |
 
 **NOTE** For privacy, send `auth` in a request body or the `Authorization: Bearer` header rather than the query string. Query-string support for `auth` is deprecated but still accepted for backward compatibility.
+
+**NOTE** the passphrase is `SHA256(TIMESTAMP + SHA256(PASSWORD))` with `user` and `timestamp` sent beside it; the timestamp must be within 30 minutes of the server clock. To sign in with an API key send `SHA256(USERNAME + SHA256(API_KEY))` as `auth` with no `user` or `timestamp`, so the key never travels. The key itself is also accepted as `auth`.
+
+**NOTE** the returned `auth` token is the session. Send it as `Authorization: Bearer <token>` on every later request. `session_expire` is a date, or `0` when the server keeps sessions perpetual, and `streamtoken` is used for stream urls.
+
+Password login. Credentials in a JSON body keep them out of the url and the server logs:
+
+```shell
+TIME=$(date +%s)
+AUTH=$(printf "%s" "$TIME$(printf "%s" "$PASSWORD" | sha256sum | cut -d" " -f1)" | sha256sum | cut -d" " -f1)
+curl -X POST -H "Content-Type: application/json" \
+  -d "{\"auth\": \"$AUTH\", \"user\": \"$USERNAME\", \"timestamp\": $TIME, \"version\": \"8.0.0\"}" \
+  "https://ampache.example.com/server/xml.server.php?action=handshake"
+```
+
+API key login. The hashed key is sent with no `user` or `timestamp`:
+
+```shell
+AUTH=$(printf "%s" "$USERNAME$(printf "%s" "$API_KEY" | sha256sum | cut -d" " -f1)" | sha256sum | cut -d" " -f1)
+curl -X POST -H "Content-Type: application/json" -d "{\"auth\": \"$AUTH\"}" \
+  "https://ampache.example.com/server/xml.server.php?action=handshake"
+```
+
+The same handshake over REST, then a call using the token it returned:
+
+```shell
+curl -X POST -H "Content-Type: application/json" -d "{\"auth\": \"$AUTH\", \"user\": \"$USERNAME\", \"timestamp\": $TIME}" \
+  "https://ampache.example.com/rest/8/xml/handshake"
+curl -H "Authorization: Bearer $TOKEN" "https://ampache.example.com/rest/8/xml/albums?limit=5"
+```
 
 * return
 
@@ -118,7 +149,8 @@ No authentication. Starts a QuickConnect pairing request: a device with no sessi
 | 'device_id'   | string | An id the caller makes up and keeps, so its own initiate rate limit applies |      YES |
 | 'device_name' | string | Shown to the approving user alongside the code                              |      YES |
 | 'client'      | string | The app name, shown to the approving user                                   |      YES |
-| 'version'     | string | The app version, shown to the approving user                                |      YES |
+| 'app_version' | string | The app version, shown to the approving user                                |      YES |
+| 'version'     | string | Selects the API version; it is not the app version, use app_version         |      YES |
 
 * return
 
@@ -275,7 +307,7 @@ Returns a single object.
 
 ### ping
 
-This can be called without being authenticated, it is useful for determining if what the status of the server is, and what version it is running/compatible with
+This can be called without being authenticated, it is useful for determining what the status of the server is, and what version it is running/compatible with
 
 | Input     | Type   | Description                                                                | Optional |
 |-----------|--------|----------------------------------------------------------------------------|---------:|
@@ -401,7 +433,6 @@ Returns a single object.
 <root><error></root>
 ```
 
-[Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/system_update.xml)
 
 ### system_preferences
 
@@ -423,7 +454,7 @@ Get your server preferences
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `preference` list.
+Returns a list of `preference`.
 
 | Field      | Type                                              | Nullable | Optional | Notes                                           |
 |------------|---------------------------------------------------|:--------:|:--------:|-------------------------------------------------|
@@ -466,7 +497,7 @@ Get ids and usernames for your site
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `user` list.
+Returns a list of `user`.
 
 | Field | Type                                     | Nullable | Optional | Notes                                  |
 |-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
@@ -592,7 +623,7 @@ This returns albums based on the provided search filters
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `album` list.
+Returns a list of `album`.
 
 | Field       | Type                               | Nullable | Optional | Notes                            |
 |-------------|------------------------------------|:--------:|:--------:|----------------------------------|
@@ -602,30 +633,39 @@ Returns a `album` list.
 
 Each `album` entry ([AlbumObject](#album)):
 
-| Field         | Type                                           | Nullable | Optional | Notes                                        |
-|---------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
-| id            | string                                         |    NO    |    NO    |                                              |
-| name          | string                                         |   YES    |    NO    |                                              |
-| prefix        | string                                         |   YES    |    NO    |                                              |
-| basename      | string                                         |   YES    |    NO    |                                              |
-| artist        | object                                         |   YES    |   YES    | `{id, name, prefix, basename}`               |
-| artists       | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
-| songartists   | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
-| time          | integer                                        |    NO    |    NO    |                                              |
-| year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
-| songcount     | integer                                        |    NO    |    NO    |                                              |
-| diskcount     | integer                                        |    NO    |    NO    |                                              |
-| type          | string                                         |   YES    |    NO    |                                              |
-| genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
-| art           | string                                         |   YES    |    NO    |                                              |
-| has_art       | boolean                                        |    NO    |    NO    |                                              |
-| flag          | boolean                                        |    NO    |    NO    |                                              |
-| rating        | integer                                        |   YES    |    NO    |                                              |
-| averagerating | number                                         |   YES    |    NO    |                                              |
-| mbid          | string                                         |   YES    |    NO    |                                              |
-| mbid_group    | string                                         |   YES    |    NO    |                                              |
-| catalog       | string                                         |    NO    |    NO    |                                              |
+| Field          | Type                                           | Nullable | Optional | Notes                                        |
+|----------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
+| id             | string                                         |    NO    |    NO    |                                              |
+| name           | string                                         |   YES    |    NO    |                                              |
+| prefix         | string                                         |   YES    |    NO    |                                              |
+| basename       | string                                         |   YES    |    NO    |                                              |
+| artist         | object                                         |   YES    |   YES    | `{id, name, prefix, basename}`               |
+| artists        | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
+| songartists    | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
+| time           | integer                                        |    NO    |    NO    |                                              |
+| year           | integer                                        |    NO    |    NO    |                                              |
+| tracks         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
+| songcount      | integer                                        |    NO    |    NO    |                                              |
+| diskcount      | integer                                        |    NO    |    NO    |                                              |
+| type           | string                                         |   YES    |    NO    |                                              |
+| genre          | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
+| art            | string                                         |   YES    |    NO    |                                              |
+| has_art        | boolean                                        |    NO    |    NO    |                                              |
+| flag           | boolean                                        |    NO    |    NO    |                                              |
+| rating         | integer                                        |   YES    |    NO    |                                              |
+| averagerating  | number                                         |   YES    |    NO    |                                              |
+| mbid           | string                                         |   YES    |    NO    |                                              |
+| mbid_group     | string                                         |   YES    |    NO    |                                              |
+| catalog        | string                                         |    NO    |    NO    |                                              |
+| addition_time  | integer                                        |    NO    |    NO    |                                              |
+| last_played    | string                                         |   YES    |    NO    |                                              |
+| playcount      | integer                                        |    NO    |    NO    |                                              |
+| skipcount      | integer                                        |    NO    |    NO    |                                              |
+| original_year  | integer                                        |    NO    |    NO    |                                              |
+| release_status | string                                         |   YES    |    NO    |                                              |
+| barcode        | string                                         |   YES    |    NO    |                                              |
+| catalog_number | string                                         |   YES    |    NO    |                                              |
+| version        | string                                         |   YES    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -656,30 +696,39 @@ This returns a single album based on the UID provided
 
 Returns a single object.
 
-| Field         | Type                                           | Nullable | Optional | Notes                                        |
-|---------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
-| id            | string                                         |    NO    |    NO    |                                              |
-| name          | string                                         |   YES    |    NO    |                                              |
-| prefix        | string                                         |   YES    |    NO    |                                              |
-| basename      | string                                         |   YES    |    NO    |                                              |
-| artist        | object                                         |   YES    |   YES    | `{id, name, prefix, basename}`               |
-| artists       | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
-| songartists   | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
-| time          | integer                                        |    NO    |    NO    |                                              |
-| year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
-| songcount     | integer                                        |    NO    |    NO    |                                              |
-| diskcount     | integer                                        |    NO    |    NO    |                                              |
-| type          | string                                         |   YES    |    NO    |                                              |
-| genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
-| art           | string                                         |   YES    |    NO    |                                              |
-| has_art       | boolean                                        |    NO    |    NO    |                                              |
-| flag          | boolean                                        |    NO    |    NO    |                                              |
-| rating        | integer                                        |   YES    |    NO    |                                              |
-| averagerating | number                                         |   YES    |    NO    |                                              |
-| mbid          | string                                         |   YES    |    NO    |                                              |
-| mbid_group    | string                                         |   YES    |    NO    |                                              |
-| catalog       | string                                         |    NO    |    NO    |                                              |
+| Field          | Type                                           | Nullable | Optional | Notes                                        |
+|----------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
+| id             | string                                         |    NO    |    NO    |                                              |
+| name           | string                                         |   YES    |    NO    |                                              |
+| prefix         | string                                         |   YES    |    NO    |                                              |
+| basename       | string                                         |   YES    |    NO    |                                              |
+| artist         | object                                         |   YES    |   YES    | `{id, name, prefix, basename}`               |
+| artists        | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
+| songartists    | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
+| time           | integer                                        |    NO    |    NO    |                                              |
+| year           | integer                                        |    NO    |    NO    |                                              |
+| tracks         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
+| songcount      | integer                                        |    NO    |    NO    |                                              |
+| diskcount      | integer                                        |    NO    |    NO    |                                              |
+| type           | string                                         |   YES    |    NO    |                                              |
+| genre          | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
+| art            | string                                         |   YES    |    NO    |                                              |
+| has_art        | boolean                                        |    NO    |    NO    |                                              |
+| flag           | boolean                                        |    NO    |    NO    |                                              |
+| rating         | integer                                        |   YES    |    NO    |                                              |
+| averagerating  | number                                         |   YES    |    NO    |                                              |
+| mbid           | string                                         |   YES    |    NO    |                                              |
+| mbid_group     | string                                         |   YES    |    NO    |                                              |
+| catalog        | string                                         |    NO    |    NO    |                                              |
+| addition_time  | integer                                        |    NO    |    NO    |                                              |
+| last_played    | string                                         |   YES    |    NO    |                                              |
+| playcount      | integer                                        |    NO    |    NO    |                                              |
+| skipcount      | integer                                        |    NO    |    NO    |                                              |
+| original_year  | integer                                        |    NO    |    NO    |                                              |
+| release_status | string                                         |   YES    |    NO    |                                              |
+| barcode        | string                                         |   YES    |    NO    |                                              |
+| catalog_number | string                                         |   YES    |    NO    |                                              |
+| version        | string                                         |   YES    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -713,7 +762,7 @@ This returns the songs of a specified album
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -774,6 +823,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -789,12 +841,11 @@ Each `song` entry ([SongObject](#url_to_song)):
 
 This returns the disks of a specified album
 
-Album disks are the browsing unit whenever the `album_group` preference is disabled. This method is
-API 8 only; `albums` and `album` never change shape based on that preference.
+Album disks are the browsing unit whenever the `album_group` preference is disabled. `albums` and `album` never change shape based on that preference.
 
 | Input     | Type    | Description                                                | Optional |
 |-----------|---------|------------------------------------------------------------|---------:|
-| 'filter'  | string  | UID of Album, returns album_disk JSON                      |       NO |
+| 'filter'  | string  | UID of Album, returns album_disk XML                       |       NO |
 | 'include' | string  | `songs` (include child objects in the response)            |      YES |
 | 'offset'  | integer | Return results starting from this index position           |      YES |
 | 'limit'   | integer | Maximum number of results to return                        |      YES |
@@ -812,7 +863,7 @@ API 8 only; `albums` and `album` never change shape based on that preference.
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `album_disk` list.
+Returns a list of `album_disk`.
 
 | Field       | Type                                        | Nullable | Optional | Notes                                     |
 |-------------|---------------------------------------------|:--------:|:--------:|-------------------------------------------|
@@ -822,32 +873,40 @@ Returns a `album_disk` list.
 
 Each `album_disk` entry ([AlbumDiskObject](#album_disk)):
 
-| Field         | Type                                           | Nullable | Optional | Notes                                        |
-|---------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
-| id            | string                                         |    NO    |    NO    |                                              |
-| name          | string                                         |    NO    |    NO    |                                              |
-| prefix        | string                                         |   YES    |    NO    |                                              |
-| basename      | string                                         |   YES    |    NO    |                                              |
-| album         | object                                         |    NO    |    NO    | `{id, name, prefix, basename}`               |
-| artist        | object                                         |    NO    |   YES    | `{id, name, prefix, basename}`               |
-| artists       | array&lt;object&gt;                            |    NO    |   YES    | `{id, name, prefix, basename}`               |
-| songartists   | array&lt;object&gt;                            |    NO    |   YES    | `{id, name, prefix, basename}`               |
-| disk          | integer                                        |    NO    |    NO    |                                              |
-| disksubtitle  | string                                         |   YES    |    NO    |                                              |
-| time          | integer                                        |    NO    |    NO    |                                              |
-| year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
-| songcount     | integer                                        |    NO    |    NO    |                                              |
-| type          | string                                         |   YES    |    NO    |                                              |
-| genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
-| art           | string                                         |   YES    |    NO    |                                              |
-| has_art       | boolean                                        |    NO    |    NO    |                                              |
-| flag          | boolean                                        |    NO    |    NO    |                                              |
-| rating        | integer                                        |   YES    |    NO    |                                              |
-| averagerating | number                                         |   YES    |    NO    |                                              |
-| mbid          | string                                         |   YES    |    NO    |                                              |
-| mbid_group    | string                                         |   YES    |    NO    |                                              |
-| catalog       | string                                         |    NO    |    NO    |                                              |
+| Field          | Type                                           | Nullable | Optional | Notes                                        |
+|----------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
+| id             | string                                         |    NO    |    NO    |                                              |
+| name           | string                                         |    NO    |    NO    |                                              |
+| prefix         | string                                         |   YES    |    NO    |                                              |
+| basename       | string                                         |   YES    |    NO    |                                              |
+| album          | object                                         |    NO    |    NO    | `{id, name, prefix, basename}`               |
+| artist         | object                                         |    NO    |   YES    | `{id, name, prefix, basename}`               |
+| artists        | array&lt;object&gt;                            |    NO    |   YES    | `{id, name, prefix, basename}`               |
+| songartists    | array&lt;object&gt;                            |    NO    |   YES    | `{id, name, prefix, basename}`               |
+| disk           | integer                                        |    NO    |    NO    |                                              |
+| disksubtitle   | string                                         |   YES    |    NO    |                                              |
+| time           | integer                                        |    NO    |    NO    |                                              |
+| year           | integer                                        |    NO    |    NO    |                                              |
+| tracks         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
+| songcount      | integer                                        |    NO    |    NO    |                                              |
+| type           | string                                         |   YES    |    NO    |                                              |
+| genre          | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
+| art            | string                                         |   YES    |    NO    |                                              |
+| has_art        | boolean                                        |    NO    |    NO    |                                              |
+| flag           | boolean                                        |    NO    |    NO    |                                              |
+| rating         | integer                                        |   YES    |    NO    |                                              |
+| averagerating  | number                                         |   YES    |    NO    |                                              |
+| mbid           | string                                         |   YES    |    NO    |                                              |
+| mbid_group     | string                                         |   YES    |    NO    |                                              |
+| catalog        | string                                         |    NO    |    NO    |                                              |
+| addition_time  | integer                                        |    NO    |    NO    |                                              |
+| playcount      | integer                                        |    NO    |    NO    |                                              |
+| skipcount      | integer                                        |    NO    |    NO    |                                              |
+| original_year  | integer                                        |    NO    |    NO    |                                              |
+| release_status | string                                         |   YES    |    NO    |                                              |
+| barcode        | string                                         |   YES    |    NO    |                                              |
+| catalog_number | string                                         |   YES    |    NO    |                                              |
+| version        | string                                         |   YES    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -862,7 +921,7 @@ This returns a single album disk based on the UID provided
 
 | Input     | Type   | Description                                     | Optional |
 |-----------|--------|-------------------------------------------------|---------:|
-| 'filter'  | string | UID of AlbumDisk, returns album_disk JSON       |       NO |
+| 'filter'  | string | UID of AlbumDisk, returns album_disk XML        |       NO |
 | 'include' | string | `songs` (include child objects in the response) |      YES |
 
 * return
@@ -876,32 +935,40 @@ This returns a single album disk based on the UID provided
 
 Returns a single object.
 
-| Field         | Type                                           | Nullable | Optional | Notes                                        |
-|---------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
-| id            | string                                         |    NO    |    NO    |                                              |
-| name          | string                                         |    NO    |    NO    |                                              |
-| prefix        | string                                         |   YES    |    NO    |                                              |
-| basename      | string                                         |   YES    |    NO    |                                              |
-| album         | object                                         |    NO    |    NO    | `{id, name, prefix, basename}`               |
-| artist        | object                                         |    NO    |   YES    | `{id, name, prefix, basename}`               |
-| artists       | array&lt;object&gt;                            |    NO    |   YES    | `{id, name, prefix, basename}`               |
-| songartists   | array&lt;object&gt;                            |    NO    |   YES    | `{id, name, prefix, basename}`               |
-| disk          | integer                                        |    NO    |    NO    |                                              |
-| disksubtitle  | string                                         |   YES    |    NO    |                                              |
-| time          | integer                                        |    NO    |    NO    |                                              |
-| year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
-| songcount     | integer                                        |    NO    |    NO    |                                              |
-| type          | string                                         |   YES    |    NO    |                                              |
-| genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
-| art           | string                                         |   YES    |    NO    |                                              |
-| has_art       | boolean                                        |    NO    |    NO    |                                              |
-| flag          | boolean                                        |    NO    |    NO    |                                              |
-| rating        | integer                                        |   YES    |    NO    |                                              |
-| averagerating | number                                         |   YES    |    NO    |                                              |
-| mbid          | string                                         |   YES    |    NO    |                                              |
-| mbid_group    | string                                         |   YES    |    NO    |                                              |
-| catalog       | string                                         |    NO    |    NO    |                                              |
+| Field          | Type                                           | Nullable | Optional | Notes                                        |
+|----------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
+| id             | string                                         |    NO    |    NO    |                                              |
+| name           | string                                         |    NO    |    NO    |                                              |
+| prefix         | string                                         |   YES    |    NO    |                                              |
+| basename       | string                                         |   YES    |    NO    |                                              |
+| album          | object                                         |    NO    |    NO    | `{id, name, prefix, basename}`               |
+| artist         | object                                         |    NO    |   YES    | `{id, name, prefix, basename}`               |
+| artists        | array&lt;object&gt;                            |    NO    |   YES    | `{id, name, prefix, basename}`               |
+| songartists    | array&lt;object&gt;                            |    NO    |   YES    | `{id, name, prefix, basename}`               |
+| disk           | integer                                        |    NO    |    NO    |                                              |
+| disksubtitle   | string                                         |   YES    |    NO    |                                              |
+| time           | integer                                        |    NO    |    NO    |                                              |
+| year           | integer                                        |    NO    |    NO    |                                              |
+| tracks         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
+| songcount      | integer                                        |    NO    |    NO    |                                              |
+| type           | string                                         |   YES    |    NO    |                                              |
+| genre          | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
+| art            | string                                         |   YES    |    NO    |                                              |
+| has_art        | boolean                                        |    NO    |    NO    |                                              |
+| flag           | boolean                                        |    NO    |    NO    |                                              |
+| rating         | integer                                        |   YES    |    NO    |                                              |
+| averagerating  | number                                         |   YES    |    NO    |                                              |
+| mbid           | string                                         |   YES    |    NO    |                                              |
+| mbid_group     | string                                         |   YES    |    NO    |                                              |
+| catalog        | string                                         |    NO    |    NO    |                                              |
+| addition_time  | integer                                        |    NO    |    NO    |                                              |
+| playcount      | integer                                        |    NO    |    NO    |                                              |
+| skipcount      | integer                                        |    NO    |    NO    |                                              |
+| original_year  | integer                                        |    NO    |    NO    |                                              |
+| release_status | string                                         |   YES    |    NO    |                                              |
+| barcode        | string                                         |   YES    |    NO    |                                              |
+| catalog_number | string                                         |   YES    |    NO    |                                              |
+| version        | string                                         |   YES    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -916,7 +983,7 @@ This returns the songs of a specified album disk
 
 | Input    | Type    | Description                                                | Optional |
 |----------|---------|------------------------------------------------------------|---------:|
-| 'filter' | string  | UID of AlbumDisk, returns song JSON                        |       NO |
+| 'filter' | string  | UID of AlbumDisk, returns song XML                         |       NO |
 | 'offset' | integer | Return results starting from this index position           |      YES |
 | 'limit'  | integer | Maximum number of results to return                        |      YES |
 | 'cond'   | string  | Apply additional filters to the browse using `;` separated |      YES |
@@ -933,7 +1000,7 @@ This returns the songs of a specified album disk
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -994,6 +1061,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -1031,7 +1101,7 @@ This takes a collection of inputs and returns artist objects.
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `artist` list.
+Returns a list of `artist`.
 
 | Field       | Type                                 | Nullable | Optional | Notes                              |
 |-------------|--------------------------------------|:--------:|:--------:|------------------------------------|
@@ -1062,6 +1132,10 @@ Each `artist` entry ([ArtistObject](#artist)):
 | time          | integer                                        |    NO    |    NO    |                                              |
 | yearformed    | integer                                        |    NO    |    NO    |                                              |
 | placeformed   | string                                         |   YES    |    NO    |                                              |
+| addition_time | integer                                        |    NO    |    NO    |                                              |
+| last_update   | integer                                        |    NO    |    NO    |                                              |
+| playcount     | integer                                        |    NO    |    NO    |                                              |
+| skipcount     | integer                                        |    NO    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -1113,6 +1187,10 @@ Returns a single object.
 | time          | integer                                        |    NO    |    NO    |                                              |
 | yearformed    | integer                                        |    NO    |    NO    |                                              |
 | placeformed   | string                                         |   YES    |    NO    |                                              |
+| addition_time | integer                                        |    NO    |    NO    |                                              |
+| last_update   | integer                                        |    NO    |    NO    |                                              |
+| playcount     | integer                                        |    NO    |    NO    |                                              |
+| skipcount     | integer                                        |    NO    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -1147,7 +1225,7 @@ This returns the albums of an artist
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `album` list.
+Returns a list of `album`.
 
 | Field       | Type                               | Nullable | Optional | Notes                            |
 |-------------|------------------------------------|:--------:|:--------:|----------------------------------|
@@ -1157,30 +1235,39 @@ Returns a `album` list.
 
 Each `album` entry ([AlbumObject](#album)):
 
-| Field         | Type                                           | Nullable | Optional | Notes                                        |
-|---------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
-| id            | string                                         |    NO    |    NO    |                                              |
-| name          | string                                         |   YES    |    NO    |                                              |
-| prefix        | string                                         |   YES    |    NO    |                                              |
-| basename      | string                                         |   YES    |    NO    |                                              |
-| artist        | object                                         |   YES    |   YES    | `{id, name, prefix, basename}`               |
-| artists       | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
-| songartists   | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
-| time          | integer                                        |    NO    |    NO    |                                              |
-| year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
-| songcount     | integer                                        |    NO    |    NO    |                                              |
-| diskcount     | integer                                        |    NO    |    NO    |                                              |
-| type          | string                                         |   YES    |    NO    |                                              |
-| genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
-| art           | string                                         |   YES    |    NO    |                                              |
-| has_art       | boolean                                        |    NO    |    NO    |                                              |
-| flag          | boolean                                        |    NO    |    NO    |                                              |
-| rating        | integer                                        |   YES    |    NO    |                                              |
-| averagerating | number                                         |   YES    |    NO    |                                              |
-| mbid          | string                                         |   YES    |    NO    |                                              |
-| mbid_group    | string                                         |   YES    |    NO    |                                              |
-| catalog       | string                                         |    NO    |    NO    |                                              |
+| Field          | Type                                           | Nullable | Optional | Notes                                        |
+|----------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
+| id             | string                                         |    NO    |    NO    |                                              |
+| name           | string                                         |   YES    |    NO    |                                              |
+| prefix         | string                                         |   YES    |    NO    |                                              |
+| basename       | string                                         |   YES    |    NO    |                                              |
+| artist         | object                                         |   YES    |   YES    | `{id, name, prefix, basename}`               |
+| artists        | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
+| songartists    | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
+| time           | integer                                        |    NO    |    NO    |                                              |
+| year           | integer                                        |    NO    |    NO    |                                              |
+| tracks         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
+| songcount      | integer                                        |    NO    |    NO    |                                              |
+| diskcount      | integer                                        |    NO    |    NO    |                                              |
+| type           | string                                         |   YES    |    NO    |                                              |
+| genre          | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
+| art            | string                                         |   YES    |    NO    |                                              |
+| has_art        | boolean                                        |    NO    |    NO    |                                              |
+| flag           | boolean                                        |    NO    |    NO    |                                              |
+| rating         | integer                                        |   YES    |    NO    |                                              |
+| averagerating  | number                                         |   YES    |    NO    |                                              |
+| mbid           | string                                         |   YES    |    NO    |                                              |
+| mbid_group     | string                                         |   YES    |    NO    |                                              |
+| catalog        | string                                         |    NO    |    NO    |                                              |
+| addition_time  | integer                                        |    NO    |    NO    |                                              |
+| last_played    | string                                         |   YES    |    NO    |                                              |
+| playcount      | integer                                        |    NO    |    NO    |                                              |
+| skipcount      | integer                                        |    NO    |    NO    |                                              |
+| original_year  | integer                                        |    NO    |    NO    |                                              |
+| release_status | string                                         |   YES    |    NO    |                                              |
+| barcode        | string                                         |   YES    |    NO    |                                              |
+| catalog_number | string                                         |   YES    |    NO    |                                              |
+| version        | string                                         |   YES    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -1215,7 +1302,7 @@ This returns the songs of the specified artist
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -1276,6 +1363,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -1291,10 +1381,12 @@ Each `song` entry ([SongObject](#url_to_song)):
 
 Get information about bookmarked media this user is allowed to manage.
 
-| Input     | Type    | Description                                     | Optional |
-|-----------|---------|-------------------------------------------------|---------:|
-| 'client'  | string  | filter by the agent/client name                 |      YES |
-| 'include' | integer | 0,1, if true include the object in the bookmark |      YES |
+| Input     | Type    | Description                                      | Optional |
+|-----------|---------|--------------------------------------------------|---------:|
+| 'client'  | string  | filter by the agent/client name                  |      YES |
+| 'include' | integer | 0,1, if true include the object in the bookmark  |      YES |
+| 'offset'  | integer | Return results starting from this index position |      YES |
+| 'limit'   | integer | Maximum number of results to return              |      YES |
 
 * return
 
@@ -1305,7 +1397,7 @@ Get information about bookmarked media this user is allowed to manage.
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `bookmark` list.
+Returns a list of `bookmark`.
 
 | Field       | Type                                     | Nullable | Optional | Notes                                  |
 |-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
@@ -1345,7 +1437,7 @@ Get a single bookmark by bookmark_id
 
 | Input     | Type    | Description                                     | Optional |
 |-----------|---------|-------------------------------------------------|---------:|
-| 'filter'  | string  | bookmark_id                                     |      YES |
+| 'filter'  | string  | bookmark_id                                     |       NO |
 | 'include' | integer | 0,1, if true include the object in the bookmark |      YES |
 
 * return
@@ -1437,7 +1529,7 @@ Delete an existing bookmark. (if it exists)
 | Input    | Type   | Description                                                       | Optional |
 |----------|--------|-------------------------------------------------------------------|---------:|
 | 'filter' | string | $object_id to delete                                              |       NO |
-| 'type'   | string | `bookmark`, `song`, `video`, `podcast_episode`, default: bookmark |       NO |
+| 'type'   | string | `bookmark`, `song`, `video`, `podcast_episode`, default: bookmark |      YES |
 | 'client' | string | Agent string.                                                     |      YES |
 
 * return
@@ -1454,7 +1546,7 @@ Delete an existing bookmark. (if it exists)
 <root><error></root>
 ```
 
-[Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/bookmark_delete)
+[Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/bookmark_delete.xml)
 
 ### bookmark_edit
 
@@ -1534,7 +1626,7 @@ catalog you can see. API version 6 still requires it on those types.
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `browse` list.
+Returns a list of `browse`.
 
 | Field       | Type                                 | Nullable | Optional | Notes                              |
 |-------------|--------------------------------------|:--------:|:--------:|------------------------------------|
@@ -1580,15 +1672,13 @@ Each `browse` entry ([BrowseObject](#browse)):
 
 This searches the catalogs and returns... catalogs
 
-| Input    | Type    | Description                                                                    | Optional |
-|----------|---------|--------------------------------------------------------------------------------|---------:|
-| 'filter' | string  | `music`, `clip`, `tvshow`, `movie`, `personal_video`, `podcast` (Catalog type) |      YES |
-| 'offset' | integer | Return results starting from this index position                               |      YES |
-| 'limit'  | integer | Maximum number of results to return                                            |      YES |
-| 'cond'   | string  | Apply additional filters to the browse using `;` separated comma string pairs  |      YES |
-|          |         | (e.g. 'filter1,value1;filter2,value2')                                         |          |
-| 'sort'   | string  | Sort name or comma-separated key pair. (e.g. 'name,order')                     |      YES |
-|          |         | Default order 'ASC' (e.g. 'name,ASC' == 'name')                                |          |
+| Input    | Type    | Description                                                                                                          | Optional |
+|----------|---------|----------------------------------------------------------------------------------------------------------------------|---------:|
+| 'filter' | string  | `music`, `clip`, `tvshow`, `movie`, `personal_video`, `podcast` (Catalog type)                                       |      YES |
+| 'offset' | integer | Return results starting from this index position                                                                     |      YES |
+| 'limit'  | integer | Maximum number of results to return                                                                                  |      YES |
+| 'cond'   | string  | Apply additional filters to the browse using `;` separated comma string pairs (e.g. 'filter1,value1;filter2,value2') |      YES |
+| 'sort'   | string  | Sort name or comma separated key pair. Order default `ASC` (e.g. 'name,ASC' and 'name' are the same)                 |      YES |
 
 * return
 
@@ -1599,7 +1689,7 @@ This searches the catalogs and returns... catalogs
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `catalog` list.
+Returns a list of `catalog`.
 
 | Field       | Type                                   | Nullable | Optional | Notes                                |
 |-------------|----------------------------------------|:--------:|:--------:|--------------------------------------|
@@ -1717,8 +1807,8 @@ Create a new catalog.
 | 'path'           | string | URL or folder path for your catalog                                              |       NO |
 | 'type'           | string | 'local', 'beets', 'remote', 'subsonic', 'seafile', 'beetsremote' Default: local  |      YES |
 | 'media_type'     | string | 'music', 'podcast', 'clip', 'tvshow', 'movie', 'personal_video' Default: 'music' |      YES |
-| 'file_pattern'   | string | Pattern used identify tags from the file name. Default: '%T - %t'                |      YES |
-| 'folder_pattern' | string | Pattern used identify tags from the folder name. Default: '%a/%A'                |      YES |
+| 'file_pattern'   | string | Pattern used to identify tags from the file name. Default: '%T - %t'             |      YES |
+| 'folder_pattern' | string | Pattern used to identify tags from the folder name. Default: '%a/%A'             |      YES |
 | 'username'       | string | login to remote catalog ('remote', 'subsonic', 'seafile', 'beetsremote')         |      YES |
 | 'password'       | string | password to remote catalog ('remote', 'subsonic', 'seafile', 'beetsremote')      |      YES |
 
@@ -1779,7 +1869,7 @@ Make sure you remember to urlencode those file names!
 
 | Input    | Type   | Description                                                             | Optional |
 |----------|--------|-------------------------------------------------------------------------|---------:|
-| 'file'   | string | FULL path to local file                                                 |       NO |
+| 'file'   | string | FULL path to a local file inside the catalog                            |       NO |
 | 'task'   | string | `add`, `clean`, `verify`, `remove` (can include comma-separated values) |       NO |
 | 'filter' | string | $catalog_id                                                             |       NO |
 
@@ -1811,7 +1901,7 @@ Make sure you remember to urlencode those folder names!
 
 | Input    | Type   | Description                                                             | Optional |
 |----------|--------|-------------------------------------------------------------------------|---------:|
-| 'folder' | string | FULL path to local folder                                               |       NO |
+| 'folder' | string | FULL path to a local folder inside the catalog                          |       NO |
 | 'task'   | string | `add`, `clean`, `verify`, `remove` (can include comma-separated values) |       NO |
 | 'filter' | string | $catalog_id                                                             |       NO |
 
@@ -1860,15 +1950,15 @@ This returns every collection you own, plus every public collection on the serve
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `collection` list.
+Returns a list of `collection`.
 
-| Field       | Type                                          | Nullable | Optional | Notes                                       |
-|-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| total_count | integer                                       |    NO    |    NO    |                                             |
-| md5         | string                                        |    NO    |    NO    |                                             |
-| collection  | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
+| Field       | Type                                         | Nullable | Optional | Notes                                      |
+|-------------|----------------------------------------------|:--------:|:--------:|--------------------------------------------|
+| total_count | integer                                      |    NO    |    NO    |                                            |
+| md5         | string                                       |    NO    |    NO    |                                            |
+| collection  | array&lt;[CollectionObject](#collection)&gt; |    NO    |    NO    | see [CollectionObject](#collection) fields |
 
-Each `collection` entry ([CollectionObject](#collections)):
+Each `collection` entry ([CollectionObject](#collection)):
 
 | Field                      | Type    | Nullable | Optional | Notes |
 |----------------------------|---------|:--------:|:--------:|-------|
@@ -1878,7 +1968,10 @@ Each `collection` entry ([CollectionObject](#collections)):
 | type                       | string  |   YES    |    NO    |       |
 | object_type                | string  |   YES    |    NO    |       |
 | items                      | integer |    NO    |    NO    |       |
+| art                        | string  |   YES    |    NO    |       |
 | has_art                    | boolean |    NO    |    NO    |       |
+| creation_date              | integer |    NO    |    NO    |       |
+| last_update                | integer |    NO    |    NO    |       |
 | playlist_folder_id         | string  |    NO    |   YES    |       |
 | playlist_folder_sort_order | integer |    NO    |   YES    |       |
 <!-- GENERATED:RESPONSE:END -->
@@ -1893,8 +1986,6 @@ Each `collection` entry ([CollectionObject](#collections)):
 
 Return a collection by UID, without its contents.
 
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
-
 | Input    | Type   | Description       | Optional |
 |----------|--------|-------------------|---------:|
 | 'filter' | string | UID of Collection |       NO |
@@ -1908,13 +1999,7 @@ Return a collection by UID, without its contents.
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `collection` list.
-
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
-
-Each `collection` entry ([CollectionObject](#collections)):
+Returns a single object.
 
 | Field                      | Type    | Nullable | Optional | Notes |
 |----------------------------|---------|:--------:|:--------:|-------|
@@ -1924,7 +2009,10 @@ Each `collection` entry ([CollectionObject](#collections)):
 | type                       | string  |   YES    |    NO    |       |
 | object_type                | string  |   YES    |    NO    |       |
 | items                      | integer |    NO    |    NO    |       |
+| art                        | string  |   YES    |    NO    |       |
 | has_art                    | boolean |    NO    |    NO    |       |
+| creation_date              | integer |    NO    |    NO    |       |
+| last_update                | integer |    NO    |    NO    |       |
 | playlist_folder_id         | string  |    NO    |   YES    |       |
 | playlist_folder_sort_order | integer |    NO    |   YES    |       |
 <!-- GENERATED:RESPONSE:END -->
@@ -1973,9 +2061,9 @@ Positions are dense and 1-based. They are renumbered whenever a member is added,
 
 Returns a single object.
 
-| Field      | Type   | Nullable | Optional | Notes                                                                                                            |
-|------------|--------|:--------:|:--------:|------------------------------------------------------------------------------------------------------------------|
-| collection | object |    NO    |    NO    | `{id, name, owner, type, object_type, items, has_art, playlist_folder_id, playlist_folder_sort_order, contents}` |
+| Field      | Type   | Nullable | Optional | Notes                                                                                                                                             |
+|------------|--------|:--------:|:--------:|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| collection | object |    NO    |    NO    | `{id, name, owner, type, object_type, items, art, has_art, creation_date, last_update, playlist_folder_id, playlist_folder_sort_order, contents}` |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -1987,8 +2075,6 @@ Returns a single object.
 ### collection_create
 
 Create a new, empty collection.
-
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
 
 Leave `object_type` out for a mixed collection, or set it to pin the collection to a single type so anything else is refused when it is added.
 
@@ -2007,13 +2093,7 @@ Leave `object_type` out for a mixed collection, or set it to pin the collection 
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `collection` list.
-
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
-
-Each `collection` entry ([CollectionObject](#collections)):
+Returns a single object.
 
 | Field                      | Type    | Nullable | Optional | Notes |
 |----------------------------|---------|:--------:|:--------:|-------|
@@ -2023,7 +2103,10 @@ Each `collection` entry ([CollectionObject](#collections)):
 | type                       | string  |   YES    |    NO    |       |
 | object_type                | string  |   YES    |    NO    |       |
 | items                      | integer |    NO    |    NO    |       |
+| art                        | string  |   YES    |    NO    |       |
 | has_art                    | boolean |    NO    |    NO    |       |
+| creation_date              | integer |    NO    |    NO    |       |
+| last_update                | integer |    NO    |    NO    |       |
 | playlist_folder_id         | string  |    NO    |   YES    |       |
 | playlist_folder_sort_order | integer |    NO    |   YES    |       |
 <!-- GENERATED:RESPONSE:END -->
@@ -2037,8 +2120,6 @@ Each `collection` entry ([CollectionObject](#collections)):
 ### collection_edit
 
 Change a collection's name, visibility, pinned type, collaborators or member order.
-
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
 
 Only the values you send are changed. Send an empty `object_type` to un-pin a collection back to mixed; pinning is refused while the collection still holds a different type.
 
@@ -2074,13 +2155,7 @@ The two lists must name the same number of entries or the call is refused. Pairs
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `collection` list.
-
-| Field      | Type                                          | Nullable | Optional | Notes                                       |
-|------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
-| collection | array&lt;[CollectionObject](#collections)&gt; |    NO    |    NO    | see [CollectionObject](#collections) fields |
-
-Each `collection` entry ([CollectionObject](#collections)):
+Returns a single object.
 
 | Field                      | Type    | Nullable | Optional | Notes |
 |----------------------------|---------|:--------:|:--------:|-------|
@@ -2090,7 +2165,10 @@ Each `collection` entry ([CollectionObject](#collections)):
 | type                       | string  |   YES    |    NO    |       |
 | object_type                | string  |   YES    |    NO    |       |
 | items                      | integer |    NO    |    NO    |       |
+| art                        | string  |   YES    |    NO    |       |
 | has_art                    | boolean |    NO    |    NO    |       |
+| creation_date              | integer |    NO    |    NO    |       |
+| last_update                | integer |    NO    |    NO    |       |
 | playlist_folder_id         | string  |    NO    |   YES    |       |
 | playlist_folder_sort_order | integer |    NO    |   YES    |       |
 <!-- GENERATED:RESPONSE:END -->
@@ -2184,6 +2262,221 @@ Either way the remaining positions close up, so the order stays dense and 1-base
 ```
 
 
+### play_queues
+
+The play queues the user has saved, newest first, without their contents. A client saves a queue with `play_queue_save` and any client can read it back to continue where it stopped.
+
+| Input    | Type    | Description                                      | Optional |
+|----------|---------|--------------------------------------------------|---------:|
+| 'offset' | integer | Return results starting from this index position |      YES |
+| 'limit'  | integer | Maximum number of results to return              |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a list of `play_queue`.
+
+| Field       | Type                                        | Nullable | Optional | Notes                                     |
+|-------------|---------------------------------------------|:--------:|:--------:|-------------------------------------------|
+| total_count | integer                                     |    NO    |    NO    |                                           |
+| md5         | string                                      |    NO    |    NO    |                                           |
+| play_queue  | array&lt;[PlayQueueObject](#play_queue)&gt; |    NO    |    NO    | see [PlayQueueObject](#play_queue) fields |
+
+Each `play_queue` entry ([PlayQueueObject](#play_queue)):
+
+| Field         | Type                | Nullable | Optional | Notes                               |
+|---------------|---------------------|:--------:|:--------:|-------------------------------------|
+| id            | string              |    NO    |    NO    |                                     |
+| client        | string              |    NO    |    NO    |                                     |
+| name          | string              |   YES    |    NO    |                                     |
+| time          | integer             |    NO    |    NO    |                                     |
+| items         | integer             |    NO    |    NO    |                                     |
+| current_track | integer             |    NO    |   YES    |                                     |
+| current_time  | integer             |    NO    |   YES    |                                     |
+| contents      | array&lt;object&gt; |    NO    |   YES    | `{track, object_type, id, current}` |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+### play_queue
+
+One saved queue in play order, with the item and the second to resume from. `current_track` is the 1-based position of the item and is `0` when none is marked.
+
+| Input    | Type   | Description                                                | Optional |
+|----------|--------|------------------------------------------------------------|---------:|
+| 'filter' | string | Id of the queue   (Default: the most recently saved queue) |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field         | Type                | Nullable | Optional | Notes                               |
+|---------------|---------------------|:--------:|:--------:|-------------------------------------|
+| id            | string              |    NO    |    NO    |                                     |
+| client        | string              |    NO    |    NO    |                                     |
+| name          | string              |   YES    |    NO    |                                     |
+| time          | integer             |    NO    |    NO    |                                     |
+| items         | integer             |    NO    |    NO    |                                     |
+| current_track | integer             |    NO    |   YES    |                                     |
+| current_time  | integer             |    NO    |   YES    |                                     |
+| contents      | array&lt;object&gt; |    NO    |   YES    | `{track, object_type, id, current}` |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+### play_queue_save
+
+Save the queue a client is playing so it can be restored later, by any client.
+
+Saving again with the same `client` replaces that queue and an empty `id` clears it. A queue keeps its name unless `name` is sent. There is no limit on the number of items.
+
+| Input      | Type    | Description                                                                                                 | Optional |
+|------------|---------|-------------------------------------------------------------------------------------------------------------|---------:|
+| 'id'       | string  | Comma-separated object ids, or `object_type:object_id` pairs for a mixed queue                              |       NO |
+| 'type'     | string  | Object type of ids written without one: `song`, `podcast_episode`, `video`, `live_stream` (Default: `song`) |      YES |
+| 'client'   | string  | Name of the queue, normally the client (Default: `Ampache`)                                                 |      YES |
+| 'name'     | string  | Display name of the queue                                                                                   |      YES |
+| 'current'  | integer | 1-based position of the item being played                                                                   |      YES |
+| 'position' | integer | Seconds played of the current item, 65535 at most                                                           |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field         | Type                | Nullable | Optional | Notes                               |
+|---------------|---------------------|:--------:|:--------:|-------------------------------------|
+| id            | string              |    NO    |    NO    |                                     |
+| client        | string              |    NO    |    NO    |                                     |
+| name          | string              |   YES    |    NO    |                                     |
+| time          | integer             |    NO    |    NO    |                                     |
+| items         | integer             |    NO    |    NO    |                                     |
+| current_track | integer             |    NO    |   YES    |                                     |
+| current_time  | integer             |    NO    |   YES    |                                     |
+| contents      | array&lt;object&gt; |    NO    |   YES    | `{track, object_type, id, current}` |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+The ids are one comma-separated string, not a JSON array:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"id": "12,15,20", "client": "My Player", "current": 2, "position": 31}' \
+  "https://ampache.example.com/server/xml.server.php?action=play_queue_save"
+```
+
+### play_queue_edit
+
+Rename a saved queue, or change the item and the second it resumes from. An empty `name` removes the name.
+
+| Input      | Type    | Description                                       | Optional |
+|------------|---------|---------------------------------------------------|---------:|
+| 'filter'   | string  | Id of the queue                                   |       NO |
+| 'name'     | string  | Display name of the queue                         |      YES |
+| 'current'  | integer | 1-based position of the item to resume            |      YES |
+| 'position' | integer | Seconds played of the current item, 65535 at most |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field         | Type                | Nullable | Optional | Notes                               |
+|---------------|---------------------|:--------:|:--------:|-------------------------------------|
+| id            | string              |    NO    |    NO    |                                     |
+| client        | string              |    NO    |    NO    |                                     |
+| name          | string              |   YES    |    NO    |                                     |
+| time          | integer             |    NO    |    NO    |                                     |
+| items         | integer             |    NO    |    NO    |                                     |
+| current_track | integer             |    NO    |   YES    |                                     |
+| current_time  | integer             |    NO    |   YES    |                                     |
+| contents      | array&lt;object&gt; |    NO    |   YES    | `{track, object_type, id, current}` |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+### play_queue_remove
+
+Remove the item at a position; the items after it move up by one. Removing the last item deletes the queue and answers with a success message.
+
+| Input    | Type    | Description                            | Optional |
+|----------|---------|----------------------------------------|---------:|
+| 'filter' | string  | Id of the queue                        |       NO |
+| 'track'  | integer | 1-based position of the item to remove |       NO |
+
+* return object
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
+### play_queue_delete
+
+Delete a saved queue. The objects in it are untouched.
+
+| Input    | Type   | Description     | Optional |
+|----------|--------|-----------------|---------:|
+| 'filter' | string | Id of the queue |       NO |
+
+* return object
+
+```XML
+<success code="1"><![CDATA[]]></success>
+```
+
+* throws object
+
+```XML
+<error errorCode="4704"><![CDATA[]]></error>
+```
+
 ### deleted_podcast_episodes
 
 This returns the episodes for a podcast that have been deleted
@@ -2202,7 +2495,7 @@ This returns the episodes for a podcast that have been deleted
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `deleted_podcast_episode` list.
+Returns a list of `deleted_podcast_episode`.
 
 | Field                   | Type                                                                  | Nullable | Optional | Notes                                                               |
 |-------------------------|-----------------------------------------------------------------------|:--------:|:--------:|---------------------------------------------------------------------|
@@ -2251,7 +2544,7 @@ Returns songs that have been deleted from the server
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `deleted_song` list.
+Returns a list of `deleted_song`.
 
 | Field        | Type                                             | Nullable | Optional | Notes                                          |
 |--------------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
@@ -2302,7 +2595,7 @@ This returns video objects that have been deleted
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `deleted_video` list.
+Returns a list of `deleted_video`.
 
 | Field         | Type                                               | Nullable | Optional | Notes                                            |
 |---------------|----------------------------------------------------|:--------:|:--------:|--------------------------------------------------|
@@ -2368,7 +2661,7 @@ This flags a library item as a favorite
 
 ### folders
 
-Return children of a parent object in a folder traversal style **Ampache 8.0.0+**
+Return children of a parent object in a folder traversal style
 
 | Input    | Type       | Description                                                                                        | Optional |
 |----------|------------|----------------------------------------------------------------------------------------------------|---------:|
@@ -2411,9 +2704,12 @@ Returns a single object.
 
 This gets the followers for the requested username
 
+**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent. A numeric `filter` is an id, but `username` is always a name.
+
 | Input      | Type    | Description                                                                   | Optional |
 |------------|---------|-------------------------------------------------------------------------------|---------:|
-| 'username' | string  | Username of the user for who to get followers list                            |       NO |
+| 'filter'   | string  | User id or username of the user for whom to get followers list                |      YES |
+| 'username' | string  | Alias of `filter`                                                             |      YES |
 | 'offset'   | integer | Return results starting from this index position                              |      YES |
 | 'limit'    | integer | Maximum number of results to return                                           |      YES |
 | 'cond'     | string  | Apply additional filters to the browse using `;` separated comma string pairs |      YES |
@@ -2430,7 +2726,7 @@ This gets the followers for the requested username
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `user` list.
+Returns a list of `user`.
 
 | Field | Type                                     | Nullable | Optional | Notes                                  |
 |-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
@@ -2456,9 +2752,16 @@ Each `user` entry ([UserSummaryObject](#users)):
 
 Get a list of people that this user follows
 
-| Input      | Type   | Description                                         | Optional |
-|------------|--------|-----------------------------------------------------|---------:|
-| 'username' | string | (Username of the user for who to get following list |       NO |
+**NOTE** `username` is an alias of `filter`; `filter` is read first when both are sent. A numeric `filter` is an id, but `username` is always a name.
+
+| Input      | Type    | Description                                                                   | Optional |
+|------------|---------|-------------------------------------------------------------------------------|---------:|
+| 'filter'   | string  | User id or username of the user for whom to get following list                |      YES |
+| 'username' | string  | Alias of `filter`                                                             |      YES |
+| 'offset'   | integer | Return results starting from this index position                              |      YES |
+| 'limit'    | integer | Maximum number of results to return                                           |      YES |
+| 'cond'     | string  | Apply additional filters to the browse using ';' separated comma string pairs |      YES |
+| 'sort'     | string  | Sort name or comma separated key pair. Default 'follow_date,DESC'             |      YES |
 
 * return
 
@@ -2469,7 +2772,7 @@ Get a list of people that this user follows
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `user` list.
+Returns a list of `user`.
 
 | Field | Type                                     | Nullable | Optional | Notes                                  |
 |-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
@@ -2493,7 +2796,7 @@ Each `user` entry ([UserSummaryObject](#users)):
 
 ### friends_timeline
 
-This get current user friends timeline
+This gets current user friends timeline
 
 | Input   | Type    | Description                         | Optional |
 |---------|---------|-------------------------------------|---------:|
@@ -2509,7 +2812,7 @@ This get current user friends timeline
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `activity` list.
+Returns a list of `activity`.
 
 | Field    | Type                                             | Nullable | Optional | Notes                                          |
 |----------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
@@ -2559,7 +2862,7 @@ This returns the genres (Tags) based on the specified filter
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `genre` list.
+Returns a list of `genre`.
 
 | Field       | Type                               | Nullable | Optional | Notes                            |
 |-------------|------------------------------------|:--------:|:--------:|----------------------------------|
@@ -2657,7 +2960,7 @@ This returns the albums associated with the genre in question
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `album` list.
+Returns a list of `album`.
 
 | Field       | Type                               | Nullable | Optional | Notes                            |
 |-------------|------------------------------------|:--------:|:--------:|----------------------------------|
@@ -2667,30 +2970,39 @@ Returns a `album` list.
 
 Each `album` entry ([AlbumObject](#album)):
 
-| Field         | Type                                           | Nullable | Optional | Notes                                        |
-|---------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
-| id            | string                                         |    NO    |    NO    |                                              |
-| name          | string                                         |   YES    |    NO    |                                              |
-| prefix        | string                                         |   YES    |    NO    |                                              |
-| basename      | string                                         |   YES    |    NO    |                                              |
-| artist        | object                                         |   YES    |   YES    | `{id, name, prefix, basename}`               |
-| artists       | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
-| songartists   | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
-| time          | integer                                        |    NO    |    NO    |                                              |
-| year          | integer                                        |    NO    |    NO    |                                              |
-| tracks        | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
-| songcount     | integer                                        |    NO    |    NO    |                                              |
-| diskcount     | integer                                        |    NO    |    NO    |                                              |
-| type          | string                                         |   YES    |    NO    |                                              |
-| genre         | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
-| art           | string                                         |   YES    |    NO    |                                              |
-| has_art       | boolean                                        |    NO    |    NO    |                                              |
-| flag          | boolean                                        |    NO    |    NO    |                                              |
-| rating        | integer                                        |   YES    |    NO    |                                              |
-| averagerating | number                                         |   YES    |    NO    |                                              |
-| mbid          | string                                         |   YES    |    NO    |                                              |
-| mbid_group    | string                                         |   YES    |    NO    |                                              |
-| catalog       | string                                         |    NO    |    NO    |                                              |
+| Field          | Type                                           | Nullable | Optional | Notes                                        |
+|----------------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
+| id             | string                                         |    NO    |    NO    |                                              |
+| name           | string                                         |   YES    |    NO    |                                              |
+| prefix         | string                                         |   YES    |    NO    |                                              |
+| basename       | string                                         |   YES    |    NO    |                                              |
+| artist         | object                                         |   YES    |   YES    | `{id, name, prefix, basename}`               |
+| artists        | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
+| songartists    | array&lt;[NamedReference](#namedreference)&gt; |    NO    |   YES    | see [NamedReference](#namedreference) fields |
+| time           | integer                                        |    NO    |    NO    |                                              |
+| year           | integer                                        |    NO    |    NO    |                                              |
+| tracks         | array&lt;[SongObject](#url_to_song)&gt;        |    NO    |    NO    | see [SongObject](#url_to_song) fields        |
+| songcount      | integer                                        |    NO    |    NO    |                                              |
+| diskcount      | integer                                        |    NO    |    NO    |                                              |
+| type           | string                                         |   YES    |    NO    |                                              |
+| genre          | array&lt;[GenreReference](#genrereference)&gt; |    NO    |    NO    | see [GenreReference](#genrereference) fields |
+| art            | string                                         |   YES    |    NO    |                                              |
+| has_art        | boolean                                        |    NO    |    NO    |                                              |
+| flag           | boolean                                        |    NO    |    NO    |                                              |
+| rating         | integer                                        |   YES    |    NO    |                                              |
+| averagerating  | number                                         |   YES    |    NO    |                                              |
+| mbid           | string                                         |   YES    |    NO    |                                              |
+| mbid_group     | string                                         |   YES    |    NO    |                                              |
+| catalog        | string                                         |    NO    |    NO    |                                              |
+| addition_time  | integer                                        |    NO    |    NO    |                                              |
+| last_played    | string                                         |   YES    |    NO    |                                              |
+| playcount      | integer                                        |    NO    |    NO    |                                              |
+| skipcount      | integer                                        |    NO    |    NO    |                                              |
+| original_year  | integer                                        |    NO    |    NO    |                                              |
+| release_status | string                                         |   YES    |    NO    |                                              |
+| barcode        | string                                         |   YES    |    NO    |                                              |
+| catalog_number | string                                         |   YES    |    NO    |                                              |
+| version        | string                                         |   YES    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -2724,7 +3036,7 @@ This returns the artists associated with the genre in question as defined by the
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `artist` list.
+Returns a list of `artist`.
 
 | Field       | Type                                 | Nullable | Optional | Notes                              |
 |-------------|--------------------------------------|:--------:|:--------:|------------------------------------|
@@ -2755,6 +3067,10 @@ Each `artist` entry ([ArtistObject](#artist)):
 | time          | integer                                        |    NO    |    NO    |                                              |
 | yearformed    | integer                                        |    NO    |    NO    |                                              |
 | placeformed   | string                                         |   YES    |    NO    |                                              |
+| addition_time | integer                                        |    NO    |    NO    |                                              |
+| last_update   | integer                                        |    NO    |    NO    |                                              |
+| playcount     | integer                                        |    NO    |    NO    |                                              |
+| skipcount     | integer                                        |    NO    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -2767,7 +3083,7 @@ Each `artist` entry ([ArtistObject](#artist)):
 
 ### genre_songs
 
-returns the songs for this genre
+Returns the songs for this genre
 
 | Input    | Type    | Description                                                                   | Optional |
 |----------|---------|-------------------------------------------------------------------------------|---------:|
@@ -2788,7 +3104,7 @@ returns the songs for this genre
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -2849,6 +3165,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -2862,8 +3181,8 @@ Each `song` entry ([SongObject](#url_to_song)):
 
 ### get_bookmark
 
-Get the bookmark from it's object_id and object_type.
-By default; get only the most recent bookmark. Use `all` to retrieve all media bookmarks for the object.
+Get the bookmark from its object_id and object_type.
+By default, get only the most recent bookmark. Use `all` to retrieve all media bookmarks for the object.
 
 | Input     | Type    | Description                                        | Optional |
 |-----------|---------|----------------------------------------------------|---------:|
@@ -2913,8 +3232,6 @@ Returns the plugin payloads when at least one metadata plugin answered, and the 
 
 `plugin` is keyed by metadata-retriever plugin name; each value is that plugin's payload.
 
-`plugin` is keyed by metadata-retriever plugin name; each value is that plugin's payload.
-
 | Field       | Type         | Nullable | Optional | Notes                   |
 |-------------|--------------|:--------:|:--------:|-------------------------|
 | object_id   | string       |    NO    |    NO    |                         |
@@ -2922,8 +3239,6 @@ Returns the plugin payloads when at least one metadata plugin answered, and the 
 | plugin      | `_PluginMap` |    NO    |    NO    | see `_PluginMap` fields |
 
 **[EmptyListResponse](#get_external_metadata)**
-
-The standard empty envelope, with an empty list keyed by the requested type.
 
 The standard empty envelope, with an empty list keyed by the requested type.
 
@@ -2977,25 +3292,15 @@ This takes a collection of inputs and returns ID + name for the object type
 <root><error></root>
 ```
 
-SONGS [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/get_indexes%20\(song\).xml)
-
-ARTIST [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/get_indexes%20\(artist\).xml)
-
-ALBUM [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/get_indexes%20\(album\).xml)
-
-PLAYLIST [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/get_indexes%20\(playlist\).xml)
-
-PODCAST [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/get_indexes%20\(podcast\).xml)
-
 ### get_lyrics
 
 Return Database lyrics or search with plugins by Song id
 
-| Input     | Type   | Description                                                | Optional |
-|-----------|--------|------------------------------------------------------------|---------:|
-| 'filter'  | string | $song_id to find                                           |       NO |
-| 'plugins' | string | `0`, `1`, if false disable plugin lookup (default: 1)      |       NO |
-| 'force'   | string | `0`, `1`, API8: search plugins even when lyrics are stored |      YES |
+| Input     | Type   | Description                                           | Optional |
+|-----------|--------|-------------------------------------------------------|---------:|
+| 'filter'  | string | $song_id to find                                      |       NO |
+| 'plugins' | string | `0`, `1`, if false disable plugin lookup (default: 1) |      YES |
+| 'force'   | string | `0`, `1`, search plugins even when lyrics are stored  |      YES |
 
 * return
 
@@ -3025,7 +3330,7 @@ Return Database lyrics or search with plugins by Song id
 
 ### get_similar
 
-Return similar artist id's or similar song ids compared to the input filter
+Return similar artist ids or similar song ids compared to the input filter
 
 | Input    | Type    | Description                                      | Optional |
 |----------|---------|--------------------------------------------------|---------:|
@@ -3043,7 +3348,7 @@ Return similar artist id's or similar song ids compared to the input filter
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -3104,6 +3409,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -3198,7 +3506,7 @@ This returns labels based on the specified filter
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `label` list.
+Returns a list of `label`.
 
 | Field       | Type                               | Nullable | Optional | Notes                            |
 |-------------|------------------------------------|:--------:|:--------:|----------------------------------|
@@ -3220,6 +3528,12 @@ Each `label` entry ([LabelObject](#label)):
 | email         | string  |   YES    |    NO    |       |
 | website       | string  |   YES    |    NO    |       |
 | user          | string  |    NO    |    NO    |       |
+| creation_date | integer |    NO    |    NO    |       |
+| mbid          | string  |   YES    |    NO    |       |
+| country       | string  |   YES    |    NO    |       |
+| active        | boolean |    NO    |    NO    |       |
+| art           | string  |   YES    |    NO    |       |
+| has_art       | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -3261,6 +3575,12 @@ Returns a single object.
 | email         | string  |   YES    |    NO    |       |
 | website       | string  |   YES    |    NO    |       |
 | user          | string  |    NO    |    NO    |       |
+| creation_date | integer |    NO    |    NO    |       |
+| mbid          | string  |   YES    |    NO    |       |
+| country       | string  |   YES    |    NO    |       |
+| active        | boolean |    NO    |    NO    |       |
+| art           | string  |   YES    |    NO    |       |
+| has_art       | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -3295,7 +3615,7 @@ This returns the artists for a label
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `artist` list.
+Returns a list of `artist`.
 
 | Field       | Type                                 | Nullable | Optional | Notes                              |
 |-------------|--------------------------------------|:--------:|:--------:|------------------------------------|
@@ -3326,6 +3646,10 @@ Each `artist` entry ([ArtistObject](#artist)):
 | time          | integer                                        |    NO    |    NO    |                                              |
 | yearformed    | integer                                        |    NO    |    NO    |                                              |
 | placeformed   | string                                         |   YES    |    NO    |                                              |
+| addition_time | integer                                        |    NO    |    NO    |                                              |
+| last_update   | integer                                        |    NO    |    NO    |                                              |
+| playcount     | integer                                        |    NO    |    NO    |                                              |
+| skipcount     | integer                                        |    NO    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -3340,7 +3664,7 @@ Each `artist` entry ([ArtistObject](#artist)):
 
 This gets the latest posted shouts
 
-**NOTE** `filter` is available in Ampache 7.9.0 and higher. `catalog` is deprecated and will be removed in **API9**
+**NOTE** `filter` is available in Ampache 7.9.0 and higher. `username` is deprecated and will be removed in **API9**
 
 | Input    | Type    | Description                                                                  | Optional |
 |----------|---------|------------------------------------------------------------------------------|---------:|
@@ -3356,7 +3680,7 @@ This gets the latest posted shouts
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `shout` list.
+Returns a list of `shout`.
 
 | Field | Type                                     | Nullable | Optional | Notes                                  |
 |-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
@@ -3440,7 +3764,7 @@ This returns the songs for a license
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -3501,6 +3825,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -3536,7 +3863,7 @@ This returns licenses based on the specified filter
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `license` list.
+Returns a list of `license`.
 
 | Field       | Type                                   | Nullable | Optional | Notes                                |
 |-------------|----------------------------------------|:--------:|:--------:|--------------------------------------|
@@ -3564,7 +3891,7 @@ Each `license` entry ([LicenseObject](#license)):
 
 ### list
 
-This takes a named array of objects and returning `id`, `name`, `prefix` and `basename`
+This takes a named array of objects and returns `id`, `name`, `prefix` and `basename`
 
 **NOTE** This method replaces get_indexes and does not have the `include` parameter and does not include children in the response.
 
@@ -3592,7 +3919,7 @@ This takes a named array of objects and returning `id`, `name`, `prefix` and `ba
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `list` list.
+Returns a list of `list`.
 
 | Field       | Type                             | Nullable | Optional | Notes                          |
 |-------------|----------------------------------|:--------:|:--------:|--------------------------------|
@@ -3642,7 +3969,7 @@ This returns live_streams based on the specified filter
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `live_stream` list.
+Returns a list of `live_stream`.
 
 | Field       | Type                                          | Nullable | Optional | Notes                                       |
 |-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
@@ -3652,14 +3979,16 @@ Returns a `live_stream` list.
 
 Each `live_stream` entry ([LiveStreamObject](#live_stream)):
 
-| Field    | Type   | Nullable | Optional | Notes |
-|----------|--------|:--------:|:--------:|-------|
-| id       | string |    NO    |    NO    |       |
-| name     | string |   YES    |    NO    |       |
-| url      | string |   YES    |    NO    |       |
-| codec    | string |   YES    |    NO    |       |
-| catalog  | string |    NO    |    NO    |       |
-| site_url | string |   YES    |    NO    |       |
+| Field    | Type    | Nullable | Optional | Notes |
+|----------|---------|:--------:|:--------:|-------|
+| id       | string  |    NO    |    NO    |       |
+| name     | string  |   YES    |    NO    |       |
+| url      | string  |   YES    |    NO    |       |
+| codec    | string  |   YES    |    NO    |       |
+| catalog  | string  |    NO    |    NO    |       |
+| site_url | string  |   YES    |    NO    |       |
+| art      | string  |   YES    |    NO    |       |
+| has_art  | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -3689,14 +4018,16 @@ This returns a single live_stream
 
 Returns a single object.
 
-| Field    | Type   | Nullable | Optional | Notes |
-|----------|--------|:--------:|:--------:|-------|
-| id       | string |    NO    |    NO    |       |
-| name     | string |   YES    |    NO    |       |
-| url      | string |   YES    |    NO    |       |
-| codec    | string |   YES    |    NO    |       |
-| catalog  | string |    NO    |    NO    |       |
-| site_url | string |   YES    |    NO    |       |
+| Field    | Type    | Nullable | Optional | Notes |
+|----------|---------|:--------:|:--------:|-------|
+| id       | string  |    NO    |    NO    |       |
+| name     | string  |   YES    |    NO    |       |
+| url      | string  |   YES    |    NO    |       |
+| codec    | string  |   YES    |    NO    |       |
+| catalog  | string  |    NO    |    NO    |       |
+| site_url | string  |   YES    |    NO    |       |
+| art      | string  |   YES    |    NO    |       |
+| has_art  | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -3713,13 +4044,13 @@ Create a live_stream (radio station) object.
 
 **ACCESS REQUIRED:** 50 (Content Manager) permission to create and edit live_streams
 
-| Input      | Type    | Description                                      | Optional |
-|------------|---------|--------------------------------------------------|---------:|
-| 'filter'   | string  | $object_id to find                               |       NO |
-| 'type'     | string  | `song`, `video`, `podcast_episode` (object_type) |       NO |
-| 'position' | integer | current track time in seconds                    |       NO |
-| 'client'   | string  | Agent string. (Default: 'AmpacheAPI')            |      YES |
-| 'date'     | integer | update time (Default: UNIXTIME())                |      YES |
+| Input      | Type   | Description                                                          | Optional |
+|------------|--------|----------------------------------------------------------------------|---------:|
+| 'name'     | string | Stream title                                                         |       NO |
+| 'url'      | string | URL of the http/s stream                                             |       NO |
+| 'codec'    | string | `mp3`, `flac`, `ogg`, `vorbis`, `opus`, `aac`, `alac` (stream codec) |       NO |
+| 'catalog'  | string | Catalog ID to associate with this stream                             |       NO |
+| 'site_url' | string | Homepage URL of the stream                                           |      YES |
 
 * return
 
@@ -3732,14 +4063,16 @@ Create a live_stream (radio station) object.
 
 Returns a single object.
 
-| Field    | Type   | Nullable | Optional | Notes |
-|----------|--------|:--------:|:--------:|-------|
-| id       | string |    NO    |    NO    |       |
-| name     | string |   YES    |    NO    |       |
-| url      | string |   YES    |    NO    |       |
-| codec    | string |   YES    |    NO    |       |
-| catalog  | string |    NO    |    NO    |       |
-| site_url | string |   YES    |    NO    |       |
+| Field    | Type    | Nullable | Optional | Notes |
+|----------|---------|:--------:|:--------:|-------|
+| id       | string  |    NO    |    NO    |       |
+| name     | string  |   YES    |    NO    |       |
+| url      | string  |   YES    |    NO    |       |
+| codec    | string  |   YES    |    NO    |       |
+| catalog  | string  |    NO    |    NO    |       |
+| site_url | string  |   YES    |    NO    |       |
+| art      | string  |   YES    |    NO    |       |
+| has_art  | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -3756,11 +4089,9 @@ Delete an existing live_stream (radio station). (if it exists)
 
 **ACCESS REQUIRED:** 50 (Content Manager) permission to create and edit live_streams
 
-| Input    | Type   | Description                                      | Optional |
-|----------|--------|--------------------------------------------------|---------:|
-| 'filter' | string | $object_id to delete                             |       NO |
-| 'type'   | string | `song`, `video`, `podcast_episode` (object_type) |       NO |
-| 'client' | string | Agent string. (Default: 'AmpacheAPI')            |      YES |
+| Input    | Type   | Description          | Optional |
+|----------|--------|----------------------|---------:|
+| 'filter' | string | $object_id to delete |       NO |
 
 * return
 
@@ -3784,13 +4115,14 @@ Edit a live_stream (radio station) object.
 
 **ACCESS REQUIRED:** 50 (Content Manager) permission to create and edit live_streams
 
-| Input      | Type    | Description                                      | Optional |
-|------------|---------|--------------------------------------------------|---------:|
-| 'filter'   | string  | $object_id to find                               |       NO |
-| 'type'     | string  | `song`, `video`, `podcast_episode` (object_type) |       NO |
-| 'position' | integer | current track time in seconds                    |       NO |
-| 'client'   | string  | Agent string. (Default: 'AmpacheAPI')            |      YES |
-| 'date'     | integer | update time (Default: UNIXTIME())                |      YES |
+| Input      | Type   | Description                                                          | Optional |
+|------------|--------|----------------------------------------------------------------------|---------:|
+| 'filter'   | string | $object_id to find                                                   |       NO |
+| 'name'     | string | Stream title                                                         |      YES |
+| 'url'      | string | URL of the http/s stream                                             |      YES |
+| 'codec'    | string | `mp3`, `flac`, `ogg`, `vorbis`, `opus`, `aac`, `alac` (stream codec) |      YES |
+| 'catalog'  | string | Catalog ID to associate with this stream                             |      YES |
+| 'site_url' | string | Homepage URL of the stream                                           |      YES |
 
 * return
 
@@ -3803,14 +4135,16 @@ Edit a live_stream (radio station) object.
 
 Returns a single object.
 
-| Field    | Type   | Nullable | Optional | Notes |
-|----------|--------|:--------:|:--------:|-------|
-| id       | string |    NO    |    NO    |       |
-| name     | string |   YES    |    NO    |       |
-| url      | string |   YES    |    NO    |       |
-| codec    | string |   YES    |    NO    |       |
-| catalog  | string |    NO    |    NO    |       |
-| site_url | string |   YES    |    NO    |       |
+| Field    | Type    | Nullable | Optional | Notes |
+|----------|---------|:--------:|:--------:|-------|
+| id       | string  |    NO    |    NO    |       |
+| name     | string  |   YES    |    NO    |       |
+| url      | string  |   YES    |    NO    |       |
+| codec    | string  |   YES    |    NO    |       |
+| catalog  | string  |    NO    |    NO    |       |
+| site_url | string  |   YES    |    NO    |       |
+| art      | string  |   YES    |    NO    |       |
+| has_art  | boolean |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -3839,7 +4173,7 @@ Get what is currently being played by all users.
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `now_playing` list.
+Returns a list of `now_playing`.
 
 | Field       | Type                                          | Nullable | Optional | Notes                                       |
 |-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
@@ -3887,7 +4221,7 @@ Return the `now_playing` state when completed
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `now_playing` list.
+Returns a list of `now_playing`.
 
 | Field       | Type                                          | Nullable | Optional | Notes                                       |
 |-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
@@ -3916,21 +4250,19 @@ Each `now_playing` entry ([NowPlayingObject](#now_playing)):
 
 This returns playlists based on the specified filter
 
-| Input         | Type       | Description                                                                                        | Optional |
-|---------------|------------|----------------------------------------------------------------------------------------------------|---------:|
-| 'filter'      | string     | Filter results to match this string                                                                |      YES |
-| 'hide_search' | integer    | `0`, `1` (if true do not include searches/smartlists in the result)                                |      YES |
-| 'show_dupes'  | integer    | `0`, `1` (if true if true ignore 'api_hide_dupe_searches' setting)                                 |      YES |
-| 'exact'       | boolean    | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)                                    |      YES |
-| 'add'         | set_filter | ISO 8601 Date Format (2020-09-16) Find objects with an 'add' date newer than the specified date    |      YES |
-| 'update'      | set_filter | ISO 8601 Date Format (2020-09-16) Find objects with an 'update' time newer than the specified date |      YES |
-| 'offset'      | integer    | Return results starting from this index position                                                   |      YES |
-| 'limit'       | integer    | Maximum number of results to return                                                                |      YES |
-| 'cond'        | string     | Apply additional filters to the browse using `;` separated comma string pairs                      |      YES |
-|               |            | (e.g. 'filter1,value1;filter2,value2')                                                             |          |
-| 'sort'        | string     | Sort name or comma-separated key pair. (e.g. 'name,order')                                         |      YES |
-|               |            | Default order 'ASC' (e.g. 'name,ASC' == 'name')                                                    |          |
-| 'include'     | integer    | 0,1 include the songs in each playlist                                                             |      YES |
+| Input         | Type    | Description                                                                   | Optional |
+|---------------|---------|-------------------------------------------------------------------------------|---------:|
+| 'filter'      | string  | Filter results to match this string                                           |      YES |
+| 'hide_search' | integer | `0`, `1` (if true do not include searches/smartlists in the result)           |      YES |
+| 'show_dupes'  | integer | `0`, `1` (if true ignore 'api_hide_dupe_searches' setting)                    |      YES |
+| 'exact'       | boolean | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)               |      YES |
+| 'offset'      | integer | Return results starting from this index position                              |      YES |
+| 'limit'       | integer | Maximum number of results to return                                           |      YES |
+| 'cond'        | string  | Apply additional filters to the browse using `;` separated comma string pairs |      YES |
+|               |         | (e.g. 'filter1,value1;filter2,value2')                                        |          |
+| 'sort'        | string  | Sort name or comma-separated key pair. (e.g. 'name,order')                    |      YES |
+|               |         | Default order 'ASC' (e.g. 'name,ASC' == 'name')                               |          |
+| 'include'     | integer | 0,1 include the songs in each playlist                                        |      YES |
 
 * return
 
@@ -3941,7 +4273,7 @@ This returns playlists based on the specified filter
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `playlist` list.
+Returns a list of `playlist`.
 
 | Field       | Type                                     | Nullable | Optional | Notes                                  |
 |-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
@@ -3967,6 +4299,7 @@ Each `playlist` entry ([PlaylistObject](#playlist)):
 | rating                     | integer                        |   YES    |    NO    |                                        |
 | averagerating              | number                         |   YES    |    NO    |                                        |
 | md5                        | string                         |   YES    |    NO    |                                        |
+| creation_date              | integer                        |    NO    |    NO    |                                        |
 | last_update                | integer                        |   YES    |    NO    |                                        |
 | time                       | integer                        |    NO    |    NO    |                                        |
 | playlist_folder_id         | string                         |    NO    |   YES    |                                        |
@@ -4016,6 +4349,7 @@ Returns a single object.
 | rating                     | integer                        |   YES    |    NO    |                                        |
 | averagerating              | number                         |   YES    |    NO    |                                        |
 | md5                        | string                         |   YES    |    NO    |                                        |
+| creation_date              | integer                        |    NO    |    NO    |                                        |
 | last_update                | integer                        |   YES    |    NO    |                                        |
 | time                       | integer                        |    NO    |    NO    |                                        |
 | playlist_folder_id         | string                         |    NO    |   YES    |                                        |
@@ -4032,7 +4366,7 @@ Returns a single object.
 
 ### playlist_add
 
-This adds a song to a playlist. setting check=1 will not add duplicates to the playlist
+This adds an object's songs to a playlist.
 
 **NOTE** `object_type` is optional from Ampache8+
 
@@ -4066,7 +4400,7 @@ body-over-path precedence rule in the REST dispatcher
 
 ### playlist_add_song
 
-This adds a song to a playlist. setting check=1 will not add duplicates to the playlist
+This adds a song to a playlist. Setting check=1 will not add duplicates to the playlist
 
 **NOTE** This method was **removed** in **API8** (Use playlist_add)
 
@@ -4090,11 +4424,10 @@ This adds a song to a playlist. setting check=1 will not add duplicates to the p
 <root><error></root>
 ```
 
-[Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/playlist_add_song.xml)
 
 ### playlist_create
 
-This create a new playlist and return it
+This creates a new playlist and returns it
 
 | Input  | Type   | Description                         | Optional |
 |--------|--------|-------------------------------------|---------:|
@@ -4128,6 +4461,7 @@ Returns a single object.
 | rating                     | integer                        |   YES    |    NO    |                                        |
 | averagerating              | number                         |   YES    |    NO    |                                        |
 | md5                        | string                         |   YES    |    NO    |                                        |
+| creation_date              | integer                        |    NO    |    NO    |                                        |
 | last_update                | integer                        |   YES    |    NO    |                                        |
 | time                       | integer                        |    NO    |    NO    |                                        |
 | playlist_folder_id         | string                         |    NO    |   YES    |                                        |
@@ -4169,7 +4503,7 @@ This deletes a playlist
 ### playlist_edit
 
 This modifies name and type of a playlist
-Previously name and type were mandatory while filter wasn't. this has been reversed.
+Previously name and type were mandatory while filter wasn't. This has been reversed.
 
 **NOTE** items and tracks must be sent together and be of equal length
 
@@ -4179,7 +4513,7 @@ Previously name and type were mandatory while filter wasn't. this has been rever
 | 'name'   | string  | Playlist name                                                     |      YES |
 | 'type'   | string  | `public`, `private` (Playlist type)                               |      YES |
 | 'owner'  | string  | Change playlist owner to the user id (-1 = System playlist)       |      YES |
-| 'items'  | string  | comma-separated song_id's (replaces existing items with a new id) |      YES |
+| 'items'  | string  | comma-separated song_ids (replaces existing items with a new id)  |      YES |
 | 'tracks' | string  | comma-separated playlisttrack numbers matched to 'items' in order |      YES |
 | 'sort'   | integer | 0,1 sort the playlist by 'Artist, Album, Song'                    |      YES |
 
@@ -4201,7 +4535,7 @@ Previously name and type were mandatory while filter wasn't. this has been rever
 
 ### playlist_generate
 
-Get a list of song XML, indexes or id's based on some simple search criteria
+Get a list of song XML, indexes or ids based on some simple search criteria
 'recent' will search for tracks played after 'Popular Threshold' days
 'forgotten' will search for tracks played before 'Popular Threshold' days
 'unplayed' added in 400002 for searching unplayed tracks
@@ -4232,7 +4566,7 @@ Depends on the `format` parameter: `song` (default) and `index` return the song 
 
 **[SongsResponse](#album_disk_songs)**
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -4293,6 +4627,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 
 **array&lt;string&gt;**
@@ -4349,7 +4686,7 @@ Returns a single object.
 Remove objects from a playlist using track number in the list or object id and type.
 Using clear will empty the entire list.
 
-**NOTE** this replaces `playlist_remove_song` in API8
+**NOTE** this replaces `playlist_remove_song` in API8; the old name still works until it is removed in **API9**
 
 **NOTE** `type` is **DEPRECATED**, use `object_type` instead. Will be removed in API9. REST callers
 should always use `object_type`: the path `playlists/{playlist_id}/remove` already binds `type` to
@@ -4401,7 +4738,7 @@ This returns the songs for a playlist
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -4462,6 +4799,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -4493,25 +4833,27 @@ This returns the whole tree as a flat list; rebuild the hierarchy from each fold
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `playlist_folder` list.
+Returns a list of `playlist_folder`.
 
-| Field           | Type                                                   | Nullable | Optional | Notes                                                |
-|-----------------|--------------------------------------------------------|:--------:|:--------:|------------------------------------------------------|
-| total_count     | integer                                                |    NO    |    NO    |                                                      |
-| md5             | string                                                 |    NO    |    NO    |                                                      |
-| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folders)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folders) fields |
+| Field           | Type                                                  | Nullable | Optional | Notes                                               |
+|-----------------|-------------------------------------------------------|:--------:|:--------:|-----------------------------------------------------|
+| total_count     | integer                                               |    NO    |    NO    |                                                     |
+| md5             | string                                                |    NO    |    NO    |                                                     |
+| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folder)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folder) fields |
 
-Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
+Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folder)):
 
-| Field      | Type    | Nullable | Optional | Notes |
-|------------|---------|:--------:|:--------:|-------|
-| id         | string  |    NO    |    NO    |       |
-| name       | string  |    NO    |    NO    |       |
-| parent     | string  |    NO    |    NO    |       |
-| sort_order | integer |    NO    |    NO    |       |
-| type       | string  |    NO    |    NO    |       |
-| hidden     | boolean |    NO    |    NO    |       |
-| items      | integer |    NO    |    NO    |       |
+| Field         | Type    | Nullable | Optional | Notes |
+|---------------|---------|:--------:|:--------:|-------|
+| id            | string  |    NO    |    NO    |       |
+| name          | string  |    NO    |    NO    |       |
+| parent        | string  |    NO    |    NO    |       |
+| sort_order    | integer |    NO    |    NO    |       |
+| type          | string  |    NO    |    NO    |       |
+| hidden        | boolean |    NO    |    NO    |       |
+| items         | integer |    NO    |    NO    |       |
+| creation_date | integer |    NO    |    NO    |       |
+| last_update   | integer |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -4523,8 +4865,6 @@ Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
 ### playlist_folder
 
 One folder's own details, without its contents. A folder belonging to another user reports as not found rather than forbidden, so a tree cannot be probed from outside.
-
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
 
 | Input    | Type   | Description                                                                     | Optional |
 |----------|--------|---------------------------------------------------------------------------------|---------:|
@@ -4539,23 +4879,19 @@ One folder's own details, without its contents. A folder belonging to another us
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `playlist_folder` list.
+Returns a single object.
 
-| Field           | Type                                                   | Nullable | Optional | Notes                                                |
-|-----------------|--------------------------------------------------------|:--------:|:--------:|------------------------------------------------------|
-| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folders)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folders) fields |
-
-Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
-
-| Field      | Type    | Nullable | Optional | Notes |
-|------------|---------|:--------:|:--------:|-------|
-| id         | string  |    NO    |    NO    |       |
-| name       | string  |    NO    |    NO    |       |
-| parent     | string  |    NO    |    NO    |       |
-| sort_order | integer |    NO    |    NO    |       |
-| type       | string  |    NO    |    NO    |       |
-| hidden     | boolean |    NO    |    NO    |       |
-| items      | integer |    NO    |    NO    |       |
+| Field         | Type    | Nullable | Optional | Notes |
+|---------------|---------|:--------:|:--------:|-------|
+| id            | string  |    NO    |    NO    |       |
+| name          | string  |    NO    |    NO    |       |
+| parent        | string  |    NO    |    NO    |       |
+| sort_order    | integer |    NO    |    NO    |       |
+| type          | string  |    NO    |    NO    |       |
+| hidden        | boolean |    NO    |    NO    |       |
+| items         | integer |    NO    |    NO    |       |
+| creation_date | integer |    NO    |    NO    |       |
+| last_update   | integer |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -4567,8 +4903,6 @@ Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
 ### playlist_folder_create
 
 Create a folder in the calling user's tree. The name may not contain a `/`, because that is the path separator, and must be unique among its siblings; the comparison is case-insensitive, so `Rock` and `rock` collide.
-
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
 
 | Input        | Type    | Description                           | Optional |
 |--------------|---------|---------------------------------------|---------:|
@@ -4588,23 +4922,19 @@ Create a folder in the calling user's tree. The name may not contain a `/`, beca
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `playlist_folder` list.
+Returns a single object.
 
-| Field           | Type                                                   | Nullable | Optional | Notes                                                |
-|-----------------|--------------------------------------------------------|:--------:|:--------:|------------------------------------------------------|
-| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folders)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folders) fields |
-
-Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
-
-| Field      | Type    | Nullable | Optional | Notes |
-|------------|---------|:--------:|:--------:|-------|
-| id         | string  |    NO    |    NO    |       |
-| name       | string  |    NO    |    NO    |       |
-| parent     | string  |    NO    |    NO    |       |
-| sort_order | integer |    NO    |    NO    |       |
-| type       | string  |    NO    |    NO    |       |
-| hidden     | boolean |    NO    |    NO    |       |
-| items      | integer |    NO    |    NO    |       |
+| Field         | Type    | Nullable | Optional | Notes |
+|---------------|---------|:--------:|:--------:|-------|
+| id            | string  |    NO    |    NO    |       |
+| name          | string  |    NO    |    NO    |       |
+| parent        | string  |    NO    |    NO    |       |
+| sort_order    | integer |    NO    |    NO    |       |
+| type          | string  |    NO    |    NO    |       |
+| hidden        | boolean |    NO    |    NO    |       |
+| items         | integer |    NO    |    NO    |       |
+| creation_date | integer |    NO    |    NO    |       |
+| last_update   | integer |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -4616,8 +4946,6 @@ Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
 ### playlist_folder_edit
 
 Change a folder's name, parent, position or visibility. Anything not sent is left as it is; at least one of `name`, `parent`, `sort_order` or `type` must be sent. Moving a folder into its own subtree is refused, because it would detach the branch from the tree.
-
-**NOTE** the single-item response is a one-element list, unlike the other types. It becomes a single object in **API9**.
 
 | Input        | Type    | Description                                                                      | Optional |
 |--------------|---------|----------------------------------------------------------------------------------|---------:|
@@ -4636,23 +4964,19 @@ Change a folder's name, parent, position or visibility. Anything not sent is lef
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `playlist_folder` list.
+Returns a single object.
 
-| Field           | Type                                                   | Nullable | Optional | Notes                                                |
-|-----------------|--------------------------------------------------------|:--------:|:--------:|------------------------------------------------------|
-| playlist_folder | array&lt;[PlaylistFolderObject](#playlist_folders)&gt; |    NO    |    NO    | see [PlaylistFolderObject](#playlist_folders) fields |
-
-Each `playlist_folder` entry ([PlaylistFolderObject](#playlist_folders)):
-
-| Field      | Type    | Nullable | Optional | Notes |
-|------------|---------|:--------:|:--------:|-------|
-| id         | string  |    NO    |    NO    |       |
-| name       | string  |    NO    |    NO    |       |
-| parent     | string  |    NO    |    NO    |       |
-| sort_order | integer |    NO    |    NO    |       |
-| type       | string  |    NO    |    NO    |       |
-| hidden     | boolean |    NO    |    NO    |       |
-| items      | integer |    NO    |    NO    |       |
+| Field         | Type    | Nullable | Optional | Notes |
+|---------------|---------|:--------:|:--------:|-------|
+| id            | string  |    NO    |    NO    |       |
+| name          | string  |    NO    |    NO    |       |
+| parent        | string  |    NO    |    NO    |       |
+| sort_order    | integer |    NO    |    NO    |       |
+| type          | string  |    NO    |    NO    |       |
+| hidden        | boolean |    NO    |    NO    |       |
+| items         | integer |    NO    |    NO    |       |
+| creation_date | integer |    NO    |    NO    |       |
+| last_update   | integer |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -4702,9 +5026,11 @@ The playlists, smartlists and collections filed in one folder. The root is not a
 
 Returns a single object.
 
-| Field           | Type   | Nullable | Optional | Notes                                                           |
-|-----------------|--------|:--------:|:--------:|-----------------------------------------------------------------|
-| playlist_folder | object |    NO    |    NO    | `{id, name, parent, sort_order, type, hidden, items, contents}` |
+| Field           | Type    | Nullable | Optional | Notes                                                                                       |
+|-----------------|---------|:--------:|:--------:|---------------------------------------------------------------------------------------------|
+| total_count     | integer |    NO    |    NO    |                                                                                             |
+| md5             | string  |    NO    |    NO    |                                                                                             |
+| playlist_folder | object  |    NO    |    NO    | `{id, name, parent, sort_order, type, hidden, items, creation_date, last_update, contents}` |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -4761,7 +5087,7 @@ Take a list out of its folder. The list itself is untouched and reappears at the
 
 ### podcast
 
-Get the podcast from it's id.
+Get the podcast from its id.
 
 | Input     | Type   | Description                                           | Optional |
 |-----------|--------|-------------------------------------------------------|---------:|
@@ -4798,6 +5124,9 @@ Returns a single object.
 | rating          | integer                                               |   YES    |    NO    |                                                     |
 | averagerating   | number                                                |   YES    |    NO    |                                                     |
 | catalog         | string                                                |    NO    |    NO    |                                                     |
+| episodecount    | integer                                               |    NO    |    NO    |                                                     |
+| playcount       | integer                                               |    NO    |    NO    |                                                     |
+| skipcount       | integer                                               |    NO    |    NO    |                                                     |
 | podcast_episode | array&lt;[PodcastEpisodeObject](#podcast_episode)&gt; |    NO    |    NO    | see [PodcastEpisodeObject](#podcast_episode) fields |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -4834,7 +5163,7 @@ Get information about podcasts
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `podcast` list.
+Returns a list of `podcast`.
 
 | Field       | Type                                   | Nullable | Optional | Notes                                |
 |-------------|----------------------------------------|:--------:|:--------:|--------------------------------------|
@@ -4863,6 +5192,9 @@ Each `podcast` entry ([PodcastObject](#podcast)):
 | rating          | integer                                               |   YES    |    NO    |                                                     |
 | averagerating   | number                                                |   YES    |    NO    |                                                     |
 | catalog         | string                                                |    NO    |    NO    |                                                     |
+| episodecount    | integer                                               |    NO    |    NO    |                                                     |
+| playcount       | integer                                               |    NO    |    NO    |                                                     |
+| skipcount       | integer                                               |    NO    |    NO    |                                                     |
 | podcast_episode | array&lt;[PodcastEpisodeObject](#podcast_episode)&gt; |    NO    |    NO    | see [PodcastEpisodeObject](#podcast_episode) fields |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -4916,6 +5248,9 @@ Returns a single object.
 | rating          | integer                                               |   YES    |    NO    |                                                     |
 | averagerating   | number                                                |   YES    |    NO    |                                                     |
 | catalog         | string                                                |    NO    |    NO    |                                                     |
+| episodecount    | integer                                               |    NO    |    NO    |                                                     |
+| playcount       | integer                                               |    NO    |    NO    |                                                     |
+| skipcount       | integer                                               |    NO    |    NO    |                                                     |
 | podcast_episode | array&lt;[PodcastEpisodeObject](#podcast_episode)&gt; |    NO    |    NO    | see [PodcastEpisodeObject](#podcast_episode) fields |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -4955,8 +5290,8 @@ Delete an existing podcast.
 
 ### podcast_edit
 
-Update the description and/or expiration date for an existing podcast.
-Takes the podcast id to update with optional description and expires parameters.
+Update the details of an existing podcast.
+Takes the podcast id in filter; feed, title, website, description, generator and copyright are optional and keep their current value when omitted.
 
 **ACCESS REQUIRED:** 50 (Content Manager)
 
@@ -5009,7 +5344,7 @@ This returns the episodes for a podcast
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `podcast_episode` list.
+Returns a list of `podcast_episode`.
 
 | Field           | Type                                                  | Nullable | Optional | Notes                                               |
 |-----------------|-------------------------------------------------------|:--------:|:--------:|-----------------------------------------------------|
@@ -5054,6 +5389,10 @@ Each `podcast_episode` entry ([PodcastEpisodeObject](#podcast_episode)):
 | playcount      | integer |    NO    |    NO    |              |
 | last_played    | string  |   YES    |    NO    |              |
 | played         | string  |    NO    |    NO    |              |
+| addition_time  | integer |    NO    |    NO    |              |
+| update_time    | integer |    NO    |    NO    |              |
+| guid           | string  |   YES    |    NO    |              |
+| skipcount      | integer |    NO    |    NO    |              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -5066,7 +5405,7 @@ Each `podcast_episode` entry ([PodcastEpisodeObject](#podcast_episode)):
 
 ### podcast_episode
 
-Get the podcast_episode from it's id.
+Get the podcast_episode from its id.
 
 | Input    | Type   | Description               | Optional |
 |----------|--------|---------------------------|---------:|
@@ -5118,6 +5457,10 @@ Returns a single object.
 | playcount      | integer |    NO    |    NO    |              |
 | last_played    | string  |   YES    |    NO    |              |
 | played         | string  |    NO    |    NO    |              |
+| addition_time  | integer |    NO    |    NO    |              |
+| update_time    | integer |    NO    |    NO    |              |
+| guid           | string  |   YES    |    NO    |              |
+| skipcount      | integer |    NO    |    NO    |              |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws
@@ -5152,6 +5495,76 @@ Delete an existing podcast_episode.
 
 [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/podcast_episode_delete.xml)
 
+### podcast_episode_update
+
+Download the file of a pending or skipped podcast_episode, ignoring the configured download limit. An episode that already has its file is returned unchanged.
+
+**ACCESS REQUIRED:** 50 (Content Manager)
+
+| Input    | Type   | Description                      | Optional |
+|----------|--------|----------------------------------|---------:|
+| 'filter' | string | UID of podcast_episode to update |       NO |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field          | Type    | Nullable | Optional | Notes        |
+|----------------|---------|:--------:|:--------:|--------------|
+| id             | string  |    NO    |    NO    |              |
+| title          | string  |   YES    |    NO    |              |
+| name           | string  |   YES    |    NO    |              |
+| podcast        | object  |    NO    |    NO    | `{id, name}` |
+| description    | string  |    NO    |    NO    |              |
+| category       | string  |   YES    |    NO    |              |
+| author         | string  |   YES    |    NO    |              |
+| author_full    | string  |   YES    |    NO    |              |
+| website        | string  |    NO    |    NO    |              |
+| pubdate        | string  |   YES    |    NO    |              |
+| state          | string  |    NO    |    NO    |              |
+| filelength     | string  |    NO    |    NO    |              |
+| filesize       | string  |    NO    |    NO    |              |
+| filename       | string  |    NO    |    NO    |              |
+| mime           | string  |   YES    |    NO    |              |
+| time           | integer |    NO    |    NO    |              |
+| size           | integer |    NO    |    NO    |              |
+| bitrate        | integer |    NO    |    NO    |              |
+| stream_bitrate | integer |    NO    |    NO    |              |
+| rate           | integer |    NO    |    NO    |              |
+| mode           | string  |   YES    |    NO    |              |
+| channels       | integer |   YES    |    NO    |              |
+| public_url     | string  |    NO    |    NO    |              |
+| url            | string  |    NO    |    NO    |              |
+| catalog        | string  |    NO    |    NO    |              |
+| art            | string  |   YES    |    NO    |              |
+| has_art        | boolean |    NO    |    NO    |              |
+| flag           | boolean |    NO    |    NO    |              |
+| rating         | integer |   YES    |    NO    |              |
+| averagerating  | number  |   YES    |    NO    |              |
+| playcount      | integer |    NO    |    NO    |              |
+| last_played    | string  |   YES    |    NO    |              |
+| played         | string  |    NO    |    NO    |              |
+| addition_time  | integer |    NO    |    NO    |              |
+| update_time    | integer |    NO    |    NO    |              |
+| guid           | string  |   YES    |    NO    |              |
+| skipcount      | integer |    NO    |    NO    |              |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws
+
+```XML
+<root><error></root>
+```
+
+[Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/podcast_episode_update.xml)
+
 ### preference_create
 
 Add a new preference to your server
@@ -5160,7 +5573,7 @@ Add a new preference to your server
 
 | Input         | Type    | Description                                                            | Optional |
 |---------------|---------|------------------------------------------------------------------------|---------:|
-| 'filter'      | string  | Preference name e.g ('notify_email', 'popular_threshold')              |       NO |
+| 'filter'      | string  | Preference name e.g. ('notify_email', 'popular_threshold')             |       NO |
 | 'type'        | string  | `boolean`, `integer`, `string`, `special`                              |       NO |
 | 'default'     | mixed   | string or integer default value                                        |       NO |
 | 'category'    | string  | `interface`, `internal`, `options`, `playlist`, `plugins`, `streaming` |       NO |
@@ -5207,9 +5620,9 @@ Delete a non-system preference by name
 
 **ACCESS REQUIRED:** 100 (Admin)
 
-| Input    | Type   | Description                                               | Optional |
-|----------|--------|-----------------------------------------------------------|---------:|
-| 'filter' | string | Preference name e.g ('notify_email', 'popular_threshold') |       NO |
+| Input    | Type   | Description                                                | Optional |
+|----------|--------|------------------------------------------------------------|---------:|
+| 'filter' | string | Preference name e.g. ('notify_email', 'popular_threshold') |       NO |
 
 * return
 
@@ -5233,7 +5646,7 @@ Edit a preference value and apply to all users if allowed
 
 | Input     | Type    | Description                                                                             | Optional |
 |-----------|---------|-----------------------------------------------------------------------------------------|---------:|
-| 'filter'  | string  | Preference name e.g ('notify_email', 'popular_threshold')                               |       NO |
+| 'filter'  | string  | Preference name e.g. ('notify_email', 'popular_threshold')                              |       NO |
 | 'value'   | mixed   | (string/integer) Preference value                                                       |       NO |
 | 'all'     | boolean | `0`, `1` apply to all users **ACCESS REQUIRED:** 100 (Admin)                            |      YES |
 | 'default' | boolean | `0`, `1` set as system default (New and public users)  **ACCESS REQUIRED:** 100 (Admin) |      YES |
@@ -5335,7 +5748,7 @@ If you don't supply a user id (optional) then just fall back to you.
 
 ### scrobble
 
-Search for a song using text info and then record a play if found. This allows other sources to record play history to ampache
+Search for a song using text info and then record a play if found. This allows other sources to record play history to Ampache
 
 | Input        | Type    | Description                  | Optional |
 |--------------|---------|------------------------------|---------:|
@@ -5394,7 +5807,7 @@ Refer to the [Advanced Search](https://ampache.org/api/api-advanced-search) page
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `video` list.
+Returns a list of `video`.
 
 | Field       | Type                               | Nullable | Optional | Notes                            |
 |-------------|------------------------------------|:--------:|:--------:|----------------------------------|
@@ -5420,6 +5833,10 @@ Each `video` entry ([VideoObject](#video)):
 | rating        | integer                                        |   YES    |    NO    |                                              |
 | averagerating | number                                         |   YES    |    NO    |                                              |
 | playcount     | integer                                        |    NO    |    NO    |                                              |
+| addition_time | integer                                        |    NO    |    NO    |                                              |
+| update_time   | integer                                        |    NO    |    NO    |                                              |
+| release_date  | integer                                        |    NO    |    NO    |                                              |
+| skipcount     | integer                                        |    NO    |    NO    |                                              |
 | last_played   | string                                         |   YES    |    NO    |                                              |
 | catalog       | string                                         |    NO    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
@@ -5459,7 +5876,7 @@ Just add 1 to the rule value to create a new group of rules.
   * rule_1_subtype
 
 **NOTE** the type parameter is different from the regular advanced_search method.
-Each type is a grouping of object types so allow single search calls to be made
+Each type is a grouping of object types to allow single search calls to be made
 
 * all
   * song
@@ -5553,7 +5970,7 @@ Print a list of valid search rules for your search type
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `rule` list.
+Returns a list of `rule`.
 
 | Field | Type                                           | Nullable | Optional | Notes                                        |
 |-------|------------------------------------------------|:--------:|:--------:|----------------------------------------------|
@@ -5576,11 +5993,11 @@ Each `rule` entry ([SearchRuleObject](#search_rules)):
 <root><error></root>
 ```
 
-Artist [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/json-responses/search_rules%20\(artist\).xml)
+Artist [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/search_rules%20\(artist\).xml)
 
-Album [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/json-responses/search_rules%20\(album\).xml)
+Album [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/search_rules%20\(album\).xml)
 
-Song [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/json-responses/search_rules%20\(song\).xml)
+Song [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/search_rules%20\(song\).xml)
 
 ### search_songs
 
@@ -5635,7 +6052,7 @@ This searches the shares and returns... shares
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `share` list.
+Returns a list of `share`.
 
 | Field       | Type                               | Nullable | Optional | Notes                            |
 |-------------|------------------------------------|:--------:|:--------:|----------------------------------|
@@ -5676,9 +6093,9 @@ Each `share` entry ([ShareObject](#share)):
 
 Return shares by UID
 
-| Input    | Type   | Description                    | Optional |
-|----------|--------|--------------------------------|---------:|
-| 'filter' | string | UID of Share, returns song XML |       NO |
+| Input    | Type   | Description                     | Optional |
+|----------|--------|---------------------------------|---------:|
+| 'filter' | string | UID of Share, returns share XML |       NO |
 
 * return
 
@@ -5825,19 +6242,17 @@ Takes the share id to update with optional description and expires parameters.
 
 This returns smartlists based on the specified filter
 
-| Input     | Type       | Description                                                                                        | Optional |
-|-----------|------------|----------------------------------------------------------------------------------------------------|---------:|
-| 'filter'  | string     | Filter results to match this string                                                                |      YES |
-| 'exact'   | boolean    | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)                                    |      YES |
-| 'add'     | set_filter | ISO 8601 Date Format (2020-09-16) Find objects with an 'add' date newer than the specified date    |      YES |
-| 'update'  | set_filter | ISO 8601 Date Format (2020-09-16) Find objects with an 'update' time newer than the specified date |      YES |
-| 'offset'  | integer    | Return results starting from this index position                                                   |      YES |
-| 'limit'   | integer    | Maximum number of results to return                                                                |      YES |
-| 'cond'    | string     | Apply additional filters to the browse using `;` separated comma string pairs                      |      YES |
-|           |            | (e.g. 'filter1,value1;filter2,value2')                                                             |          |
-| 'sort'    | string     | Sort name or comma-separated key pair. (e.g. 'name,order')                                         |      YES |
-|           |            | Default order 'ASC' (e.g. 'name,ASC' == 'name')                                                    |          |
-| 'include' | integer    | 0,1 include the songs in each smartlist                                                            |      YES |
+| Input     | Type    | Description                                                                   | Optional |
+|-----------|---------|-------------------------------------------------------------------------------|---------:|
+| 'filter'  | string  | Filter results to match this string                                           |      YES |
+| 'exact'   | boolean | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)               |      YES |
+| 'offset'  | integer | Return results starting from this index position                              |      YES |
+| 'limit'   | integer | Maximum number of results to return                                           |      YES |
+| 'cond'    | string  | Apply additional filters to the browse using `;` separated comma string pairs |      YES |
+|           |         | (e.g. 'filter1,value1;filter2,value2')                                        |          |
+| 'sort'    | string  | Sort name or comma-separated key pair. (e.g. 'name,order')                    |      YES |
+|           |         | Default order 'ASC' (e.g. 'name,ASC' == 'name')                               |          |
+| 'include' | integer | 0,1 include the songs in each smartlist                                       |      YES |
 
 * return
 
@@ -5848,7 +6263,7 @@ This returns smartlists based on the specified filter
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `playlist` list.
+Returns a list of `playlist`.
 
 | Field       | Type                                     | Nullable | Optional | Notes                                  |
 |-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
@@ -5874,6 +6289,7 @@ Each `playlist` entry ([PlaylistObject](#playlist)):
 | rating                     | integer                        |   YES    |    NO    |                                        |
 | averagerating              | number                         |   YES    |    NO    |                                        |
 | md5                        | string                         |   YES    |    NO    |                                        |
+| creation_date              | integer                        |    NO    |    NO    |                                        |
 | last_update                | integer                        |   YES    |    NO    |                                        |
 | time                       | integer                        |    NO    |    NO    |                                        |
 | playlist_folder_id         | string                         |    NO    |   YES    |                                        |
@@ -5923,6 +6339,7 @@ Returns a single object.
 | rating                     | integer                        |   YES    |    NO    |                                        |
 | averagerating              | number                         |   YES    |    NO    |                                        |
 | md5                        | string                         |   YES    |    NO    |                                        |
+| creation_date              | integer                        |    NO    |    NO    |                                        |
 | last_update                | integer                        |   YES    |    NO    |                                        |
 | time                       | integer                        |    NO    |    NO    |                                        |
 | playlist_folder_id         | string                         |    NO    |   YES    |                                        |
@@ -5957,7 +6374,7 @@ This returns the songs for a smartlist
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -6018,6 +6435,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -6053,6 +6473,139 @@ This deletes a smartlist
 
 [Example](https://raw.githubusercontent.com/ampache/python3-ampache/api8/docs/xml-responses/smartlist_delete.xml)
 
+### smartlist_create
+
+MINIMUM_API_VERSION=800000
+
+Save song search rules as a smartlist and return it. Rules are the same as `advanced_search`.
+
+A name you already use for that visibility, or any invalid rule (unknown rule, bad operator, missing or non-numeric input), is a Bad Request and nothing is saved.
+
+| Input              | Type    | Description                                           | Optional |
+|--------------------|---------|-------------------------------------------------------|---------:|
+| 'name'             | string  | Smartlist name                                        |       NO |
+| 'type'             | string  | 'private', 'public' (default 'private')               |      YES |
+| 'operator'         | string  | 'and', 'or' (default 'and')                           |      YES |
+| 'random'           | integer | 0, 1 (random order of results; default 0)             |      YES |
+| 'limit'            | integer | Maximum number of songs, 0 for all (default 0)        |      YES |
+| 'rule_1'           | string  | Rule name, as for advanced_search (at least one rule) |       NO |
+| 'rule_1_operator'  | integer | Operator number for rule 1                            |       NO |
+| 'rule_1_input'     | string  | Value to match; a \| separates alternatives           |       NO |
+| 'rule_1_group'     | integer | Group number for rule 1                               |      YES |
+| 'group_1_operator' | string  | 'and', 'or' for rule group 1                          |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field                      | Type                           | Nullable | Optional | Notes                                  |
+|----------------------------|--------------------------------|:--------:|:--------:|----------------------------------------|
+| id                         | string                         |    NO    |    NO    |                                        |
+| name                       | string                         |   YES    |    NO    |                                        |
+| owner                      | string                         |   YES    |    NO    |                                        |
+| user                       | [UserSummaryObject](#users)    |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| items                      | array&lt;object&gt; \| integer |    NO    |    NO    |                                        |
+| type                       | string                         |   YES    |    NO    |                                        |
+| art                        | string                         |   YES    |    NO    |                                        |
+| has_access                 | boolean                        |    NO    |    NO    |                                        |
+| has_collaborate            | boolean                        |    NO    |    NO    |                                        |
+| has_art                    | boolean                        |    NO    |    NO    |                                        |
+| flag                       | boolean                        |    NO    |    NO    |                                        |
+| rating                     | integer                        |   YES    |    NO    |                                        |
+| averagerating              | number                         |   YES    |    NO    |                                        |
+| md5                        | string                         |   YES    |    NO    |                                        |
+| creation_date              | integer                        |    NO    |    NO    |                                        |
+| last_update                | integer                        |   YES    |    NO    |                                        |
+| time                       | integer                        |    NO    |    NO    |                                        |
+| playlist_folder_id         | string                         |    NO    |   YES    |                                        |
+| playlist_folder_sort_order | integer                        |    NO    |   YES    |                                        |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws
+
+```XML
+<root><error></root>
+```
+
+The rules are flat keys numbered from 1, so a JSON body is just the parameters (`PUT /smartlists` over REST):
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name": "Recent rock", "type": "private", "rule_1": "genre", "rule_1_operator": 0, "rule_1_input": "Rock"}' \
+  "https://ampache.example.com/server/xml.server.php?action=smartlist_create"
+```
+
+### smartlist_edit
+
+MINIMUM_API_VERSION=800000
+
+Change a smartlist and return it. Sending any `rule_N` replaces every rule, so send the whole set. Nothing is changed when any value is invalid.
+
+| Input              | Type    | Description                                           | Optional |
+|--------------------|---------|-------------------------------------------------------|---------:|
+| 'filter'           | string  | UID of smartlist, with or without the `smart_` prefix |       NO |
+| 'name'             | string  | Smartlist name                                        |      YES |
+| 'type'             | string  | 'private', 'public'                                   |      YES |
+| 'operator'         | string  | 'and', 'or'                                           |      YES |
+| 'random'           | integer | 0, 1                                                  |      YES |
+| 'limit'            | integer | Maximum number of songs, 0 for all                    |      YES |
+| 'rule_1'           | string  | Rule name, as for advanced_search                     |      YES |
+| 'rule_1_operator'  | integer | Operator number for rule 1                            |      YES |
+| 'rule_1_input'     | string  | Value to match; a \| separates alternatives           |      YES |
+| 'rule_1_group'     | integer | Group number for rule 1                               |      YES |
+| 'group_1_operator' | string  | 'and', 'or' for rule group 1                          |      YES |
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+Returns a single object.
+
+| Field                      | Type                           | Nullable | Optional | Notes                                  |
+|----------------------------|--------------------------------|:--------:|:--------:|----------------------------------------|
+| id                         | string                         |    NO    |    NO    |                                        |
+| name                       | string                         |   YES    |    NO    |                                        |
+| owner                      | string                         |   YES    |    NO    |                                        |
+| user                       | [UserSummaryObject](#users)    |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| items                      | array&lt;object&gt; \| integer |    NO    |    NO    |                                        |
+| type                       | string                         |   YES    |    NO    |                                        |
+| art                        | string                         |   YES    |    NO    |                                        |
+| has_access                 | boolean                        |    NO    |    NO    |                                        |
+| has_collaborate            | boolean                        |    NO    |    NO    |                                        |
+| has_art                    | boolean                        |    NO    |    NO    |                                        |
+| flag                       | boolean                        |    NO    |    NO    |                                        |
+| rating                     | integer                        |   YES    |    NO    |                                        |
+| averagerating              | number                         |   YES    |    NO    |                                        |
+| md5                        | string                         |   YES    |    NO    |                                        |
+| creation_date              | integer                        |    NO    |    NO    |                                        |
+| last_update                | integer                        |   YES    |    NO    |                                        |
+| time                       | integer                        |    NO    |    NO    |                                        |
+| playlist_folder_id         | string                         |    NO    |   YES    |                                        |
+| playlist_folder_sort_order | integer                        |    NO    |   YES    |                                        |
+<!-- GENERATED:RESPONSE:END -->
+
+* throws object
+
+```XML
+<error errorCode="4710">
+  <errorAction><![CDATA[]]></errorAction>
+  <errorType><![CDATA[]]></errorType>
+  <errorMessage><![CDATA[]]></errorMessage>
+</error>
+```
+
 ### songs
 
 Returns songs based on the specified filter
@@ -6079,7 +6632,7 @@ Returns songs based on the specified filter
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field       | Type                                    | Nullable | Optional | Notes                                 |
 |-------------|-----------------------------------------|:--------:|:--------:|---------------------------------------|
@@ -6140,6 +6693,9 @@ Each `song` entry ([SongObject](#url_to_song)):
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -6153,7 +6709,7 @@ Each `song` entry ([SongObject](#url_to_song)):
 
 ### song
 
-returns a single song
+Returns a single song
 
 | Input    | Type   | Description                   | Optional |
 |----------|--------|-------------------------------|---------:|
@@ -6221,6 +6777,9 @@ Returns a single object.
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -6371,7 +6930,7 @@ Each entry carries the full song plus `similarity`, a `0.0`-`1.0` score where `1
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `sonic_match` list.
+Returns a list of `sonic_match`.
 
 | Field       | Type                                          | Nullable | Optional | Notes                                       |
 |-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
@@ -6413,7 +6972,7 @@ Pass -1 limit to get all results. (0 will fall back to the `popular_threshold` v
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `video` list.
+Returns a list of `video`.
 
 | Field       | Type                               | Nullable | Optional | Notes                            |
 |-------------|------------------------------------|:--------:|:--------:|----------------------------------|
@@ -6439,6 +6998,10 @@ Each `video` entry ([VideoObject](#video)):
 | rating        | integer                                        |   YES    |    NO    |                                              |
 | averagerating | number                                         |   YES    |    NO    |                                              |
 | playcount     | integer                                        |    NO    |    NO    |                                              |
+| addition_time | integer                                        |    NO    |    NO    |                                              |
+| update_time   | integer                                        |    NO    |    NO    |                                              |
+| release_date  | integer                                        |    NO    |    NO    |                                              |
+| skipcount     | integer                                        |    NO    |    NO    |                                              |
 | last_played   | string                                         |   YES    |    NO    |                                              |
 | catalog       | string                                         |    NO    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
@@ -6461,9 +7024,9 @@ Get your server preference by name
 
 **ACCESS REQUIRED:** 100 (Admin)
 
-| Input    | Type   | Description                                               | Optional |
-|----------|--------|-----------------------------------------------------------|---------:|
-| 'filter' | string | Preference name e.g ('notify_email', 'popular_threshold') |       NO |
+| Input    | Type   | Description                                                | Optional |
+|----------|--------|------------------------------------------------------------|---------:|
+| 'filter' | string | Preference name e.g. ('notify_email', 'popular_threshold') |       NO |
 
 * return
 
@@ -6519,7 +7082,7 @@ This gets a user's timeline
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `activity` list.
+Returns a list of `activity`.
 
 | Field    | Type                                             | Nullable | Optional | Notes                                          |
 |----------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
@@ -6547,7 +7110,7 @@ Each `activity` entry ([ActivityObject](#friends_timeline)):
 
 ### toggle_follow
 
-This follow/unfollow a user
+This follows/unfollows a user
 
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `username` is deprecated and will be removed in **API9**.
 
@@ -6573,7 +7136,7 @@ This follow/unfollow a user
 
 ### update_art
 
-Updates a single album, artist, song running the gather_art process
+Updates a single album or artist running the gather_art process
 Existing art is replaced unless you send overwrite=0, which keeps whatever is already there.
 
 **ACCESS REQUIRED:** 75 (Catalog Manager)
@@ -6583,7 +7146,7 @@ Existing art is replaced unless you send overwrite=0, which keeps whatever is al
 | Input       | Type    | Description       | Optional |
 |-------------|---------|-------------------|---------:|
 | 'filter'    | string  | $object_id        |       NO |
-| 'type'      | string  | `song`, `podcast` |       NO |
+| 'type'      | string  | `artist`, `album` |       NO |
 | 'overwrite' | boolean | `0`, `1`          |      YES |
 
 * return
@@ -6675,10 +7238,11 @@ Sync and download new podcast episodes
 
 **NOTE** There was an error in documentation listing `id` as a valid parameter. (`id` will work in Ampache 7.9.0 / API 6.9.1+)
 
-| Input    | Type   | Description                        | Optional |
-|----------|--------|------------------------------------|---------:|
-| 'filter' | string | $object_id                         |       NO |
-| 'id'     | string | Alias of `filter` (Ampache 7.9.0+) |      YES |
+| Input      | Type    | Description                                                                                                   | Optional |
+|------------|---------|---------------------------------------------------------------------------------------------------------------|---------:|
+| 'filter'   | string  | $object_id                                                                                                    |       NO |
+| 'id'       | string  | Alias of `filter` (Ampache 7.9.0+)                                                                            |      YES |
+| 'download' | integer | 0,1 `0` refreshes the feed only, `1` also downloads every pending episode, omitted keeps the configured limit |      YES |
 
 * return
 
@@ -6724,6 +7288,90 @@ Send the file either as a multipart form field named `upl`, or as the raw reques
     <success>
 </root>
 ```
+
+* throws
+
+```XML
+<root><error></root>
+```
+
+Multipart upload, the file sent as the `upl` field (the optional inputs go in the query string):
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -F "upl=@song.mp3;type=audio/mpeg" \
+  "https://ampache.example.com/server/xml.server.php?action=upload&artist_name=Some%20Artist&album_name=Some%20Album"
+```
+
+Raw body upload, the file is the whole request body and `filename` names it:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: audio/mpeg" --data-binary @song.mp3 \
+  "https://ampache.example.com/server/xml.server.php?action=upload&filename=song.mp3"
+```
+
+The same upload over REST:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: audio/mpeg" --data-binary @song.mp3 \
+  "https://ampache.example.com/rest/8/xml/upload?filename=song.mp3"
+```
+
+### upload_art
+
+Replace the art of an object with an image you send.
+
+Send the image either as a multipart form field named `upl`, or as the raw request body. The image type is read from the image itself, so no file name is needed.
+
+**ACCESS REQUIRED:** 50 (Content Manager) for any object, or 25 (User) for an object you own
+
+**NOTE** this is a `POST`. On REST it is `POST /{type}/{id}/art` for `albums`, `album-disks`, `artists`, `playlists`, `podcasts`, `smartlists` and `songs`, the same path `GET` reads the image from.
+
+**NOTE** send a real `Content-Type` (e.g. `image/jpeg`) with a raw body. A form-encoded content type makes PHP parse the image as request variables.
+
+**NOTE** the image must pass the `art_min_width`/`art_max_width`/`art_min_height`/`art_max_height` limits and the art size limit, and existing art for the object is replaced. A smartlist id may carry the `smart_` prefix. `podcast`, `label` and `video` need their feature enabled.
+
+| Input    | Type   | Description                                                                                                  | Optional |
+|----------|--------|--------------------------------------------------------------------------------------------------------------|---------:|
+| 'type'   | string | `song`, `artist`, `album`, `album_disk`, `label`, `live_stream`, `playlist`, `podcast`, `smartlist`, `video` |       NO |
+| 'filter' | string | $object_id                                                                                                   |       NO |
+
+Multipart upload, the image sent as the `upl` field:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -F "upl=@cover.jpg;type=image/jpeg" \
+  "https://ampache.example.com/server/xml.server.php?action=upload_art&type=album&filter=5"
+```
+
+Raw body upload, the image is the whole request body:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: image/jpeg" --data-binary @cover.jpg \
+  "https://ampache.example.com/server/xml.server.php?action=upload_art&type=album&filter=5"
+```
+
+The same upload over REST:
+
+```shell
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: image/jpeg" --data-binary @cover.jpg \
+  "https://ampache.example.com/rest/8/xml/albums/5/art"
+```
+
+* return
+
+<!-- GENERATED:RESPONSE:BEGIN -->
+> **XML structure:** serialized inside a `<root>` element. Each object is an element
+> (e.g. `<song>`) with `id` as an *attribute*; nested objects are child elements (also
+> carrying an `id` attribute), array/list fields are emitted as *repeated* elements,
+> booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
+> model below, but element nesting/repetition differs from the JSON representation.
+
+The success message plus the url of the art that was gathered.
+
+| Field   | Type   | Nullable | Optional | Notes |
+|---------|--------|:--------:|:--------:|-------|
+| success | string |    NO    |    NO    |       |
+| art     | string |    NO    |    NO    |       |
+<!-- GENERATED:RESPONSE:END -->
 
 * throws
 
@@ -6803,6 +7451,9 @@ Returns a single object.
 | replaygain_track_peak | number                                         |   YES    |    NO    |                                              |
 | r128_album_gain       | number                                         |   YES    |    NO    |                                              |
 | r128_track_gain       | number                                         |   YES    |    NO    |                                              |
+| addition_time         | integer                                        |    NO    |    NO    |                                              |
+| update_time           | integer                                        |    NO    |    NO    |                                              |
+| skipcount             | integer                                        |    NO    |    NO    |                                              |
 | metadata              | object&lt;string, string&gt;                   |    NO    |   YES    |                                              |
 <!-- GENERATED:RESPONSE:END -->
 
@@ -6886,7 +7537,8 @@ Create a new user. (Requires the username, password and email.)
 
 ```XML
 <root>
-    <success>
+    <user id="">
+    </user>
 </root>
 ```
 
@@ -6977,19 +7629,17 @@ This returns playlists based on the specified filter for your user
 
 **NOTE** This method does not include smartlists
 
-| Input     | Type       | Description                                                                                        | Optional |
-|-----------|------------|----------------------------------------------------------------------------------------------------|---------:|
-| 'filter'  | string     | Filter results to match this string                                                                |      YES |
-| 'exact'   | boolean    | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)                                    |      YES |
-| 'include' | string     | `0`, `1` (include playlist items)                                                                  |      YES |
-| 'add'     | set_filter | ISO 8601 Date Format (2020-09-16) Find objects with an 'add' date newer than the specified date    |      YES |
-| 'update'  | set_filter | ISO 8601 Date Format (2020-09-16) Find objects with an 'update' time newer than the specified date |      YES |
-| 'offset'  | integer    | Return results starting from this index position                                                   |      YES |
-| 'limit'   | integer    | Maximum number of results to return                                                                |      YES |
-| 'cond'    | string     | Apply additional filters to the browse using `;` separated comma string pairs                      |      YES |
-|           |            | (e.g. 'filter1,value1;filter2,value2')                                                             |          |
-| 'sort'    | string     | Sort name or comma-separated key pair. (e.g. 'name,order')                                         |      YES |
-|           |            | Default order 'ASC' (e.g. 'name,ASC' == 'name')                                                    |          |
+| Input     | Type    | Description                                                                   | Optional |
+|-----------|---------|-------------------------------------------------------------------------------|---------:|
+| 'filter'  | string  | Filter results to match this string                                           |      YES |
+| 'exact'   | boolean | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)               |      YES |
+| 'include' | string  | `0`, `1` (include playlist items)                                             |      YES |
+| 'offset'  | integer | Return results starting from this index position                              |      YES |
+| 'limit'   | integer | Maximum number of results to return                                           |      YES |
+| 'cond'    | string  | Apply additional filters to the browse using `;` separated comma string pairs |      YES |
+|           |         | (e.g. 'filter1,value1;filter2,value2')                                        |          |
+| 'sort'    | string  | Sort name or comma-separated key pair. (e.g. 'name,order')                    |      YES |
+|           |         | Default order 'ASC' (e.g. 'name,ASC' == 'name')                               |          |
 
 * return
 
@@ -7000,7 +7650,7 @@ This returns playlists based on the specified filter for your user
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `playlist` list.
+Returns a list of `playlist`.
 
 | Field       | Type                                     | Nullable | Optional | Notes                                  |
 |-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
@@ -7026,6 +7676,7 @@ Each `playlist` entry ([PlaylistObject](#playlist)):
 | rating                     | integer                        |   YES    |    NO    |                                        |
 | averagerating              | number                         |   YES    |    NO    |                                        |
 | md5                        | string                         |   YES    |    NO    |                                        |
+| creation_date              | integer                        |    NO    |    NO    |                                        |
 | last_update                | integer                        |   YES    |    NO    |                                        |
 | time                       | integer                        |    NO    |    NO    |                                        |
 | playlist_folder_id         | string                         |    NO    |   YES    |                                        |
@@ -7044,9 +7695,9 @@ Each `playlist` entry ([PlaylistObject](#playlist)):
 
 Get your user preference by name
 
-| Input    | Type   | Description                                               | Optional |
-|----------|--------|-----------------------------------------------------------|---------:|
-| 'filter' | string | Preference name e.g ('notify_email', 'popular_threshold') |       NO |
+| Input    | Type   | Description                                                | Optional |
+|----------|--------|------------------------------------------------------------|---------:|
+| 'filter' | string | Preference name e.g. ('notify_email', 'popular_threshold') |       NO |
 
 * return
 
@@ -7087,19 +7738,17 @@ This returns smartlists based on the specified filter for your user
 
 **NOTE** This method does not include playlists
 
-| Input     | Type       | Description                                                                                        | Optional |
-|-----------|------------|----------------------------------------------------------------------------------------------------|---------:|
-| 'filter'  | string     | Filter results to match this string                                                                |      YES |
-| 'exact'   | boolean    | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)                                    |      YES |
-| 'include' | string     | `0`, `1` (include playlist items)                                                                  |      YES |
-| 'add'     | set_filter | ISO 8601 Date Format (2020-09-16) Find objects with an 'add' date newer than the specified date    |      YES |
-| 'update'  | set_filter | ISO 8601 Date Format (2020-09-16) Find objects with an 'update' time newer than the specified date |      YES |
-| 'offset'  | integer    | Return results starting from this index position                                                   |      YES |
-| 'limit'   | integer    | Maximum number of results to return                                                                |      YES |
-| 'cond'    | string     | Apply additional filters to the browse using `;` separated comma string pairs                      |      YES |
-|           |            | (e.g. 'filter1,value1;filter2,value2')                                                             |          |
-| 'sort'    | string     | Sort name or comma-separated key pair. (e.g. 'name,order')                                         |      YES |
-|           |            | Default order 'ASC' (e.g. 'name,ASC' == 'name')                                                    |          |
+| Input     | Type    | Description                                                                   | Optional |
+|-----------|---------|-------------------------------------------------------------------------------|---------:|
+| 'filter'  | string  | Filter results to match this string                                           |      YES |
+| 'exact'   | boolean | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)               |      YES |
+| 'include' | string  | `0`, `1` (include playlist items)                                             |      YES |
+| 'offset'  | integer | Return results starting from this index position                              |      YES |
+| 'limit'   | integer | Maximum number of results to return                                           |      YES |
+| 'cond'    | string  | Apply additional filters to the browse using `;` separated comma string pairs |      YES |
+|           |         | (e.g. 'filter1,value1;filter2,value2')                                        |          |
+| 'sort'    | string  | Sort name or comma-separated key pair. (e.g. 'name,order')                    |      YES |
+|           |         | Default order 'ASC' (e.g. 'name,ASC' == 'name')                               |          |
 
 * return
 
@@ -7110,7 +7759,7 @@ This returns smartlists based on the specified filter for your user
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `playlist` list.
+Returns a list of `playlist`.
 
 | Field       | Type                                     | Nullable | Optional | Notes                                  |
 |-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
@@ -7136,6 +7785,7 @@ Each `playlist` entry ([PlaylistObject](#playlist)):
 | rating                     | integer                        |   YES    |    NO    |                                        |
 | averagerating              | number                         |   YES    |    NO    |                                        |
 | md5                        | string                         |   YES    |    NO    |                                        |
+| creation_date              | integer                        |    NO    |    NO    |                                        |
 | last_update                | integer                        |   YES    |    NO    |                                        |
 | time                       | integer                        |    NO    |    NO    |                                        |
 | playlist_folder_id         | string                         |    NO    |   YES    |                                        |
@@ -7170,7 +7820,7 @@ This returns video objects!
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `video` list.
+Returns a list of `video`.
 
 | Field       | Type                               | Nullable | Optional | Notes                            |
 |-------------|------------------------------------|:--------:|:--------:|----------------------------------|
@@ -7196,6 +7846,10 @@ Each `video` entry ([VideoObject](#video)):
 | rating        | integer                                        |   YES    |    NO    |                                              |
 | averagerating | number                                         |   YES    |    NO    |                                              |
 | playcount     | integer                                        |    NO    |    NO    |                                              |
+| addition_time | integer                                        |    NO    |    NO    |                                              |
+| update_time   | integer                                        |    NO    |    NO    |                                              |
+| release_date  | integer                                        |    NO    |    NO    |                                              |
+| skipcount     | integer                                        |    NO    |    NO    |                                              |
 | last_played   | string                                         |   YES    |    NO    |                                              |
 | catalog       | string                                         |    NO    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
@@ -7243,6 +7897,10 @@ Returns a single object.
 | rating        | integer                                        |   YES    |    NO    |                                              |
 | averagerating | number                                         |   YES    |    NO    |                                              |
 | playcount     | integer                                        |    NO    |    NO    |                                              |
+| addition_time | integer                                        |    NO    |    NO    |                                              |
+| update_time   | integer                                        |    NO    |    NO    |                                              |
+| release_date  | integer                                        |    NO    |    NO    |                                              |
+| skipcount     | integer                                        |    NO    |    NO    |                                              |
 | last_played   | string                                         |   YES    |    NO    |                                              |
 | catalog       | string                                         |    NO    |    NO    |                                              |
 <!-- GENERATED:RESPONSE:END -->
@@ -7257,28 +7915,39 @@ Returns a single object.
 
 ## Binary Data Methods
 
-Binary data methods are used for returning raw data to the user such as a image or stream.
+Binary data methods are used for returning raw data to the user such as an image or stream.
 
 ### download
 
-Downloads a given media file. set format=raw to download the full file
+Downloads a given media file. Set format=raw to download the full file
 
 **NOTE** search and playlist will only download a random object from the list
 
+**NOTE** a zip leaves out disabled songs, except for users at manager level and above. With `use_auth` disabled no user is signed in when the list is built, so a zip never holds disabled songs
+
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `id` is deprecated and will be removed in **API9**.
 
-| Input     | Type    | Description                                                                             | Optional |
-|-----------|---------|-----------------------------------------------------------------------------------------|---------:|
-| 'filter'  | string  | $object_id                                                                              |       NO |
-| 'type'    | string  | `song`, `podcast_episode`, `search`, `playlist`                                         |       NO |
-| 'bitrate' | integer | max bitrate for transcoding in bytes (e.g 192000=192Kb)                                 |      YES |
-| 'format'  | string  | `mp3`, `ogg`, `raw`, etc (raw returns the original format)                              |      YES |
-| 'stats'   | boolean | `0`, `1`, if false disable stat recording when playing the object (default: 1)          |      YES |
-| 'zip'     | integer | 0,1 download as a zip when the object is a container and zipping is enabled (API8 only) |      YES |
+| Input     | Type    | Description                                                                    | Optional |
+|-----------|---------|--------------------------------------------------------------------------------|---------:|
+| 'filter'  | string  | $object_id                                                                     |       NO |
+| 'type'    | string  | `song`, `podcast_episode`, `search`, `playlist`                                |       NO |
+| 'bitrate' | integer | max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps)        |      YES |
+| 'format'  | string  | `mp3`, `ogg`, `raw`, etc (raw returns the original format)                     |      YES |
+| 'stats'   | boolean | `0`, `1`, if false disable stat recording when playing the object (default: 1) |      YES |
+| 'zip'     | integer | 0,1 download as a zip when the object is a container and zipping is enabled    |      YES |
 
 * return file (HTTP 200 OK)
 * throws (HTTP 400 Bad Request)
 * throws (HTTP 404 Not Found)
+
+Download the original file, or a playlist as a zip:
+
+```shell
+curl -L -H "Authorization: Bearer $TOKEN" -o song.flac \
+  "https://ampache.example.com/server/xml.server.php?action=download&type=song&filter=12&format=raw"
+curl -L -H "Authorization: Bearer $TOKEN" -o playlist.zip \
+  "https://ampache.example.com/server/xml.server.php?action=download&type=playlist&filter=3&zip=1"
+```
 
 ### get_art
 
@@ -7286,18 +7955,18 @@ Get an art image.
 
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `id` is deprecated and will be removed in **API9**.
 
-| Input      | Type    | Description                                                | Optional |
-|------------|---------|------------------------------------------------------------|---------:|
-| 'filter'   | string  | $object_id                                                 |       NO |
-| 'type'     | string  | `song`, `artist`, `album`, `playlist`, `search`, `podcast` |       NO |
-| 'size'     | string  | width x height ('640x480')                                 |      YES |
-| 'fallback' | integer | 0,1 return the default art when the object has none        |      YES |
+| Input      | Type    | Description                                                                                                                    | Optional |
+|------------|---------|--------------------------------------------------------------------------------------------------------------------------------|---------:|
+| 'filter'   | string  | $object_id                                                                                                                     |       NO |
+| 'type'     | string  | `song`, `artist`, `album`, `album_disk`, `label`, `live_stream`, `playlist`, `podcast`, `search`, `smartlist`, `user`, `video` |       NO |
+| 'size'     | string  | width x height ('640x480')                                                                                                     |      YES |
+| 'fallback' | integer | 0,1 return the default art when the object has none                                                                            |      YES |
 
 * return image (HTTP 200 OK)
 * throws (HTTP 400 Bad Request)
 * throws (HTTP 404 Not Found)
 
-**NOTE** Art was called using thumb parameters which do not make size obvious.Here is a conversion table to convert any links you have created previously
+**NOTE** Art was called using thumb parameters which do not make size obvious. Here is a conversion table to convert any links you have created previously
 
 | Thumb | Width | Height |
 |-------|-------|--------|
@@ -7321,9 +7990,16 @@ Get an art image.
 | 12    | 300   | 300    |
 | 999   | 400   | 400    |
 
+Save the image to a file, here resized to 300x300:
+
+```shell
+curl -H "Authorization: Bearer $TOKEN" -o cover.jpg \
+  "https://ampache.example.com/server/xml.server.php?action=get_art&type=album&filter=5&size=300x300"
+```
+
 ### random
 
-Picks a random object and redirects (302) to its stream url. **Ampache 8.0.0+**
+Picks a random object and redirects (302) to its stream url.
 
 Mirrors [stream](#stream)'s transcode parameters. A container type resolves to a random song from within it, so `filter` names that container.
 
@@ -7333,7 +8009,7 @@ Mirrors [stream](#stream)'s transcode parameters. A container type resolves to a
 |-----------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------:|
 | 'type'    | string  | `album`, `album_artist`, `album_disk`, `artist`, `catalog`, `favorite`, `genre`, `label`, `playlist`, `podcast_episode`, `rating`, `search`, `song`, `song_artist`, `video` (default: song)                                                   |      YES |
 | 'filter'  | string  | $object_id of the container to pick from; a `smart_` prefixed id selects a smartlist. `favorite` reads it as `1`/omitted = flagged, `0` = not flagged; `rating` as `1`-`5` = that many stars or more, `0` = unrated, omitted = any rated song |      YES |
-| 'bitrate' | integer | max bitrate for transcoding in bytes (e.g 192000=192Kb) **song only**                                                                                                                                                                         |      YES |
+| 'bitrate' | integer | max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps) **song only**                                                                                                                                                         |      YES |
 | 'format'  | string  | `mp3`, `ogg`, `raw`, etc (raw returns the original format) **song only**                                                                                                                                                                      |      YES |
 | 'offset'  | integer | time offset in seconds                                                                                                                                                                                                                        |      YES |
 | 'stats'   | boolean | `0`, `1`, if false disable stat recording when playing the object (default: 1)                                                                                                                                                                |      YES |
@@ -7341,6 +8017,13 @@ Mirrors [stream](#stream)'s transcode parameters. A container type resolves to a
 * return file (HTTP 302 Found; redirects to the stream url)
 * throws (HTTP 400 Bad Request)
 * throws (HTTP 404 Not Found)
+
+Follow the redirect (`-L`) to save a random song from a genre:
+
+```shell
+curl -L -H "Authorization: Bearer $TOKEN" -o random.mp3 \
+  "https://ampache.example.com/server/xml.server.php?action=random&type=genre&filter=7"
+```
 
 ### stream
 
@@ -7356,7 +8039,7 @@ Streams a given media file. Takes the file id in parameter with optional max bit
 |-----------|---------|--------------------------------------------------------------------------------|---------:|
 | 'filter'  | string  | $object_id                                                                     |       NO |
 | 'type'    | string  | `song`, `podcast_episode`, `search`, `playlist`                                |       NO |
-| 'bitrate' | integer | max bitrate for transcoding in bytes (e.g 192000=192Kb)                        |      YES |
+| 'bitrate' | integer | max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps)        |      YES |
 | 'format'  | string  | `mp3`, `ogg`, `raw`, etc (raw returns the original format)                     |      YES |
 | 'offset'  | integer | Return results starting from this index position                               |      YES |
 | 'length'  | boolean | `0`, `1` estimated Content-Length (unreliable unless cached)                   |      YES |
@@ -7366,6 +8049,15 @@ Streams a given media file. Takes the file id in parameter with optional max bit
 * throws (HTTP 400 Bad Request)
 * throws (HTTP 404 Not Found)
 
+Save a song transcoded to mp3, or ask for just the first kilobyte with a `Range` header:
+
+```shell
+curl -L -H "Authorization: Bearer $TOKEN" -o song.mp3 \
+  "https://ampache.example.com/server/xml.server.php?action=stream&type=song&filter=12&format=mp3&bitrate=192000"
+curl -L -H "Authorization: Bearer $TOKEN" -H "Range: bytes=0-1023" -o first-kb.bin \
+  "https://ampache.example.com/server/xml.server.php?action=stream&type=song&filter=12&format=raw"
+```
+
 ## Control Methods
 
 ### localplay
@@ -7374,13 +8066,14 @@ This is for controlling localplay
 
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `oid` is deprecated and will be removed in **API9**.
 
-| Input     | Type    | Description                                                                             | Optional |
-|-----------|---------|-----------------------------------------------------------------------------------------|---------:|
-| 'command' | string  | `next`, `prev`, `stop`, `play`, `pause`, `add`, `volume_up`                             |       NO |
-|           |         | `volume_down`, `volume_mute`, `delete_all`, `skip`, `status`                            |          |
-| 'filter'  | string  | $object_id                                                                              |      YES |
-| 'type'    | string  | `song`, `video`, `podcast_episode`, `channel`, `broadcast`, `democratic`, `live_stream` |      YES |
-| 'clear'   | boolean | `0`, `1` (Clear the current playlist before adding)                                     |      YES |
+| Input     | Type    | Description                                                                  | Optional |
+|-----------|---------|------------------------------------------------------------------------------|---------:|
+| 'command' | string  | `next`, `prev`, `stop`, `play`, `pause`, `add`, `volume_up`                  |       NO |
+|           |         | `volume_down`, `volume_mute`, `delete_all`, `skip`, `status`                 |          |
+| 'filter'  | string  | $object_id                                                                   |      YES |
+| 'type'    | string  | `song`, `video`, `podcast_episode`, `broadcast`, `democratic`, `live_stream` |      YES |
+| 'clear'   | boolean | `0`, `1` (Clear the current playlist before adding)                          |      YES |
+| 'track'   | integer | Required by `skip`: position to skip to, starting at 1 (see localplay_songs) |      YES |
 
 * return
 
@@ -7423,7 +8116,7 @@ This method takes no additional parameters.
 > booleans are `0`/`1`, and text values are wrapped in CDATA. Field names match the JSON
 > model below, but element nesting/repetition differs from the JSON representation.
 
-Returns a `localplay_songs` list.
+Returns a list of `localplay_songs`.
 
 | Field           | Type                                                 | Nullable | Optional | Notes                                              |
 |-----------------|------------------------------------------------------|:--------:|:--------:|----------------------------------------------------|
@@ -7480,15 +8173,11 @@ Depends on the `method` parameter: `play` returns the stream url, `vote`/`devote
 
 Returned by `method=play`: the stream URL of the democratic playlist.
 
-Returned by `method=play`: the stream URL of the democratic playlist.
-
 | Field | Type   | Nullable | Optional | Notes |
 |-------|--------|:--------:|:--------:|-------|
 | url   | string |    NO    |    NO    |       |
 
 **[DemocraticVoteResponse](#democratic)**
-
-Returned by `method=vote` and `method=devote`.
 
 Returned by `method=vote` and `method=devote`.
 
@@ -7499,7 +8188,7 @@ Returned by `method=vote` and `method=devote`.
 
 **[DemocraticSongsResponse](#democratic)**
 
-Returns a `song` list.
+Returns a list of `song`.
 
 | Field | Type                                             | Nullable | Optional | Notes                                          |
 |-------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|

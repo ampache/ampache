@@ -71,7 +71,9 @@ $itemId  = $libitem->getId(); ?>
 <td data-label="<?php echo $this->e(T_('Albums')); ?>" class="cel_albums optional"><?php echo $this->e($libitem->get_album_count()); ?></td>
 <td data-label="<?php echo $this->e(T_('Time')); ?>" class="<?php echo $this->e($this->getClassTime()); ?> optional"><?php echo $this->e($libitem->get_f_time()); ?></td>
 <?php if ($this->isShowPlayedTimes()) { ?>
-    <td data-label="<?php echo $this->e(T_('Played')); ?>" class="<?php echo $this->e($this->getClassCounter()); ?> optional"><?php echo $this->e($libitem->total_count); ?></td>
+    <td data-label="<?php echo $this->e(T_('Played')); ?>" class="<?php echo $this->e($this->getClassCounter()); ?> optional"><?php if ($libitem->total_count > 0) { ?><a href="<?php echo $this->e($this->getPlayHistoryUrl()); ?>"><?php echo $this->e($libitem->total_count); ?></a><?php } else {
+        echo $this->e($libitem->total_count);
+    } ?></td>
 <?php }
 if (!$this->isHideGenres()) { ?>
 <td data-label="<?php echo $this->e(T_('Genres')); ?>" class="<?php echo $this->e($this->getClassTags()); ?>"><?php echo $this->raw($libitem->get_f_tags()); ?></td>
@@ -88,14 +90,13 @@ if ($this->isShowRatings()) { ?>
                 <span class="cel_userflag" id="userflag_<?php echo $itemId; ?>_artist">
                     <?php echo $this->raw(Userflag::show($itemId, 'artist')); ?>
                 </span>
-                <span class="cel_global_rating" id="global_rating_<?php echo $itemId; ?>_artist">
-                    <?php echo $this->raw(Rating::show_global_rating($itemId, 'artist')); ?>
-                </span>
             </div>
         </td>
     <?php } ?>
 <td class="cel_action">
-<?php if ($this->isDisabled()) {
+<?php if ($this->canToggleState()) { ?>
+    <span id="button_flip_state_artist_<?php echo $itemId; ?>"><?php echo $this->raw($this->getToggleStateButton()); ?></span>
+<?php } elseif ($this->isDisabled()) {
     echo $this->raw(Ui::get_material_symbol('unpublished', T_('Disabled')));
 }
 if ($this->canPostShout()) { ?>

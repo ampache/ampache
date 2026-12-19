@@ -44,7 +44,6 @@ final class BrowseFiltersView extends AbstractView
         'unplayed',
         'playlist_type',
         'catalog',
-        'show_art',
     ];
 
     /**
@@ -84,7 +83,7 @@ final class BrowseFiltersView extends AbstractView
      */
     public function getMatchModes(): array
     {
-        $labels = ['starts_with' => T_('Starts With'), 'like' => T_('Contains')];
+        $labels = ['starts_with' => T_('starts with'), 'like' => T_('contains')];
 
         return array_intersect_key($labels, array_flip($this->availableFilters));
     }

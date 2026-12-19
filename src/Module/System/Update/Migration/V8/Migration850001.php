@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Record where each song's lyrics came from, so a rescan stops replacing lyrics a user set or a plugin found
@@ -36,6 +37,15 @@ final class Migration850001 extends AbstractMigration
     protected array $changelog = [
         'Add `song_data`.`lyrics_source` (`file`, `plugin` or `user`); existing lyrics are marked as read from the file',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 850001) {
+            return;
+        }
+
+        yield 'column song_data.lyrics_source' => "ALTER TABLE `song_data` ADD COLUMN `lyrics_source` enum('file','plugin','user') DEFAULT NULL AFTER `lyrics`;";
+    }
 
     public function migrate(): void
     {

@@ -40,9 +40,14 @@ $dic = require __DIR__ . '/../src/Config/Init.php';
 $GLOBALS['user'] = new User(-1);
 
 // Init App with name and version
+$usageFailed = false;
+
 $app = new Ahc\Cli\Application(
     'Ampache CLI',
-    $dic->get(ConfigContainerInterface::class)->get('version')
+    $dic->get(ConfigContainerInterface::class)->get('version'),
+    static function (int $exitCode = 0) use (&$usageFailed): never {
+        exit($usageFailed ? 1 : $exitCode);
+    }
 );
 
 if ($dic->get(ConfigContainerInterface::class)->get('cli_no_color')) {
@@ -50,6 +55,7 @@ if ($dic->get(ConfigContainerInterface::class)->get('cli_no_color')) {
 }
 
 $app->add($dic->get(Cli\AdminAddUserCommand::class));
+$app->add($dic->get(Cli\AdminCheckHtaccessCommand::class));
 $app->add($dic->get(Cli\AdminClearCacheCommand::class));
 $app->add($dic->get(Cli\AdminDeleteUserCommand::class));
 $app->add($dic->get(Cli\AdminDisableUserCommand::class));
@@ -97,6 +103,19 @@ $app->add($dic->get(Cli\SongCleanupCommand::class));
 $app->add($dic->get(Cli\StatsConsolidateCommand::class));
 $app->add($dic->get(Cli\StatsRestoreCommand::class));
 $app->add($dic->get(Cli\SortFilesCommand::class));
+
+$app->add($dic->get(Cli\WantedScanCommand::class));
+$app->add($dic->get(Cli\WantedCleanCommand::class));
+$app->add($dic->get(Cli\WantedReportCommand::class));
+
+// plugins add their own `plugin:<name>:<action>` commands, which only exist while they are installed
+try {
+    foreach ($dic->get(Cli\PluginCommandCollectorInterface::class)->collect() as $command) {
+        $app->add($command);
+    }
+} catch (Throwable) {
+    // no database yet, as during an install, so there is no plugin to ask about
+}
 $app->add($dic->get(Cli\UpdateCatalogCommand::class));
 $app->add($dic->get(Cli\UpdateCatalogFileCommand::class));
 $app->add($dic->get(Cli\UpdateCatalogFolderCommand::class));
@@ -112,5 +131,14 @@ $logo = <<<LOGO
 LOGO;
 
 $app->logo($logo);
+
+// a missing required argument or option prints the command usage instead of a stack trace
+$app->onException(static function (Throwable $e) use ($app, &$usageFailed): void {
+    if ($e instanceof Ahc\Cli\Exception\RuntimeException && str_ends_with($e->getMessage(), 'is required')) {
+        $usageFailed = true;
+        $app->io()->error($e->getMessage(), true);
+        $app->commandFor($_SERVER['argv'])->showDefaultHelp();
+    }
+});
 
 $app->handle($_SERVER['argv']);

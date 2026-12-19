@@ -207,7 +207,7 @@ final class PlaylistSearchQuery implements QueryInterface
         switch ($field) {
             case 'name':
             case 'title':
-                $sql = "`playlist`.`name`, `playlist`.`id`";
+                $sql = sprintf('`playlist`.`name` %s, `playlist`.`id`', $order);
                 break;
             case 'date':
             case 'id':

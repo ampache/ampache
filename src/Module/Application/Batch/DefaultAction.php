@@ -33,22 +33,17 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Pow\PowServiceInterface;
-use Ampache\Module\System\Core;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\System\Session;
-use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\Model\CatalogItemInterface;
 use Ampache\Repository\Model\container_item;
-use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
-use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\playlist_object;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
-use Ampache\Repository\SongRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -63,12 +58,10 @@ final readonly class DefaultAction implements ApplicationActionInterface
 
     public function __construct(
         private RequestParserInterface $requestParser,
-        private ModelFactoryInterface $modelFactory,
         private BrowseFactoryInterface $browseFactory,
         private LoggerInterface $logger,
         private ZipHandlerInterface $zipHandler,
         private FunctionCheckerInterface $functionChecker,
-        private SongRepositoryInterface $songRepository,
         private ResponseFactoryInterface $responseFactory,
         private LibraryItemLoaderInterface $libraryItemLoader,
         private PowServiceInterface $powService,
@@ -95,9 +88,16 @@ final readonly class DefaultAction implements ApplicationActionInterface
         $name         = $default_name;
         $action       = $this->requestParser->getFromRequest('action');
         $flat_path    = (in_array($action, ['browse', 'playlist', 'tmp_playlist'], true));
-        $object_type  = ($action === 'browse')
-            ? $this->requestParser->getFromRequest('type')
-            : $action;
+        $object_type  = $action;
+        $browse       = null;
+        if ($action === 'browse') {
+            $browse = $this->browseFactory->create((int) $this->requestParser->getFromRequest('browse_id'));
+            // allow_zip_types judges what the browse holds; a smartlist's page browses its songs as playlist_media
+            $object_type = $browse->get_type();
+            if ($object_type === 'playlist_media') {
+                $object_type = 'song';
+            }
+        }
 
         if (!$this->zipHandler->isZipable($object_type)) {
             $this->logger->error(
@@ -194,68 +194,14 @@ final readonly class DefaultAction implements ApplicationActionInterface
 
                     break;
                 case 'browse':
-                    $object_id        = (int) $this->requestParser->getFromRequest('browse_id');
-                    $browse           = $this->browseFactory->create($object_id);
-                    $browse_media_ids = $browse->get_saved();
-                    foreach ($browse_media_ids as $media) {
-                        if (is_array($media)) {
-                            /** @var array<array{object_type: string, object_id: int}> $media */
-                            $media_id = (int) $media['object_id'];
-                        } else {
-                            /** @var int $media */
-                            $media_id = $media;
-                        }
-
-                        switch ($object_type) {
-                            case 'album':
-                                $album = $this->modelFactory->createAlbum($media_id);
-                                if ($album->isNew() === false) {
-                                    $media_ids = array_merge($media_ids, $this->songRepository->getByAlbum($album->id));
-                                }
-
-                                break;
-                            case 'album_disk':
-                                $albumDisk = $this->modelFactory->createAlbumDisk($media_id);
-                                if ($albumDisk->isNew() === false) {
-                                    $media_ids = array_merge($media_ids, $this->songRepository->getByAlbumDisk($albumDisk->id));
-                                }
-
-                                break;
-                            case 'song':
-                                $song = $this->modelFactory->createSong($media_id);
-                                if ($song->isNew() === false) {
-                                    $media_ids[] = $media_id;
-                                }
-
-                                break;
-                            case 'video':
-                                $video = $this->modelFactory->createVideo($media_id);
-                                if ($video->isNew() === false) {
-                                    $media_ids[] = [
-                                        'object_type' => LibraryItemEnum::VIDEO,
-                                        'object_id' => $media_id
-                                    ];
-                                }
-
-                                break;
-                        } // switch on type
-                    }
-
-                    // foreach media_id
-                    $name = 'Batch-' . get_datetime(time(), 'short', 'none', 'y-MM-dd');
+                    // getMediaFiles() drops what is gone, out of reach, or disabled for a non-manager
+                    $media_ids = $browse?->get_medias() ?? [];
+                    $name      = 'Batch-' . get_datetime(time(), 'short', 'none', 'y-MM-dd');
                     break;
             }
         }
 
-        // $media_ids also carries bare song ids (see getMediaFiles() below), which stream_control() cannot read directly
-        $streamControlMediaIds = array_map(
-            static fn(int|array $media): array => is_array($media)
-                ? ['object_type' => $media['object_type'], 'object_id' => $media['object_id']]
-                : ['object_type' => LibraryItemEnum::SONG, 'object_id' => $media],
-            $media_ids
-        );
-
-        if (!User::stream_control($streamControlMediaIds, $batchUser)) {
+        if (!User::stream_control($media_ids, $batchUser)) {
             $this->logger->notice(
                 'Access denied: Stream control failed for user ' . $batchUser?->username,
                 [LegacyLogger::CONTEXT_TYPE => self::class]
@@ -263,80 +209,21 @@ final readonly class DefaultAction implements ApplicationActionInterface
             throw new AccessDeniedException();
         }
 
+        $files = $this->zipHandler->getMediaFiles($media_ids, $userId);
+        // with everything left out the zip would be empty, so a 404 that skips the delivery cookie says why
+        if ($files['files'] === []) {
+            $response = $this->responseFactory->createResponse(404, 'Nothing to download')
+                ->withHeader('Content-Type', 'text/plain; charset=UTF-8');
+            $response->getBody()->write(T_('Nothing to download'));
+
+            return $response;
+        }
+
         // The archive is written in full before these headers go out, so the cookie riding along with
         // them is the first moment the interstitial can know the transfer has begun.
         return $this->powService->confirmDelivery(
             $request,
-            $this->zipHandler->zip(
-                $this->responseFactory->createResponse(),
-                $name,
-                $this->getMediaFiles($media_ids, $userId),
-                $flat_path
-            )
+            $this->zipHandler->zip($this->responseFactory->createResponse(), $name, $files, $flat_path)
         );
-    }
-
-    /**
-     * Takes an array of media ids and returns an array of the actual filenames
-     *
-     * @param iterable<int|array{object_type: LibraryItemEnum|string, object_id: int}> $medias Media IDs.
-     * @return array{
-     *     files: array<string, list<string>>,
-     *     total_size: int
-     * }
-     */
-    private function getMediaFiles(iterable $medias, int $userId): array
-    {
-        $media_files = [];
-        $total_size  = 0;
-        foreach ($medias as $element) {
-            $media = null;
-            if (!is_array($element)) {
-                $media = $this->modelFactory->createSong((int) $element);
-            } else {
-                $object_type = (is_string($element['object_type']))
-                    ? LibraryItemEnum::tryFrom($element['object_type'])
-                    : $element['object_type'];
-                if ($object_type instanceof LibraryItemEnum) {
-                    $media = $this->libraryItemLoader->load(
-                        $object_type,
-                        $element['object_id']
-                    );
-                }
-            }
-
-            if (!$media instanceof library_item || $media->isNew()) {
-                continue;
-            }
-
-            if (
-                $media instanceof container_item
-                && property_exists($media, 'enabled')
-                && $media->enabled
-                && !empty($media->file)
-                && (!$media instanceof CatalogItemInterface || Catalog::has_access($media->getCatalogId(), $userId))
-            ) {
-                $total_size += $media->size ?? 0;
-                $dirname = '';
-                $parent  = $media->get_parent();
-                if ($parent != null) {
-                    $className = ObjectTypeToClassNameMapper::map($parent['object_type']->value);
-                    /** @var class-string<library_item> $className */
-                    $pobj    = new $className($parent['object_id']);
-                    $dirname = (string) $pobj->get_fullname();
-                }
-
-                if ($dirname !== '' && $dirname !== '0' && !array_key_exists($dirname, $media_files)) {
-                    $media_files[$dirname] = [];
-                }
-
-                $media_files[$dirname][] = Core::conv_lc_file($media->file);
-            }
-        }
-
-        return [
-            'files' => $media_files,
-            'total_size' => $total_size,
-        ];
     }
 }

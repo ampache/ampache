@@ -98,6 +98,10 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
     {
         $client    = scrub_in((string) ($input['c'] ?? 'Subsonic'));
         $playQueue = new User_Playlist($user->id, $client);
+        // the queue belongs to the user, so a client with nothing saved is given the latest one, which changedBy names
+        if ($playQueue->get_items() === []) {
+            $playQueue = new User_Playlist($user->id);
+        }
 
         $format = (string) ($input['f'] ?? 'xml');
         if ($format === 'xml') {
@@ -149,7 +153,7 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
         $controller = AmpConfig::get('localplay_controller', '');
         $localplay  = ($controller) ? new LocalPlay($controller) : null;
         $return     = false;
-        if (empty($controller) || empty($localplay) || empty($localplay->type) || !$localplay->connect()) {
+        if (empty($controller) || empty($localplay->type) || !$localplay->connect()) {
             debug_event(self::class, 'Error Localplay controller: ' . (empty($controller) ? 'Is not set' : $controller), 3);
             $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 

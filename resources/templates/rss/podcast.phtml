@@ -45,7 +45,7 @@ echo '<?xml version="1.0" encoding="utf-8"?>', "\n"; ?>
         <generator>ampache</generator>
         <podcast:guid><?php echo $this->e($item->getPodcastGuid()); ?></podcast:guid>
         <itunes:author><?php echo $this->e($item->getAuthor()); ?></itunes:author>
-<?php $musicBrainzUrl = $item->getMusicBrainzUrl();
+<?php $musicBrainzUrl = $item->getAuthorMusicBrainzUrl();
 if ($musicBrainzUrl !== null) { ?>
         <podcast:person role="artist" href="<?php echo $this->e($musicBrainzUrl); ?>"><?php echo $this->e($item->getAuthor()); ?></podcast:person>
 <?php } ?>
@@ -80,10 +80,7 @@ foreach ($item->getMedias() as $media) { ?>
 <?php   } ?>
             <itunes:duration><?php echo $this->e($media['length']); ?></itunes:duration>
 <?php   if (!empty($media['season'])) { ?>
-            <podcast:season<?php echo (!empty($media['season_name'])) ? ' name="' . $this->e($media['season_name']) . '"' : ''; ?>><?php echo $this->e($media['season']); ?></podcast:season>
-<?php   }
-    if (!empty($media['release_url'])) { ?>
-            <atom:link rel="related" type="text/html" href="<?php echo $this->e($media['release_url']); ?>"/>
+            <podcast:season<?php echo (!empty($media['season_name'])) ? ' name="' . $this->e($media['season_name']) . '"' : ''; ?><?php echo (!empty($media['release_url'])) ? ' href="' . $this->e($media['release_url']) . '"' : ''; ?>><?php echo $this->e($media['season']); ?></podcast:season>
 <?php   }
     if (!empty($media['episode'])) { ?>
             <podcast:episode><?php echo $this->e($media['episode']); ?></podcast:episode>

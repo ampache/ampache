@@ -233,6 +233,11 @@ interface ApiOutputInterface
     ): string;
 
     /**
+     * The code of the last API8 error written, null when this output wrote none
+     */
+    public function getErrorCode(): ?int;
+
+    /**
      * Generate an index of object ids for a single object type
      *
      * @param array<int|string> $objects
@@ -283,6 +288,7 @@ interface ApiOutputInterface
         array $labels,
         User $user,
         bool $asObject = true,
+        string $auth = '',
     ): string;
 
     /**
@@ -313,6 +319,7 @@ interface ApiOutputInterface
         array $liveStreams,
         User $user,
         bool $asObject = true,
+        string $auth = '',
     ): string;
 
     /**
@@ -357,6 +364,7 @@ interface ApiOutputInterface
         array $xmlItems,
         string $item,
         string $objectType = '',
+        bool $list = false,
     ): string;
 
     /**
@@ -395,6 +403,22 @@ interface ApiOutputInterface
         bool $songs = false,
         bool $asObject = true,
     ): string;
+
+    /**
+     * Saved play queues, as a list or as one queue with its contents. API8 only.
+     *
+     * @param array<int, array{
+     *     id: int,
+     *     client: string,
+     *     name: null|string,
+     *     time: int,
+     *     count: int,
+     *     current_track?: int,
+     *     current_time?: int,
+     *     contents?: list<array{track: int, object_type: string, id: int}>
+     * }> $queues
+     */
+    public function playQueues(int $apiVersion, array $queues, bool $asObject = true): string;
 
     /**
      * @param array<int|string> $result

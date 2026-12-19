@@ -32,6 +32,7 @@ use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Playback\Stream;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -65,7 +66,7 @@ final class Download6Method implements MethodInterface
      *
      * id      = (string) $song_id|$podcast_episode_id|$search_id|$playlist_id
      * type    = (string) 'song', 'podcast_episode', 'search', 'playlist'
-     * bitrate = (integer) max bitrate for transcoding in bytes //optional SONG ONLY
+     * bitrate = (integer) max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps) //optional SONG ONLY
      * format  = (string) 'mp3', 'ogg', etc use 'raw' to skip transcoding //optional SONG ONLY
      * stats   = (integer) 0,1, if false disable stat recording (default: 1) //optional
      *
@@ -140,6 +141,7 @@ final class Download6Method implements MethodInterface
             default => null,
         };
 
+        $params .= Stream::get_user_session_param($user);
         $url = ($media !== null)
             ? $media->play_url($params, 'api', false, $user->getId(), $user->streamtoken)
             : '';
