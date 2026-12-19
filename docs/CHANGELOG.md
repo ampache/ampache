@@ -130,6 +130,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Updating an artist from MusicBrainz now requires content manager access
 * Renaming your artist after an artist that is not yours is refused with a message instead of merging the two
 * Saving an artist or album with an empty name keeps its current name
+* Scrobbling a non-ASCII artist or album name no longer answers 400: update `.htaccess` from its `.dist`
 * Changing a song's artist or album, by edit or from its file tags, moves that song and its plays only
 * Moving a song to another album or disk keeps the disk already there, with its subtitle, plays and ratings
 * Merging an album into another keeps its songs on a disk that exists, and keeps the year when none is sent
