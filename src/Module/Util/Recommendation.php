@@ -41,6 +41,9 @@ use SimpleXMLElement;
 
 class Recommendation
 {
+    /** A cached recommendation older than a year is dropped */
+    private const int CACHE_LIFETIME = 31556952;
+
     /**
      * garbage_collection
      *
@@ -48,16 +51,26 @@ class Recommendation
      */
     public static function garbage_collection(): void
     {
+        // the stale rows are named by a plain read first, so the delete locks only those rows and never song/artist/album
         $sql = <<<SQL
-            DELETE FROM `recommendation`
+            SELECT `id` FROM `recommendation`
             WHERE `last_update` < ? OR
                 (
-                    (`object_type` = 'song' AND `object_id` NOT IN (SELECT `id` FROM `song`)) OR
-                    (`object_type` = 'artist' AND `object_id` NOT IN (SELECT `id` FROM `artist`)) OR
-                    (`object_type` = 'album' AND `object_id` NOT IN (SELECT `id` FROM `album`))
+                    (`object_type` = 'song' AND NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`id` = `recommendation`.`object_id`)) OR
+                    (`object_type` = 'artist' AND NOT EXISTS (SELECT 1 FROM `artist` WHERE `artist`.`id` = `recommendation`.`object_id`)) OR
+                    (`object_type` = 'album' AND NOT EXISTS (SELECT 1 FROM `album` WHERE `album`.`id` = `recommendation`.`object_id`))
                 );
             SQL;
-        Dba::write($sql, [(time() - 31556952)]);
+        $stale      = [];
+        $db_results = Dba::read($sql, [(time() - self::CACHE_LIFETIME)]);
+        while ($row = Dba::fetch_assoc($db_results)) {
+            $stale[] = (int) $row['id'];
+        }
+
+        foreach (array_chunk($stale, 500) as $ids) {
+            Dba::write('DELETE FROM `recommendation` WHERE `id` IN (' . implode(',', $ids) . ');');
+        }
+
         Dba::write("UPDATE `recommendation_item` SET `mbid` = NULL WHERE `mbid` = '';");
     }
 
@@ -549,10 +562,6 @@ class Recommendation
      */
     protected static function get_recommendation_cache(string $type, int $object_id, bool $get_items = false): ?array
     {
-        if (!AmpConfig::get('cron_cache')) {
-            self::garbage_collection();
-        }
-
         $cache      = null;
         $sql        = "SELECT `id`, `last_update` FROM `recommendation` WHERE `object_type` = ? AND `object_id` = ?";
         $db_results = Dba::read($sql, [$type, $object_id]);
@@ -561,6 +570,13 @@ class Recommendation
                 'id' => (int) $row['id'],
                 'last_update' => (string) $row['last_update'],
             ];
+
+            // without cron the expiry happens here, and only for the one row asked about
+            if (!AmpConfig::get('cron_cache') && ((int) $row['last_update']) < (time() - self::CACHE_LIFETIME)) {
+                Dba::write('DELETE FROM `recommendation` WHERE `id` = ?', [$cache['id']]);
+
+                return null;
+            }
         }
 
         if (is_array($cache) && $get_items) {
