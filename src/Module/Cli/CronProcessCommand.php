@@ -32,14 +32,10 @@ use Ampache\Module\Cache\ObjectCacheInterface;
 use Ampache\Module\Catalog\GarbageCollector\CatalogGarbageCollectorInterface;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Session;
-use Ampache\Module\Util\Recommendation;
-use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\UpdateInfoEnum;
-use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\ShareRepositoryInterface;
 use Ampache\Repository\UpdateInfoRepositoryInterface;
-use Ampache\Repository\UserRepositoryInterface;
 use Override;
 
 final class CronProcessCommand extends Command
@@ -48,11 +44,8 @@ final class CronProcessCommand extends Command
         private readonly ConfigContainerInterface $configContainer,
         private readonly ObjectCacheInterface $objectCache,
         private readonly CatalogGarbageCollectorInterface $catalogGarbageCollector,
-        private readonly BookmarkRepositoryInterface $bookmarkRepository,
-        private readonly UserRepositoryInterface $userRepository,
         private readonly UpdateInfoRepositoryInterface $updateInfoRepository,
         private readonly ShareRepositoryInterface $shareRepository,
-        private readonly PodcastEpisodeRepositoryInterface $podcastEpisodeRepository,
         private readonly CatalogRepositoryInterface $catalogRepository,
     ) {
         parent::__construct('run:cronProcess', T_('Run the cron process'));
@@ -119,28 +112,18 @@ final class CronProcessCommand extends Command
                  */
                 Session::garbage_collection();
                 debug_event(self::class, 'finished Session::garbage_collection()', 4);
+
+                // collect() already covers bookmarks, podcast episodes, recommendations and users
+                $this->shareRepository->collectGarbage();
+                debug_event(self::class, 'finished shareRepository->collectGarbage()', 4);
+                Stream::garbage_collection();
+                debug_event(self::class, 'finished Stream::garbage_collection()', 4);
             } finally {
                 $this->catalogRepository->releaseActionLock('garbage_collect');
             }
         } else {
             debug_event(self::class, 'garbage collection already running elsewhere, skipping', 3);
         }
-
-        /**
-         * Clean up remaining functions.
-         */
-        $this->shareRepository->collectGarbage();
-        debug_event(self::class, 'finished shareRepository->collectGarbage()', 4);
-        Stream::garbage_collection();
-        debug_event(self::class, 'finished Stream::garbage_collection()', 4);
-        $this->podcastEpisodeRepository->collectGarbage();
-        debug_event(self::class, 'finished podcastEpisodeRepository->collectGarbage()', 4);
-        $this->bookmarkRepository->collectGarbage();
-        debug_event(self::class, 'finished bookmarkRepository->collectGarbage()', 4);
-        Recommendation::garbage_collection();
-        debug_event(self::class, 'finished Recommendation::garbage_collection()', 4);
-        $this->userRepository->collectGarbage();
-        debug_event(self::class, 'finished userRepository->collectGarbage()', 4);
 
         /**
          * Run compute_cache

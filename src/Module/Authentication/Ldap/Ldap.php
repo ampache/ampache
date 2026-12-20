@@ -60,6 +60,14 @@ class Ldap
      */
     public static function auth(string $username, string $password): array
     {
+        // an empty password makes the user bind anonymous, which many servers accept
+        if ($password === '') {
+            return [
+                'success' => false,
+                'error' => 'empty password',
+            ];
+        }
+
         try {
             $link = self::_connect();
             self::_bind($link);

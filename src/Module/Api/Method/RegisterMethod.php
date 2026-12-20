@@ -124,7 +124,8 @@ final class RegisterMethod implements MethodInterface
             $catalogFilterGroup,
             '',
             '',
-            $adminRequired,
+            // the account stays disabled until the emailed code is used
+            $adminRequired || !$this->configContainer->get(ConfigurationKeyEnum::USER_NO_EMAIL_CONFIRM),
             true
         );
 
