@@ -46,6 +46,11 @@ interface UserRepositoryInterface
     public function adjustUserDataForCatalog(string $key, float|int $delta, int $catalogId): void;
 
     /**
+     * Clears the email validation code and leaves the account's disabled state alone
+     */
+    public function clearValidationByUsername(string $username): void;
+
+    /**
      * Remove details for users that no longer exist.
      */
     public function collectGarbage(): void;

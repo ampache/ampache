@@ -70,6 +70,14 @@ final readonly class UserRepository implements UserRepositoryInterface
         );
     }
 
+    public function clearValidationByUsername(string $username): void
+    {
+        $this->connection->query(
+            'UPDATE `user` SET `validation` = NULL WHERE `username` = ?',
+            [$username]
+        );
+    }
+
     /**
      * Remove details for users that no longer exist.
      */
