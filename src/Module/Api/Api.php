@@ -431,13 +431,13 @@ class Api
     }
 
     /**
-     * Each api version reports its own version string, not the newest one's.
+     * Each api version reports its own version; API5 and API6 always use the numeric form.
      */
     public static function getVersion(int $apiVersion, bool $numeric = false): string
     {
         return match ($apiVersion) {
-            5 => $numeric ? Api5::$version_numeric : Api5::$version,
-            6 => $numeric ? Api6::$version_numeric : Api6::$version,
+            5 => Api5::$version_numeric,
+            6 => Api6::$version_numeric,
             default => $numeric ? self::$version_numeric : self::$version,
         };
     }

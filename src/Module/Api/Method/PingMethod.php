@@ -84,7 +84,7 @@ final class PingMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        $version     = (isset($input['version'])) ? $input['version'] : Api::getVersion($apiVersion);
+        $version     = (($input['version'] ?? '') !== '') ? $input['version'] : Api::getVersion($apiVersion, true);
         $dataVersion = (int) substr((string) $version, 0, 1);
 
         $results = [
@@ -107,7 +107,7 @@ final class PingMethod implements MethodInterface
                 : date('c', time() + (int) ($this->configContainer->get('session_length') ?? 3600) - 60);
 
             // only a version the caller named changes the session; the default is the server's own
-            if (isset($input['version']) && in_array($dataVersion, Api::API_VERSIONS)) {
+            if (($input['version'] ?? '') !== '' && in_array($dataVersion, Api::API_VERSIONS)) {
                 Session::write($input['auth'], $dataVersion, $perpetual);
             }
 

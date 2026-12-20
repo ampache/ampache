@@ -67,7 +67,7 @@ final class Ping3Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        $version      = (isset($input['version'])) ? $input['version'] : Api3::$version;
+        $version      = (($input['version'] ?? '') !== '') ? $input['version'] : Api3::$version;
         $data_version = (int) substr((string) $version, 0, 1);
         $results      = [
             'server' => AmpConfig::get('version'),

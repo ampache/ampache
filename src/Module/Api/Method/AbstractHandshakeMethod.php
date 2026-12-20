@@ -116,9 +116,7 @@ abstract class AbstractHandshakeMethod implements MethodInterface
         $username = trim((string) ($input['user'] ?? Session::username($passphrase)));
         $userIp   = Core::get_user_ip();
 
-        // set the version to the old string for old api clients
-        $version      = (isset($input['version'])) ? $input['version'] : Api::$version;
-        Api::$version = ((int) $version >= 350001) ? Api::$version_numeric : Api::$version;
+        $version      = (($input['version'] ?? '') !== '') ? $input['version'] : Api::getVersion($apiVersion, true);
         $dataVersion  = $this->normalizeDataVersion((int) substr((string) $version, 0, 1));
 
         if (!$this->isSupportedVersion((string) $version, $dataVersion)) {
