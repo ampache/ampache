@@ -35,6 +35,14 @@ use PHPUnit\Framework\TestCase;
 #[RequiresPhpExtension('ldap')]
 class LdapTest extends TestCase
 {
+    public function testAuthRefusesAnEmptyPasswordWithoutBinding(): void
+    {
+        $result = Ldap::auth('alice', '');
+
+        self::assertFalse($result['success']);
+        self::assertSame('empty password', $result['error']);
+    }
+
     public function testBuildSearchEscapesABackslash(): void
     {
         $search = Ldap::build_search('(uid=%v)', 'inetOrgPerson', 'a\\b');
