@@ -59,7 +59,7 @@ final class Ping5Method
      */
     public static function ping(array $input): void
     {
-        $version       = (isset($input['version'])) ? $input['version'] : Api5::$version;
+        $version       = (($input['version'] ?? '') !== '') ? $input['version'] : Api5::$version;
         Api5::$version = ((int) $version >= 350001) ? Api5::$version_numeric : Api5::$version;
         $data_version  = (int) substr((string) $version, 0, 1);
         $results       = [
