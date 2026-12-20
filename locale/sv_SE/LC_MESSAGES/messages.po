@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-17 12:34+1000\n"
+"POT-Creation-Date: 2026-12-18 09:37+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -143,10 +143,10 @@ msgid "Failed to open dialog"
 msgstr "Kunde inte öppna dialogrutan"
 
 msgid "Connected through Server-Sent Events, processing..."
-msgstr "Ansluten via serverhändelser, bearbetar ..."
+msgstr "Ansluten via serverhändelser (SSE), bearbetar …"
 
 msgid "Server-Sent Events connection error. Reconnecting..."
-msgstr "Anslutningsfel för serverhändelser. Återansluter ..."
+msgstr "Anslutningsfel för serverhändelser (SSE). Återansluter …"
 
 msgid "Editing Existing User"
 msgstr "Redigera befintlig användare"
@@ -231,7 +231,7 @@ msgid "Config Preset"
 msgstr "Konfigurationsförval"
 
 msgid "This affects all non-admin accounts"
-msgstr "Det här påverkar alla konton som inte är administratörer"
+msgstr "Det här påverkar alla konton utan administratörsbehörighet"
 
 msgid "Prevent Preset Override"
 msgstr "Hindra att förval åsidosätts"
@@ -303,7 +303,7 @@ msgid "Year"
 msgstr "År"
 
 msgid "(e.g. '2001', '2001-2005')"
-msgstr "(t.ex. ”2001”, ”2001-2005”)"
+msgstr "(t.ex. ”2001”, ”2001–2005”)"
 
 msgid "Limit"
 msgstr "Gräns"
@@ -395,7 +395,7 @@ msgid "Click to close window"
 msgstr "Klicka för att stänga fönstret"
 
 msgid "Broadcast"
-msgstr "Sändning"
+msgstr "Sänd"
 
 msgid "Unbroadcast"
 msgstr "Avsluta sändning"
@@ -419,7 +419,7 @@ msgid "Create Collection"
 msgstr "Skapa samling"
 
 msgid "Playing from base playlist"
-msgstr "Spelar från grundspellistan"
+msgstr "Spelar upp från grundspellistan"
 
 msgid "Remove Vote"
 msgstr "Ta bort röst"
@@ -476,7 +476,7 @@ msgid "Pages"
 msgstr "Sidor"
 
 msgid "Infinite Scroll"
-msgstr "Rullning utan slut"
+msgstr "Oändlig rullning"
 
 msgid "Grid View"
 msgstr "Rutnätsvy"
@@ -518,7 +518,7 @@ msgid "Refresh"
 msgstr "Uppdatera"
 
 msgid "No recently played items found"
-msgstr "Inget nyligen spelat hittades"
+msgstr "Inga nyligen spelade objekt hittades"
 
 msgid "Hidden"
 msgstr "Dold"
@@ -684,10 +684,10 @@ msgid "Original Year"
 msgstr "Ursprungsår"
 
 msgid "Overwrite tags of sub songs"
-msgstr "Skriv över taggar för underordnade låtar"
+msgstr "Skriv över taggar för ingående låtar"
 
 msgid "Add tags to sub songs"
-msgstr "Lägg till taggar för underordnade låtar"
+msgstr "Lägg till taggar för ingående låtar"
 
 msgid "Enabled"
 msgstr "Aktiverad"
@@ -702,10 +702,10 @@ msgid "Year Formed"
 msgstr "Bildningsår"
 
 msgid "Overwrite tags of sub albums and sub songs"
-msgstr "Skriv över taggar för underordnade album och låtar"
+msgstr "Skriv över taggar för ingående album och låtar"
 
 msgid "Add tags to sub albums and sub songs"
-msgstr "Lägg till taggar för underordnade album och låtar"
+msgstr "Lägg till taggar för ingående album och låtar"
 
 msgid "Authentication Required"
 msgstr "Autentisering krävs"
@@ -804,7 +804,7 @@ msgid "Share"
 msgstr "Dela"
 
 msgid "Max Counter"
-msgstr "Maximalt antal"
+msgstr "Högsta antal"
 
 msgid "Expiry Days"
 msgstr "Giltighetstid i dagar"
@@ -816,7 +816,7 @@ msgid "Allow Download"
 msgstr "Tillåt nedladdning"
 
 msgid "Edit Existing Shoutbox Post"
-msgstr "Redigera befintligt inlägg i Shoutbox"
+msgstr "Redigera befintligt inlägg i kommentarsfältet"
 
 #. HINT: %1 Client link, %2 Object link
 #, php-format
@@ -827,7 +827,7 @@ msgid "Comment:"
 msgstr "Kommentar:"
 
 msgid "Stick this comment"
-msgstr "Fäst den här kommentaren"
+msgstr "Fäst kommentaren"
 
 msgid "Composer"
 msgstr "Kompositör"
@@ -926,7 +926,7 @@ msgid "End"
 msgstr "Slut"
 
 msgid "Create ACL"
-msgstr "Skapa åtkomstregel"
+msgstr "Skapa åtkomstkontrollista"
 
 msgid "Add Catalog Filter"
 msgstr "Lägg till katalogfilter"
@@ -974,7 +974,7 @@ msgid "Song Title"
 msgstr "Låttitel"
 
 msgid "Track (0 padded)"
-msgstr "Spår (fyll ut med inledande nollor)"
+msgstr "Spår (fyll ut med inledande nollor till 0 vid behov)"
 
 msgid "Ignore"
 msgstr "Ignorera"
@@ -989,7 +989,7 @@ msgid "Music"
 msgstr "Musik"
 
 msgid "Add Label"
-msgstr "Lägg till etikett"
+msgstr "Lägg till skivbolag"
 
 msgid "A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
 msgstr "Ett MusicBrainz-ID, till exempel b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"
@@ -1140,7 +1140,7 @@ msgid "jPlayer volume"
 msgstr "jPlayer-volym"
 
 msgid "Keep latest web player volume"
-msgstr "Spara webbspelarens senaste volym"
+msgstr "Spara webbspelarens senaste volyminställning"
 
 msgid "Browse [object_type] Column [column_index]"
 msgstr "Bläddra i [object_type], kolumn [column_index]"
@@ -1151,13 +1151,13 @@ msgstr ""
 "typen [object_type]"
 
 msgid "Browse [object_type] Alpha"
-msgstr "Bläddra i [object_type] efter bokstav"
+msgstr "Bläddra bland [object_type] i bokstavsordning"
 
 msgid "Use alphabet when browsing [object_type] objects"
 msgstr "Använd alfabetet när du bläddrar bland objekt av typen [object_type]"
 
 msgid "Browse [object_type] Pages"
-msgstr "Bläddra på sidor för [object_type]"
+msgstr "Bläddra bland sidor med [object_type]"
 
 msgid "Use pages when browsing [object_type] objects"
 msgstr ""
@@ -1337,7 +1337,7 @@ msgid "Update All"
 msgstr "Uppdatera alla"
 
 msgid "Garbage Collection"
-msgstr "Skräpinsamling"
+msgstr "Skräprensning"
 
 msgid "Add new files from:"
 msgstr "Lägg till nya filer från:"
@@ -1401,7 +1401,7 @@ msgid "End Date"
 msgstr "Slutdatum"
 
 msgid "Zoom"
-msgstr "Zooma"
+msgstr "Zoom"
 
 msgid "Albums of the Moment"
 msgstr "Månadens album"
@@ -1433,7 +1433,7 @@ msgid "Step 2 - Create configuration files (ampache.cfg.php ...)"
 msgstr "Steg 2 – Skapa konfigurationsfiler (ampache.cfg.php …)"
 
 msgid "Step 3 - Set up the initial account"
-msgstr "Steg 3 – Skapa det första kontot"
+msgstr "Steg 3 – Konfigurera det första kontot"
 
 msgid ""
 "This step creates your initial Ampache admin account. Once your admin "
@@ -1463,8 +1463,8 @@ msgstr ""
 msgid ""
 "A MySQL server with a username and password that can create/modify databases"
 msgstr ""
-"En MySQL-server med ett användarnamn och lösenord som får skapa och ändra "
-"databaser"
+"En MySQL-server med ett användarnamn och lösenord för ett konto som får "
+"skapa och ändra databaser"
 
 #. HINT: %1 and %2 refer to Ampache configuration files
 #, php-format
@@ -1498,7 +1498,8 @@ msgid ""
 "This tests whether the file needed to initialize the database structure is "
 "available."
 msgstr ""
-"Kontrollerar om filen som behövs för att skapa databasstrukturen finns."
+"Kontrollerar om filen som behövs för att skapa databasstrukturen går att "
+"läsa."
 
 msgid "\"ampache.cfg.php\" is writable"
 msgstr "Det går att skriva till ”ampache.cfg.php”"
@@ -1568,7 +1569,7 @@ msgstr "Standard"
 
 msgid "Ampache is configured for personal use with the best features."
 msgstr ""
-"Ampache är konfigurerat för personligt bruk med de bästa funktionerna."
+"Ampache är konfigurerat för personligt bruk med de viktigaste funktionerna."
 
 msgid "Minimalist"
 msgstr "Minimal"
@@ -1577,8 +1578,8 @@ msgid ""
 "Only essential features are enabled to simply stream your music from the Web"
 " Interface."
 msgstr ""
-"Endast de viktigaste funktionerna aktiveras, så att du kan strömma musik via"
-" webbgränssnittet."
+"Endast de viktigaste funktionerna aktiveras för att du ska kunna strömma "
+"musik via webbgränssnittet."
 
 msgid "Community"
 msgstr "Gemenskap"
@@ -1635,8 +1636,8 @@ msgid ""
 "Ampache is more than only a web interface. Several backends are implemented "
 "to ensure you can stream your media to any player."
 msgstr ""
-"Ampache är mer än ett webbgränssnitt. Det finns flera bakgrundstjänster som "
-"gör att du kan strömma media till olika spelare."
+"Ampache har fler gränssnitt än webbgränssnittet. Flera bakändar gör det "
+"möjligt att strömma media till olika spelare."
 
 msgid ""
 "Select each backend to enable. Depending on the backend, you may need to "
@@ -1739,7 +1740,7 @@ msgid "Ampache Database Username"
 msgstr "Användarnamn för Ampache-databasen"
 
 msgid "Ampache Database User Password"
-msgstr "Lösenord för Ampache-databasanvändaren"
+msgstr "Lösenord för användaren av Ampache-databasen"
 
 msgid "Insert Database"
 msgstr "Skapa databasen"
@@ -2178,7 +2179,7 @@ msgid "Song Edit"
 msgstr "Redigera låt"
 
 msgid "User set"
-msgstr "Användarinställd"
+msgstr "Angiven av användaren"
 
 msgid "Show more"
 msgstr "Visa mer"
@@ -2223,7 +2224,7 @@ msgid "Loading"
 msgstr "Läser in"
 
 msgid "Your Ampache config file is out of date!"
-msgstr "Ampaches konfigurationsfil är inaktuell!"
+msgstr "Ampaches konfigurationsfil är föråldrad!"
 
 msgid "Update your current config file automatically"
 msgstr "Uppdatera den aktuella konfigurationsfilen automatiskt"
@@ -2233,7 +2234,7 @@ msgstr "Ladda ned en kopia av den nya versionen"
 
 #, php-format
 msgid "%s selected"
-msgstr "%s valda"
+msgstr "Antal markerade: %s"
 
 msgid "Show less"
 msgstr "Visa mindre"
@@ -2383,7 +2384,7 @@ msgid "Sync"
 msgstr "Synkronisera"
 
 msgid "Started"
-msgstr "Startad"
+msgstr "Startat"
 
 msgid "Podcast Episode Edit"
 msgstr "Redigera poddavsnitt"
@@ -2409,7 +2410,8 @@ msgstr "Kontrollerar webbläsaren"
 
 msgid "This link is rate limited. Your download will start on its own."
 msgstr ""
-"Den här länken är tillfälligt begränsad. Hämtningen startar automatiskt."
+"Den här länken har tillfälligt begränsad åtkomst. Hämtningen startar "
+"automatiskt."
 
 msgid "Return to the previous page"
 msgstr "Tillbaka till föregående sida"
@@ -2441,7 +2443,8 @@ msgid ""
 "This check needs JavaScript and Web Workers, and this browser is not running"
 " them."
 msgstr ""
-"Kontrollen kräver JavaScript och Web Workers, men webbläsaren kör dem inte."
+"Kontrollen kräver JavaScript och webbinarbetare (Web Workers), som "
+"webbläsaren inte kör."
 
 msgid ""
 "Enable them and reload the page, or ask the administrator of this server for"
@@ -2466,7 +2469,7 @@ msgid "Differs from default"
 msgstr "Skiljer sig från standardvärdet"
 
 msgid "Unsaved"
-msgstr "Inte sparat"
+msgstr "Osparat"
 
 msgid "Downloads every preference, from every tab, as a JSON file"
 msgstr "Hämtar alla inställningar från samtliga flikar som en JSON-fil"
@@ -2501,7 +2504,7 @@ msgid ""
 "what each account chose. This cannot be undone."
 msgstr ""
 "%d av de här ändringarna skrivs till alla befintliga konton och ersätter "
-"varje kontos egna val. Det går inte att ångra."
+"respektive kontos egna val. Det går inte att ångra."
 
 #, php-format
 msgid "Changes to apply: %d"
@@ -2520,7 +2523,7 @@ msgid "Value"
 msgstr "Värde"
 
 msgid "Reference"
-msgstr "Referensvärde"
+msgstr "Referens"
 
 msgid "Restore"
 msgstr "Återställ"
@@ -2598,7 +2601,7 @@ msgid "Captcha is required"
 msgstr "Captcha krävs"
 
 msgid "Captcha"
-msgstr "Captcha"
+msgstr "CAPTCHA"
 
 msgid "I Accept"
 msgstr "Jag godkänner"
@@ -2700,7 +2703,7 @@ msgid "License"
 msgstr "Licens"
 
 msgid "Skipped"
-msgstr "Hoppades över"
+msgstr "Överhoppade"
 
 msgid "Added"
 msgstr "Tillagda"
@@ -2715,7 +2718,7 @@ msgid "Catalog Size"
 msgstr "Katalogstorlek"
 
 msgid "Catalog Time"
-msgstr "Katalogens längd"
+msgstr "Katalogens speltid"
 
 msgid "Path"
 msgstr "Sökväg"
@@ -2730,19 +2733,19 @@ msgid "Last Clean"
 msgstr "Senast rensad"
 
 msgid "Write New Config"
-msgstr "Skriv ny konfiguration"
+msgstr "Skriv ny konfigurationsfil"
 
 msgid "Set Database Charset"
 msgstr "Ange databasens teckenkodning"
 
 msgid "Clear Songs Cache"
-msgstr "Rensa låtarnas cache"
+msgstr "Rensa cachen för låtar"
 
 msgid "Clear Artists Cache"
-msgstr "Rensa artisternas cache"
+msgstr "Rensa cachen för artister"
 
 msgid "Clear Albums Cache"
-msgstr "Rensa albumens cache"
+msgstr "Rensa cachen för album"
 
 msgid "Clear Perpetual API Sessions"
 msgstr "Rensa permanenta API-sessioner"
@@ -2796,13 +2799,13 @@ msgid "Failed"
 msgstr "Misslyckades"
 
 msgid "Open Basedir"
-msgstr "Open Basedir"
+msgstr "open_basedir"
 
 msgid "PHP Modules"
 msgstr "PHP-moduler"
 
 msgid "Required"
-msgstr "Obligatoriskt"
+msgstr "Krävs"
 
 msgid "Current Configuration"
 msgstr "Aktuell konfiguration"
@@ -2951,7 +2954,7 @@ msgid "Songs Played"
 msgstr "Spelade låtar"
 
 msgid "Minutes Played"
-msgstr "Spelade minuter"
+msgstr "Antal spelade minuter"
 
 #, php-format
 msgid "Tried to clobber '%s' without setting clobber"
@@ -3222,7 +3225,7 @@ msgid "Pause"
 msgstr "Pausa"
 
 msgid "Mute"
-msgstr "Ljud av"
+msgstr "Stäng av ljudet"
 
 msgid "Decrease Volume"
 msgstr "Sänk volymen"
@@ -3265,10 +3268,10 @@ msgid "Restore Screen"
 msgstr "Återställ fönsterstorlek"
 
 msgid "Shuffle Off"
-msgstr "Blanda av"
+msgstr "Stäng av blandning"
 
 msgid "Repeat Off"
-msgstr "Upprepning av"
+msgstr "Stäng av upprepning"
 
 msgid "Show Album"
 msgstr "Visa album"
@@ -3312,10 +3315,7 @@ msgstr "Namn, fallande"
 msgid "Private Message"
 msgstr "Privat meddelande"
 
-msgid "Email"
-msgstr "E-post"
-
-msgid "Private Message and E-Mail"
+msgid "Private Message and E-mail"
 msgstr "Privat meddelande och e-post"
 
 msgid "Send on Add"
@@ -3325,7 +3325,7 @@ msgid "Send and Clear on Add"
 msgstr "Skicka och töm när något läggs till"
 
 msgid "Clear on Send"
-msgstr "Töm vid skickning"
+msgstr "Töm vid sändning"
 
 msgid "M3U"
 msgstr "M3U"
@@ -3367,7 +3367,7 @@ msgid "Always"
 msgstr "Alltid"
 
 msgid "Block API access"
-msgstr ""
+msgstr "Blockera API-åtkomst"
 
 msgid "Off"
 msgstr "Av"
@@ -3375,7 +3375,7 @@ msgstr "Av"
 #. HINT: API version number
 #, php-format
 msgid "Allow API%s Only"
-msgstr "Tillåt endast API:t%s"
+msgstr "Tillåt endast API%s"
 
 msgid "Match my theme"
 msgstr "Anpassa till mitt tema"
@@ -3585,7 +3585,7 @@ msgid ""
 "less falls back to six."
 msgstr ""
 "Antal objekt som panelerna Just nu väljer slumpmässigt. Värdet 0 eller lägre"
-" återställs till 6."
+" ersätts med 6."
 
 msgid ""
 "How many items one page of a browse shows before paging. It is also the size"
@@ -3857,6 +3857,10 @@ msgid ""
 "version is also enabled above. Block API access refuses every API request "
 "from the account."
 msgstr ""
+"Svara varje API-klient med den här versionen, oavsett vilken version "
+"klienten begärde. Värdet 0 behåller den förhandlade versionen. En tvingad "
+"version ignoreras om den inte också är aktiverad ovan. Inställningen "
+"Blockera API-åtkomst avvisar alla API-anrop från kontot."
 
 msgid ""
 "Playlists whose name starts with this string are left out of API and "
@@ -3986,9 +3990,8 @@ msgid ""
 "Adds the parent album or podcast next to a title in playlist rows, which "
 "helps when a playlist mixes sources. Rows with no parent are unchanged."
 msgstr ""
-"Visa det överordnade albumet eller poddavsnittet bredvid titeln i "
-"spellistor. Det underlättar när spellistan blandar olika källor. Rader utan "
-"överordnat objekt påverkas inte."
+"Visa det överordnade albumet eller den överordnade podden bredvid titeln i "
+"spellistor. Det underlättar när spellistan innehåller olika slags objekt."
 
 msgid ""
 "What adding to the playlist does to what is already there: append at the "
@@ -4129,23 +4132,22 @@ msgid ""
 "capped per output format, and the API and web player can override it with "
 "their own value."
 msgstr ""
-"Målbitrate för omkodade strömmar, i bitar per sekund. Den begränsas "
-"fortfarande av valt utdataformat, och API:t respektive webbspelaren kan "
-"åsidosätta värdet."
+"Målbithastighet för omkodade strömmar, i bitar per sekund. Den begränsas "
+"fortfarande av valt utdataformat, och API:t kan åsidosätta den."
 
 msgid ""
 "Bitrate used for API streams in place of the default. 0 means no override, "
 "not an unlimited rate."
 msgstr ""
-"Bitrate för API-strömmar i stället för standardvärdet. Värdet 0 innebär att "
-"standardvärdet används, inte att hastigheten är obegränsad."
+"Bithastighet för API-strömmar i stället för standardvärdet. Värdet 0 innebär"
+" att standardvärdet används, inte att hastigheten är obegränsad."
 
 msgid ""
 "Bitrate used for web player streams in place of the default. 0 means no "
 "override, not an unlimited rate."
 msgstr ""
-"Bitrate för webbspelarens strömmar i stället för standardvärdet. Värdet 0 "
-"innebär att standardvärdet används, inte att hastigheten är obegränsad."
+"Bithastighet för webbspelarens strömmar i stället för standardvärdet. Värdet"
+" 0 innebär att standardvärdet används, inte att hastigheten är obegränsad."
 
 msgid ""
 "How many already played tracks the web player keeps above the current one "
@@ -4404,7 +4406,7 @@ msgid "no ceiling"
 msgstr "inget tak"
 
 msgid "no floor"
-msgstr "inget golv"
+msgstr "ingen undre gräns"
 
 msgid "KB/s"
 msgstr "KB/s"
@@ -4463,9 +4465,8 @@ msgid ""
 "browse pages. The API, Subsonic, feeds and the web player serve that image "
 "instead."
 msgstr ""
-"En egen tom album bild är inställd, så ritade platshållarbilder visas bara "
-"på bläddringssidor. API:t, Subsonic, flöden och webbspelaren använder i "
-"stället den bilden."
+"En egen tom albumbild är inställd, så ritade platshållarbilder visas bara på"
+" bläddringssidor."
 
 msgid ""
 "The minimum star rating is 0, which turns the whole sync off: nothing is "
@@ -4568,7 +4569,8 @@ msgstr ""
 "Webbspelaren har en egen bitrate som används i stället för det här värdet."
 
 msgid "The API has its own bitrate set, which wins over this one for the API."
-msgstr "API:t har en egen bitrate som används i stället för det här värdet."
+msgstr ""
+"API:t har en egen bithastighet som används i stället för det här värdet."
 
 msgid ""
 "The web player output format wins over this one, and it applies to most "
@@ -4581,8 +4583,8 @@ msgid ""
 "The floor is only applied while a maximum bitrate is set, and a maximum of 1"
 " counts as none."
 msgstr ""
-"Golvgränsen används bara när en maximal bitrate är inställd. Ett maximum på "
-"1 räknas som inget maximum."
+"Den nedre gränsen används bara när en maximal bithastighet är inställd. Ett "
+"maximum på 1 räknas som inget maximum."
 
 msgid ""
 "Uploads are allowed but no destination catalog is chosen, so every upload "
@@ -4807,7 +4809,7 @@ msgstr[1] "för %d timmar sedan"
 msgid "%d day ago"
 msgid_plural "%d days ago"
 msgstr[0] "för %d dag sedan"
-msgstr[1] "för %d dager sedan"
+msgstr[1] "för %d dagar sedan"
 
 #, php-format
 msgid "%d week ago"
@@ -4955,7 +4957,7 @@ msgid "File of invalid type"
 msgstr "Filtypen är ogiltig"
 
 msgid "Expects {allButLastType} or {lastType}"
-msgstr "Förväntar sig {allButLastType} eller {lastType}"
+msgstr "Förväntar {allButLastType} eller {lastType}"
 
 msgid "Image type not supported"
 msgstr "Bildtypen stöds inte"
@@ -5060,12 +5062,12 @@ msgid "Your new Access Control List(s) have been created"
 msgstr "Åtkomstkontrollistorna har skapats"
 
 msgid "Your Access List entry has been removed"
-msgstr "Åtkomstregel har tagits bort"
+msgstr "Din åtkomstregel har tagits bort"
 
 #. HINT: ACL Name
 #, php-format
 msgid "This will permanently delete the %s ACL \"%s\""
-msgstr "Det här tar permanent bort åtkomstkontrollistan ”%s” för %s"
+msgstr "Det här tar permanent bort %s-åtkomstkontrollistan ”%s”"
 
 msgid "Your Access Control List has been updated"
 msgstr "Åtkomstkontrollistan har uppdaterats"
@@ -5077,7 +5079,7 @@ msgid "Please enter a Catalog name"
 msgstr "Ange ett katalognamn"
 
 msgid "The Catalog creation process has started"
-msgstr "Katalogskapandet har startat"
+msgstr "Skapandet av katalogen har startat"
 
 msgid "Catalog update process has started"
 msgstr "Kataloguppdateringen har startat"
@@ -5207,7 +5209,7 @@ msgid "This will disable the Catalog module"
 msgstr "Det här inaktiverar katalogmodulen"
 
 msgid "This will disable the Localplay module"
-msgstr "Det här inaktiverar Localplay-modulen"
+msgstr "Det här inaktiverar modulen för lokal uppspelning"
 
 msgid "This will disable the Plugin and remove your settings"
 msgstr "Det här inaktiverar insticksmodulen och tar bort dess inställningar"
@@ -5219,10 +5221,10 @@ msgid "The Module has been enabled"
 msgstr "Modulen har aktiverats"
 
 msgid "Failed to enable the Localplay module"
-msgstr "Det gick inte att aktivera Localplay-modulen"
+msgstr "Det gick inte att aktivera modulen för lokal uppspelning"
 
 msgid "Localplay has been enabled"
-msgstr "Localplay har aktiverats"
+msgstr "Lokal uppspelning har aktiverats"
 
 msgid "Unable to install this Plugin"
 msgstr "Det går inte att installera insticksmodulen"
@@ -5376,8 +5378,7 @@ msgstr ""
 msgid ""
 "Please check your image is within the minimum %1$s and maximum %2$s "
 "dimensions"
-msgstr ""
-"Kontrollera att bildens mått ligger mellan minimum %1$s och maximum %2$s."
+msgstr "Kontrollera att bildens mått ligger mellan %1$s och %2$s."
 
 #, php-format
 msgid "%s (%s) updated"
@@ -5419,7 +5420,7 @@ msgid "The Artist and all files will be deleted"
 msgstr "Artisten och alla filer tas bort"
 
 msgid "Overwrite Artist names that match an mbid"
-msgstr "Skriv över artistnamn som matchar ett MBID"
+msgstr "Skriv över artistnamn som matchar ett MusicBrainz-ID"
 
 msgid "Artist information updated using MusicBrainz"
 msgstr "Artistinformationen har uppdaterats med MusicBrainz"
@@ -5872,7 +5873,7 @@ msgid "Beets Database File"
 msgstr "Beets-databasfil"
 
 msgid "Fetch songs from beets command over CLI."
-msgstr "Hämta låtar från kommandot beets via kommandoraden."
+msgstr "Hämta låtar med kommandot beets via kommandoraden."
 
 msgid ""
 "You have to ensure that the beets command ( beet ), the music directories "
@@ -5910,7 +5911,7 @@ msgstr "Fjärrkatalog för Beets"
 msgid ""
 "Error: App key, App secret and Dropbox code Required for Dropbox Catalogs"
 msgstr ""
-"Fel: app-nyckel, app-hemlighet och Dropbox-kod krävs för Dropbox-kataloger"
+"Fel: appnyckel, apphemlighet och Dropbox-kod krävs för Dropbox-kataloger"
 
 #, php-format
 msgid "Error: Catalog with %s already exists"
@@ -5933,7 +5934,7 @@ msgstr "Kör Dropbox-fjärruppdatering"
 
 #, php-format
 msgid "On %s, create an app with %s and %s"
-msgstr "Skapa en app med %s och %s på %s"
+msgstr "På %s skapar du en app med %s och %s"
 
 #, php-format
 msgid ""
@@ -5946,17 +5947,17 @@ msgstr "Appens namn"
 
 #, php-format
 msgid "In its %s tab, tick %s and %s, then %s"
-msgstr "Markera %s och %s på fliken %s och klicka sedan på %s"
+msgstr "På fliken %s markerar du %s och %s och klickar sedan på %s"
 
 #, php-format
 msgid "In its %s tab, copy the App key and the App secret here"
-msgstr "Kopiera app-nyckeln och app-hemligheten från fliken %s hit"
+msgstr "På fliken %s kopierar du appnyckeln och apphemligheten hit"
 
 msgid "App key"
-msgstr "App-nyckel"
+msgstr "Appnyckel"
 
 msgid "App secret"
-msgstr "App-hemlighet"
+msgstr "Apphemlighet"
 
 msgid "Paste the code Dropbox shows"
 msgstr "Klistra in koden som Dropbox visar"
@@ -6232,7 +6233,8 @@ msgid "Total Media: [%s]"
 msgstr "Totalt antal medieobjekt: [%s]"
 
 msgid "No media was updated, did you respect the patterns?"
-msgstr "Inga medieobjekt uppdaterades. Kontrollerade du mönstren?"
+msgstr ""
+"Inga medieobjekt uppdaterades. Har du kontrollerat att mönstren stämmer?"
 
 msgid "Server URI"
 msgstr "Serverns URI"
@@ -6334,7 +6336,7 @@ msgid "Catalog created"
 msgstr "Katalogen har skapats"
 
 msgid "Deactivated PHP memory limit"
-msgstr "PHP:s minnesgräns har inaktiverats"
+msgstr "Gränsen för PHP:s minnesanvändning har tagits bort"
 
 #, php-format
 msgid "Reading Catalog: \"%s\""
@@ -6392,7 +6394,7 @@ msgid "The new path is invalid"
 msgstr "Den nya sökvägen är ogiltig"
 
 msgid "Moving Catalog path"
-msgstr "Flyttar katalogsökvägen"
+msgstr "Flyttar katalogens sökväg"
 
 msgid "The Catalog path has changed"
 msgstr "Katalogsökvägen har ändrats"
@@ -6493,8 +6495,8 @@ msgid ""
 "Clear a cache. Only `perpetual_api_session` persists; object caches live for"
 " one process"
 msgstr ""
-"Rensa en cache. Endast `perpetual_api_session` sparas; objektcachar finns "
-"kvar under en process."
+"Rensa en cache. Endast `perpetual_api_session` sparas beständigt. "
+"Objektcacher finns kvar under en process."
 
 msgid "Destroy stored perpetual API sessions"
 msgstr "Ta bort sparade permanenta API-sessioner"
@@ -6539,7 +6541,7 @@ msgid "Enable the subsonic catalog type"
 msgstr "Aktivera Subsonic-katalogtypen"
 
 msgid "Install a localplay controller"
-msgstr "Installera en Localplay-styrenhet"
+msgstr "Installera en styrenhet för lokal uppspelning"
 
 msgid "User ID to receive the localplay preferences"
 msgstr "Användar-ID som ska få inställningarna för lokal uppspelning"
@@ -6557,7 +6559,8 @@ msgid "Install the Last.FM plugin"
 msgstr "Installera insticksmodulen Last.fm"
 
 msgid "List plugins, catalog types and localplay controllers"
-msgstr "Lista insticksmoduler, katalogtyper och Localplay-styrenheter"
+msgstr ""
+"Lista insticksmoduler, katalogtyper och styrenheter för lokal uppspelning"
 
 msgid "List all pluggable modules and their installed state"
 msgstr "Lista alla insticksmoduler och deras installationsstatus"
@@ -6603,7 +6606,7 @@ msgid "Disable the subsonic catalog type"
 msgstr "Inaktivera Subsonic-katalogtypen"
 
 msgid "Uninstall a localplay controller"
-msgstr "Avinstallera en Localplay-styrenhet"
+msgstr "Avinstallera en styrenhet för lokal uppspelning"
 
 msgid "Disable the mpd localplay controller"
 msgstr "Inaktivera MPD-styrenheten för Localplay"
@@ -6726,7 +6729,7 @@ msgid "Running in Test Mode. Use -x to execute"
 msgstr "Körs i testläge. Använd -x för att genomföra körningen."
 
 msgid "Run art size calculation"
-msgstr "Kör beräkning av omslagsstorlekar"
+msgstr "Beräkna omslagsstorlekar"
 
 msgid "Fix database issues"
 msgstr "Åtgärda databasproblem"
@@ -6824,7 +6827,7 @@ msgid "Export album art"
 msgstr "Exportera albumomslag"
 
 msgid "Metadata write mode (`linux` or `windows`)"
-msgstr "Metadatas skrivläge (`linux` eller `windows`)"
+msgstr "Skrivläge för metadata (`linux` eller `windows`)"
 
 msgid "Export album art for Linux from `some-catalog`"
 msgstr "Exportera omslagsbilder för Linux från `some-catalog`"
@@ -6861,7 +6864,7 @@ msgid "Export Playlists"
 msgstr "Exportera spellistor"
 
 msgid "Return remote play URL's instead of the local file"
-msgstr "Returnera URL:er för fjärruppspelning i stället för lokala filer"
+msgstr "Returnera adresser för fjärruppspelning i stället för lokala filer"
 
 msgid "Output directory"
 msgstr "Utdatamapp"
@@ -6979,7 +6982,7 @@ msgid "Show a system status and environment report"
 msgstr "Visa en rapport om systemstatus och miljö"
 
 msgid "Query the remote version (network access required)"
-msgstr "Hämta versionen från fjärrservern (kräver nätverksåtkomst)"
+msgstr "Hämta fjärrversionen (kräver nätverksåtkomst)"
 
 msgid "Print a headless status report"
 msgstr "Skriv ut en statusrapport utan gränssnitt"
@@ -7024,7 +7027,7 @@ msgid "Sort song files"
 msgstr "Sortera låtfiler"
 
 msgid "Consolidate old play history into summary counts"
-msgstr "Sammanställ äldre uppspelningshistorik till sammanfattande antal"
+msgstr "Sammanställ äldre uppspelningshistorik till summerade antal"
 
 msgid "Only consolidate this count type (stream, skip, download)"
 msgstr ""
@@ -7069,7 +7072,7 @@ msgstr ""
 #, php-format
 msgid "%d rows restored, %d album/artist/podcast rows rebuilt"
 msgstr ""
-"%d rader har återställts och %d album-, artist- och poddrader har "
+"%d rader har återställts och %d rader för album, artister och poddar har "
 "återskapats"
 
 #, php-format
@@ -7121,7 +7124,7 @@ msgstr "Uppdatera den lokala katalogen `some-catalog`"
 
 msgid "Options --garbage and --skip-garbage cannot be used together"
 msgstr ""
-"Alternativen `--garbage` och `--skip-garbage` kan inte användas samtidigt."
+"Alternativen `--garbage` och `--skip-garbage` kan inte användas samtidigt"
 
 msgid "Perform catalog actions for a single file"
 msgstr "Utför katalogåtgärder för en enskild fil"
@@ -7130,7 +7133,7 @@ msgid "Move file in the database to a new location"
 msgstr "Flytta filen till en ny plats i databasen"
 
 msgid "Update file path in the database to a new location"
-msgstr "Uppdatera filens sökväg i databasen till en ny plats"
+msgstr "Uppdatera filens sökväg i databasen till den nya platsen"
 
 #. HINT: filename (/tmp/some-file.mp3) OR folder path (/tmp/Artist/Album)
 #, php-format
@@ -7155,7 +7158,7 @@ msgid "Perform catalog actions for a single folder"
 msgstr "Utför katalogåtgärder för en enskild mapp"
 
 msgid "Update the database collation and charset"
-msgstr "Uppdatera databasens sorteringsordning och teckenuppsättning"
+msgstr "Uppdatera databasens sorteringsregler och teckenuppsättning"
 
 msgid "Update the database"
 msgstr "Uppdatera databasen"
@@ -7322,28 +7325,28 @@ msgid "My Last Play"
 msgstr "Min senaste uppspelning"
 
 msgid "My Last Skip"
-msgstr "Min senaste överhoppning"
+msgstr "Mitt senaste överhopp"
 
 msgid "My Last Play or Skip"
-msgstr "Min senaste uppspelning eller överhoppning"
+msgstr "Min senaste uppspelning eller mitt senaste överhopp"
 
 msgid "My Last Play (Song)"
 msgstr "Senaste uppspelning (låt)"
 
 msgid "My Last Skip (Song)"
-msgstr "Senaste överhoppning (låt)"
+msgstr "Senaste överhopp (låt)"
 
 msgid "My Last Play or Skip (Song)"
-msgstr "Senaste uppspelning eller överhoppning (låt)"
+msgstr "Senaste uppspelning eller senaste överhopp (låt)"
 
 msgid "My Last Play (Artist)"
 msgstr "Senaste uppspelning (artist)"
 
 msgid "My Last Skip (Artist)"
-msgstr "Senaste överhoppning (artist)"
+msgstr "Senaste överhopp (artist)"
 
 msgid "My Last Play or Skip (Artist)"
-msgstr "Senaste uppspelning eller överhoppning (artist)"
+msgstr "Senaste uppspelning eller senaste överhopp (artist)"
 
 msgid "Played by Me"
 msgstr "Spelad av mig"
@@ -7421,10 +7424,10 @@ msgid "My Last Play (Album)"
 msgstr "Senaste uppspelning (album)"
 
 msgid "My Last Skip (Album)"
-msgstr "Senaste överhoppning (album)"
+msgstr "Senaste överhopp (album)"
 
 msgid "My Last Play or Skip (Album)"
-msgstr "Senaste uppspelning eller överhoppning (album)"
+msgstr "Senaste uppspelning eller senaste överhopp (album)"
 
 msgid "MusicBrainz ID (Album)"
 msgstr "MusicBrainz-ID (album)"
@@ -7491,7 +7494,7 @@ msgstr "Annan användare (artist)"
 
 #. HINT: Percentage of (Times Played / Times skipped) * 100
 msgid "Played/Skipped ratio"
-msgstr "Förhållandet mellan uppspelningar och överhoppningar"
+msgstr "Förhållandet mellan uppspelningar och överhopp"
 
 msgid "Played by Me (Album)"
 msgstr "Album som jag har spelat"
@@ -7576,7 +7579,7 @@ msgstr "Tillfällig direktlänk"
 
 #, php-format
 msgid "You just received a new shout from %1$s on your content %2$s"
-msgstr "Du har fått ett nytt inlägg från %1$s på ditt innehåll %2$s"
+msgstr "Du har fått ett nytt inlägg från %1$s om ditt innehåll %2$s"
 
 msgid "New shout on your content"
 msgstr "Nytt inlägg om ditt innehåll"
@@ -7591,7 +7594,7 @@ msgstr[0] "Lägger %d godkänt album som aldrig har sökts efter i kön"
 msgstr[1] "Lägger %d godkända album som aldrig har sökts efter i kön"
 
 msgid "It did not finish within a week, so it was given up on."
-msgstr "Det blev inte klart inom en vecka och avbröts."
+msgstr "Det slutfördes inte inom en vecka och avbröts."
 
 #, php-format
 msgid "A file did not download (%s)."
@@ -7695,7 +7698,7 @@ msgid "Don't overwrite an existing file: \"%s\""
 msgstr "Skriv inte över en befintlig fil: ”%s”"
 
 msgid "not rated yet"
-msgstr "inte betygsatt ännu"
+msgstr "ännu inte betygsatt"
 
 #, php-format
 msgid "%s of 5"
@@ -7816,7 +7819,7 @@ msgstr "Det gick inte att öppna ampache.sql"
 
 #, php-format
 msgid "Unable to create the tables: %s"
-msgstr ""
+msgstr "Det går inte att skapa tabellerna: %s"
 
 #. HINT: Database version number
 #, php-format
@@ -7853,13 +7856,13 @@ msgid "played"
 msgstr "spelade"
 
 msgid "favorited"
-msgstr "favoritmarkerade"
+msgstr "markerade som favorit"
 
 msgid "started to follow"
 msgstr "började följa"
 
 msgid "rated"
-msgstr "betygsatte"
+msgstr "gav betyg"
 
 msgid "did something on"
 msgstr "gjorde något med"
@@ -7881,7 +7884,7 @@ msgid "The password has been set to: %s"
 msgstr "Lösenordet har ändrats till: %s"
 
 msgid "Stream limit reached"
-msgstr ""
+msgstr "Strömningsgränsen har nåtts"
 
 #. HINT: name of the limit (hits, time or bandwidth), number of days
 #, php-format
@@ -7889,6 +7892,8 @@ msgid ""
 "You have reached your streaming limit for %1$s in the last %2$d days. "
 "Streaming resumes once your usage falls back under the limit."
 msgstr ""
+"Du har nått strömningsgränsen för %1$s under de senaste %2$d dagarna. "
+"Strömningen återupptas när användningen åter understiger gränsen."
 
 #, php-format
 msgid "You received a new private message from %s."
@@ -8039,7 +8044,7 @@ msgstr "Det gick inte att hämta albumet från önskelistan: %s"
 
 #, php-format
 msgid "No complete copy of %1$s by %2$s was found on %3$s."
-msgstr "Albumet %1$s av %2$s finns inte i komplett skick på %3$s."
+msgstr "Ingen komplett kopia av %1$s av %2$s hittades på %3$s."
 
 #, php-format
 msgid "Wanted album not found: %s"
@@ -8099,7 +8104,7 @@ msgid "Artist photos from Flickr"
 msgstr "Artistbilder från Flickr"
 
 msgid "Friend's Timeline on homepage"
-msgstr "Vännens tidslinje på startsidan"
+msgstr "Vännernas tidslinje på startsidan"
 
 msgid "Friends Timeline"
 msgstr "Vänners tidslinje"
@@ -8123,13 +8128,13 @@ msgid "Automatically download accepted Wanted List albums with Headphones"
 msgstr "Ladda automatiskt ned godkända album från önskelistan med Headphones"
 
 msgid "Show Album dashboard sections on the homepage"
-msgstr "Visa albumsektioner från instrumentpanelen på startsidan"
+msgstr "Visa albumavsnitt från kontrollpanelen på startsidan"
 
 msgid "Song preview from the iTunes Search API"
 msgstr "Förhandslyssning av låt från iTunes Search API"
 
 msgid "Scrobble songs you play to your Last.FM account"
-msgstr "Skicka information om spelade låtar till ditt Last.FM-konto"
+msgstr "Skicka information om spelade låtar till ditt Last.fm-konto"
 
 msgid "Users avatar's with Libravatar"
 msgstr "Användaravatarer från Libravatar"
@@ -8326,7 +8331,7 @@ msgid "Most folders to list, 0 for all"
 msgstr "Högsta antal mappar som visas, 0 betyder alla"
 
 msgid "Set the slskd URL and API key first"
-msgstr "Ange slskd-URL och API-nyckel först"
+msgstr "Ange slskd:s webbadress och API-nyckel först"
 
 msgid "Used"
 msgstr "Används"
@@ -8338,7 +8343,7 @@ msgid "Control bandwidth per user"
 msgstr "Begränsa bandbredd per användare"
 
 msgid "bandwidth"
-msgstr ""
+msgstr "bandbredd"
 
 msgid "Control hits per user"
 msgstr "Begränsa antalet träffar per användare"
@@ -8374,14 +8379,14 @@ msgid "Codec is required (e.g. MP3, OGG...)"
 msgstr "Kodek krävs (t.ex. MP3, OGG …)"
 
 msgid "URL is invalid, must be http:// or https://"
-msgstr "URL:en är ogiltig. Den måste börja med http:// eller https://."
+msgstr "Webbadressen är ogiltig. Den måste börja med http:// eller https://."
 
 msgid "Catalog is invalid"
 msgstr "Katalogen är ogiltig"
 
 msgid "URL is invalid, must be mms://, https:// or http://"
 msgstr ""
-"URL:en är ogiltig. Den måste börja med mms://, https:// eller http://."
+"Webbadressen är ogiltig. Den måste börja med mms://, https:// eller http://."
 
 msgid "Share Edit"
 msgstr "Redigera delning"
@@ -8639,7 +8644,7 @@ msgid "Kalaallisut"
 msgstr "Grönländska"
 
 msgid "Khmer"
-msgstr "Kambodjanska"
+msgstr "Khmer"
 
 msgid "Kannada"
 msgstr "Kannada"
@@ -9096,7 +9101,7 @@ msgstr "ping"
 
 #: ./untranslated-strings.txt:260
 msgid "Home Dashboard"
-msgstr "Hemöversikt"
+msgstr "Kontrollpanel på startsidan"
 
 #: Search::BASE_TYPES
 msgid "after"
@@ -9541,7 +9546,7 @@ msgstr "Discogs-konsumentnyckel"
 
 #: Ampache preference description
 msgid "Discogs secret"
-msgstr "Discogs-hemlig nyckel"
+msgstr "Hemlig Discogs-nyckel"
 
 #: Ampache preference description
 msgid "Allow Downloads"
@@ -9694,7 +9699,7 @@ msgstr "Standardvolym för webbspelaren"
 
 #: Ampache preference description
 msgid "Last.FM Submit Challenge"
-msgstr "Last.FM-autentiseringsutmaning"
+msgstr "Last.fm-autentiseringsutmaning"
 
 #: Ampache preference description
 msgid "Last.FM Grant URL"
@@ -9788,7 +9793,7 @@ msgstr "Tillåt e-postaviseringar"
 
 #: Ampache preference description
 msgid "Notification Method"
-msgstr ""
+msgstr "Aviseringsmetod"
 
 #: Ampache preference description
 msgid "Now Playing filtered per user"
@@ -9801,7 +9806,7 @@ msgstr "Maximalt antal objekt per sida"
 #: Ampache preference description
 msgid "Set the amount of items Album/Video of the Moment will display"
 msgstr ""
-"Ange hur många album och videor avsnitten Album för stunden och Video för "
+"Ange hur många album och videor panelerna Album för stunden och Videor för "
 "stunden ska visa"
 
 #: Ampache preference description
@@ -10049,7 +10054,7 @@ msgstr "Dölj menyn Sök i sidofältet"
 
 #: Ampache preference description
 msgid "Hide sidebar switcher arrows"
-msgstr "Dölj pilarna för att växla sidofält"
+msgstr "Dölj pilarna för att växla sidopanel"
 
 #: Ampache preference description
 msgid "Hide the Video menu in the sidebar"
@@ -10112,7 +10117,7 @@ msgstr "Visa den aktuella låten i webbspelarens sidtitel"
 
 #: Ampache preference description
 msgid "Statistics Day Threshold"
-msgstr "Statistikperiod i dagar"
+msgstr "Gränsvärde för statistik i dagar"
 
 #: Ampache preference description
 msgid "Enable URL Rewriting"
@@ -10360,7 +10365,7 @@ msgstr "Integritet"
 
 #: Ampache preference subcategory
 msgid "Query"
-msgstr "Fråga"
+msgstr "Sökfråga"
 
 #: Ampache preference subcategory
 msgid "Security"
