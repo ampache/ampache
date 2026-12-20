@@ -186,7 +186,9 @@ final class AddUserAction implements ApplicationActionInterface
             0,
             $state,
             $city,
+            // the account stays disabled until the emailed code is used
             $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ADMIN_ENABLE_REQUIRED)
+            || $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::USER_NO_EMAIL_CONFIRM) === false
         );
 
         if ($userId <= 0) {

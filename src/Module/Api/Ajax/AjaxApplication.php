@@ -76,6 +76,16 @@ final readonly class AjaxApplication implements ApiApplicationInterface
         'user' => UserAjaxHandler::class,
     ];
 
+    /** @var array<string, list<string>> actions that change state on a plain GET */
+    private const array MUTATING_ACTIONS = [
+        'catalog' => ['flip_state'],
+        'song' => ['flip_state'],
+        'tag' => ['delete'],
+        'democratic' => ['delete', 'delete_vote', 'add_vote', 'send_playlist', 'clear_playlist'],
+        'playlist' => ['delete_track', 'append_item'],
+        'collection' => ['delete_track', 'append_item'],
+    ];
+
     public function __construct(
         private ContainerInterface $dic,
     ) {}
@@ -91,6 +101,14 @@ final readonly class AjaxApplication implements ApiApplicationInterface
 
         $user = Core::get_global('user');
         if ($user === null) {
+            throw new AccessDeniedException();
+        }
+
+        $action = (string) ($_REQUEST['action'] ?? '');
+        if (
+            in_array($action, self::MUTATING_ACTIONS[(string) $page] ?? [], true)
+            && !check_http_referer()
+        ) {
             throw new AccessDeniedException();
         }
 

@@ -35,6 +35,7 @@ use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Art\Art;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -153,7 +154,10 @@ abstract class AbstractGetArtMethod implements MethodInterface
             return $response;
         }
 
-        $art = $this->resolveArt(($isSmartlist) ? 'search' : $type, $objectId, $user);
+        $artType = ($isSmartlist) ? 'search' : $type;
+        $this->assertVisible($artType, $objectId, $user, (string) $filter);
+
+        $art = $this->resolveArt($artType, $objectId, $user);
 
         $image = $art->getImage($size, $fallback);
         if ($image === null) {
@@ -171,6 +175,32 @@ abstract class AbstractGetArtMethod implements MethodInterface
             ->withHeader('Access-Control-Allow-Origin', '*')
             ->withHeader('Content-Type', $image['mime'])
             ->withHeader('Content-Length', (string) strlen($image['data']));
+    }
+
+    /**
+     * A withdrawn, private or catalog-filtered object is refused like an id that was never there
+     *
+     * @throws ResultEmptyException
+     */
+    private function assertVisible(string $type, int $objectId, User $user, string $filter): void
+    {
+        $visible = true;
+        if ($type === 'song') {
+            $song    = $this->modelFactory->createSong($objectId);
+            $visible = $song->isNew() || ($song->isVisible($user) && Catalog::has_access($song->getCatalogId(), $user->getId()));
+        } elseif ($type === 'album') {
+            $album   = $this->modelFactory->createAlbum($objectId);
+            $visible = $album->isNew() || ($album->isVisible($user) && Catalog::has_access($album->getCatalogId(), $user->getId()));
+        } elseif ($type === 'playlist' || $type === 'search' || $type === 'smartlist') {
+            $list    = ($type === 'playlist')
+                ? $this->modelFactory->createPlaylist($objectId)
+                : $this->modelFactory->createSmartlist($objectId, $user);
+            $visible = $list->isNew() || $list->isVisible($user);
+        }
+
+        if (!$visible) {
+            throw new ResultEmptyException($filter);
+        }
     }
 
     /**

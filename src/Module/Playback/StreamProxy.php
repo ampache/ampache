@@ -57,6 +57,32 @@ final readonly class StreamProxy implements StreamProxyInterface
         private ConfigContainerInterface $configContainer,
     ) {}
 
+    /**
+     * The header line safe to pass on from a remote response, or null; a non-media content type is replaced so it never renders as a page
+     */
+    public function filterResponseHeader(string $header): ?string
+    {
+        $parts = explode(':', $header, 2);
+        if (count($parts) < 2) {
+            return null;
+        }
+
+        $name  = strtolower(trim($parts[0]));
+        $value = trim($parts[1]);
+
+        if (in_array($name, ['content-length', 'content-range', 'accept-ranges', 'last-modified'], true) || str_starts_with($name, 'icy-')) {
+            return $parts[0] . ': ' . $value;
+        }
+
+        if ($name !== 'content-type') {
+            return null;
+        }
+
+        $isMedia = preg_match('~^(audio|video)/[\w.+-]+\s*(;|$)|^(application/ogg|application/octet-stream|binary/octet-stream)\s*(;|$)~i', $value) === 1;
+
+        return 'Content-Type: ' . ($isMedia ? $value : 'application/octet-stream');
+    }
+
     public function getRequestHeaders(): array
     {
         // $_SERVER names a header whatever its casing, so an HTTP/2 client's `range` is still forwarded
@@ -218,8 +244,13 @@ final readonly class StreamProxy implements StreamProxyInterface
 
         // a reconnect's headers reach here too, but the client's response is already committed to the first
         // attempt's, and PHP would only warn that headers are already sent for no effect
-        if ($rheader !== '' && count($rhpart) > 1 && $rhpart[0] !== 'Transfer-Encoding' && !$redirect->started) {
-            header($rheader);
+        if (!$redirect->started) {
+            $forward = $this->filterResponseHeader($rheader);
+            if ($forward !== null) {
+                header($forward);
+                header('X-Content-Type-Options: nosniff');
+                header("Content-Security-Policy: sandbox; default-src 'none'");
+            }
         }
 
         return strlen($header);

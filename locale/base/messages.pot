@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-18 09:37+1000\n"
+"POT-Creation-Date: 2026-12-21 07:50+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3111,6 +3111,9 @@ msgid "Show Album"
 msgstr ""
 
 msgid "Collections"
+msgstr ""
+
+msgid "Collection Items"
 msgstr ""
 
 msgid "Collection Name"
@@ -6582,9 +6585,6 @@ msgid "Scan the favorite artists of every user"
 msgstr ""
 
 msgid "Scan the favorite artists of one user"
-msgstr ""
-
-msgid "Collection Items"
 msgstr ""
 
 msgid "Playlist Folders"
