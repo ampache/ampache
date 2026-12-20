@@ -35,6 +35,32 @@ class StreamProxyTest extends MockeryTestCase
     /** @var array<string, mixed> */
     private array $savedServer = [];
 
+    public function testFilterResponseHeaderDropsCookiesAndOtherHeaders(): void
+    {
+        $proxy = $this->subject();
+
+        self::assertNull($proxy->filterResponseHeader('Set-Cookie: a=b; Path=/'));
+        self::assertNull($proxy->filterResponseHeader('Content-Security-Policy: none'));
+        self::assertNull($proxy->filterResponseHeader('Location: http://example.com'));
+    }
+
+    public function testFilterResponseHeaderKeepsStreamingHeaders(): void
+    {
+        $proxy = $this->subject();
+
+        self::assertSame('Content-Length: 12', $proxy->filterResponseHeader('Content-Length: 12'));
+        self::assertSame('icy-name: Radio', $proxy->filterResponseHeader('icy-name: Radio'));
+        self::assertSame('Content-Type: audio/mpeg', $proxy->filterResponseHeader('Content-Type: audio/mpeg'));
+    }
+
+    public function testFilterResponseHeaderNeutralisesAPageContentType(): void
+    {
+        $proxy = $this->subject();
+
+        self::assertSame('Content-Type: application/octet-stream', $proxy->filterResponseHeader('Content-Type: text/html'));
+        self::assertSame('Content-Type: application/octet-stream', $proxy->filterResponseHeader('Content-Type: image/svg+xml'));
+    }
+
     /** An iOS client over HTTP/2 got the whole file back for a range request (#4574) */
     public function testGetRequestHeadersForwardsTheClientRange(): void
     {
