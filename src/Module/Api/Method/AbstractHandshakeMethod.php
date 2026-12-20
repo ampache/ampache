@@ -116,7 +116,7 @@ abstract class AbstractHandshakeMethod implements MethodInterface
         $username = trim((string) ($input['user'] ?? Session::username($passphrase)));
         $userIp   = Core::get_user_ip();
 
-        $version      = (($input['version'] ?? '') !== '') ? $input['version'] : Api::getVersion($apiVersion, true);
+        $version      = (($input['version'] ?? '') !== '') ? $input['version'] : Api::getVersion($apiVersion);
         $dataVersion  = $this->normalizeDataVersion((int) substr((string) $version, 0, 1));
 
         if (!$this->isSupportedVersion((string) $version, $dataVersion)) {
@@ -232,7 +232,7 @@ abstract class AbstractHandshakeMethod implements MethodInterface
                 debug_event(static::class, 'Login Success, passphrase matched', 1);
 
                 $response->getBody()->write(
-                    $output->keyedArray($apiVersion, Api::server_details($token, $apiVersion))
+                    $output->keyedArray($apiVersion, Api::server_details($token, $apiVersion, (int) $version >= 350001))
                 );
 
                 return $response;

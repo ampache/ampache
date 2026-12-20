@@ -431,13 +431,13 @@ class Api
     }
 
     /**
-     * Each api version reports its own version; API5 and API6 always use the numeric form.
+     * Each api version reports its own version; the numeric form is for clients that sent one.
      */
     public static function getVersion(int $apiVersion, bool $numeric = false): string
     {
         return match ($apiVersion) {
-            5 => Api5::$version_numeric,
-            6 => Api6::$version_numeric,
+            5 => $numeric ? Api5::$version_numeric : Api5::$version,
+            6 => $numeric ? Api6::$version_numeric : Api6::$version,
             default => $numeric ? self::$version_numeric : self::$version,
         };
     }
@@ -715,7 +715,7 @@ class Api
      *     username?: string,
      * }
      */
-    public static function server_details(string $token = '', int $apiVersion = 8): array
+    public static function server_details(string $token = '', int $apiVersion = 8, bool $numeric = false): array
     {
         // Now we need to quickly get the totals
         $client = self::getUserRepository()->findByApiKey(trim($token));
@@ -749,7 +749,7 @@ class Api
 
         // send the totals
         $outarray = [
-            'api' => self::getVersion($apiVersion),
+            'api' => self::getVersion($apiVersion, $numeric),
             'session_expire' => $session_expire,
             'update' => date("c", $details['update']),
             'add' => date("c", $details['add']),

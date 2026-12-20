@@ -275,7 +275,7 @@ class Api5
      *     labels?: int,
      * }
      */
-    public static function server_details(string $token = ''): array
+    public static function server_details(string $token = '', bool $numeric = false): array
     {
         // Now we need to quickly get the totals
         $client    = self::getUserRepository()->findByApiKey(trim($token));
@@ -302,7 +302,7 @@ class Api5
 
         // send the totals
         $outarray = [
-            'api' => self::$version_numeric,
+            'api' => $numeric ? self::$version_numeric : self::$version,
             'session_expire' => $session_expire,
             'update' => date("c", (int) $details['update']),
             'add' => date("c", (int) $details['add']),

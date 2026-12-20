@@ -30,7 +30,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 /**
- * API3-6 clients read `version` and `api` as numbers, so no path may hand them the dotted string.
+ * A client that sends a numeric `version` (>= 350001) gets numeric `version` and `api` back, on every path.
  */
 class ApiVersionFormatGuardTest extends MockeryTestCase
 {
@@ -40,11 +40,11 @@ class ApiVersionFormatGuardTest extends MockeryTestCase
         $this->assertMatchesRegularExpression('/^\d+$/', Api4::$version);
     }
 
-    public function testGetVersionIsNumericForApi5AndApi6WhateverTheFlag(): void
+    public function testGetVersionIsNumericOnlyWhenAskedFor(): void
     {
-        foreach ([false, true] as $flag) {
-            $this->assertMatchesRegularExpression('/^\d+$/', Api::getVersion(5, $flag));
-            $this->assertMatchesRegularExpression('/^\d+$/', Api::getVersion(6, $flag));
+        foreach ([5, 6] as $api) {
+            $this->assertMatchesRegularExpression('/^\d+$/', Api::getVersion($api, true));
+            $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', Api::getVersion($api));
         }
     }
 
@@ -64,12 +64,13 @@ class ApiVersionFormatGuardTest extends MockeryTestCase
         $this->assertSame([], $offenders, 'a handshake or ping that rewrites the version static leaks it into later calls');
     }
 
-    public function testServerDetailsTakesItsApiVersionFromGetVersion(): void
+    public function testServerDetailsAndPingPassTheClientsNumericChoice(): void
     {
-        $api = (string) file_get_contents(__DIR__ . '/../../../src/Module/Api/Api.php');
-        $this->assertStringContainsString("'api' => self::getVersion(\$apiVersion),", $api);
-
-        $api5 = (string) file_get_contents(__DIR__ . '/../../../src/Module/Api/Api5.php');
-        $this->assertStringContainsString("'api' => self::\$version_numeric,", $api5);
+        $root = __DIR__ . '/../../../src/Module/Api/';
+        $this->assertStringContainsString("'api' => self::getVersion(\$apiVersion, \$numeric),", (string) file_get_contents($root . 'Api.php'));
+        $this->assertStringContainsString("'api' => \$numeric ? self::\$version_numeric : self::\$version,", (string) file_get_contents($root . 'Api5.php'));
+        foreach (['PingMethod.php', 'AbstractHandshakeMethod.php', 'Api5/Handshake5Method.php'] as $file) {
+            $this->assertStringContainsString('(int) $version >= 350001)', (string) file_get_contents($root . 'Method/' . $file), $file);
+        }
     }
 }

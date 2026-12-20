@@ -86,7 +86,7 @@
 * `catalogs` (API6, API8)
   * `sort` is applied, as the docs already said
 * `ping`, `handshake` (API5, API6)
-  * `version` and `api` report the numeric version of the API requested
+  * `version` and `api` report the version of the API requested, numeric when the client sent a numeric `version`
 * `stream` (API4, API5, API6)
   * The redirect carries the user session, as `download` does
 * `stream`, `download`, `get_art` (API5, API6)

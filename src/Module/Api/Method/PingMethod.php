@@ -84,7 +84,7 @@ final class PingMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        $version     = (($input['version'] ?? '') !== '') ? $input['version'] : Api::getVersion($apiVersion, true);
+        $version     = (($input['version'] ?? '') !== '') ? $input['version'] : Api::getVersion($apiVersion);
         $dataVersion = (int) substr((string) $version, 0, 1);
 
         $results = [
@@ -114,7 +114,7 @@ final class PingMethod implements MethodInterface
             $results = array_merge(
                 ['session_expire' => $sessionExpire],
                 $results,
-                Api::server_details($input['auth'], $apiVersion)
+                Api::server_details($input['auth'], $apiVersion, (int) $version >= 350001)
             );
 
             $pingUser = $this->userRepository->findByApiKey($input['auth']);

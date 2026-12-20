@@ -46,22 +46,22 @@ class PingMethodTest extends MockeryTestCase
     public static function versionProvider(): array
     {
         return [
-            'api5 without a version' => [5, null, Api5::$version_numeric],
-            'api5 with a bare major' => [5, '5', Api5::$version_numeric],
+            'api5 without a version' => [5, null, Api5::$version],
+            'api5 with an empty version' => [5, '', Api5::$version],
+            'api5 with a bare major' => [5, '5', Api5::$version],
             'api5 with a numeric' => [5, '350001', Api5::$version_numeric],
-            'api5 with an empty version' => [5, '', Api5::$version_numeric],
-            'api6 with an empty version' => [6, '', Api6::$version_numeric],
-            'api8 with an empty version' => [8, '', Api::$version_numeric],
-            'api6 without a version' => [6, null, Api6::$version_numeric],
-            'api6 with a bare major' => [6, '6', Api6::$version_numeric],
+            'api6 without a version' => [6, null, Api6::$version],
+            'api6 with an empty version' => [6, '', Api6::$version],
+            'api6 with a bare major' => [6, '6', Api6::$version],
             'api6 with a numeric' => [6, '600000', Api6::$version_numeric],
-            'api8 without a version' => [8, null, Api::$version_numeric],
+            'api8 without a version' => [8, null, Api::$version],
+            'api8 with an empty version' => [8, '', Api::$version],
             'api8 with a numeric' => [8, '800000', Api::$version_numeric],
         ];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('versionProvider')]
-    public function testPingReportsTheNumericVersionUpToApi6(int $apiVersion, ?string $requested, string $expected): void
+    public function testPingReportsTheNumericVersionOnlyWhenTheClientSentOne(int $apiVersion, ?string $requested, string $expected): void
     {
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 

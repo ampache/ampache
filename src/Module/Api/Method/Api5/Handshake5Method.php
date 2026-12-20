@@ -105,7 +105,7 @@ final class Handshake5Method implements MethodInterface
         $username = trim((string) ($input['user'] ?? Session::username($passphrase)));
         $user_ip  = Core::get_user_ip();
 
-        $version      = (($input['version'] ?? '') !== '') ? $input['version'] : Api5::$version_numeric;
+        $version      = (($input['version'] ?? '') !== '') ? $input['version'] : Api5::$version;
         $data_version = (int) substr((string) $version, 0, 1);
 
         // Version check shouldn't be soo restrictive... only check with initial version to not break clients compatibility
@@ -223,7 +223,7 @@ final class Handshake5Method implements MethodInterface
 
                 return $response->withBody(
                     $this->streamFactory->createStream(
-                        $output->keyedArray($apiVersion, Api5::server_details($token))
+                        $output->keyedArray($apiVersion, Api5::server_details($token, (int) $version >= 350001))
                     )
                 );
             } // match
