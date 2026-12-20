@@ -27,8 +27,8 @@
 
 ### Fixed (693001)
 
-* `ping`, `handshake` (API5, API6)
-  * `version` and `api` are always the numeric version, including when `version` is missing or empty
+* `ping`, `handshake` (API3, API4, API5, API6)
+  * An empty `version` is treated as not sent
 * `catalog_file` (API4, API5, API6), `catalog_folder` (API6)
   * `file` and `folder` must be inside the catalog's path; any other path answers not found
   * `verify`, `clean` and `remove` only change items of the catalog you name

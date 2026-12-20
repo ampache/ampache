@@ -59,11 +59,12 @@ final class Ping5Method
      */
     public static function ping(array $input): void
     {
-        $version       = (($input['version'] ?? '') !== '') ? $input['version'] : Api5::$version_numeric;
+        $version       = (($input['version'] ?? '') !== '') ? $input['version'] : Api5::$version;
+        Api5::$version = ((int) $version >= 350001) ? Api5::$version_numeric : Api5::$version;
         $data_version  = (int) substr((string) $version, 0, 1);
         $results       = [
             'server' => AmpConfig::get('version'),
-            'version' => Api5::$version_numeric,
+            'version' => Api5::$version,
             'compatible' => '350001',
         ];
 

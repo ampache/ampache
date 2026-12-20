@@ -307,7 +307,7 @@ class Api5
 
         // send the totals
         $outarray = [
-            'api' => self::$version_numeric,
+            'api' => self::$version,
             'session_expire' => $session_expire,
             'update' => date("c", (int) $details['update']),
             'add' => date("c", (int) $details['add']),

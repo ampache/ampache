@@ -82,9 +82,11 @@ final class Handshake5Method
         if (empty($passphrase)) {
             $passphrase = Core::get_post('auth');
         }
-        $username      = trim((string) ($input['user'] ?? Session::username($passphrase)));
-        $user_ip       = Core::get_user_ip();
-        $version       = (($input['version'] ?? '') !== '') ? $input['version'] : Api5::$version_numeric;
+        $username = trim((string) ($input['user'] ?? Session::username($passphrase)));
+        $user_ip  = Core::get_user_ip();
+        // set the version to the old string for old api clients
+        $version       = (($input['version'] ?? '') !== '') ? $input['version'] : Api5::$version;
+        Api5::$version = ((int) $version >= 350001) ? Api5::$version_numeric : Api5::$version;
         $data_version  = (int) substr((string) $version, 0, 1);
 
         // Version check shouldn't be soo restrictive... only check with initial version to not break clients compatibility

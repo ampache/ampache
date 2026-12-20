@@ -83,9 +83,11 @@ final class Handshake6Method
         if (empty($passphrase)) {
             $passphrase = Core::get_post('auth');
         }
-        $username      = trim((string) ($input['user'] ?? Session::username($passphrase)));
-        $user_ip       = Core::get_user_ip();
-        $version       = (($input['version'] ?? '') !== '') ? $input['version'] : Api6::$version_numeric;
+        $username = trim((string) ($input['user'] ?? Session::username($passphrase)));
+        $user_ip  = Core::get_user_ip();
+        // set the version to the old string for old api clients
+        $version       = (($input['version'] ?? '') !== '') ? $input['version'] : Api6::$version;
+        Api6::$version = ((int) $version >= 350001) ? Api6::$version_numeric : Api6::$version;
         $data_version  = (int) substr((string) $version, 0, 1);
         $data_version  = ($data_version == 7) ? 6 : $data_version;
 
