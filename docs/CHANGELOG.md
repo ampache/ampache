@@ -8,7 +8,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Translations 2026-12-17
+* Translations 2026-12-21
 * Plugins
   * `slskd` plugin downloads accepted wanted albums through a slskd server, the only client supported
   * `slsk_url`, `slsk_api_key` and `slsk_prefer_flac` set the server and whether FLAC or MP3 is tried first
@@ -37,16 +37,13 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists
   * New `song` indexes by `weight` and `file_sort`, and by `catalog`, `time` and `size`
   * Trim the spaces around user names, emails, websites, states and cities, and drop websites that are no address
-* API
-  * `podcast_episode_update` downloads an episode, and `update_podcast` takes `download` to fetch all pending ones
-  * `api_force_version` can block API access for an account
 * Play queue
   * The web player saves its queue and position as the `Ampache Web` play queue, with random items kept as streams
   * The queue and position are saved on play, pause, stop and closing the tab, not continuously
   * `webplayer_save_queue` turns saving and resuming the web player queue off
   * Logging in refills an empty queue from your latest saved queue, and Continue resumes it at the saved item and time
   * The user page has a Play Queues tab to play, rename and delete saved queues and remove their items
-* A collection holds smartlists as themselves, a playlist collection takes them too, and a container such as an album, artist or playlist can add what is inside it instead, such as an artist's albums
+* A collection holds smartlists, and can add what is inside a container such as an artist's albums
 * Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
 * The song playing in the web player is highlighted in song lists, playlists and collections (#2697)
@@ -65,9 +62,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Changed (8.6.0)
 
-* A transcode cache file is named `{song id}_{kbps}.{cache_target}`, so each streaming rate is cached once and shared by every user
+* A transcode cache file is named `{song id}_{kbps}.{cache_target}`, one per rate, shared by every user
   * Existing plain named cache files are renamed to their rate on the next `run:cacheProcess`, with or without `-c`
-* The podcast RSS feed gives an album's MusicBrainz release as `href` on `podcast:season` instead of a separate `atom:link`
+* The podcast RSS feed gives an album's MusicBrainz release as `href` on `podcast:season`, not `atom:link`
 * Dashboard, mashup, Wrapped, RSS and API stats lists load through limited browses; Popular stays cron cached
 * `cleanup:consolidateStats` consolidates in batches of 250,000 plays, each in its own transaction
 * `debug_level` levels are renamed, and failures and job summaries log at levels 2 to 4 instead of 5
@@ -187,9 +184,6 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Play history
   * Deleting a play recorded with no agent removes it, and taking back plays no longer gives an item a negative weight
   * Garbage collection removes the history of deleted album disks
-* API
-  * `include` on API8 index lists only playable songs in track order, playlist songs, and albums of enabled catalogs
-  * `download` with `zip=1` leaves out songs from catalogs you cannot see, and answers an error instead of an empty zip
 * Count maintenance
   * Video and podcast episode skip totals are rebuilt from their history, and a video keeps its skips when recounted
   * A podcast whose episodes are gone drops its play and skip totals
@@ -225,7 +219,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Subsonic
   * `getPlayQueue` gives a client with nothing saved the newest queue, and each client keeps its own item and position
   * JSON answers no longer fail on a tag with broken UTF-8
-  * `search2` and `search3` with several plain words match titles containing every word, instead of returning nothing (#4598)
+  * `search2` and `search3` match titles containing every plain word, instead of returning nothing (#4598)
   * `getVideoInfo` answers "not found" for a video that does not exist
   * `getSimilarSongs` and `getSimilarSongs2` answer "not found" for an id that is not an artist, album or song
   * `getSimilarSongs` and `getSimilarSongs2` answer "not supported" (code 30) when similar items are disabled
