@@ -37,6 +37,7 @@ use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Playback\Tmp_Playlist;
 use Ampache\Module\Playlist\PlaylistLoaderInterface;
 use Ampache\Module\System\Core;
+use Ampache\Module\Util\ObjectTypeLabel;
 use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\Broadcast;
@@ -249,7 +250,7 @@ final class RightbarView extends AbstractView
      */
     private function getRandomLabel(string $randomType, int $objectId): string
     {
-        $label  = T_('Random') . ' ' . scrub_out(ucfirst(str_replace('_', ' ', $randomType)));
+        $label  = T_('Random') . ' ' . scrub_out(ObjectTypeLabel::get($randomType));
         $type   = LibraryItemEnum::tryFrom($randomType);
         $object = ($type !== null && $objectId > 0)
             ? $this->libraryItemLoader->load($type, $objectId)

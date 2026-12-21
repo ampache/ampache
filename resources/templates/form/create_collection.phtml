@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 // create_collection.phtml -- rendered by Ampache\Gui\Form\CreateCollectionFormView
 
+use Ampache\Module\Util\ObjectTypeLabel;
 use Ampache\Module\Util\Ui;
 use Ampache\Repository\Model\Collection;
 
@@ -55,7 +56,7 @@ Ui::show_box_top(T_('Create Collection'), 'box box_add_collection'); ?>
         <select name="object_type">
             <option value=""><?php echo T_('Mixed'); ?></option>
 <?php foreach (Collection::VALID_TYPES as $objectType) { ?>
-            <option value="<?php echo $this->e($objectType); ?>"<?php echo ($this->getObjectType() === $objectType) ? ' selected="selected"' : ''; ?>><?php echo $this->e($objectType); ?></option>
+            <option value="<?php echo $this->e($objectType); ?>"<?php echo ($this->getObjectType() === $objectType) ? ' selected="selected"' : ''; ?>><?php echo $this->e(ObjectTypeLabel::get($objectType)); ?></option>
 <?php } ?>
         </select>
         <?php echo $this->raw($this->getError('object_type')); ?>

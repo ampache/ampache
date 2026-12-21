@@ -67,7 +67,7 @@ final class StatsRestoreCommand extends Command
             $interactor->white(T_('Updating counts'), true);
             // restoring history moves every play counter, so the repair pass is what puts them back in step
             if (!$this->catalogRepository->tryAcquireActionLock('garbage_collect')) {
-                $interactor->red(T_('Garbage collection is already running elsewhere, run it again once it finishes'), true);
+                $interactor->red(T_('Garbage collection is already running, try again later'), true);
 
                 return;
             }

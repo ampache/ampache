@@ -36,6 +36,7 @@ use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Userflag;
+use Ampache\Module\Util\ObjectTypeLabel;
 use Ampache\Module\Util\Ui;
 use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\LibraryItemEnum;
@@ -253,7 +254,7 @@ final class CollectionViewAdapter extends AbstractView implements CollectionView
     {
         return ($this->isMixed())
             ? T_('Mixed')
-            : (string) $this->collection->object_type;
+            : ObjectTypeLabel::get((string) $this->collection->object_type);
     }
 
     public function getUserFlags(): string
