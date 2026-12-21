@@ -99,8 +99,12 @@ final class HtaccessCommand extends Command
 
             return;
         }
-        unlink($htaccess_play_file);
-        unlink($htaccess_rest_file);
+        if (file_exists($htaccess_play_file)) {
+            unlink($htaccess_play_file);
+        }
+        if (file_exists($htaccess_rest_file)) {
+            unlink($htaccess_rest_file);
+        }
 
         // create the files
         if (!$this->installationHelper->install_rewrite_rules($htaccess_play_file, $this->configContainer->getWebPath(), false)) {

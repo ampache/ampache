@@ -53,27 +53,30 @@ final class PlaylistAdd6Method
      *
      * filter = (string) UID of playlist
      * id = (string) $object_id
-     * type = (string) 'song', 'album', 'artist', 'playlist'
+     * object_type = (string) 'song', 'album', 'artist', 'playlist'
+     * type = (string) DEPRECATED, use `object_type` instead. Will be removed in API9
      *
      * @param array{
      *     filter: string,
      *     id?: string,
      *     song?: string,
-     *     type: string,
+     *     object_type?: string,
+     *     type?: string,
      *     api_format: string,
      *     auth: string,
      * } $input
      */
     public static function playlist_add(array $input, User $user): bool
     {
-        $input['id'] = $input['song'] ?? $input['id'] ?? null;
-        if (!Api6::check_parameter($input, ['filter', 'id', 'type'], self::ACTION)) {
+        $input['id']          = $input['song'] ?? $input['id'] ?? null;
+        $input['object_type'] = $input['object_type'] ?? $input['type'] ?? null;
+        if (!Api6::check_parameter($input, ['filter', 'id', 'object_type'], self::ACTION)) {
             return false;
         }
         ob_end_clean();
         $playlist    = new Playlist((int) $input['filter']);
         $object_id   = $input['id'];
-        $object_type = $input['type'];
+        $object_type = (string) $input['object_type'];
 
         // confirm the correct data
         if (!$playlist->has_collaborate($user)) {
@@ -83,7 +86,7 @@ final class PlaylistAdd6Method
         }
 
         if (!in_array(strtolower($object_type), ['song', 'album', 'artist', 'playlist'])) {
-            Api6::error(ErrorCodeEnum::BAD_REQUEST, sprintf('Bad Request: %s', $object_type), self::ACTION, 'type', $input['api_format']);
+            Api6::error(ErrorCodeEnum::BAD_REQUEST, sprintf('Bad Request: %s', $object_type), self::ACTION, 'object_type', $input['api_format']);
 
             return false;
         }

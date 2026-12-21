@@ -48,6 +48,20 @@ class Catalog_beets extends Catalog
     public int $catalog_id;
 
     /**
+     * Constructor
+     *
+     * Catalog class constructor, pulls catalog information
+     */
+    public function __construct(?int $catalog_id = null)
+    {
+        if ($catalog_id) {
+            $info             = $this->get_info($catalog_id);
+            $this->beetsdb    = (string)($info['beetsdb'] ?? '');
+            $this->catalog_id = (int)$catalog_id;
+        }
+    }
+
+    /**
      * get_create_help
      * This returns hints on catalog creation
      */

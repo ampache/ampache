@@ -31,6 +31,8 @@ interface PodcastEpisodeDownloaderInterface
 {
     /**
      * Download the podcast-episodes files and perform media info update
+     *
+     * @return bool true when the episode file is available locally, false when the download failed
      */
-    public function fetch(Podcast_Episode $episode): void;
+    public function fetch(Podcast_Episode $episode): bool;
 }

@@ -175,10 +175,18 @@ class ShoutRepositoryTest extends TestCase
     public function testCollectGarbageDeletesDefaults(): void
     {
         $types = [
+            'album_disk',
             'album',
             'artist',
             'label',
+            'live_stream',
+            'playlist',
+            'podcast_episode',
+            'podcast',
+            'search',
             'song',
+            'tag',
+            'video',
         ];
 
         $query = <<<SQL

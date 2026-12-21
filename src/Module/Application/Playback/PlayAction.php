@@ -363,7 +363,8 @@ final class PlayAction implements ApplicationActionInterface
         if (!$share_id) {
             // No explicit authentication, use session
             if (!$user instanceof User) {
-                $user = new User($user_id);
+                // with sessions required a bare uid proves nobody
+                $user = new User(($user_id > 0 && (!$use_auth || !$require_session)) ? $user_id : -1);
             }
 
             // If the user has been disabled (true value)

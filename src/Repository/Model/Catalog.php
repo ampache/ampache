@@ -4849,17 +4849,9 @@ abstract class Catalog extends database_object
         if ($old_object_id != $new_object_id) {
             debug_event(self::class, sprintf('migrate %d %s: {%d} to {%d}', $song_id, $object_type, $old_object_id, $new_object_id), 4);
 
+            // only what belongs to this song follows it, the ratings, shares and tags stay with the object it left
             Stats::migrate($object_type, $old_object_id, $new_object_id, $song_id);
-            Useractivity::migrate($object_type, $old_object_id, $new_object_id);
-            Recommendation::migrate($object_type, $old_object_id);
-            self::getShareRepository()->migrate($object_type, $old_object_id, $new_object_id);
-            self::getShoutRepository()->migrate($object_type, $old_object_id, $new_object_id);
-            Tag::migrate($object_type, $old_object_id, $new_object_id);
-            Userflag::migrate($object_type, $old_object_id, $new_object_id);
-            Rating::migrate($object_type, $old_object_id, $new_object_id);
             Art::duplicate($object_type, $old_object_id, $new_object_id);
-            Playlist::migrate($object_type, $old_object_id, $new_object_id);
-            Label::migrate($object_type, $old_object_id, $new_object_id);
             if ($object_type === 'artist') {
                 self::getWantedRepository()->migrateArtist($old_object_id, $new_object_id);
                 Artist::update_artist_count($new_object_id);

@@ -32,6 +32,7 @@ use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\PrivateMessageRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -45,15 +46,19 @@ final class ConfirmDeleteAction implements ApplicationActionInterface
 
     private UiInterface $ui;
 
+    private RequestParserInterface $requestParser;
+
     private PrivateMessageRepositoryInterface $pmRepository;
 
     public function __construct(
         ConfigContainerInterface $configContainer,
         UiInterface $ui,
+        RequestParserInterface $requestParser,
         PrivateMessageRepositoryInterface $pmRepository
     ) {
         $this->configContainer = $configContainer;
         $this->ui              = $ui;
+        $this->requestParser   = $requestParser;
         $this->pmRepository    = $pmRepository;
     }
 
@@ -65,6 +70,10 @@ final class ConfirmDeleteAction implements ApplicationActionInterface
         ) {
             throw new AccessDeniedException('Access Denied: sociable features are not enabled.');
         }
+        if (!$this->requestParser->verifyForm('delete_message')) {
+            throw new AccessDeniedException();
+        }
+
         if ($this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::DEMO_MODE) === true) {
             return null;
         }

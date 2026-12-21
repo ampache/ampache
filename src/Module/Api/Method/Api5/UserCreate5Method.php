@@ -72,9 +72,9 @@ final class UserCreate5Method
         if (!Api5::check_parameter($input, ['username', 'password', 'email'], self::ACTION)) {
             return false;
         }
-        $username = $input['username'];
+        $username = trim((string) $input['username']);
         $fullname = $input['fullname'] ?? $username;
-        $email    = urldecode($input['email']);
+        $email    = trim(urldecode((string) $input['email']));
         $password = $input['password'];
         $disable  = make_bool($input['disable'] ?? false);
 

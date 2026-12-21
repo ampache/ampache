@@ -73,13 +73,25 @@ class ShareRepositoryTest extends TestCase
 
     public function testCollectGarbageCleansUp(): void
     {
-        $this->connection->expects(static::once())
+        $queries = [];
+        $this->connection->expects(static::exactly(10))
             ->method('query')
-            ->with(
-                'DELETE FROM `share` WHERE (`expire_days` > 0 AND (`creation_date` + (`expire_days` * 86400)) < UNIX_TIMESTAMP()) OR (`max_counter` > 0 AND `counter` >= `max_counter`)',
-            );
+            ->willReturnCallback(function (string $sql) use (&$queries) {
+                $queries[] = $sql;
+
+                return $this->createMock(PDOStatement::class);
+            });
 
         $this->subject->collectGarbage();
+
+        static::assertSame(
+            'DELETE FROM `share` WHERE (`expire_days` > 0 AND (`creation_date` + (`expire_days` * 86400)) < UNIX_TIMESTAMP()) OR (`max_counter` > 0 AND `counter` >= `max_counter`)',
+            $queries[0]
+        );
+        static::assertContains(
+            "DELETE FROM `share` WHERE `object_type` = 'song' AND `object_id` NOT IN (SELECT `song`.`id` FROM `song`)",
+            $queries
+        );
     }
 
     public function testGetIdsByUserReturnsItemIdsForUser(): void

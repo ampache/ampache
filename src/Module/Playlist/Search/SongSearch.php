@@ -693,8 +693,7 @@ final class SongSearch implements SearchInterface
                         if (!array_key_exists($field, $metadata)) {
                             $metadata[$field] = [];
                         }
-                        $metadata[$field][] = "`metadata`.`data` $operator_sql ?";
-                        $parameters[]       = $parsedInput;
+                        $metadata[$field][] = ["`metadata`.`data` $operator_sql ?", $parsedInput];
                     }
                     break;
             } // switch on ruletype song
@@ -703,8 +702,10 @@ final class SongSearch implements SearchInterface
         // translate metadata queries into sql for each field
         foreach ($metadata as $metadata_field => $metadata_queries) {
             $metadata_sql = "EXISTS (SELECT NULL FROM `metadata` WHERE `metadata`.`object_id` = `song`.`id` AND `metadata`.`field` = {$metadata_field} AND (";
-            $metadata_sql .= implode(" $sql_logic_operator ", $metadata_queries);
+            $metadata_sql .= implode(" $sql_logic_operator ", array_column($metadata_queries, 0));
             $where[] = $metadata_sql . '))';
+            // the fragment ends the WHERE, so its values go after those of every other rule
+            array_push($parameters, ...array_column($metadata_queries, 1));
         }
 
         $join['catalog_map'] = $catalog_filter;

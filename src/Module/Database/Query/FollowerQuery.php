@@ -41,7 +41,8 @@ final class FollowerQuery implements QueryInterface
         'user',
     ];
 
-    protected string $select = "`user_follower`.`id`";
+    // a row is returned as the account doing the following (`user`); `follow_user` is the account being followed
+    protected string $select = "`user_follower`.`user` AS `id`";
 
     protected string $base = "SELECT %%SELECT%% FROM `user_follower` ";
 

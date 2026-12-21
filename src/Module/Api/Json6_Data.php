@@ -141,6 +141,14 @@ class Json6_Data
      *     "averagerating": float|null,
      *     "mbid": null|string,
      *     "mbid_group": null|string,
+     *     "addition_time": int,
+     *     "playcount": int,
+     *     "skipcount": int,
+     *     "original_year": int,
+     *     "release_status": string|null,
+     *     "barcode": string|null,
+     *     "catalog_number": string|null,
+     *     "version": string|null,
      * }> JSON Object "album"
      */
     public static function albums_array(array $objects, array $include, User $user, string $auth, bool $encode = true): array
@@ -199,20 +207,28 @@ class Json6_Data
                 ? self::songs_array(self::getSongRepository()->getByAlbum($album->id), $user, $auth)
                 : [];
 
-            $objArray['time']          = (int) $album->time;
-            $objArray['year']          = (int) $year;
-            $objArray['tracks']        = $songs;
-            $objArray['songcount']     = $album->song_count;
-            $objArray['diskcount']     = $album->disk_count;
-            $objArray['type']          = $album->release_type;
-            $objArray['genre']         = self::_genre_array($album->get_tags());
-            $objArray['art']           = $art_url;
-            $objArray['has_art']       = $album->has_art();
-            $objArray['flag']          = (bool) $flag->get_flag($user->getId());
-            $objArray['rating']        = $user_rating;
-            $objArray['averagerating'] = $rating->get_average_rating();
-            $objArray['mbid']          = $album->mbid;
-            $objArray['mbid_group']    = $album->mbid_group;
+            $objArray['time']           = (int) $album->time;
+            $objArray['year']           = (int) $year;
+            $objArray['tracks']         = $songs;
+            $objArray['songcount']      = $album->song_count;
+            $objArray['diskcount']      = $album->disk_count;
+            $objArray['type']           = $album->release_type;
+            $objArray['genre']          = self::_genre_array($album->get_tags());
+            $objArray['art']            = $art_url;
+            $objArray['has_art']        = $album->has_art();
+            $objArray['flag']           = (bool) $flag->get_flag($user->getId());
+            $objArray['rating']         = $user_rating;
+            $objArray['averagerating']  = $rating->get_average_rating();
+            $objArray['mbid']           = $album->mbid;
+            $objArray['mbid_group']     = $album->mbid_group;
+            $objArray['addition_time']  = (int) $album->addition_time;
+            $objArray['playcount']      = $album->total_count;
+            $objArray['skipcount']      = $album->total_skip;
+            $objArray['original_year']  = (int) $album->original_year;
+            $objArray['release_status'] = $album->release_status;
+            $objArray['barcode']        = $album->barcode;
+            $objArray['catalog_number'] = $album->catalog_number;
+            $objArray['version']        = $album->version;
 
             $JSON[] = $objArray;
         }
@@ -307,6 +323,10 @@ class Json6_Data
      *     "time": int,
      *     "yearformed": int,
      *     "placeformed": null|string,
+     *     "addition_time": int,
+     *     "last_update": int,
+     *     "playcount": int,
+     *     "skipcount": int,
      * }>
      */
     public static function artists_array(array $objects, array $include, User $user, string $auth, bool $encode = true): array
@@ -356,7 +376,11 @@ class Json6_Data
                 "summary" => $artist->summary,
                 "time" => (int) $artist->time,
                 "yearformed" => (int) $artist->yearformed,
-                "placeformed" => $artist->placeformed
+                "placeformed" => $artist->placeformed,
+                "addition_time" => (int) $artist->addition_time,
+                "last_update" => (int) $artist->last_update,
+                "playcount" => $artist->total_count,
+                "skipcount" => $artist->total_skip
             ];
         }
 
@@ -1021,7 +1045,7 @@ class Json6_Data
                 $results = self::videos($objects, $user, $auth);
                 break;
             case 'live_stream':
-                $results = self::live_streams($objects);
+                $results = self::live_streams($objects, true, $auth);
                 break;
             default:
                 /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
@@ -1038,11 +1062,11 @@ class Json6_Data
      * @param bool $object (whether to return as a named object array or regular array)
      * @return string JSON Object "label"
      */
-    public static function labels(array $objects, bool $object = true): string
+    public static function labels(array $objects, bool $object = true, string $auth = ''): string
     {
         self::$count = self::$count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $JSON        = self::labels_array($objects);
+        $JSON        = self::labels_array($objects, $auth);
 
         if ($object) {
             $output = [
@@ -1072,9 +1096,15 @@ class Json6_Data
      *     "email": null|string,
      *     "website": null|string,
      *     "user": string,
+     *     "creation_date": int,
+     *     "mbid": null|string,
+     *     "country": null|string,
+     *     "active": bool,
+     *     "art": null|string,
+     *     "has_art": bool
      * }>
      */
-    public static function labels_array(array $objects): array
+    public static function labels_array(array $objects, string $auth = ''): array
     {
         self::$count = self::$count ?: count($objects);
         $objects     = Api::filter_objects($objects, self::$count, self::$offset, self::$limit);
@@ -1100,6 +1130,12 @@ class Json6_Data
                 "email" => $label->email,
                 "website" => $label->website,
                 "user" => (string) $label->user,
+                "creation_date" => (int) $label->creation_date,
+                "mbid" => $label->mbid,
+                "country" => $label->country,
+                "active" => (bool) $label->active,
+                "art" => Art::url((int) $label_id, 'label', $auth),
+                "has_art" => $label->has_art(),
             ];
         }
 
@@ -1193,11 +1229,11 @@ class Json6_Data
      * @param array<int|string> $objects
      * @param bool $object (whether to return as a named object array or regular array)
      */
-    public static function live_streams(array $objects, bool $object = true): string
+    public static function live_streams(array $objects, bool $object = true, string $auth = ''): string
     {
         self::$count = self::$count ?: count($objects);
         $md5         = md5(serialize($objects));
-        $JSON        = self::live_streams_array($objects);
+        $JSON        = self::live_streams_array($objects, $auth);
 
         if ($object) {
             $output = [
@@ -1222,10 +1258,12 @@ class Json6_Data
      *     "url": null|string,
      *     "codec": null|string,
      *     "catalog": string,
-     *     "site_url": null|string
+     *     "site_url": null|string,
+     *     "art": null|string,
+     *     "has_art": bool
      * }>
      */
-    public static function live_streams_array(array $objects): array
+    public static function live_streams_array(array $objects, string $auth = ''): array
     {
         self::$count = self::$count ?: count($objects);
         $objects     = Api::filter_objects($objects, self::$count, self::$offset, self::$limit);
@@ -1243,7 +1281,9 @@ class Json6_Data
                 "url" => $live_stream->url,
                 "codec" => $live_stream->codec,
                 "catalog" => (string) $live_stream->catalog,
-                "site_url" => $live_stream->site_url
+                "site_url" => $live_stream->site_url,
+                "art" => Art::url((int) $live_stream_id, 'live_stream', $auth),
+                "has_art" => $live_stream->has_art(),
             ];
         }
 
@@ -1335,6 +1375,7 @@ class Json6_Data
      *     "rating": int|null,
      *     "averagerating": float|null,
      *     "md5": null|string,
+     *     "creation_date": int,
      *     "last_update": int|null,
      *     "time": int,
      * }>
@@ -1419,6 +1460,7 @@ class Json6_Data
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
                 "md5" => $md5,
+                "creation_date" => (int) $playlist->date,
                 "last_update" => $last_update,
                 "time" => $duration ?: $last_duration,
             ];
@@ -1491,7 +1533,11 @@ class Json6_Data
      *     "rating": int|null,
      *     "averagerating": float|null,
      *     "playcount": int,
-     *     "played": string
+     *     "played": string,
+     *     "addition_time": int,
+     *     "update_time": int,
+     *     "guid": null|string,
+     *     "skipcount": int
      * }>
      */
     public static function podcast_episodes_array(array $objects, User $user, string $auth, bool $encode = true): array
@@ -1545,7 +1591,11 @@ class Json6_Data
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
                 "playcount" => $episode->total_count,
-                "played" => (string) $episode->played
+                "played" => (string) $episode->played,
+                "addition_time" => (int) $episode->addition_time,
+                "update_time" => (int) $episode->update_time,
+                "guid" => $episode->guid,
+                "skipcount" => $episode->total_skip
             ];
         }
 
@@ -1603,6 +1653,9 @@ class Json6_Data
      *     "flag": bool,
      *     "rating": int|null,
      *     "averagerating": float|null,
+     *     "episodecount": int,
+     *     "playcount": int,
+     *     "skipcount": int,
      *     "podcast_episode": array<int, array{
      *         "id": string,
      *         "title": null|string,
@@ -1691,6 +1744,9 @@ class Json6_Data
                 "flag" => (bool) $flag->get_flag($user->getId()),
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
+                "episodecount" => $podcast->getEpisodeCount(),
+                "playcount" => $podcast->getTotalCount(),
+                "skipcount" => $podcast->getTotalSkip(),
                 "podcast_episode" => $podcast_episodes
             ];
         }
@@ -2046,7 +2102,10 @@ class Json6_Data
      *     replaygain_track_gain: float|null,
      *     replaygain_track_peak: float|null,
      *     r128_album_gain: float|null,
-     *     r128_track_gain: float|null
+     *     r128_track_gain: float|null,
+     *     addition_time: int,
+     *     update_time: int,
+     *     skipcount: int
      * }>
      */
     public static function songs_array(array $objects, User $user, string $auth, bool $encode = true): array
@@ -2164,6 +2223,9 @@ class Json6_Data
             $objArray['replaygain_track_peak'] = $song->replaygain_track_peak;
             $objArray['r128_album_gain']       = $song->r128_album_gain;
             $objArray['r128_track_gain']       = $song->r128_track_gain;
+            $objArray['addition_time']         = (int) $song->addition_time;
+            $objArray['update_time']           = (int) $song->update_time;
+            $objArray['skipcount']             = $song->total_skip;
 
             /** @var Metadata $metadata */
             foreach ($song->getMetadata() as $metadata) {
@@ -2380,7 +2442,11 @@ class Json6_Data
      *     "flag": bool,
      *     "rating": int|null,
      *     "averagerating": float|null,
-     *     "playcount": int
+     *     "playcount": int,
+     *     "addition_time": int,
+     *     "update_time": int,
+     *     "release_date": int,
+     *     "skipcount": int
      * }>
      */
     public static function videos_array(array $objects, User $user, string $auth): array
@@ -2412,7 +2478,11 @@ class Json6_Data
                 "flag" => (bool) $flag->get_flag($user->getId()),
                 "rating" => $user_rating,
                 "averagerating" => $rating->get_average_rating(),
-                "playcount" => $video->total_count
+                "playcount" => $video->total_count,
+                "addition_time" => (int) $video->addition_time,
+                "update_time" => (int) $video->update_time,
+                "release_date" => (int) $video->release_date,
+                "skipcount" => $video->total_skip
             ];
         }
 
