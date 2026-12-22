@@ -1,3 +1,7 @@
+<IfModule mod_setenvif.c>
+    # PHP-FPM and CGI drop the Authorization header, which carries the token of every Jellyfin client
+    SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteCond %{REQUEST_FILENAME} !-d
