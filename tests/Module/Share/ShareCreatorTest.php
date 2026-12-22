@@ -60,12 +60,25 @@ class ShareCreatorTest extends TestCase
             true,
             true,
             7,
-            'some-secret',
+            'aB3xY9zQ',
             0,
             'Some description',
         );
 
         self::assertSame(0, $result);
+    }
+
+    public function testCreateRefusesASecretThatIsNotAlphanumeric(): void
+    {
+        $this->pluginRetriever->expects(static::never())
+            ->method('retrieveByType');
+
+        foreach (['"><script>', "'onfocus=x", 'a&b', 'a\\b', "a\nb"] as $secret) {
+            self::assertNull(
+                $this->subject->create($this->createMock(User::class), LibraryItemEnum::SONG, 42, true, true, 7, $secret),
+                $secret
+            );
+        }
     }
 
     public function testCreateReturnsNullForInvalidObjectType(): void
