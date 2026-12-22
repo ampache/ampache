@@ -58,7 +58,7 @@ Ui::show_box_top(T_('Create Share'), 'box box_add_share'); ?>
 </tr>
 <tr>
     <td><?php echo T_('Secret'); ?></td>
-    <td><input type="text" name="secret" maxlength="20" value="<?php echo scrub_out($_REQUEST['secret'] ?? $token); ?>" />
+    <td><input type="text" name="secret" pattern="[A-Za-z0-9]*" maxlength="20" value="<?php echo scrub_out($_REQUEST['secret'] ?? $token); ?>" />
         <?php echo AmpError::display('secret'); ?>
     </td>
 </tr>

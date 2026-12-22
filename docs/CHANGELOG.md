@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Ampache 7.10.8
+
+### Changed (7.10.8)
+
+* Shares force alphanumeric secrets in the interface
+
 ## Ampache 7.10.7
 
 ### Changed (7.10.7)

@@ -88,6 +88,15 @@ final class ShareCreator implements ShareCreatorInterface
             return null;
         }
 
+        if ($secret !== '' && !ctype_alnum($secret)) {
+            $this->logger->error(
+                'create_share: the secret must be letters and numbers',
+                [LegacyLogger::CONTEXT_TYPE => self::class]
+            );
+
+            return null;
+        }
+
         if ($description === '') {
             if ($object_type === LibraryItemEnum::SONG) {
                 $song        = new Song($object_id);
