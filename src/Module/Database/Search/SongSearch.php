@@ -221,11 +221,7 @@ final class SongSearch implements SearchInterface
                     $parameters   = array_merge($parameters, array_fill(0, AnywhereFilter::PARAMETER_COUNT, $input));
                     break;
                 case 'title':
-                    // a match starting with a wildcard cannot use the title index range, so it reads the index alone and looks up the hits
-                    $where[] = ($operator_sql === 'LIKE' && str_starts_with((string) $input, '%'))
-                        ? '`song`.`id` IN (SELECT `title_scan`.`id` FROM `song` AS `title_scan` WHERE `title_scan`.`title` LIKE ?)'
-                        : SetFilter::columnMatch('`song`.`title`', $operator_sql);
-
+                    $where[]      = SetFilter::columnMatch('`song`.`title`', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'mood':

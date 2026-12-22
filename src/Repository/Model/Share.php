@@ -155,7 +155,7 @@ class Share extends database_object
     {
         $url = AmpConfig::get_web_path('/client') . '/share.php?id=' . $share_id;
         if (!empty($secret)) {
-            $url .= '&secret=' . $secret;
+            $url .= '&secret=' . rawurlencode($secret);
         }
 
         return $url;
@@ -211,7 +211,7 @@ class Share extends database_object
 
             $playlist->add(
                 $medias,
-                '&share_id=' . $this->id . '&share_secret=' . $this->secret,
+                '&share_id=' . $this->id . '&share_secret=' . rawurlencode((string) $this->secret),
                 $shareUser
             );
         }
@@ -413,7 +413,7 @@ class Share extends database_object
             )
         ) {
             if ($this->allow_download) {
-                echo "<a class=\"nohtml\" href=\"" . $this->getPublicUrl() . "&action=download\" rel=\"nofollow\">" . Ui::get_material_symbol('download', T_('Download')) . "</a>";
+                echo "<a class=\"nohtml\" href=\"" . scrub_out($this->getPublicUrl()) . "&amp;action=download\" rel=\"nofollow\">" . Ui::get_material_symbol('download', T_('Download')) . "</a>";
             }
 
             echo "<a id=\"edit_share_" . $this->id . "\" onclick=\"showEditDialog('share_row', '" . $this->id . "', 'edit_share_" . $this->id . "', '" . T_('Share Edit') . "', 'share_')\">" . Ui::get_material_symbol('edit', T_('Edit')) . "</a>";
