@@ -33,6 +33,7 @@ use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -98,7 +99,7 @@ final class PodcastEpisodeMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $episode = $this->modelFactory->createPodcastEpisode($objectId);
-        if ($episode->isNew()) {
+        if ($episode->isNew() || !Catalog::has_access($episode->getCatalogId(), $user->getId())) {
             throw new ResultEmptyException((string) $objectId);
         }
 

@@ -30,6 +30,7 @@ use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -70,7 +71,7 @@ final class PodcastEpisode4Method implements MethodInterface
 
         $object_id = (int) ($input['filter'] ?? 0);
         $episode   = new Podcast_Episode($object_id);
-        if ($episode->isNew()) {
+        if ($episode->isNew() || !Catalog::has_access($episode->getCatalogId(), $user->getId())) {
             Api4::message('error', 'podcast_episode ' . $object_id . ' was not found', '404', $input['api_format']);
 
             return $response;

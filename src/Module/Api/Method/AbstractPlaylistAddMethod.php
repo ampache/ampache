@@ -33,6 +33,7 @@ use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\Artist;
@@ -176,6 +177,17 @@ abstract class AbstractPlaylistAddMethod implements MethodInterface
         if (
             ($item instanceof Playlist || $item instanceof Search)
             && !$item->isVisible($user)
+        ) {
+            throw new ResultEmptyException(
+                (string) $objectId,
+                'id'
+            );
+        }
+
+        // media in a catalog the caller is filtered from is refused like a missing id
+        if (
+            (($item instanceof Song || $item instanceof Album) && !Catalog::has_access($item->getCatalogId(), $user->getId()))
+            || ($item instanceof Artist && !Catalog::has_access_to_artist($item->getId(), $user->getId()))
         ) {
             throw new ResultEmptyException(
                 (string) $objectId,

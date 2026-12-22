@@ -25,10 +25,13 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api3;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 
@@ -61,9 +64,13 @@ final class Video3Method implements MethodInterface
     ): ResponseInterface {
         $video_id = scrub_in((string) $input['filter']);
 
+        $results = (AmpConfig::get('catalog_filter') && !Catalog::has_access(new Video((int) $video_id)->getCatalogId(), $user->getId()))
+            ? []
+            : [$video_id];
+
         return $response->withBody(
             $this->streamFactory->createStream(
-                $output->videos($apiVersion, [$video_id], $user, $input['auth'])
+                $output->videos($apiVersion, $results, $user, $input['auth'])
             )
         );
     }

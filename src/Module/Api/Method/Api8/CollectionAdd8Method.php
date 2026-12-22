@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api8;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -32,6 +33,7 @@ use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -135,6 +137,10 @@ final class CollectionAdd8Method implements MethodInterface
             throw new ResultEmptyException((string) $objectId);
         }
 
+        if (!$contents && !$this->inUserCatalogs($objectType, $objectId, $user)) {
+            throw new ResultEmptyException((string) $objectId);
+        }
+
         $smartlist = null;
         if ($objectType === 'smartlist') {
             $smartlist = $this->modelFactory->createSmartlist($objectId);
@@ -144,10 +150,15 @@ final class CollectionAdd8Method implements MethodInterface
         }
 
         if ($contents) {
+            if (!$this->inUserCatalogs($objectType, $objectId, $user)) {
+                throw new ResultEmptyException((string) $objectId);
+            }
+
             $added = 0;
             foreach ($collection->expandContents($objectType, $objectId, $user) as $media) {
                 if (
                     $collection->acceptsType($media['object_type'])
+                    && $this->inUserCatalogs($media['object_type'], $media['object_id'], $user)
                     && $collection->add_item($media['object_id'], $media['object_type'])
                 ) {
                     ++$added;
@@ -182,5 +193,32 @@ final class CollectionAdd8Method implements MethodInterface
         );
 
         return $response;
+    }
+
+    /**
+     * Whether the catalog filter lets this user reach the object; types no catalog owns always pass.
+     */
+    private function inUserCatalogs(string $objectType, int $objectId, User $user): bool
+    {
+        if (!AmpConfig::get('catalog_filter')) {
+            return true;
+        }
+
+        if ($objectType === 'artist') {
+            return Catalog::has_access_to_artist($objectId, $user->getId());
+        }
+
+        $item = match ($objectType) {
+            'album' => $this->modelFactory->createAlbum($objectId),
+            'album_disk' => $this->modelFactory->createAlbumDisk($objectId),
+            'live_stream' => $this->modelFactory->createLiveStream($objectId),
+            'podcast' => $this->modelFactory->createPodcast($objectId),
+            'podcast_episode' => $this->modelFactory->createPodcastEpisode($objectId),
+            'song' => $this->modelFactory->createSong($objectId),
+            'video' => $this->modelFactory->createVideo($objectId),
+            default => null,
+        };
+
+        return $item === null || Catalog::has_access($item->getCatalogId(), $user->getId());
     }
 }

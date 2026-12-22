@@ -63,6 +63,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 ### Changed (8.6.0)
 
 * Downloading through a share link needs the share and the server to allow downloads
+* With `catalog_filter`, the API refuses media outside your catalogs by id, and when adding it to a list
 * Shares force alphanumeric secrets in the interface
 * A transcode cache file is named `{song id}_{kbps}.{cache_target}`, one per rate, shared by every user
   * Existing plain named cache files are renamed to their rate on the next `run:cacheProcess`, with or without `-c`

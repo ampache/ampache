@@ -25,11 +25,14 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api4;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 
@@ -62,6 +65,9 @@ final class Video4Method implements MethodInterface
 
         // version 4 hands the filter through as a string rather than casting it to an id
         $results = [scrub_in((string) ($input['filter'] ?? ''))];
+        if (AmpConfig::get('catalog_filter') && !Catalog::has_access(new Video((int) $results[0])->getCatalogId(), $user->getId())) {
+            $results = [];
+        }
 
         return $response->withBody(
             $this->streamFactory->createStream(
