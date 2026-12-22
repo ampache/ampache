@@ -84,6 +84,15 @@ final readonly class ShareCreator implements ShareCreatorInterface
             return null;
         }
 
+        if ($secret !== '' && !ctype_alnum($secret)) {
+            $this->logger->error(
+                'create_share: the secret must be letters and numbers',
+                [LegacyLogger::CONTEXT_TYPE => self::class]
+            );
+
+            return null;
+        }
+
         // a private list the sharer neither owns nor collaborates on is not theirs to publish via a share
         if ($object_type === LibraryItemEnum::PLAYLIST || $object_type === LibraryItemEnum::SEARCH) {
             $list = ($object_type === LibraryItemEnum::SEARCH)
