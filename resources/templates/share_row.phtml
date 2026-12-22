@@ -25,12 +25,14 @@ declare(strict_types=1);
 
 // share_row.phtml -- rendered by Ampache\Gui\Share\ShareRowView
 
+use Ampache\Module\Util\ObjectTypeLabel;
+
 /** @var Ampache\Gui\Share\ShareRowView $this */
 
 $share     = $this->getShare();
 $publicUrl = $share->getPublicUrl(); ?>
 <td class="cel_object"><?php echo $this->raw($share->getObjectUrl()); ?></td>
-<td class="cel_object_type"><?php echo $this->e($share->object_type); ?></td>
+<td class="cel_object_type"><?php echo $this->e(ObjectTypeLabel::get((string) $share->object_type)); ?></td>
 <td class="cel_user"><?php echo $this->e($share->getUserName()); ?></td>
 <td class="cel_creation_date"><?php echo $this->e($share->getCreationDateFormatted()); ?></td>
 <td class="cel_lastvisit_date"><?php echo $this->e($share->getLastVisitDateFormatted()); ?></td>

@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 // edit/collection.phtml -- rendered by Ampache\Gui\Edit\Renderer\CollectionEditFormRenderer
 
+use Ampache\Module\Util\ObjectTypeLabel;
+
 /** @var Ampache\Gui\Edit\Renderer\CollectionEditFormRenderer $this */
 
 $collectionId = $this->getCollectionId();
@@ -54,7 +56,7 @@ $collaborates = $this->getCollaborateIds(); ?>
                     <select name="object_type"<?php echo ($types === []) ? ' disabled="disabled"' : ''; ?>>
                         <option value=""<?php echo ($objectType === '') ? ' selected="selected"' : ''; ?>><?php echo T_('Mixed'); ?></option>
                         <?php foreach ($types as $selectable) { ?>
-                        <option value="<?php echo $this->e($selectable); ?>"<?php echo ($selectable === $objectType) ? ' selected="selected"' : ''; ?>><?php echo $this->e($selectable); ?></option>
+                        <option value="<?php echo $this->e($selectable); ?>"<?php echo ($selectable === $objectType) ? ' selected="selected"' : ''; ?>><?php echo $this->e(ObjectTypeLabel::get($selectable)); ?></option>
                         <?php } ?>
                     </select>
                 </td>

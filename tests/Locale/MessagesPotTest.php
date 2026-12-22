@@ -85,6 +85,31 @@ class MessagesPotTest extends TestCase
         );
     }
 
+    public function testNoMsgidIsDefinedTwice(): void
+    {
+        $seen       = [];
+        $duplicates = [];
+        foreach ($this->readMsgidEntries() as $entry) {
+            if (isset($seen[$entry])) {
+                $duplicates[$entry] = true;
+            }
+
+            $seen[$entry] = true;
+        }
+
+        $names = array_map(
+            static fn(string $entry): string => '"' . str_replace("\x04", '" in context "', $entry) . '"',
+            array_keys($duplicates)
+        );
+
+        self::assertSame(
+            [],
+            $names,
+            "messages.pot defines these msgids more than once, which makes msgfmt reject the catalog:\n  "
+            . implode("\n  ", $names) . "\nRegenerate it with locale/base/gather-messages.sh or remove the repeat."
+        );
+    }
+
     public function testNoUnexplainedCaseInsensitiveDuplicateMsgids(): void
     {
         $groups = $this->groupMsgidsByCaseInsensitiveText();
@@ -139,6 +164,43 @@ class MessagesPotTest extends TestCase
     private function normalize(string $value): string
     {
         return mb_strtolower(trim($value));
+    }
+
+    /**
+     * @return list<string> each entry's `msgctxt` (when it has one), a separator and its `msgid`, header excluded
+     */
+    private function readMsgidEntries(): array
+    {
+        $lines = file(self::POT_FILE, FILE_IGNORE_NEW_LINES);
+        self::assertNotFalse($lines, 'Could not read ' . self::POT_FILE);
+
+        $entries = [];
+        $context = '';
+        $count   = count($lines);
+        for ($i = 0; $i < $count; $i++) {
+            if (preg_match('/^msgctxt "(.*)"$/', $lines[$i], $matches) === 1) {
+                $context = $this->unescape($matches[1]);
+                continue;
+            }
+
+            if (preg_match('/^msgid "(.*)"$/', $lines[$i], $matches) !== 1) {
+                continue;
+            }
+
+            $value = $this->unescape($matches[1]);
+            while (($i + 1) < $count && preg_match('/^"(.*)"$/', $lines[$i + 1], $continuation) === 1) {
+                $value .= $this->unescape($continuation[1]);
+                $i++;
+            }
+
+            if ($value !== '') {
+                $entries[] = ($context === '' ? '' : $context . "\x04") . $value;
+            }
+
+            $context = '';
+        }
+
+        return $entries;
     }
 
     /**
