@@ -48,6 +48,20 @@ final class IpHistoryView extends AbstractView
     ) {}
 
     /**
+     * The action is one of the literals passed to `UserTracker::trackIpAddress()`.
+     */
+    public function getActionLabel(?string $action): string
+    {
+        return match (strtolower((string) $action)) {
+            '' => T_('Unknown'),
+            'login' => T_('Login'),
+            'ping' => T_('ping'),
+            'handshake' => T_('handshake'),
+            default => (string) $action,
+        };
+    }
+
+    /**
      * @return Traversable<array{date: DateTimeImmutable, ip: string, agent: string, action: null|string}>
      */
     public function getHistory(): Traversable

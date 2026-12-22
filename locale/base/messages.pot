@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-21 07:50+1000\n"
+"POT-Creation-Date: 2026-12-22 09:14+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2822,6 +2822,12 @@ msgstr ""
 
 #, php-format
 msgid "Settings for Catalog: %s"
+msgstr ""
+
+msgid "ping"
+msgstr ""
+
+msgid "handshake"
 msgstr ""
 
 msgid "Installed Version"
@@ -6444,16 +6450,19 @@ msgstr ""
 msgid "Show what would be restored (dry-run)"
 msgstr ""
 
+msgid "Garbage collection is already running, try again later"
+msgstr ""
+
 msgid "The play history archive is empty, there is nothing to restore"
+msgstr ""
+
+#, php-format
+msgid "%d rows would be restored (dry-run)"
 msgstr ""
 
 #. HINT: %1 archived row count, %2 rebuilt album/artist/podcast row count
 #, php-format
 msgid "%d rows restored, %d album/artist/podcast rows rebuilt"
-msgstr ""
-
-#, php-format
-msgid "%d rows would be restored (dry-run)"
 msgstr ""
 
 msgid ""
@@ -8396,14 +8405,6 @@ msgstr ""
 
 #: ./untranslated-strings.txt:153
 msgid "YOURLS"
-msgstr ""
-
-#: ./untranslated-strings.txt:154
-msgid "handshake"
-msgstr ""
-
-#: ./untranslated-strings.txt:155
-msgid "ping"
 msgstr ""
 
 #: ./untranslated-strings.txt:260

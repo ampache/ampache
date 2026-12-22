@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 // edit_catalog.phtml -- rendered by Ampache\Gui\Admin\EditCatalogView
 
+use Ampache\Module\Util\ObjectTypeLabel;
 use Ampache\Module\Util\Ui;
 
 /** @var Ampache\Gui\Admin\EditCatalogView $this */
@@ -50,7 +51,7 @@ Ui::show_box_top($this->getTitle(), 'box box_edit_catalog'); ?>
         </tr>
         <tr>
             <td><?php echo T_('Catalog Media Type'); ?></td>
-            <td><?php echo $this->e(T_(ucfirst((string) $catalog->gather_types))); ?></td>
+            <td><?php echo $this->e(ObjectTypeLabel::get((string) $catalog->gather_types)); ?></td>
         </tr>
         <tr>
             <td><?php echo T_('Filename Pattern'); ?></td>

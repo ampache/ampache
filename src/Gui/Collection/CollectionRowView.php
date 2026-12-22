@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Gui\Collection;
 
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\Util\ObjectTypeLabel;
 use Ampache\Repository\Model\Collection;
 use Override;
 
@@ -86,7 +87,7 @@ final class CollectionRowView extends AbstractView
     {
         return ($this->collection->object_type === null || $this->collection->object_type === '')
             ? T_('Mixed')
-            : $this->collection->object_type;
+            : ObjectTypeLabel::get($this->collection->object_type);
     }
 
     public function getOwner(): string

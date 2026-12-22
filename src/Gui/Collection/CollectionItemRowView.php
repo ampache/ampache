@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Gui\Collection;
 
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\Util\ObjectTypeLabel;
 use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\container_item;
 use Ampache\Repository\Model\displayable_item;
@@ -119,7 +120,7 @@ final class CollectionItemRowView extends AbstractView
      */
     public function getTypeLabel(): string
     {
-        return Collection::denormalizeType($this->objectType);
+        return ObjectTypeLabel::get(Collection::denormalizeType($this->objectType));
     }
 
     public function getWebPath(): string

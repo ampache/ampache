@@ -53,32 +53,38 @@ final class StatsRestoreCommand extends Command
 
         $interactor = $this->io();
         $values     = $this->values();
-        $result     = Stats::restore($values['execute'] === false);
+        $execute    = $values['execute'] !== false;
 
-        if ($result['rows'] === 0) {
-            $interactor->white(T_('The play history archive is empty, there is nothing to restore'), true);
+        // the cron skips garbage collection while this lock is held, so nothing sweeps the tables mid-restore
+        if ($execute && !$this->catalogRepository->tryAcquireActionLock('garbage_collect')) {
+            $interactor->red(T_('Garbage collection is already running, try again later'), true);
 
             return;
         }
 
-        if ($result['executed']) {
-            /* HINT: %1 archived row count, %2 rebuilt album/artist/podcast row count */
-            $interactor->red(sprintf(T_('%d rows restored, %d album/artist/podcast rows rebuilt'), $result['rows'], $result['derived']), true);
-            $interactor->white(T_('Updating counts'), true);
-            // restoring history moves every play counter, so the repair pass is what puts them back in step
-            if (!$this->catalogRepository->tryAcquireActionLock('garbage_collect')) {
-                $interactor->red(T_('Garbage collection is already running elsewhere, run it again once it finishes'), true);
+        try {
+            $result = Stats::restore($execute === false);
+
+            if ($result['rows'] === 0) {
+                $interactor->white(T_('The play history archive is empty, there is nothing to restore'), true);
 
                 return;
             }
 
-            try {
-                $this->catalogGarbageCollector->collect();
-            } finally {
+            if (!$result['executed']) {
+                $interactor->green(sprintf(T_('%d rows would be restored (dry-run)'), $result['rows']), true);
+
+                return;
+            }
+
+            /* HINT: %1 archived row count, %2 rebuilt album/artist/podcast row count */
+            $interactor->red(sprintf(T_('%d rows restored, %d album/artist/podcast rows rebuilt'), $result['rows'], $result['derived']), true);
+            $interactor->white(T_('Updating counts'), true);
+            $this->catalogGarbageCollector->recount();
+        } finally {
+            if ($execute) {
                 $this->catalogRepository->releaseActionLock('garbage_collect');
             }
-        } else {
-            $interactor->green(sprintf(T_('%d rows would be restored (dry-run)'), $result['rows']), true);
         }
     }
 
