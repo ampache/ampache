@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-18 09:37+1000\n"
+"POT-Creation-Date: 2026-12-22 09:14+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Fufroma, 2026\n"
 "Language-Team: French (France) (https://app.transifex.com/ampache/teams/40984/fr_FR/)\n"
@@ -3035,6 +3035,12 @@ msgstr "Temps d'ajout"
 msgid "Settings for Catalog: %s"
 msgstr "Paramètre pour catalogue : %s"
 
+msgid "ping"
+msgstr "ping"
+
+msgid "handshake"
+msgstr "handshake"
+
 msgid "Installed Version"
 msgstr "Version installée"
 
@@ -3331,6 +3337,9 @@ msgstr "Afficher l'album"
 msgid "Collections"
 msgstr "Collections"
 
+msgid "Collection Items"
+msgstr "Éléments de la collection"
+
 msgid "Collection Name"
 msgstr "Nom de la collection"
 
@@ -3369,7 +3378,7 @@ msgid "Private Message"
 msgstr "Message privé"
 
 msgid "Private Message and E-mail"
-msgstr ""
+msgstr "Message privé et email"
 
 msgid "Send on Add"
 msgstr "Ajouter et jouer"
@@ -7221,18 +7230,22 @@ msgstr "Restaurer l'historique d'écoute consolidé depuis l'archive"
 msgid "Show what would be restored (dry-run)"
 msgstr "Afficher ce qui serait restauré (simulation)"
 
+msgid "Garbage collection is already running, try again later"
+msgstr ""
+"Le nettoyage des données obsolètes est déjà en cours, réessayez plus tard"
+
 msgid "The play history archive is empty, there is nothing to restore"
 msgstr ""
 "L'archive de l'historique d'écoute est vide, il n'y a rien à restaurer"
+
+#, php-format
+msgid "%d rows would be restored (dry-run)"
+msgstr "%d lignes seraient restaurées (simulation)"
 
 #. HINT: %1 archived row count, %2 rebuilt album/artist/podcast row count
 #, php-format
 msgid "%d rows restored, %d album/artist/podcast rows rebuilt"
 msgstr "%d lignes restaurées, %d lignes album/artiste/podcast reconstruites"
-
-#, php-format
-msgid "%d rows would be restored (dry-run)"
-msgstr "%d lignes seraient restaurées (simulation)"
 
 msgid ""
 "Perform catalog actions for all files of a catalog. If no options are given,"
@@ -7385,9 +7398,6 @@ msgstr "Analyser les artistes favoris de tous les utilisateurs"
 
 msgid "Scan the favorite artists of one user"
 msgstr "Analyser les artistes favoris d'un utilisateur"
-
-msgid "Collection Items"
-msgstr "Éléments de la collection"
 
 msgid "Playlist Folders"
 msgstr "Dossiers de playlists"
@@ -8060,7 +8070,7 @@ msgid "The password has been set to: %s"
 msgstr "Le mot de passe a été défini comme : %s"
 
 msgid "Stream limit reached"
-msgstr ""
+msgstr "Limite d'écoute atteinte"
 
 #. HINT: name of the limit (hits, time or bandwidth), number of days
 #, php-format
@@ -8068,6 +8078,8 @@ msgid ""
 "You have reached your streaming limit for %1$s in the last %2$d days. "
 "Streaming resumes once your usage falls back under the limit."
 msgstr ""
+"Vous avez atteint votre limite de %1$s sur les %2$d derniers jours. L'écoute"
+" reprendra dès que votre utilisation repassera sous la limite."
 
 #, php-format
 msgid "You received a new private message from %s."
@@ -8546,7 +8558,7 @@ msgid "Control bandwidth per user"
 msgstr "Contrôler la bande passante par utilisateur"
 
 msgid "bandwidth"
-msgstr ""
+msgstr "bande passante"
 
 msgid "Control hits per user"
 msgstr "Contrôler le nombre de lectures par utilisateur"
@@ -9293,14 +9305,6 @@ msgstr "Twitter"
 msgid "YOURLS"
 msgstr "YOURLS"
 
-#: ./untranslated-strings.txt:154
-msgid "handshake"
-msgstr "handshake"
-
-#: ./untranslated-strings.txt:155
-msgid "ping"
-msgstr "ping"
-
 #: ./untranslated-strings.txt:260
 msgid "Home Dashboard"
 msgstr "Tableau de bord d'accueil"
@@ -10006,7 +10010,7 @@ msgstr "Autoriser les notifications par e-mail"
 
 #: Ampache preference description
 msgid "Notification Method"
-msgstr ""
+msgstr "Méthode de notification"
 
 #: Ampache preference description
 msgid "Now Playing filtered per user"
