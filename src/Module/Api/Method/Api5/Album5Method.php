@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api5;
 
 use Ampache\Module\Api\Api5;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Json5_Data;
 use Ampache\Module\Api\Xml5_Data;
@@ -69,7 +70,7 @@ final class Album5Method
 
         $album = new Album((int) $objectId);
 
-        if ($album->isNew()) {
+        if ($album->isNew() || !ApiVisibility::isMediaVisible($album, $user)) {
             Api5::empty('album', $input['api_format']);
 
             return false;

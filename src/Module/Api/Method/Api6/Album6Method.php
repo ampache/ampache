@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api6;
 
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
@@ -89,7 +90,7 @@ final class Album6Method implements MethodInterface
         }
 
         $album = $this->modelFactory->createAlbum((int) $objectId);
-        if ($album->isNew()) {
+        if ($album->isNew() || !ApiVisibility::isMediaVisible($album, $user)) {
             throw new ResultEmptyException((string) $objectId);
         }
         $include = [];

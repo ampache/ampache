@@ -645,7 +645,7 @@ class Xml4_Data
             $song = new Song((int) $song_id);
 
             // If the song id is invalid/null
-            if ($song->isNew()) {
+            if ($song->isNew() || !ApiVisibility::isSongVisible($song, $user)) {
                 continue;
             }
 

@@ -29,6 +29,8 @@
 
 * ALL
   * XML responses keep a value holding `]]>` as text
+  * With `catalog_filter`, media outside your catalogs is left out or refused like a missing id
+  * Disabled songs are only returned to managers
 
 ### Fixed (693001)
 

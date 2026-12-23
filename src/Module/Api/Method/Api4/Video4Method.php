@@ -26,9 +26,11 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api4;
 
 use Ampache\Module\Api\Api4;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Json4_Data;
 use Ampache\Module\Api\Xml4_Data;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 
 /**
  * Class Video4Method
@@ -55,6 +57,12 @@ final class Video4Method
             return false;
         }
         $video_id = scrub_in((string) $input['filter']);
+
+        if (!ApiVisibility::isMediaVisible(new Video((int) $video_id), $user)) {
+            Api4::message('error', sprintf(T_('Not Found: %s'), $video_id), '404', $input['api_format']);
+
+            return false;
+        }
 
         switch ($input['api_format']) {
             case 'json':

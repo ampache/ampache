@@ -124,8 +124,10 @@ class Album6MethodTest extends MockeryTestCase
 
         $album->shouldReceive('isNew')
             ->withNoArgs()
-            ->once()
             ->andReturnFalse();
+        $album->shouldReceive('getCatalogId')
+            ->withNoArgs()
+            ->andReturn(1);
         $album->shouldReceive('getId')
             ->withNoArgs()
             ->once()
