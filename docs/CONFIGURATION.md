@@ -46,6 +46,13 @@ work, but they take a table lock for the whole of each write, so a catalog updat
 
 The Jellyfin backend is off by default and is enabled from the admin preferences (`jellyfin_backend_enable`).
 
+### Apache with PHP-FPM or CGI
+
+Jellyfin clients send their token in the `Authorization` header, which Apache does not pass to PHP-FPM or CGI on
+its own. `public/jellyfin/.htaccess.dist` passes it on: copy it again over an older `public/jellyfin/.htaccess`
+(`bin/cli admin:checkHtaccess` lists the outdated ones). Without it, signing in works but every following request
+answers 401, and QuickConnect fails with no device id.
+
 ### perpetual_api_session is recommended while it is on
 
 Jellyfin clients have no silent re-authentication path: once the API session behind a paired device expires,

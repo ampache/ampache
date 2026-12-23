@@ -125,6 +125,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Names, titles and feed text holding quotes or markup display as text in search, the player and admin pages
 * The search bar suggestions could list fewer results than matched
 * Jellyfin clients could not stay signed in under PHP-FPM or CGI: update `public/jellyfin/.htaccess` from its `.dist`
+* API Bearer tokens were ignored under PHP-FPM or CGI
+* Jellyfin QuickConnect answered "Too many requests" when the client's device id never reached the server
 * Per-user library totals
   * Live streams, playlists, shares, genres, labels, licenses and users update each user's counts as they change
   * With `catalog_filter` on, only users who can see the catalog are changed
