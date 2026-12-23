@@ -16742,7 +16742,22 @@
             "name": "type",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "album",
+                "album_artist",
+                "album_disk",
+                "artist",
+                "catalog",
+                "live_stream",
+                "playlist",
+                "podcast",
+                "podcast_episode",
+                "share",
+                "song",
+                "song_artist",
+                "video"
+              ]
             }
           },
           {

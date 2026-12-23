@@ -531,18 +531,18 @@ Just add 1 to the rule value to create a new group of rules.
 * Optional (Metadata searches **only**)
   * rule_1_subtype
 
-| Input            | Type    | Description                                                           | Optional |
-|------------------|---------|-----------------------------------------------------------------------|---------:|
-| operator         | string  | and, or (whether to match one rule or all)                            |       NO |
-| rule_*           | array   | [`rule_1`, `rule_1_operator`, `rule_1_input`]                         |       NO |
-| rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                  |      YES |
-| rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id |      YES |
-| group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)    |      YES |
-| type             | string  | `song`, `album`, `artist`, `label`, `playlist`                        |      YES |
-|                  |         | `podcast`, `podcast_episode`, `genre`, `user`, `video`                |          |
-| random           | boolean | `0`, `1` (random order of results; default to 0)                      |      YES |
-| 'offset'         | integer | Return results starting from this index position                      |      YES |
-| 'limit'          | integer | Maximum number of results to return                                   |      YES |
+| Input            | Type    | Description                                                                                  | Optional |
+|------------------|---------|----------------------------------------------------------------------------------------------|---------:|
+| operator         | string  | and, or (whether to match one rule or all)                                                   |       NO |
+| rule_*           | array   | [`rule_1`, `rule_1_operator`, `rule_1_input`]                                                |       NO |
+| rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                                         |      YES |
+| rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id                        |      YES |
+| group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)                           |      YES |
+| type             | string  | `song` (default), `album`, `album_disk`, `artist`, `album_artist`, `song_artist`             |      YES |
+|                  |         | `label`, `playlist`, `podcast`, `podcast_episode`, `genre`, `tag`, `folder`, `user`, `video` |          |
+| random           | boolean | `0`, `1` (random order of results; default to 0)                                             |      YES |
+| 'offset'         | integer | Return results starting from this index position                                             |      YES |
+| 'limit'          | integer | Maximum number of results to return                                                          |      YES |
 
 * return array
 
@@ -2409,13 +2409,13 @@ This flags a library item as a favorite
 
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `id` is deprecated and will be removed in **API9**.
 
-| Input    | Type    | Description                                           | Optional |
-|----------|---------|-------------------------------------------------------|---------:|
-| 'type'   | string  | `song`, `album`, `artist`, `playlist`, `podcast`      |       NO |
-|          |         | `podcast_episode`, `video`, `tvshow`, `tvshow_season` |          |
-| 'filter' | string  | $object_id                                            |       NO |
-| 'flag'   | boolean | `0`, `1`                                              |       NO |
-| 'date'   | integer | UNIXTIME() recorded for the flag                      |      YES |
+| Input    | Type    | Description                                                                  | Optional |
+|----------|---------|------------------------------------------------------------------------------|---------:|
+| 'type'   | string  | `song`, `album`, `album_disk`, `artist`, `playlist`, `search` (smartlist)    |       NO |
+|          |         | `podcast`, `podcast_episode`, `video`, `live_stream`, `collection`, `folder` |          |
+| 'filter' | string  | $object_id                                                                   |       NO |
+| 'flag'   | boolean | `0`, `1`                                                                     |       NO |
+| 'date'   | integer | UNIXTIME() recorded for the flag                                             |      YES |
 
 * return object
 
@@ -3138,7 +3138,7 @@ This takes a collection of inputs and returns IDs for the object type. Add 'incl
 | Input         | Type       | Description                                                                                        | Optional |
 |---------------|------------|----------------------------------------------------------------------------------------------------|---------:|
 | 'type'        | string     | `catalog`, `song`, `album`, `artist`, `album_artist`, `song_artist`                                |       NO |
-|               |            | `playlist`, `podcast`, `podcast_episode`, `share`, `video`, `live_stream`                          |          |
+|               |            | `playlist`, `podcast`, `podcast_episode`, `share`, `video`, `live_stream`, `album_disk`            |          |
 | 'filter'      | string     | Value is Alpha Match for returned results, may be more than one letter/number                      |      YES |
 | 'hide_search' | integer    | `0`, `1` (if true do not include searches/smartlists in the result)                                |      YES |
 | 'exact'       | boolean    | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)                                    |      YES |
@@ -5155,12 +5155,12 @@ This rates a library item
 
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `id` is deprecated and will be removed in **API9**.
 
-| Input    | Type    | Description                                           | Optional |
-|----------|---------|-------------------------------------------------------|---------:|
-| 'filter' | string  | library item id                                       |       NO |
-| 'type'   | string  | `song`, `album`, `artist`, `playlist`, `podcast`      |       NO |
-|          |         | `podcast_episode`, `video`, `tvshow`, `tvshow_season` |          |
-| 'rating' | integer | rating between 0-5                                    |       NO |
+| Input    | Type    | Description                                                                  | Optional |
+|----------|---------|------------------------------------------------------------------------------|---------:|
+| 'filter' | string  | library item id                                                              |       NO |
+| 'type'   | string  | `song`, `album`, `album_disk`, `artist`, `playlist`, `search` (smartlist)    |       NO |
+|          |         | `podcast`, `podcast_episode`, `video`, `live_stream`, `collection`, `folder` |          |
+| 'rating' | integer | rating between 0-5                                                           |       NO |
 
 * return object
 
@@ -5244,18 +5244,18 @@ This is the current name for the [advanced_search](#advanced_search) method; par
 
 Refer to the [Advanced Search](https://ampache.org/api/api-advanced-search) page for details about creating searches.
 
-| Input            | Type    | Description                                                           | Optional |
-|------------------|---------|-----------------------------------------------------------------------|---------:|
-| operator         | string  | and, or (whether to match one rule or all)                            |       NO |
-| rule_*           | array   | [`rule_1`, `rule_1_operator`, `rule_1_input`]                         |       NO |
-| rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                  |      YES |
-| rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id |      YES |
-| group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)    |      YES |
-| type             | string  | `song`, `album`, `artist`, `label`, `playlist`                        |      YES |
-|                  |         | `podcast`, `podcast_episode`, `genre`, `user`, `video`                |          |
-| random           | boolean | `0`, `1` (random order of results; default to 0)                      |      YES |
-| 'offset'         | integer | Return results starting from this index position                      |      YES |
-| 'limit'          | integer | Maximum number of results to return                                   |      YES |
+| Input            | Type    | Description                                                                                  | Optional |
+|------------------|---------|----------------------------------------------------------------------------------------------|---------:|
+| operator         | string  | and, or (whether to match one rule or all)                                                   |       NO |
+| rule_*           | array   | [`rule_1`, `rule_1_operator`, `rule_1_input`]                                                |       NO |
+| rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                                         |      YES |
+| rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id                        |      YES |
+| group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)                           |      YES |
+| type             | string  | `song` (default), `album`, `album_disk`, `artist`, `album_artist`, `song_artist`             |      YES |
+|                  |         | `label`, `playlist`, `podcast`, `podcast_episode`, `genre`, `tag`, `folder`, `user`, `video` |          |
+| random           | boolean | `0`, `1` (random order of results; default to 0)                                             |      YES |
+| 'offset'         | integer | Return results starting from this index position                                             |      YES |
+| 'limit'          | integer | Maximum number of results to return                                                          |      YES |
 
 * return array
 
@@ -6308,14 +6308,14 @@ Get some items based on some simple search types and filters. (Random by default
 This method **HAD** partial backwards compatibility with older api versions but it has now been removed
 Pass -1 limit to get all results. (0 will fall back to the `popular_threshold` value)
 
-| Input      | Type    | Description                                                                  | Optional |
-|------------|---------|------------------------------------------------------------------------------|---------:|
-| 'type'     | string  | `song`, `album`, `artist`, `video`, `playlist`, `podcast`, `podcast_episode` |       NO |
-| 'filter'   | string  | `newest`, `highest`, `frequent`, `recent`, `forgotten`, `flagged`, `random`  |      YES |
-| 'user_id'  | integer |                                                                              |      YES |
-| 'username' | string  |                                                                              |      YES |
-| 'offset'   | integer | Return results starting from this index position                             |      YES |
-| 'limit'    | integer | Maximum number of results (Use `popular_threshold` when missing; default 10) |      YES |
+| Input      | Type    | Description                                                                                | Optional |
+|------------|---------|--------------------------------------------------------------------------------------------|---------:|
+| 'type'     | string  | `song`, `album`, `album_disk`, `artist`, `video`, `playlist`, `podcast`, `podcast_episode` |       NO |
+| 'filter'   | string  | `newest`, `highest`, `frequent`, `recent`, `forgotten`, `flagged`, `random`                |      YES |
+| 'user_id'  | integer |                                                                                            |      YES |
+| 'username' | string  |                                                                                            |      YES |
+| 'offset'   | integer | Return results starting from this index position                                           |      YES |
+| 'limit'    | integer | Maximum number of results (Use `popular_threshold` when missing; default 10)               |      YES |
 
 * return array
 
