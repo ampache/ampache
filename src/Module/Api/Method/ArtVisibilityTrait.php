@@ -69,13 +69,14 @@ trait ArtVisibilityTrait
     }
 
     /**
-     * A private playlist or smartlist is only shown to who may open it; a missing one passes and gets no art
+     * A private playlist or smartlist is only shown to who may open it, never to a caller without a user;
+     * a missing one passes and gets no art
      */
     private function isListVisible(
         ModelFactoryInterface $modelFactory,
         string $type,
         int $objectId,
-        User $user,
+        ?User $user,
     ): bool {
         if ($type === 'playlist') {
             $list = $modelFactory->createPlaylist($objectId);
@@ -83,6 +84,15 @@ trait ArtVisibilityTrait
             $list = $modelFactory->createSmartlist($objectId, $user);
         }
 
-        return $list->isNew() || $list->isVisible($user);
+        if ($list->isNew()) {
+            return true;
+        }
+
+        // without an account only a public list shows, not one the session's user could open
+        if (!$user instanceof User) {
+            return !$list->isPrivate();
+        }
+
+        return $list->isVisible($user);
     }
 }

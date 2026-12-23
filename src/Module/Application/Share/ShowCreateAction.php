@@ -28,6 +28,7 @@ namespace Ampache\Module\Application\Share;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Gui\Share\AddShareView;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
@@ -38,6 +39,8 @@ use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\Share;
 use Ampache\Repository\Model\ShownItemInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -45,6 +48,8 @@ use Psr\Http\Message\ServerRequestInterface;
 
 final readonly class ShowCreateAction implements ApplicationActionInterface
 {
+    use ArtVisibilityTrait;
+
     public const string REQUEST_KEY = 'show_create';
 
     public function __construct(
@@ -54,6 +59,7 @@ final readonly class ShowCreateAction implements ApplicationActionInterface
         private PasswordGeneratorInterface $passwordGenerator,
         private ZipHandlerInterface $zipHandler,
         private LibraryItemLoaderInterface $libraryItemLoader,
+        private ModelFactoryInterface $modelFactory,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
@@ -77,9 +83,15 @@ final readonly class ShowCreateAction implements ApplicationActionInterface
                 ExternalShareAction::SHAREABLE_ITEMS
             );
 
+            // another user's private playlist is refused like a missing one, its name would say it exists
+            $viewer = $gatekeeper->getUser();
             if (
                 $object instanceof displayable_item
-                && (!$object instanceof ShownItemInterface || $object->isShownTo($gatekeeper->getUser()))
+                && (!$object instanceof ShownItemInterface || $object->isShownTo($viewer))
+                && (
+                    !$object instanceof Playlist
+                    || $this->isListVisible($this->modelFactory, 'playlist', $object_id, $viewer)
+                )
             ) {
                 echo new AddShareView(
                     $object,

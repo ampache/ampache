@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Gui\Art\BigArtView;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Art\Generated\GeneratedArtServiceInterface;
@@ -40,6 +41,8 @@ use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\System\Session;
 use Ampache\Module\Util\Horde_Browser;
 use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -48,6 +51,8 @@ use Psr\Log\LoggerInterface;
 
 abstract readonly class AbstractShowAction implements ApplicationActionInterface
 {
+    use ArtVisibilityTrait;
+
     public function __construct(
         private RequestParserInterface $requestParser,
         private AuthenticationManagerInterface $authenticationManager,
@@ -57,12 +62,15 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
         private StreamFactoryInterface $streamFactory,
         private LoggerInterface $logger,
         private GeneratedArtServiceInterface $generatedArt,
+        private ModelFactoryInterface $modelFactory,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
         $response = $this->responseFactory->createResponse();
 
+        // who asked, when images are not public: only they see the art of their private lists
+        $viewerName = null;
         if (
             $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::PUBLIC_IMAGES) === false
             && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::USE_AUTH)
@@ -81,13 +89,18 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
 
             $cookie = $_COOKIE[$this->configContainer->get('session_name') ?? 'ampache'] ?? null;
 
+            $apiSession = $auth;
+            if ($auth === '' || $auth === '0') {
+                $apiSession = $apiKey;
+            }
+
             // Check to see if they've got an interface session or a valid API session
-            if (
-                Session::exists(AccessTypeEnum::INTERFACE->value, $cookie ?? $auth)
-                || Session::exists(AccessTypeEnum::API->value, ($auth === '' || $auth === '0') ? $apiKey : $auth)
-                || (isset($token_check['success']) && $token_check['success'])
-            ) {
-                // authentication succeeded
+            if (Session::exists(AccessTypeEnum::INTERFACE->value, $cookie ?? $auth)) {
+                $viewerName = (string) Core::get_global('user')?->username;
+            } elseif (Session::exists(AccessTypeEnum::API->value, $apiSession)) {
+                $viewerName = Session::username($apiSession);
+            } elseif (isset($token_check['success']) && $token_check['success']) {
+                $viewerName = (string) ($token_check['username'] ?? '');
             } else {
                 $this->logger->warning(
                     'Access denied: No valid session found',
@@ -187,6 +200,19 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
             }
 
             [$filename, $objectId, $type] = $itemConfig;
+
+            if (
+                $viewerName !== null
+                && in_array($type, ['playlist', 'search'], true)
+                && !$this->isListVisible(
+                    $this->modelFactory,
+                    $type,
+                    $objectId,
+                    User::get_from_username($viewerName)
+                )
+            ) {
+                return $response->withStatus(403, 'Access denied');
+            }
 
             $art      = new Art($objectId, $type, $kind);
             $has_info = $art->has_db_info($size ?: 'original');
