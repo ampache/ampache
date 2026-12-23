@@ -1143,6 +1143,8 @@ class Album extends database_object implements
                 self::_update_field(AlbumFieldEnum::ALBUM_ARTIST, $album_artist, $this->id);
                 self::add_album_map($this->id, 'album', (int) $album_artist);
                 self::remove_album_map($this->id, 'album', (int) $this->album_artist);
+                Artist::add_artist_map($album_artist, 'album', $this->id);
+                Artist::remove_artist_map((int) $this->album_artist, 'album', $this->id);
                 $updated = true;
             }
 

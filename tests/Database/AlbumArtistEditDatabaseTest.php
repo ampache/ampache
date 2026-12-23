@@ -201,6 +201,11 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
             [$other],
             self::$pdo->query("SELECT `object_id` FROM `album_map` WHERE `object_type` = 'album' AND `album_id` = " . $this->album)->fetchAll(PDO::FETCH_COLUMN)
         );
+        // the album is listed under its new artist, and no longer under the old one
+        self::assertSame(
+            [$other],
+            self::$pdo->query("SELECT `artist_id` FROM `artist_map` WHERE `object_type` = 'album' AND `object_id` = " . $this->album)->fetchAll(PDO::FETCH_COLUMN)
+        );
         // the song keeps the artist it is credited to
         self::assertSame([$this->artist], $this->songArtists($this->song));
     }
