@@ -191,9 +191,9 @@ final class AdminUpdateDatabaseCommand extends Command
                 $updated = true;
                 try {
                     $this->updater->update($interactor);
-                } catch (UpdateException) {
+                } catch (UpdateException $error) {
                     $interactor->error(
-                        "\n" . T_('Error'),
+                        "\n" . sprintf(T_('Update failed! %s'), $error->getMessage()),
                         true
                     );
 

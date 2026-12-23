@@ -28,6 +28,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\QueryFailedException;
 use Ampache\Module\System\LegacyLogger;
+use Ampache\Module\System\Update\Exception\UpdateFailedException;
 use Ampache\Module\System\Update\Migration\MigrationInterface;
 use Ampache\Repository\UpdateInfoRepositoryInterface;
 use ArrayIterator;
@@ -90,6 +91,21 @@ class UpdateRunnerTest extends TestCase
             ->with('SELECT `file_sort` FROM `song` LIMIT 0');
 
         self::assertNull($this->subject->runSchemaCheck(new ArrayIterator([['migration' => $migration]]), true, 851002)->current());
+    }
+
+    public function testRunKeepsTheCauseOfAFailedMigration(): void
+    {
+        $cause     = new QueryFailedException('Duplicate column name');
+        $migration = $this->createMock(MigrationInterface::class);
+        $migration->method('migrate')->willThrowException($cause);
+
+        try {
+            $this->subject->run(new ArrayIterator([['versionFormatted' => '8.6.0', 'version' => 860001, 'migration' => $migration]]));
+            self::fail('UpdateFailedException expected');
+        } catch (UpdateFailedException $error) {
+            self::assertSame('Duplicate column name', $error->getMessage());
+            self::assertSame($cause, $error->getPrevious());
+        }
     }
 
     public function testRunSchemaCheckLooksUpAnIndexInTheInformationSchema(): void

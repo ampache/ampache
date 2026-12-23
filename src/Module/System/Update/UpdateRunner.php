@@ -89,8 +89,8 @@ final readonly class UpdateRunner implements UpdateRunnerInterface
 
             try {
                 $migration->migrate();
-            } catch (Throwable) {
-                throw new UpdateFailedException();
+            } catch (Throwable $error) {
+                throw new UpdateFailedException($error->getMessage(), 0, $error);
             }
 
             $this->logger->notice(
