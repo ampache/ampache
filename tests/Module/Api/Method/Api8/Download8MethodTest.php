@@ -119,6 +119,7 @@ class Download8MethodTest extends MockeryTestCase
         $episode    = $this->mock(Podcast_Episode::class);
         $episode->shouldReceive('isNew')->andReturnFalse();
         $episode->shouldReceive('getCatalogId')->andReturn(1);
+        $episode->shouldReceive('isVisible')->andReturnTrue();
 
         $userId    = 666;
         $episodeId = 42;

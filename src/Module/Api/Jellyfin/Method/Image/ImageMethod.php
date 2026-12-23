@@ -29,6 +29,8 @@ use Ampache\Module\Api\Jellyfin\JellyfinId;
 use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
 use Ampache\Module\Art\Art;
+use Ampache\Repository\Model\Album;
+use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ServerRequestInterface;
@@ -61,6 +63,13 @@ final class ImageMethod implements JellyfinMethodInterface
             return JellyfinResponse::alreadySent();
         }
 
+        // a signed in caller gets no art for an item they are refused
+        if ($user instanceof User && !$this->isShown($type, $id, $user)) {
+            http_response_code(404);
+
+            return JellyfinResponse::alreadySent();
+        }
+
         $art  = $this->resolveArt($type, $id);
         $body = $art->get();
         if ($body === '') {
@@ -80,6 +89,18 @@ final class ImageMethod implements JellyfinMethodInterface
         echo $body;
 
         return JellyfinResponse::alreadySent();
+    }
+
+    private function isShown(string $type, int $id, User $user): bool
+    {
+        $item = match ($type) {
+            'song' => new Song($id),
+            'album' => new Album($id),
+            'artist' => new Artist($id),
+            default => null,
+        };
+
+        return $item === null || $item->isNew() || $item->isShownTo($user);
     }
 
     /**

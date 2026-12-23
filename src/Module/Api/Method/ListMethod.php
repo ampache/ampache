@@ -152,6 +152,10 @@ final class ListMethod implements MethodInterface
             $browse->set_filter('not_starts_with', $hideString);
         }
 
+        if ($type === 'catalog') {
+            $browse->set_filter('user', $user->getId());
+        }
+
         $browse->set_sort_order(html_entity_decode((string) ($input['sort'] ?? '')), ['name', 'ASC']);
 
         $method = (array_key_exists('exact', $input) && (int) $input['exact'] == 1)

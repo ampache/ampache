@@ -70,6 +70,8 @@
 * ALL
   * XML responses keep a value holding `]]>` as text
   * With `catalog_filter`, media outside your catalogs is left out of lists and refused like a missing id
+  * Disabled media is left out of lists, collections, folders and podcasts, or refused, below manager level
+  * `catalog`, `list`, `get_indexes`, `podcast` and `live_stream` hide what is outside your catalogs
 * `song` (API3, API4), `get_art` (API4, API5), `license_songs` (API4, API5)
   * A disabled or catalog-filtered song, and art you cannot see, is left out or refused
 * `stream`, `download` (API4, API5, API6 and API8)

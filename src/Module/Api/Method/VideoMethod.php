@@ -33,7 +33,6 @@ use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -97,7 +96,7 @@ final class VideoMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $video = $this->modelFactory->createVideo($objectId);
-        if ($video->isNew() || !Catalog::has_access($video->getCatalogId(), $user->getId())) {
+        if ($video->isNew() || !$video->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 

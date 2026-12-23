@@ -44,6 +44,7 @@ use Ampache\Module\Util\Upload;
 use Ampache\Plugin\PluginDisplayUserFieldInterface;
 use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Override;
@@ -299,7 +300,9 @@ final class UserPageView extends AbstractView
     {
         $item = $this->libraryItemLoader->load($objectType, $objectId);
 
-        return ($item instanceof displayable_item) ? $item->get_f_link() : '';
+        $hidden = $item instanceof ShownItemInterface && !$item->isShownTo($this->currentUser);
+
+        return ($item instanceof displayable_item && !$hidden) ? $item->get_f_link() : '';
     }
 
     public function mayManage(): bool

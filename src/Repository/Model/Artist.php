@@ -47,6 +47,7 @@ use Ampache\Repository\SongRepositoryInterface;
 use Ampache\Repository\UserActivityRepositoryInterface;
 
 class Artist extends database_object implements
+    ShownItemInterface,
     library_item,
     VisibleItemInterface,
     WithdrawableInterface,
@@ -959,6 +960,11 @@ class Artist extends database_object implements
     public function isNew(): bool
     {
         return $this->getId() === 0;
+    }
+
+    public function isShownTo(?User $user): bool
+    {
+        return $this->isVisible($user) && Catalog::has_access_to_artist($this->getId(), $user?->getId() ?? User::INTERNAL_SYSTEM_USER_ID);
     }
 
     /**

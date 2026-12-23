@@ -42,6 +42,7 @@ use Ampache\Repository\Model\Folder;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Video;
@@ -510,7 +511,6 @@ final class StreamingHandler implements StreamingHandlerInterface
      */
     public function hls(array $input, User $user): void
     {
-        unset($user);
         $sub_id = $this->responseHandler->checkParameter($input, 'id', __FUNCTION__);
         if ($sub_id === false) {
             return;
@@ -531,6 +531,13 @@ final class StreamingHandler implements StreamingHandlerInterface
         } elseif ($type === 'video') {
             $media['object_type'] = LibraryItemEnum::VIDEO;
         } else {
+            $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+            return;
+        }
+
+        $object = OpenSubsonic_Api::getAmpacheObject($sub_id);
+        if (!$object instanceof ShownItemInterface || !$object->isShownTo($user)) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;

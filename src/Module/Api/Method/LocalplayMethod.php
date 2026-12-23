@@ -33,6 +33,7 @@ use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
@@ -40,7 +41,11 @@ use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Playback\Localplay\LocalPlay;
 use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\Live_Stream;
+use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -174,6 +179,17 @@ final class LocalplayMethod implements MethodInterface
                     throw new AccessDeniedException(
                         'Enable: video'
                     );
+                }
+
+                $media = match ($type) {
+                    LibraryItemEnum::SONG => new Song($objectId),
+                    LibraryItemEnum::VIDEO => new Video($objectId),
+                    LibraryItemEnum::PODCAST_EPISODE => new Podcast_Episode($objectId),
+                    LibraryItemEnum::LIVE_STREAM => new Live_Stream($objectId),
+                    default => null,
+                };
+                if ($media !== null && !$media->isNew() && !$media->isShownTo($user)) {
+                    throw new ResultEmptyException((string) $objectId, 'oid');
                 }
 
                 $clear = (int) ($input['clear'] ?? 0);

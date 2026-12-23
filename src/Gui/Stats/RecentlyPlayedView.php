@@ -31,6 +31,7 @@ use Ampache\Module\Api\Ajax;
 use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\System\Core;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\Rss\Type\RssFeedTypeEnum;
 use Ampache\Module\Util\Ui;
@@ -151,13 +152,14 @@ final class RecentlyPlayedView extends AbstractView
      */
     public function getRows(): array
     {
-        $rows = [];
+        $viewer = Core::get_global('user');
+        $rows   = [];
         foreach ($this->data as $row) {
             $type      = ($this->mode === RecentlyPlayedMode::ALL_TYPES) ? $row['object_type'] : 'song';
             $className = ObjectTypeToClassNameMapper::map($type);
             /** @var Live_Stream|Podcast_Episode|Song|Video $media */
             $media = new $className($row['object_id']);
-            if ($media->isNew()) {
+            if ($media->isNew() || !$media->isShownTo(($viewer instanceof User) ? $viewer : null)) {
                 continue;
             }
 

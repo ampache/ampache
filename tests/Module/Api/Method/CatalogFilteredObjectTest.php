@@ -78,6 +78,7 @@ class CatalogFilteredObjectTest extends MockeryTestCase
         $item = $this->mock($className);
         $item->shouldReceive('isNew')->andReturnFalse();
         $item->shouldReceive('isVisible')->andReturnTrue();
+        $item->shouldReceive('isShownTo')->andReturnFalse();
         $item->shouldReceive('getCatalogId')->andReturn(3);
         $this->modelFactory->shouldReceive($factory)->with(666)->once()->andReturn($item);
 

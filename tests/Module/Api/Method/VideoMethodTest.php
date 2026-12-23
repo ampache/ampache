@@ -136,6 +136,8 @@ class VideoMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $item->shouldReceive('isShownTo')
+            ->andReturnTrue();
         $item->shouldReceive('getCatalogId')->andReturn(1);
         $user->shouldReceive('getId')->andReturn(42);
 

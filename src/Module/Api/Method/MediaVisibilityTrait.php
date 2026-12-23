@@ -40,15 +40,6 @@ trait MediaVisibilityTrait
      */
     private function isMediaVisible(Song|Podcast_Episode $media, User $user): bool
     {
-        if ($media->isNew()) {
-            return true;
-        }
-
-        // only a song can be withdrawn
-        if ($media instanceof Song && !$media->isVisible($user)) {
-            return false;
-        }
-
-        return Catalog::has_access($media->getCatalogId(), $user->getId());
+        return $media->isNew() || ($media->isVisible($user) && Catalog::has_access($media->getCatalogId(), $user->getId()));
     }
 }

@@ -38,6 +38,7 @@ use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Generator;
@@ -199,6 +200,10 @@ final readonly class PlayableItemRssItemAdapter implements RssItemInterface
                 $media_info['object_id'],
                 [Song::class, Podcast_Episode::class]
             );
+
+            if ($media instanceof ShownItemInterface && !$media->isShownTo($this->user)) {
+                continue;
+            }
 
             if ($media === null) {
                 continue;

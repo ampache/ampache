@@ -364,11 +364,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
         }
 
         $placeholders = implode(',', array_fill(0, count($catalogIds), '?'));
-        $filterSql    = $this->catalogFilterSql('folder_map', $userId);
-        $withdrawnSql = WithdrawnFilter::conditionFor('song', '`folder_map`.`object_id`', $userId);
-        if ($withdrawnSql !== '') {
-            $filterSql .= " AND (NOT `folder_map`.`object_type` <=> 'song' OR " . $withdrawnSql . ')';
-        }
+        $filterSql    = $this->catalogFilterSql('folder_map', $userId) . $this->withdrawnMapSql($userId);
 
         $result = $this->connection->query(
             "SELECT `folder_map`.`object_id`, `folder_map`.`object_type` FROM `folder_map` INNER JOIN `folder` ON `folder`.`id` = `folder_map`.`folder_id` WHERE `folder`.`parent` IS NULL AND `folder`.`catalog` IN ({$placeholders}){$filterSql} ORDER BY `folder_map`.`name`;",
@@ -386,12 +382,8 @@ final readonly class FolderRepository implements FolderRepositoryInterface
      */
     public function getChildren(?int $folderId, int $userId = -1): array
     {
-        $filterSql = $this->catalogFilterSql('folder_map', $userId);
-        // WebDAV lists these rows, a disabled song there would still show to someone who may not download it
-        $withdrawnSql = WithdrawnFilter::conditionFor('song', '`folder_map`.`object_id`', $userId);
-        if ($withdrawnSql !== '') {
-            $filterSql .= " AND (NOT `folder_map`.`object_type` <=> 'song' OR " . $withdrawnSql . ')';
-        }
+        // WebDAV lists these rows, a disabled file there would still show to someone who may not download it
+        $filterSql = $this->catalogFilterSql('folder_map', $userId) . $this->withdrawnMapSql($userId);
 
         $result = ($folderId === null)
             ? $this->connection->query("SELECT `object_id`, `object_type` FROM `folder_map` WHERE `folder_id` IS NULL{$filterSql} ORDER BY `name`;")
@@ -437,7 +429,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
      */
     public function getMedias(Folder $folder, ?string $filterType = null, int $userId = -1): array
     {
-        $filterSql = $this->catalogFilterSql('folder_map', $userId);
+        $filterSql = $this->catalogFilterSql('folder_map', $userId) . $this->withdrawnMapSql($userId);
 
         $result = ($filterType === null)
             ? $this->connection->query(
@@ -488,7 +480,7 @@ final readonly class FolderRepository implements FolderRepositoryInterface
             $this->connection->query(
                 "(SELECT `id` AS `object_id`, 'folder' AS `object_type`, `name`, 0 AS `sort_group` FROM `folder` WHERE `parent` = ?{$this->catalogFilterSql('folder', $userId)}) "
                 . "UNION ALL "
-                . "(SELECT `object_id`, `object_type`, `name`, 1 AS `sort_group` FROM `folder_map` WHERE `folder_id` = ? AND `object_type` != 'folder'{$this->catalogFilterSql('folder_map', $userId)}) "
+                . "(SELECT `object_id`, `object_type`, `name`, 1 AS `sort_group` FROM `folder_map` WHERE `folder_id` = ? AND `object_type` != 'folder'{$this->catalogFilterSql('folder_map', $userId)}{$this->withdrawnMapSql($userId)}) "
                 . "ORDER BY `sort_group`, `name`;",
                 [$folderId, $folderId]
             )
@@ -1101,5 +1093,21 @@ final readonly class FolderRepository implements FolderRepositoryInterface
         $type = $this->connection->fetchOne('SELECT `catalog_type` FROM `catalog` WHERE `id` = ?;', [$catalogId]);
 
         return in_array($type, self::VIRTUAL_PATH_CATALOG_TYPES, true);
+    }
+
+    /**
+     * The `folder_map` rows of withdrawn media, left out for anyone who cannot see them
+     */
+    private function withdrawnMapSql(int $userId): string
+    {
+        $sql = '';
+        foreach (['song', 'video', 'podcast_episode'] as $type) {
+            $condition = WithdrawnFilter::conditionFor($type, '`folder_map`.`object_id`', $userId);
+            if ($condition !== '') {
+                $sql .= " AND (NOT `folder_map`.`object_type` <=> '" . $type . "' OR " . $condition . ')';
+            }
+        }
+
+        return $sql;
     }
 }

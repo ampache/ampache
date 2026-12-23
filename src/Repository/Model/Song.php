@@ -68,6 +68,7 @@ use DateTimeInterface;
 use Traversable;
 
 class Song extends database_object implements
+    ShownItemInterface,
     Media,
     VisibleItemInterface,
     WithdrawableInterface,
@@ -2228,9 +2229,9 @@ class Song extends database_object implements
     /**
      * What the song page answers: nothing outside the viewer's catalogs, nothing withdrawn
      */
-    public function isShownTo(User $user): bool
+    public function isShownTo(?User $user): bool
     {
-        return in_array($this->catalog, $user->catalogs['music'] ?? User::get_user_catalogs($user->id))
+        return in_array($this->catalog, $user?->catalogs['music'] ?? User::get_user_catalogs($user->id ?? User::INTERNAL_SYSTEM_USER_ID))
             && $this->isVisible($user);
     }
 

@@ -39,6 +39,7 @@ use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Share;
+use Ampache\Repository\Model\ShownItemInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -76,7 +77,10 @@ final readonly class ShowCreateAction implements ApplicationActionInterface
                 ExternalShareAction::SHAREABLE_ITEMS
             );
 
-            if ($object instanceof displayable_item) {
+            if (
+                $object instanceof displayable_item
+                && (!$object instanceof ShownItemInterface || $object->isShownTo($gatekeeper->getUser()))
+            ) {
                 echo new AddShareView(
                     $object,
                     $object_type,

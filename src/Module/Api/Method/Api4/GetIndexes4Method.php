@@ -130,6 +130,10 @@ final class GetIndexes4Method implements MethodInterface
             $browse->set_type($type);
         }
 
+        if ($type === 'catalog') {
+            $browse->set_filter('user', $user->getId());
+        }
+
         $browse->set_sort('name', 'ASC', false);
         $method = (array_key_exists('exact', $input) && (int) $input['exact'] == 1)
             ? 'exact_match'

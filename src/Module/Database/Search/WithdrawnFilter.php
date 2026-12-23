@@ -87,7 +87,7 @@ final class WithdrawnFilter
             ? ['album', '`album_disk`.`album_id`']
             : [$type, $idColumn];
 
-        if (!in_array($table, ['album', 'artist', 'song'], true)) {
+        if (!in_array($table, ['album', 'artist', 'song', 'video', 'podcast_episode'], true)) {
             return '';
         }
 

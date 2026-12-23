@@ -73,6 +73,7 @@ class DefaultAjaxHandlerTest extends TestCase
     {
         $medias = [['object_type' => 'song', 'object_id' => 11]];
         $artist = $this->createMock(Artist::class);
+        $artist->method('isShownTo')->willReturn(true);
         $artist->expects(static::once())
             ->method('get_medias')
             ->willReturn($medias);

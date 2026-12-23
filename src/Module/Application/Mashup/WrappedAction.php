@@ -38,6 +38,9 @@ use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -54,6 +57,7 @@ final readonly class WrappedAction implements ApplicationActionInterface
         private UserRepositoryInterface $userRepository,
         private BrowseFactoryInterface $browseFactory,
         private StatsListBuilderInterface $statsListBuilder,
+        private LibraryItemLoaderInterface $libraryItemLoader,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
@@ -102,6 +106,17 @@ final readonly class WrappedAction implements ApplicationActionInterface
             ['title' => T_('Ratings'), 'type' => 'song', 'grid' => false, 'mashup' => false, 'store' => true,
                 'objectIds' => $this->statsListBuilder->rated('song', $user, -1, 0, $startTime, $endTime)],
         ];
+
+        // the figures are another listener's, so only the items the reader may see are named
+        $viewer = $gatekeeper->getUser();
+        foreach ($sections as &$section) {
+            $section['objectIds'] = array_values(array_filter($section['objectIds'], function (int $objectId) use ($section, $viewer): bool {
+                $item = $this->libraryItemLoader->load(LibraryItemEnum::from($section['type']), $objectId);
+
+                return !$item instanceof ShownItemInterface || $item->isShownTo($viewer);
+            }));
+        }
+        unset($section);
 
         echo new WrappedView(
             $this->browseFactory,

@@ -45,7 +45,6 @@ use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\Song_Preview;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Video;
-use Ampache\Repository\Model\WithdrawableInterface;
 
 /**
  * Stream_Playlist Class
@@ -294,7 +293,7 @@ class Stream_Playlist
             property_exists($object, 'enabled')
             && $object->enabled !== null
             && make_bool($object->enabled) === false
-            && (!$withWithdrawn || !$object instanceof WithdrawableInterface)
+            && (!$withWithdrawn || !$object instanceof Song)
         ) {
             debug_event(self::class, 'media_object_to_url: SKIP {' . $object->getId() . '} of type {' . $type->value . '} is disabled', 5);
 

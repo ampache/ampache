@@ -72,8 +72,8 @@ class CatalogAccessCoverageTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('handlerProvider')]
     public function testAHandlerThatBuildsAMediaAsksTheCatalogFilter(string $name, string $source): void
     {
-        self::assertStringContainsString(
-            'Catalog::has_access(',
+        self::assertMatchesRegularExpression(
+            '/Catalog::has_access\(|->isShownTo\(/',
             $source,
             $name . ' reaches a song or album by a forgeable id without asking the caller\'s catalog filter'
         );

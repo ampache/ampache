@@ -52,6 +52,7 @@ use Exception;
  * it is related to the album table in the database.
  */
 class Album extends database_object implements
+    ShownItemInterface,
     library_item,
     VisibleItemInterface,
     WithdrawableInterface,
@@ -1004,9 +1005,9 @@ class Album extends database_object implements
     /**
      * What the album page answers: an album spread over several catalogs (0) is not filtered by one
      */
-    public function isShownTo(User $user): bool
+    public function isShownTo(?User $user): bool
     {
-        return ($this->catalog === 0 || in_array($this->catalog, $user->catalogs['music'] ?? User::get_user_catalogs($user->id)))
+        return ($this->catalog === 0 || in_array($this->catalog, $user?->catalogs['music'] ?? User::get_user_catalogs($user->id ?? User::INTERNAL_SYSTEM_USER_ID)))
             && $this->isVisible($user);
     }
 

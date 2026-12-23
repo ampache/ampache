@@ -28,6 +28,7 @@ namespace Ampache\Repository;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\User;
@@ -181,6 +182,15 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
 
             $sql .= sprintf(" AND (`object_type` != 'artist' OR EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = 'artist' AND `catalog_map`.`object_id` = `collection_map`.`object_id` AND `catalog_map`.`catalog_id` IN (%s)))", $allowed);
             $params = [...$params, ...$allowedParams];
+        }
+
+        if ($userId !== null) {
+            foreach (['album', 'album_disk', 'artist', 'song', 'video', 'podcast_episode'] as $type) {
+                $condition = WithdrawnFilter::conditionFor($type, '`collection_map`.`object_id`', $userId);
+                if ($condition !== '') {
+                    $sql .= sprintf(" AND (`object_type` != '%s' OR %s)", $type, $condition);
+                }
+            }
         }
 
         $result = $this->connection->query($sql . ' ORDER BY `track`, `id`;', $params);

@@ -65,6 +65,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * `index.php#` links only open interface pages
 * Downloading through a share link needs the share and the server to allow downloads
 * With `catalog_filter`, media outside your catalogs is left out of bookmarks and collections, or refused
+* Pages, feeds, share and shout dialogs, the play queue and history lists leave out items you cannot see
+* RSS feeds for a disabled or catalog-filtered item are no longer served
 * The upload file browser only changes files when asked by Ampache's own pages
 * Shares force alphanumeric secrets in the interface
 * A transcode cache file is named `{song id}_{kbps}.{cache_target}`, one per rate, shared by every user

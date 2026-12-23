@@ -38,12 +38,12 @@ trait WithdrawableTrait
 {
     public function isEnabled(): bool
     {
-        return $this->enabled;
+        return (bool) $this->enabled;
     }
 
     public function isVisible(?User $user = null): bool
     {
-        return $this->enabled
+        return $this->isEnabled()
             || ($user instanceof User && Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $user->getId()));
     }
 }

@@ -49,6 +49,7 @@ use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Live_Stream;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\Song_Preview;
 use Ampache\Repository\Model\User;
@@ -241,6 +242,12 @@ final class RightbarView extends AbstractView
             $objectId,
             [Broadcast::class, Live_Stream::class, Podcast_Episode::class, Song::class, Song_Preview::class, Video::class]
         );
+
+        // an item queued before it was hidden, or queued through a list, is not named to this listener
+        $viewer = Core::get_global('user');
+        if ($object instanceof ShownItemInterface && !$object->isShownTo(($viewer instanceof User) ? $viewer : null)) {
+            return null;
+        }
 
         return ($object instanceof displayable_item) ? $object->get_f_link() : null;
     }

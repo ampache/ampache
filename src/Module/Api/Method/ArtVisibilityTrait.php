@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\User;
 
 /**
@@ -59,6 +60,15 @@ trait ArtVisibilityTrait
             return $list->isNew() || $list->isVisible($user);
         }
 
-        return true;
+        $item = match ($type) {
+            'artist' => $modelFactory->createArtist($objectId),
+            'video' => $modelFactory->createVideo($objectId),
+            'podcast' => new Podcast($objectId),
+            'podcast_episode' => $modelFactory->createPodcastEpisode($objectId),
+            'live_stream' => $modelFactory->createLiveStream($objectId),
+            default => null,
+        };
+
+        return $item === null || $item->isNew() || $item->isShownTo($user);
     }
 }

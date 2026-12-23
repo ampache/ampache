@@ -673,7 +673,8 @@ final readonly class PlayAction implements ApplicationActionInterface
             $media instanceof WithdrawableInterface
             && !$media->isEnabled()
             && !(
-                $is_download
+                $media instanceof Song
+                && $is_download
                 && $share_id === 0
                 && $identified
                 && WithdrawnFilter::seesWithdrawn($user->getId())
