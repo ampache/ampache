@@ -161,15 +161,17 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
 
     public function getQueueId(int $userId, string $client): int
     {
-        $this->connection->query(
-            'INSERT IGNORE INTO `user_playlist_queue` (`user`, `client`) VALUES (?, ?)',
-            [$userId, $client]
-        );
+        $sql     = 'SELECT `id` FROM `user_playlist_queue` WHERE `user` = ? AND `client` = ?';
+        $queueId = $this->connection->fetchOne($sql, [$userId, $client]);
+        if ($queueId === false) {
+            $this->connection->query(
+                'INSERT IGNORE INTO `user_playlist_queue` (`user`, `client`) VALUES (?, ?)',
+                [$userId, $client]
+            );
+            $queueId = $this->connection->fetchOne($sql, [$userId, $client]);
+        }
 
-        return (int) $this->connection->fetchOne(
-            'SELECT `id` FROM `user_playlist_queue` WHERE `user` = ? AND `client` = ?',
-            [$userId, $client]
-        );
+        return (int) $queueId;
     }
 
     /**
