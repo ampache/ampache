@@ -164,11 +164,18 @@ final class GetExternalMetadataMethod implements MethodInterface
         );
 
         if (!isset($data) || !isset($libitem) || $isMissing) {
+            $code    = ErrorCodeEnum::BAD_REQUEST;
+            $message = sprintf('Bad Request: %s', $type);
+            if ($apiVersion === 8 && $isMissing) {
+                $code    = ErrorCodeEnum::NOT_FOUND;
+                $message = sprintf('Not Found: %s', $objectId);
+            }
+
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
-                    ($apiVersion === 8 && $isMissing) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST,
-                    sprintf('Bad Request: %s', $type),
+                    $code,
+                    $message,
                     self::ACTION,
                     'filter'
                 )

@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Subsonic\Handler;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Subsonic_Api;
 use Ampache\Module\Api\Subsonic_Json_Data;
@@ -39,6 +40,7 @@ use Ampache\Module\System\Core;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\Folder;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\ShownItemInterface;
@@ -50,11 +52,14 @@ use WpOrg\Requests\Requests;
 
 final class StreamingHandler implements StreamingHandlerInterface
 {
+    use ArtVisibilityTrait;
+
     public function __construct(
         private readonly SubsonicResponseHandlerInterface $responseHandler,
         private readonly Subsonic_Json_Data $subsonicJsonData,
         private readonly Subsonic_Xml_Data $subsonicXmlData,
         private readonly StreamProxyInterface $streamProxy,
+        private readonly ModelFactoryInterface $modelFactory,
     ) {}
 
     /**
@@ -201,6 +206,16 @@ final class StreamingHandler implements StreamingHandlerInterface
         if (
             !$object_id
             || empty($object_type)
+        ) {
+            $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+            return;
+        }
+
+        // a private list is answered like a missing one, its art would show what it holds
+        if (
+            in_array($object_type, ['playlist', 'search'], true)
+            && !$this->isListVisible($this->modelFactory, $object_type, $object_id, $user)
         ) {
             $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 

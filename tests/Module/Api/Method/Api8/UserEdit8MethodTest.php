@@ -51,6 +51,16 @@ class UserEdit8MethodTest extends MockeryTestCase
     private User|MockInterface|null $target;
     private UserStateTogglerInterface|MockInterface|null $toggler;
 
+    public function testAnAdminPasswordIsRefusedAgainstThePassword(): void
+    {
+        $this->target->access = 100;
+        $this->target->shouldNotReceive('update_password');
+        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::FAILED_ACCESS_CHECK, 'Access Denied', 'user_edit', 'password')->once()->andReturn('err');
+        $this->output->shouldNotReceive('success');
+
+        $this->handle(['password' => 'secret']);
+    }
+
     public function testAnEmptyValueClearsTheField(): void
     {
         $this->target->shouldReceive('update_email')->with('')->once();
@@ -65,7 +75,7 @@ class UserEdit8MethodTest extends MockeryTestCase
     {
         $this->target->shouldNotReceive('update_email');
         $this->target->shouldNotReceive('update_fullname');
-        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: email', 'user_edit', 'system')->once()->andReturn('err');
+        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: email', 'user_edit', 'email')->once()->andReturn('err');
         $this->output->shouldNotReceive('success');
 
         $this->handle(['email' => 'not-an-address', 'fullname' => 'New Name']);
@@ -74,7 +84,7 @@ class UserEdit8MethodTest extends MockeryTestCase
     public function testAnInvalidWebsiteIsRefused(): void
     {
         $this->target->shouldNotReceive('update_website');
-        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: website', 'user_edit', 'system')->once()->andReturn('err');
+        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: website', 'user_edit', 'website')->once()->andReturn('err');
 
         $this->handle(['website' => 'not a url']);
     }

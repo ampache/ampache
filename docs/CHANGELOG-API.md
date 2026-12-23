@@ -92,9 +92,21 @@
   * Accepts `limit` and `offset`
 * `playlist_folder_items` (API8)
   * JSON includes `total_count` and `md5`, as XML does
+* `user_edit`, `user_delete` (API8)
+  * A missing user answers 4704 and a protected one 4742, with `errorType` naming the parameter that named them
+  * A refused admin password change answers 4742 against `password`; a refused email or website names that parameter
+* `preference_edit` (API5, API6 and API8)
+  * A value outside the preference's list is refused with 4710 and `errorType` `value`
+* `users`, `advanced_search` type `user` (ALL)
+  * Only an admin finds accounts by email or by a private full name; for others an email filter or rule finds nothing
+* `user`, `user_edit`, `get_lyrics` (API8): a missing object answers 4704 `Not Found` against the parameter that named it
 
 ### Fixed (860000)
 
+* `stats` (ALL)
+  * Another user's lists, and the server-wide `recent`, leave out what is outside your catalogs
+* `stats` (API4)
+  * An unknown `user_id` reads your own stats instead of the whole server's
 * `podcast_episodes` (API4)
   * `sort` and `cond` are applied again
 * `catalogs` (API6, API8)
@@ -263,6 +275,22 @@
   * Custom song metadata with a field name that is not a valid XML name, like `~length`, no longer breaks the response
 * `toggle_follow` (API4, API5, API6 and API8)
   * The success message gives the id of the user followed or unfollowed, not your own
+* `stats` (ALL): `type=playlist` no longer lists another user's private playlists, and `total_count` matches
+* `get_art`, Subsonic `getCoverArt`, Jellyfin images: the art of another user's private playlist or smartlist is refused
+* `artist_albums`, `artist_songs`, `album_songs` (ALL): a hidden artist or album answers like a missing one
+* Subsonic and OpenSubsonic `getAlbumList`, `getAlbumList2`, `getStarred`, `getStarred2`: only the caller's catalogs
+* Jellyfin: disabled songs and albums are not played, marked played or suggested as similar
+* `rate`, `flag` (ALL): `type=stream` answers as a bad type instead of failing
+* `album`, `albums`, `album_disk`, `album_disks`, `artist` (API6 and API8): `include` listing more than `songs` returns the songs
+* `catalog_add` (API8): creates `beets` and `beetsremote` catalogs, `beetsremote` without a username and password
+* `playlist_remove` (API8): removes only the item of the requested type
+* `now_playing` (API8): `total_count` counts the whole list, not the page
+* `smartlist` (API8): reading its items keeps its creation date
+* `play_queue` (API8): reading it no longer writes to the database
+* `bookmark_delete` (API8): names the deleted bookmark by its own id
+* XML answers are shown in the browser instead of downloaded
+* `playlist_folder_add`, `playlist_folder_create`, `playlist_folder_edit` (API8): a huge `sort_order` no longer fails the request
+* Docs: error codes, optional parameters, `user_create`, every type `rate`, `flag`, `stats`, `index` and `advanced_search` accept, and `total_count`/`md5` on every API8 list
 
 ## API 8.5.0
 

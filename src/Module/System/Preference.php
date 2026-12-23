@@ -1579,7 +1579,7 @@ class Preference extends database_object
             'generated_art_template' => 'Drawn artwork template',
             'geolocation' => 'Allow Geolocation',
             'gmaps_api_key' => 'Google Maps API key',
-            'googleanalytics_tracking_id' => 'Google Analytics Tracking ID',
+            'googleanalytics_tracking_id' => 'Google Analytics 4 Measurement ID (G-XXXXXXXXXX)',
             'headphones_api_key' => 'Headphones API key',
             'headphones_api_url' => 'Headphones URL',
             'hide_genres' => 'Hide the Genre column in browse table rows',

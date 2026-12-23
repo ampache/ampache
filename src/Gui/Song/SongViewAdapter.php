@@ -359,7 +359,10 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
                 ($bitrate > 0) ? new HeaderChip(sprintf('%d kbps', $bitrate), true, title: T_('Bitrate')) : null,
                 $this->getLicenseChip(),
             ),
-            tags: HeaderChip::genres($this->song->get_tags(), $this->configContainer->getWebPath() . '/browse.php?action=tag&type=song&show_tag='),
+            tags: HeaderChip::tags(
+                $this->song->get_tags(),
+                $this->configContainer->getWebPath() . '/browse.php?action=tag&type=song&show_tag='
+            ),
             rating: $this->getRating(),
             userflag: $this->getUserFlags(),
             globalRating: Rating::show_global_rating($this->song->getId(), 'song'),

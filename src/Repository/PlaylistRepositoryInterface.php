@@ -62,9 +62,9 @@ interface PlaylistRepositoryInterface extends PlaylistObjectRepositoryInterface
     public function deleteTrackByNumber(Playlist $playlist, int $track): void;
 
     /**
-     * Removes one entry by the id of the object it points at
+     * Removes one entry by the id and type of the object it points at
      */
-    public function deleteTrackByObjectId(Playlist $playlist, int $objectId): void;
+    public function deleteTrackByObjectId(Playlist $playlist, int $objectId, string $objectType): void;
 
     /**
      * Reads the playlists a user may add items to: the ones they own, plus the ones naming them as a

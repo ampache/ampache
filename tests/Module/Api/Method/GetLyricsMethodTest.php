@@ -45,13 +45,13 @@ class GetLyricsMethodTest extends MockeryTestCase
 
     // the web lyrics refuse a song the caller is not shown, so the api must not hand its text out either
     /**
-     * @return array<string, array{0: int, 1: int}>
+     * @return array<string, array{0: int, 1: int, 2: string}>
      */
     public static function refusedCodeProvider(): array
     {
         return [
-            'api8 says not found' => [8, ErrorCodeEnum::NOT_FOUND],
-            'api6 keeps bad request' => [6, ErrorCodeEnum::BAD_REQUEST],
+            'api8 says not found' => [8, ErrorCodeEnum::NOT_FOUND, 'Not Found: 666'],
+            'api6 keeps bad request' => [6, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: 666'],
         ];
     }
 
@@ -87,7 +87,7 @@ class GetLyricsMethodTest extends MockeryTestCase
     }
 
     #[DataProvider('refusedCodeProvider')]
-    public function testHandleRefusesASongTheCallerIsNotShown(int $apiVersion, int $code): void
+    public function testHandleRefusesASongTheCallerIsNotShown(int $apiVersion, int $code, string $message): void
     {
         $output   = $this->mock(ApiOutputInterface::class);
         $response = $this->mock(ResponseInterface::class);
@@ -112,7 +112,7 @@ class GetLyricsMethodTest extends MockeryTestCase
             ->never();
 
         $output->shouldReceive('error')
-            ->with($apiVersion, $code, 'Bad Request: 666', GetLyricsMethod::ACTION, 'filter')
+            ->with($apiVersion, $code, $message, GetLyricsMethod::ACTION, 'filter')
             ->once()
             ->andReturn('some-error');
 

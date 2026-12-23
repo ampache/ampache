@@ -44,8 +44,12 @@ final class WantedScanCommand extends AbstractWantedCommand
         );
     }
 
-    public function execute(): void
+    public function execute(): int
     {
-        $this->scanFavorites($this->scanner, $this->userRepository, (string) $this->values()['user']);
+        if (!$this->scanFavorites($this->scanner, $this->userRepository, (string) $this->values()['user'])) {
+            return 1;
+        }
+
+        return 0;
     }
 }

@@ -123,7 +123,16 @@ final class EditObjectAction extends AbstractEditAction
         ) {
             // an uploader may not re-file their own item onto another account, so the ownership and parent keys are dropped
             $requested = $data;
-            unset($data['user'], $data['user_upload'], $data['artist'], $data['artist_name'], $data['album'], $data['album_name'], $data['catalog']);
+            unset(
+                $data['user'],
+                $data['user_upload'],
+                $data['artist'],
+                $data['artist_name'],
+                $data['album_artist_name'],
+                $data['album'],
+                $data['album_name'],
+                $data['catalog']
+            );
             // mbid and mbid_group identify the item, so a forged one could slip a rename past the guard below
             $data['mbid'] = $libitem->mbid;
             unset($data['size']);
@@ -136,11 +145,18 @@ final class EditObjectAction extends AbstractEditAction
             // a new name is looked up as Artist::update will, mbid first: a match not theirs takes their songs
             $name = trim((string) ($data['name'] ?? ''));
             if ($libitem instanceof Artist && $name !== '' && $name !== (string) $libitem->get_fullname()) {
-                $match = (int) Artist::check(Catalog::trim_prefix($name)['string'], $libitem->mbid, null, true);
+                $new_name = Catalog::trim_prefix($name)['string'];
+                $match    = (int) Artist::check($new_name, $libitem->mbid, null, true);
                 if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
+                    // the match may come through the mbid alone, and then no artist goes by that name
+                    $message = T_('That MusicBrainz ID belongs to another artist');
+                    if ((int) Artist::check($new_name, '', null, true) > 0) {
+                        $message = T_('That name already exists');
+                    }
+
                     $response = $this->responseFactory->createResponse(409)
                         ->withHeader('Content-Type', 'text/plain; charset=UTF-8');
-                    $response->getBody()->write(T_('That name already exists'));
+                    $response->getBody()->write($message);
 
                     return $response;
                 }
@@ -169,9 +185,15 @@ final class EditObjectAction extends AbstractEditAction
             $feedUrl = $data['feed'] ?? '';
 
             if (filter_var($feedUrl, FILTER_VALIDATE_URL)) {
+                // a website left out or not a url keeps the one the podcast has
+                $website = filter_var(urldecode($data['website'] ?? ''), FILTER_VALIDATE_URL);
+                if ($website === false) {
+                    $website = $libitem->getWebsite();
+                }
+
                 $libitem->setTitle($data['title'] ?? $libitem->getTitle())
                     ->setFeedUrl($feedUrl)
-                    ->setWebsite(filter_var(urldecode($data['website']), FILTER_VALIDATE_URL) ?: $libitem->getWebsite())
+                    ->setWebsite($website)
                     ->setDescription($data['description'] ?? $libitem->getDescription())
                     ->setLanguage($data['language'] ?? $libitem->getLanguage())
                     ->setGenerator($data['generator'] ?? $libitem->getGenerator())

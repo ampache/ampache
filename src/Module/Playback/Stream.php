@@ -475,12 +475,12 @@ class Stream
         $sql .= "WHERE `np`.`object_type` IN ('song', 'video') AND `np`.`expire` > ? ";
         $params[] = time();
 
-        // We need to check only for users which have allowed view of personal info
-        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN) && Core::get_global('user') instanceof User) {
-            $current_user = Core::get_global('user')->getId();
+        // the public now playing page and feed have no user, they only show those who share it
+        $viewerId = Core::get_global('user')?->getId() ?? -1;
+        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN)) {
             // same lookup through `preference`.`id`; the optimizer materializes the old form into a full table scan once now_playing grows
             $sql .= "AND (`np`.`user` IN (SELECT `user_preference`.`user` FROM `preference` INNER JOIN `user_preference` ON `user_preference`.`preference` = `preference`.`id` WHERE `preference`.`name` = 'allow_personal_info_now' AND `user_preference`.`value` = '1') OR `np`.`user` = ?) ";
-            $params[] = $current_user;
+            $params[] = $viewerId;
         }
 
         $sql .= "ORDER BY `np`.`expire` DESC";
@@ -488,8 +488,18 @@ class Stream
 
         $db_results = Dba::read($sql, $params);
         $results    = [];
-        $viewerId   = Core::get_global('user')?->getId() ?? -1;
+        $listed     = [];
         while ($row = Dba::fetch_assoc($db_results)) {
+            // a client that streams and reports a play leaves two rows: show one, with the client's state
+            $key  = $row['user'] . '-' . $row['object_type'] . '-' . $row['object_id'];
+            $slot = $listed[$key] ?? null;
+            if ($slot !== null) {
+                // the row already listed stays, unless this one alone carries the client's state
+                if ($results[$slot]['state'] !== null || !isset($row['state'])) {
+                    continue;
+                }
+            }
+
             $className = ObjectTypeToClassNameMapper::map($row['object_type']);
             /** @var Song|Video $media */
             $media = new $className($row['object_id']);
@@ -503,7 +513,7 @@ class Stream
                     continue;
                 }
 
-                $results[] = [
+                $entry = [
                     'media' => $media,
                     'client' => $client,
                     'agent' => (string) ($row['agent'] ?? ''),
@@ -512,6 +522,12 @@ class Stream
                     'playback_rate' => (isset($row['playback_rate'])) ? (float) $row['playback_rate'] : null,
                     'state' => (isset($row['state'])) ? (string) $row['state'] : null,
                 ];
+                if ($slot === null) {
+                    $listed[$key] = count($results);
+                    $results[]    = $entry;
+                } else {
+                    $results[$slot] = $entry;
+                }
             }
         }
 

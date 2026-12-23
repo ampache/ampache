@@ -172,10 +172,11 @@ final class BookmarkDeleteMethod implements MethodInterface
             );
         }
 
-        $this->bookmarkRepository->delete((int) current($find));
+        $bookmarkId = (int) current($find);
+        $this->bookmarkRepository->delete($bookmarkId);
 
         $response->getBody()->write(
-            $output->success($apiVersion, 'Deleted Bookmark: ' . $objectId)
+            $output->success($apiVersion, 'Deleted Bookmark: ' . $bookmarkId)
         );
 
         return $response;

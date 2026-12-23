@@ -32,6 +32,7 @@ use Ampache\Module\Api\Subsonic\Handler\StreamingHandler;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Playback\StreamProxyInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use DI\Container;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -64,8 +65,8 @@ class SubsonicVideoStreamTest extends MockeryTestCase
         $streamProxy->shouldReceive('getRequestHeaders')->andReturn([]);
 
         $subject = $openSubsonic
-            ? new OpenSubsonicStreamingHandler($responseHandler, $this->mock(OpenSubsonic_Json_Data::class), $this->mock(OpenSubsonic_Xml_Data::class), $streamProxy)
-            : new StreamingHandler($responseHandler, $this->mock(Subsonic_Json_Data::class), $this->mock(Subsonic_Xml_Data::class), $streamProxy);
+            ? new OpenSubsonicStreamingHandler($responseHandler, $this->mock(OpenSubsonic_Json_Data::class), $this->mock(OpenSubsonic_Xml_Data::class), $streamProxy, $this->mock(ModelFactoryInterface::class))
+            : new StreamingHandler($responseHandler, $this->mock(Subsonic_Json_Data::class), $this->mock(Subsonic_Xml_Data::class), $streamProxy, $this->mock(ModelFactoryInterface::class));
 
         $user              = $this->mock(User::class);
         $user->id          = 1;

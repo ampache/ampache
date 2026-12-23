@@ -43,7 +43,7 @@ final class PrintDuplicatesCommand extends Command
             ->usage('<bold>  print:duplicates</end> ## ' . T_('Possible Duplicate Albums') . '<eol/>');
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         $values     = $this->values();
         $interactor = $this->io();
@@ -55,7 +55,7 @@ final class PrintDuplicatesCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         $user = $this->modelFactory->createUser(-1);
@@ -130,6 +130,8 @@ final class PrintDuplicatesCommand extends Command
         }
 
         print_r("\n" . T_('Done') . "\n");
+
+        return 0;
     }
 
     #[Override]

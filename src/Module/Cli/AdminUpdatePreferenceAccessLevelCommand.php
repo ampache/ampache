@@ -46,10 +46,10 @@ final class AdminUpdatePreferenceAccessLevelCommand extends Command
             ->usage('<bold>  admin:updatePreferenceAccessLevel --level admin</end> <comment> ## ' . T_('Update Preference Access Level') . '<eol/>');
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -92,7 +92,11 @@ final class AdminUpdatePreferenceAccessLevelCommand extends Command
                 "\n" . T_('Error'),
                 true
             );
+
+            return 1;
         }
+
+        return 0;
     }
 
     #[Override]

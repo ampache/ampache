@@ -431,7 +431,13 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                     Stats::delete((int) $_REQUEST['activity_id']);
                 }
 
-                $results['recently_played'] = $this->createRecentlyPlayedView($user, $user->id ?: -1, false)->render();
+                $results['recently_played'] = RecentlyPlayedView::load(
+                    $this->statsListBuilder,
+                    $user,
+                    RecentlyPlayedMode::played(),
+                    $user->id ?: -1,
+                    false
+                )->render();
                 break;
             case 'ignore_update':
                 // The ajax entry point has no gatekeeper, so repeat the admin gate update.php's clear action applies
@@ -450,7 +456,13 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
                 $user_id = (isset($_REQUEST['user_id']))
                     ? (int) $this->requestParser->getFromRequest('user_id')
                     : ($user->id ?: -1);
-                $results['recently_played'] = $this->createRecentlyPlayedView($user, $user_id, isset($_REQUEST['user_only']))->render();
+                $results['recently_played'] = RecentlyPlayedView::load(
+                    $this->statsListBuilder,
+                    $user,
+                    RecentlyPlayedMode::played(),
+                    $user_id,
+                    isset($_REQUEST['user_only'])
+                )->render();
                 break;
             case 'dashboard_newest':
             case 'dashboard_popular':
@@ -639,27 +651,6 @@ final readonly class IndexAjaxHandler implements AjaxHandlerInterface
             Stream_Playlist::check_autoplay_next(),
             Stream_Playlist::check_autoplay_append(),
             Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER) && AmpConfig::get('ratings')
-        );
-    }
-
-    /**
-     * The home page and the stats page share this list; `home_recently_played_all` decides which one.
-     */
-    private function createRecentlyPlayedView(User $user, int $userId, bool $userOnly): RecentlyPlayedView
-    {
-        $allTypes = (bool) AmpConfig::get('home_recently_played_all');
-        $data     = ($allTypes)
-            ? $this->statsListBuilder->plays($userId, 'stream', null, $userOnly)
-            : $this->statsListBuilder->plays($userId, 'stream', 'song', $userOnly);
-        RecentlyPlayedView::warm($data);
-
-        return new RecentlyPlayedView(
-            ($allTypes) ? RecentlyPlayedMode::ALL_TYPES : RecentlyPlayedMode::SONGS,
-            $data,
-            $user,
-            $userId,
-            $userOnly,
-            AmpConfig::get_web_path()
         );
     }
 

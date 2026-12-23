@@ -37,6 +37,7 @@ use Ampache\Module\Playback\Stream_Url;
 use Ampache\Module\Playback\User_Playlist;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Repository\Model\Media;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 
@@ -298,7 +299,7 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
                 $position       = max(0, min($position, (int) $media->time));
                 $playqueue_time = (int) User::get_user_data($user->id, 'playqueue_time', 0)['playqueue_time'];
                 // wait a few seconds before smashing out play times
-                if ($playqueue_time < ($time - 2)) {
+                if ($playqueue_time < ($time - 2) && $media instanceof ShownItemInterface && $media->isShownTo($user)) {
                     $previous = Stats::get_last_play($user_id, $client);
                     $type     = Subsonic_Api::getAmpacheType($current);
                     // long pauses might cause your now_playing to hide
@@ -397,7 +398,7 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
                 $prev_date = $previous['date'];
                 $type      = Subsonic_Api::getAmpacheType($sub_id);
                 $media     = Subsonic_Api::getAmpacheObject((string) $sub_id);
-                if (!$media instanceof Media || !isset($media->time) || !isset($media->id)) {
+                if (!$media instanceof Media || !$media instanceof ShownItemInterface || !$media->isShownTo($user) || !isset($media->time) || !isset($media->id)) {
                     continue;
                 }
 

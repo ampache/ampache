@@ -101,7 +101,11 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
 
     public function testAnAlbumArtistNameCreatesTheArtistTheAlbumMovesTo(): void
     {
-        new Album($this->album)->update($this->albumForm(['album_artist' => '-1', 'artist_name' => 'Never Seen']));
+        // a typed artist ('Add New', or the search that replaces a long select) posts its name and no id
+        $form = $this->albumForm(['album_artist_name' => 'Never Seen']);
+        unset($form['album_artist']);
+
+        new Album($this->album)->update($form);
 
         self::assertSame(
             (int) $this->value("SELECT `id` FROM `artist` WHERE `name` = 'Never Seen'"),
@@ -180,6 +184,14 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
         );
     }
 
+    public function testANewAlbumVersionMarksItsSongsUpdated(): void
+    {
+        new Album($this->album)->update($this->albumForm(['version' => 'Deluxe']));
+
+        // a version is part of the album like its name, so its songs count as changed
+        self::assertGreaterThan(0, $this->value('SELECT `update_time` FROM `song` WHERE `id` = ' . $this->song));
+    }
+
     public function testANewAlbumYearReachesItsSongs(): void
     {
         new Album($this->album)->update($this->albumForm(['year' => '1999']));
@@ -206,6 +218,11 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame(
             [$other],
             self::$pdo->query("SELECT `object_id` FROM `album_map` WHERE `object_type` = 'album' AND `album_id` = " . $this->album)->fetchAll(PDO::FETCH_COLUMN)
+        );
+        // the album is listed under its new artist, and no longer under the old one
+        self::assertSame(
+            [$other],
+            self::$pdo->query("SELECT `artist_id` FROM `artist_map` WHERE `object_type` = 'album' AND `object_id` = " . $this->album)->fetchAll(PDO::FETCH_COLUMN)
         );
         // the song keeps the artist it is credited to
         self::assertSame([$this->artist], $this->songArtists($this->song));

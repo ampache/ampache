@@ -68,7 +68,10 @@ final class ArtistSongs3Method implements MethodInterface
         int $apiVersion,
     ): ResponseInterface {
         $artist  = new Artist((int) $input['filter']);
-        $results = $this->songRepository->getByArtist($artist->id);
+        $results = [];
+        if ($artist->isNew() === false && $artist->isShownTo($user)) {
+            $results = $this->songRepository->getByArtist($artist->id);
+        }
 
         // Set the offset
         $output->setOffset($apiVersion, $input['offset'] ?? 0);

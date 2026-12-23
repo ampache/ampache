@@ -27,6 +27,7 @@ namespace Ampache\Gui\User;
 
 use Ampache\Gui\View\AbstractView;
 use Ampache\Module\System\Core;
+use Ampache\Module\Util\ObjectTypeLabel;
 use Ampache\Repository\Model\Broadcast;
 use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\LibraryItemEnum;
@@ -60,7 +61,7 @@ final class PlayQueuesView extends AbstractView
     {
         $type = (string) $row['object_type'];
         if ($type === 'random') {
-            return $this->e(T_('Random') . ' (' . $row['random_type'] . ')');
+            return $this->e(T_('Random') . ' (' . ObjectTypeLabel::get((string) $row['random_type']) . ')');
         }
 
         if ($type === 'democratic') {

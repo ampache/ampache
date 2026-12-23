@@ -48,7 +48,7 @@ final class HtaccessCommand extends Command
             );
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         $interactor = $this->io();
         $execute    = $this->values()['execute'] === true;
@@ -58,7 +58,7 @@ final class HtaccessCommand extends Command
         if (!$execute) {
             $this->showHelp();
 
-            return;
+            return 0;
         }
 
         $public_dir = __DIR__ . '/../../../public';
@@ -85,7 +85,7 @@ final class HtaccessCommand extends Command
                     true
                 );
 
-                return;
+                return 1;
             }
         }
 
@@ -105,7 +105,7 @@ final class HtaccessCommand extends Command
                     true
                 );
 
-                return;
+                return 1;
             }
         }
 
@@ -114,6 +114,8 @@ final class HtaccessCommand extends Command
             T_('Success'),
             true
         );
+
+        return 0;
     }
 
     #[Override]

@@ -52,9 +52,9 @@ final class ExportCatalogCommand extends Command
     public function execute(
         string $file,
         string $format,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor   = $this->io();
@@ -72,7 +72,7 @@ final class ExportCatalogCommand extends Command
                     true
                 );
 
-                return;
+                return 1;
             }
         }
 
@@ -89,13 +89,15 @@ final class ExportCatalogCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         $interactor->ok(
             sprintf(T_('Exported catalog metadata to %s'), $file),
             true
         );
+
+        return 0;
     }
 
     #[Override]

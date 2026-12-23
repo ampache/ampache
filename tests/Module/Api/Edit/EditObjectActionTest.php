@@ -80,6 +80,7 @@ class EditObjectActionTest extends TestCase
         yield 'owner of a song' => ['user_upload'];
         yield 'artist id' => ['artist'];
         yield 'artist name' => ['artist_name'];
+        yield 'album artist name' => ['album_artist_name'];
         yield 'album id' => ['album'];
         yield 'album name' => ['album_name'];
         yield 'catalog' => ['catalog'];
@@ -656,6 +657,27 @@ class EditObjectActionTest extends TestCase
                 $this->createRequest(['type' => 'catalog_row', 'id' => '666'], ['id' => '666']),
                 $this->createGatekeeper()
             )
+        );
+    }
+
+    public function testRunSavesAPodcastPostedWithoutAWebsite(): void
+    {
+        $libitem = $this->createMock(Podcast::class);
+        $this->libraryItemLoader->method('load')->willReturn($libitem);
+
+        $libitem->method('setTitle')->willReturnSelf();
+        $libitem->method('setFeedUrl')->willReturnSelf();
+        $libitem->method('getWebsite')->willReturn('https://example.org');
+        $libitem->expects(static::once())->method('setWebsite')->with('https://example.org')->willReturnSelf();
+        $libitem->method('setDescription')->willReturnSelf();
+        $libitem->method('setLanguage')->willReturnSelf();
+        $libitem->method('setGenerator')->willReturnSelf();
+        $libitem->method('setCopyright')->willReturnSelf();
+        $libitem->expects(static::once())->method('save');
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'podcast_row', 'id' => '666'], ['id' => '666', 'feed' => 'https://example.org/feed.xml']),
+            $this->createGatekeeper()
         );
     }
 

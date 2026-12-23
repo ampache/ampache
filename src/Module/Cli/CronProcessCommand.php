@@ -51,10 +51,10 @@ final class CronProcessCommand extends Command
         parent::__construct('run:cronProcess', T_('Run the cron process'));
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -67,7 +67,7 @@ final class CronProcessCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         $start_time = time();
@@ -151,6 +151,8 @@ final class CronProcessCommand extends Command
             T_('Time') . ": " . date('i:s', $time_diff),
             true
         );
+
+        return 0;
     }
 
     #[Override]

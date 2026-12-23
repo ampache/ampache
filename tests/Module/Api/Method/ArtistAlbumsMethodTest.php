@@ -118,6 +118,10 @@ class ArtistAlbumsMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $artist->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnTrue();
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)
@@ -205,6 +209,10 @@ class ArtistAlbumsMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $artist->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnTrue();
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)
@@ -265,6 +273,44 @@ class ArtistAlbumsMethodTest extends MockeryTestCase
                 $user,
                 $apiVersion
             )
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleThrowsIfArtistIsHidden(int $apiVersion): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+        $artist     = $this->mock(Artist::class);
+
+        $objectId = 666;
+
+        $this->modelFactory->shouldReceive('createArtist')
+            ->with($objectId)
+            ->once()
+            ->andReturn($artist);
+        $artist->shouldReceive('isNew')
+            ->withNoArgs()
+            ->once()
+            ->andReturnFalse();
+        // withdrawn or outside the caller's catalogs answers like a missing id, not with an empty list
+        $artist->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnFalse();
+
+        $this->expectException(ResultEmptyException::class);
+        $this->expectExceptionMessage((string) $objectId);
+
+        $this->subject->handle(
+            $gatekeeper,
+            $response,
+            $output,
+            ['filter' => (string) $objectId, 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
         );
     }
 

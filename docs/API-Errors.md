@@ -6,7 +6,7 @@ The structured error format below applies to API versions 5, 6 and 8 (8 is the c
 
 A structured error has the following parts:
 
-* errorCode: numeric code
+* errorCode: numeric code, sent as a string in JSON (e.g. `"4704"`)
 * errorAction: method that caused the error
 * errorType: further information such as the type of data missing or access level required
 * errorMessage: error message (US English string, Ampache 6.4.0+)

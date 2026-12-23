@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Gui\Preferences\PreferenceChoiceProviderInterface;
+use Ampache\Gui\Preferences\PreferenceSubject;
 use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
@@ -37,6 +39,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -44,16 +47,24 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class PreferenceEditMethod implements MethodInterface
 {
+    use PreferenceChoiceTrait;
+
     public const string ACTION = 'preference_edit';
 
     public const string REST_ACTION = 'preferences_edit';
 
+    private PreferenceChoiceProviderInterface $choiceProvider;
     private PrivilegeCheckerInterface $privilegeChecker;
+    private UserRepositoryInterface $userRepository;
 
     public function __construct(
         PrivilegeCheckerInterface $privilegeChecker,
+        PreferenceChoiceProviderInterface $choiceProvider,
+        UserRepositoryInterface $userRepository,
     ) {
         $this->privilegeChecker = $privilegeChecker;
+        $this->choiceProvider   = $choiceProvider;
+        $this->userRepository   = $userRepository;
     }
 
     /**
@@ -109,6 +120,33 @@ final class PreferenceEditMethod implements MethodInterface
             }
         }
 
+        $prefName = (string) $input['filter'];
+        $subject  = PreferenceSubject::ownPreferences($user);
+        if ($all || $default) {
+            $subject = PreferenceSubject::serverPreferences($user);
+        }
+
+        [$listedValue, $refused] = $this->listedValue(
+            $this->choiceProvider,
+            $this->userRepository,
+            $subject,
+            $prefName,
+            (string) $input['value']
+        );
+        if ($refused !== null) {
+            $response->getBody()->write(
+                $output->error(
+                    $apiVersion,
+                    ErrorCodeEnum::BAD_REQUEST,
+                    sprintf('Bad Request: %s', $refused),
+                    self::ACTION,
+                    'value'
+                )
+            );
+
+            return $response;
+        }
+
         // fix preferences that are missing for user
         Preference::fix_user_preferences($user->getId());
 
@@ -117,7 +155,6 @@ final class PreferenceEditMethod implements MethodInterface
             ? User::INTERNAL_SYSTEM_USER_ID
             : $user->getId();
 
-        $prefName   = (string) $input['filter'];
         $preference = Preference::get($prefName, $userId);
         if (empty($preference)) {
             throw new ResultEmptyException(
@@ -126,7 +163,7 @@ final class PreferenceEditMethod implements MethodInterface
         }
 
         // a value must fit the preference type, and a boolean is stored as 0 or 1
-        $value = $input['value'];
+        $value = $listedValue;
         if ($preference[0]['type'] === 'integer') {
             $value = filter_var($value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
         } elseif ($preference[0]['type'] === 'boolean') {

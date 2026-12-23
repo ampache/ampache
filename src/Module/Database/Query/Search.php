@@ -901,7 +901,6 @@ class Search extends playlist_object
             ];
         }
 
-        $this->date = time();
         $this->set_last($count ?: count($results), 'last_count');
         $this->set_last((int) ($duration ?: self::get_total_duration($results)), 'last_duration');
 
@@ -2392,12 +2391,16 @@ class Search extends playlist_object
      */
     private function _get_types_user(): array
     {
-        return [
+        $rule_type = [
             $this->_get_rule_text('name', T_('Name')),
             $this->_get_rule_text('username', T_('Username')),
             $this->_get_rule_text('fullname', T_('Full Name')),
-            $this->_get_rule_text('email', T_('E-mail'))
         ];
+        if (UserQuery::isAdmin($this->search_user->getId())) {
+            $rule_type[] = $this->_get_rule_text('email', T_('E-mail'));
+        }
+
+        return $rule_type;
     }
 
     /**

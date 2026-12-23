@@ -88,13 +88,26 @@ class NamedItemRuleDatabaseTest extends SearchDatabaseTestCase
         }
 
         $users = [
-            'a' => ['alpha', 'Alice A', 'alpha@example.org'],
-            'b' => ['bravo', 'Bee Bee', 'beta@example.com'],
-            'c' => ['charlie', '', 'gamma@example.com'],
+            'a' => ['alpha', 'Alice A', 'alpha@example.org', 1],
+            'b' => ['bravo', 'Bee Bee', 'beta@example.com', 0],
+            'c' => ['charlie', '', 'gamma@example.com', 0],
         ];
-        foreach ($users as $label => [$username, $fullname, $email]) {
-            self::$ids['user'][$label] = self::insert('user', ['username' => $username, 'fullname' => $fullname, 'email' => $email, 'password' => 'x', 'access' => 25, 'disabled' => 0, 'create_date' => time()]);
+        foreach ($users as $label => [$username, $fullname, $email, $public]) {
+            self::$ids['user'][$label] = self::insert('user', ['username' => $username, 'fullname' => $fullname, 'fullname_public' => $public, 'email' => $email, 'password' => 'x', 'access' => 25, 'disabled' => 0, 'create_date' => time()]);
         }
+    }
+
+    public function testANonAdminFindsAPublicFullName(): void
+    {
+        self::assertSame([self::$ids['user']['a']], $this->search('user', 'fullname', 'contain', 'Alice'));
+        self::assertSame([self::$ids['user']['a']], $this->search('user', 'name', 'contain', 'Alice'));
+    }
+
+    public function testANonAdminFindsNoUserByEmailOrPrivateFullName(): void
+    {
+        self::assertSame([], $this->search('user', 'name', 'contain', 'gamma@'));
+        self::assertSame([], $this->search('user', 'email', 'end', '.com'));
+        self::assertSame([], $this->search('user', 'fullname', 'contain', 'Bee'));
     }
 
     /**
@@ -105,6 +118,11 @@ class NamedItemRuleDatabaseTest extends SearchDatabaseTestCase
     {
         if (str_starts_with($input, '@')) {
             $input = (string) self::$ids[$type][substr($input, 1)];
+        }
+
+        // the user rules read the email and private full names, which only an admin searches
+        if ($type === 'user') {
+            $this->admin = true;
         }
 
         $got = array_values(array_unique($this->search($type, $rule, $operator, $input)));

@@ -37,6 +37,7 @@ final class ObjectHeaderView extends AbstractView
     /**
      * @param list<HeaderChip> $chips
      * @param list<HeaderChip> $tags
+     * @param list<HeaderChip> $moods
      * @param list<string> $actions rendered `<li>` contents
      */
     public function __construct(
@@ -46,6 +47,7 @@ final class ObjectHeaderView extends AbstractView
         private readonly string $breadcrumb = '',
         private readonly array $chips = [],
         private readonly array $tags = [],
+        private readonly array $moods = [],
         private readonly string $rating = '',
         private readonly string $userflag = '',
         private readonly string $globalRating = '',
@@ -107,6 +109,14 @@ final class ObjectHeaderView extends AbstractView
     public function getLinks(): string
     {
         return $this->links;
+    }
+
+    /**
+     * @return list<HeaderChip>
+     */
+    public function getMoods(): array
+    {
+        return $this->moods;
     }
 
     public function getNote(): string

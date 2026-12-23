@@ -98,6 +98,22 @@ class BeetsAlbumDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame(['Live', false, false], [$song['disksubtitle'], isset($song['rate']), isset($song['replaygain_track_gain'])]);
     }
 
+    public function testVerifyingASongKeepsTheLyricsSetByHand(): void
+    {
+        $artist = self::insert('artist', ['name' => 'Band']);
+        $album  = self::insert('album', ['name' => 'Record', 'year' => 1990, 'catalog' => 1]);
+        $disk   = self::insert('album_disk', ['album_id' => $album, 'disk' => 1, 'catalog' => 1, 'song_count' => 1]);
+        $song   = $this->song($artist, $album, $disk);
+        self::insert('song_data', ['song_id' => $song, 'lyrics' => 'Typed by hand', 'lyrics_source' => 'user']);
+
+        $catalog     = new ReflectionClass(Catalog_beets::class)->newInstanceWithoutConstructor();
+        $catalog->id = 1;
+        // beets exports its lyrics field, empty when it has none
+        $catalog->verifySong(['file' => (string) $this->value('SELECT `file` FROM `song` WHERE `id` = ' . $song), 'title' => 'Title', 'artist' => 'Band', 'album' => 'Record', 'year' => '1990', 'original_year' => '', 'disk' => '1', 'track' => '1', 'mb_artistid' => '', 'mb_releasegroupid' => '', 'release_type' => '', 'mbid' => '', 'lyrics' => '']);
+
+        self::assertSame(['Typed by hand', 'user'], array_values(self::$pdo->query('SELECT `lyrics`, `lyrics_source` FROM `song_data` WHERE `song_id` = ' . $song)->fetch(PDO::FETCH_ASSOC)));
+    }
+
     // a name was taken for an id, so "10cc" re-filed the song onto artist 10 and "1984" onto album 1984
     #[DataProvider('provideNamesThatStartWithANumber')]
     public function testVerifyingASongTwiceLeavesItWhereItWas(string $artistName, string $albumName): void

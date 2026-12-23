@@ -102,7 +102,7 @@ final class PlaylistFolderCreate8Method implements MethodInterface
         }
 
         $parentId  = $this->resolveParentId($input, $user);
-        $sortOrder = (isset($input['sort_order'])) ? (int) $input['sort_order'] : null;
+        $sortOrder = $this->readSortOrder($input);
 
         $folderId = $this->playlistFolderRepository->create($user, (string) $input['name'], $parentId, $sortOrder, $type);
         if ($folderId === null) {

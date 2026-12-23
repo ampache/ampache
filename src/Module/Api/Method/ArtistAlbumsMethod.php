@@ -93,7 +93,7 @@ final class ArtistAlbumsMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $artist = $this->modelFactory->createArtist($objectId);
-        if ($artist->isNew()) {
+        if ($artist->isNew() || !$artist->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 

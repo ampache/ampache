@@ -31,6 +31,7 @@ use Ampache\Module\Api\OpenSubsonic\OpenSubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Subsonic\Handler\StreamingHandler;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Playback\StreamProxyInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use ReflectionMethod;
 
 /** An iOS client over HTTP/2 got the whole file back for a range request (#4574) */
@@ -45,6 +46,7 @@ class SubsonicStreamRangeTest extends MockeryTestCase
             $this->mock(OpenSubsonic_Json_Data::class),
             $this->mock(OpenSubsonic_Xml_Data::class),
             $streamProxy,
+            $this->mock(ModelFactoryInterface::class),
         ));
     }
 
@@ -57,6 +59,7 @@ class SubsonicStreamRangeTest extends MockeryTestCase
             $this->mock(Subsonic_Json_Data::class),
             $this->mock(Subsonic_Xml_Data::class),
             $streamProxy,
+            $this->mock(ModelFactoryInterface::class),
         ));
     }
 

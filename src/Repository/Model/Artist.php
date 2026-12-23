@@ -989,12 +989,17 @@ class Artist extends database_object implements
         }
         $prefix      = Catalog::trim_prefix($full_name)['prefix'];
         $name        = Catalog::trim_prefix($full_name)['string'];
-        $mbid        = $data['mbid'] ?? null;
         $summary     = $data['summary'] ?? null;
         $placeformed = $data['placeformed'] ?? null;
         $yearformed  = is_numeric($data['yearformed'] ?? null) ? (int) $data['yearformed'] : null;
         $user        = is_numeric($data['user'] ?? null) ? (int) $data['user'] : null;
         $current_id  = $this->id;
+
+        // a save that does not send the mbid keeps the one it has
+        $mbid = $this->mbid;
+        if (array_key_exists('mbid', $data)) {
+            $mbid = $data['mbid'];
+        }
 
         // the form always carries the menu, so the cascade only runs when the state actually moved: a save
         // that only fixed a typo must not sweep away a song someone had turned back on by hand
@@ -1003,8 +1008,8 @@ class Artist extends database_object implements
         }
 
         // Check if name is different than the current name
+        $updated = false;
         if ($this->prefix != $prefix || $this->name != $name) {
-            $updated   = false;
             $artist_id = (int) self::check($name, $mbid, $user, true);
 
             // If you couldn't find an artist OR you found the current one, just rename it and move on
@@ -1045,7 +1050,10 @@ class Artist extends database_object implements
                 $this->getUseractivityRepository()->collectGarbage();
                 self::update_table_counts();
             } // if updated
-        } elseif ($this->mbid != $mbid) {
+        }
+
+        // a rename keeps the mbid sent with it, only a merge into another artist leaves that one's own
+        if (!$updated && $this->mbid != $mbid) {
             self::getArtistRepository()->setField($current_id, ArtistFieldEnum::MBID, $mbid);
         }
 

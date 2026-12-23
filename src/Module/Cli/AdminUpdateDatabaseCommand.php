@@ -48,7 +48,12 @@ final class AdminUpdateDatabaseCommand extends Command
 
         $this
             ->option('-e|--execute', T_('Execute the update'), 'boolval', false)
-            ->usage('<bold>  admin:updateDatabase</end> <comment> ## ' . T_('Display database update information') . '</end><eol/>');
+            ->usage(
+                '<bold>  admin:updateDatabase</end> <comment> ## '
+                . T_('Display database update information') . '</end><eol/><comment>  '
+                . T_('Exit codes: 0 up to date, 1 error, 2 updates pending (use -e|--execute)')
+                . '</end><eol/>'
+            );
     }
 
     public function execute(): int
@@ -96,11 +101,18 @@ final class AdminUpdateDatabaseCommand extends Command
             true
         );
 
+        // missing tables or columns left in place by a dry run are pending work, like a pending update
+        $exitCode = 0;
+
         // check tables
         try {
             $build   = (int) $this->updateInfoRepository->getValueByKey(UpdateInfoEnum::DB_VERSION);
             $missing = $this->updater->checkTables($execute, $build);
             if ($missing->valid()) {
+                if (!$execute) {
+                    $exitCode = 2;
+                }
+
                 $message = ($execute)
                     ? T_('Missing database tables have been created')
                     : T_('Your database is missing these tables. Use -e|--execute to recreate them');
@@ -119,6 +131,10 @@ final class AdminUpdateDatabaseCommand extends Command
 
             $missingSchema = $this->updater->checkSchema($execute, $build);
             if ($missingSchema->valid()) {
+                if (!$execute) {
+                    $exitCode = 2;
+                }
+
                 $interactor->info(
                     ($execute)
                         ? T_('Missing database columns and indexes have been created')
@@ -191,9 +207,9 @@ final class AdminUpdateDatabaseCommand extends Command
                 $updated = true;
                 try {
                     $this->updater->update($interactor);
-                } catch (UpdateException) {
+                } catch (UpdateException $error) {
                     $interactor->error(
-                        "\n" . T_('Error'),
+                        "\n" . sprintf(T_('Update failed! %s'), $error->getMessage()),
                         true
                     );
 
@@ -243,9 +259,12 @@ final class AdminUpdateDatabaseCommand extends Command
                     );
                 }
             }
+
+            // a check run by a script tells pending updates apart from a database that is up to date
+            return 2;
         }
 
-        return 0;
+        return $exitCode;
     }
 
     #[Override]

@@ -105,20 +105,14 @@ final class HomeView extends AbstractView
 
     public function getRecentlyPlayed(): string
     {
-        $userId   = $this->user?->getId() ?? -1;
-        $allTypes = (bool) AmpConfig::get('home_recently_played_all');
-        $data     = ($allTypes)
-            ? $this->statsListBuilder->plays($userId)
-            : $this->statsListBuilder->plays($userId, 'stream', 'song');
-        RecentlyPlayedView::warm($data);
+        $userId = $this->user?->getId() ?? -1;
 
-        return new RecentlyPlayedView(
-            ($allTypes) ? RecentlyPlayedMode::ALL_TYPES : RecentlyPlayedMode::SONGS,
-            $data,
+        return RecentlyPlayedView::load(
+            $this->statsListBuilder,
             $this->user,
+            RecentlyPlayedMode::played(),
             $userId,
-            false,
-            $this->webPath
+            false
         )->render();
     }
 

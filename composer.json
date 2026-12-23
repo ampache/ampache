@@ -15,7 +15,6 @@
             "ext-fileinfo": "1.0",
             "ext-gd": "1.0",
             "ext-gmp": "1.0",
-            "ext-http": "1.0",
             "ext-iconv": "1.0",
             "ext-libxml": "1.0",
             "ext-mbstring": "1.0",
@@ -147,7 +146,6 @@
     },
     "suggest": {
         "ext-gd": "Needed for image resizing and waveforms",
-        "ext-http": "Yourls plugin",
         "ext-ldap": "Needed to support ldap authentication",
         "ext-sockets": "Needed for upnp functions",
         "ext-xmlreader": "Needed for upnp functions"

@@ -52,6 +52,18 @@ class PlayHistoryQueryTest extends TestCase
         );
     }
 
+    public function testAnAdminSeesThePlaysOfUsersWhoKeepThemPrivate(): void
+    {
+        $privilegeChecker = $this->createMock(PrivilegeCheckerInterface::class);
+        $privilegeChecker->method('check')->willReturn(true);
+
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturn($privilegeChecker);
+        $GLOBALS['dic'] = $dic;
+
+        self::assertStringNotContainsString('`object_count`.`user`', PlayHistoryQuery::viewerCondition(7));
+    }
+
     public function testAShortUserListIsMatched(): void
     {
         self::assertSame('`object_count`.`user` IN (3, 5) AND ', PlayHistoryQuery::userCondition([3, 5], []));

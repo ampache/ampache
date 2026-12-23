@@ -343,7 +343,8 @@ class Stream_Playlist
                 $url['image_url'] = Art::url($art_object, $art_type, $api_session, 3);
                 //$url['album'] = $object->get_album_fullname();
                 $url['codec']     = $object->type;
-                $url['track_num'] = (string) $object->track;
+                // strict mode refuses '' as a smallint: a song with no track number never got played
+                $url['track_num'] = $object->track;
                 break;
             case LibraryItemEnum::VIDEO:
                 /** @var Video $object */
@@ -704,7 +705,7 @@ class Stream_Playlist
     public function generate_playlist(string $type, bool $redirect = false, ?string $name = '', bool $preventCaching = false): bool
     {
         if ($this->urls === []) {
-            debug_event(self::class, 'Error: Empty URL array for ' . $this->id, 2);
+            debug_event(self::class, 'Empty URL array for ' . $this->id, 4);
 
             return false;
         }

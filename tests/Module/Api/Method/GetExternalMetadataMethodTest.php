@@ -73,7 +73,7 @@ class GetExternalMetadataMethodTest extends MockeryTestCase
         $item->shouldReceive($check)->with($user)->once()->andReturnFalse();
 
         $output->shouldReceive('error')
-            ->with(8, ErrorCodeEnum::NOT_FOUND, sprintf('Bad Request: %s', $type), 'get_external_metadata', 'filter')
+            ->with(8, ErrorCodeEnum::NOT_FOUND, 'Not Found: 666', 'get_external_metadata', 'filter')
             ->once()
             ->andReturn('error');
         $response->shouldReceive('getBody')->once()->andReturn($stream);

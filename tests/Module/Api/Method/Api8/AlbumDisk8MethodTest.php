@@ -108,7 +108,7 @@ class AlbumDisk8MethodTest extends MockeryTestCase
                 $output,
                 [
                     'filter' => (string) $albumDiskId,
-                    'include' => $include,
+                    'include' => 'songs,albums',
                     'auth' => 'stringauth',
                 ],
                 $user,

@@ -26,7 +26,6 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method;
 
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
-use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
@@ -117,31 +116,33 @@ abstract class AbstractUserDeleteMethod implements MethodInterface
             ? User::get_from_id((int) $username)
             : User::get_from_username((string) $username);
 
-        // don't delete yourself or admins
-        if (
-            $deleteUser === null
-            || $deleteUser->username === $user->username
-            || $deleteUser->access >= AccessLevelEnum::ADMIN->value
-            || !$deleteUser->delete()
-        ) {
-            $code = ErrorCodeEnum::BAD_REQUEST;
-            if ($apiVersion === 8 && $deleteUser === null) {
-                $code = ErrorCodeEnum::NOT_FOUND;
-            } elseif ($apiVersion === 8 && ($deleteUser->username === $user->username || $deleteUser->access >= AccessLevelEnum::ADMIN->value)) {
-                $code = ErrorCodeEnum::FAILED_ACCESS_CHECK;
+        if ($deleteUser === null) {
+            if ($apiVersion !== 8) {
+                return $this->writeBadRequest($response, $output, $apiVersion, $username);
             }
 
-            $response->getBody()->write(
-                $output->error(
-                    $apiVersion,
-                    $code,
-                    sprintf('Bad Request: %s', $username),
-                    static::ACTION,
-                    'system'
-                )
-            );
+            return $this->writeUserNotFound($response, $output, $apiVersion, $parameter);
+        }
 
-            return $response;
+        // don't delete yourself or admins
+        if (
+            $deleteUser->username === $user->username
+            || $deleteUser->access >= AccessLevelEnum::ADMIN->value
+        ) {
+            if ($apiVersion !== 8) {
+                return $this->writeBadRequest($response, $output, $apiVersion, $username);
+            }
+
+            return $this->writeAccessDenied(
+                $response,
+                $output,
+                $apiVersion,
+                $this->userParameterName($parameter)
+            );
+        }
+
+        if (!$deleteUser->delete()) {
+            return $this->writeBadRequest($response, $output, $apiVersion, $username);
         }
 
         Catalog::count_table(CountableTableEnum::USER);

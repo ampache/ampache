@@ -50,7 +50,7 @@ final readonly class Slideshow implements SlideshowInterface
      */
     public function getCurrentSlideshow(User $user): array
     {
-        $songs  = $this->statsListBuilder->plays($user->getId(), 'stream', 'song');
+        $songs  = $this->statsListBuilder->plays($user, 'stream', 'song');
         $images = [];
         if ($songs !== []) {
             $last_song = $this->modelFactory->createSong((int) $songs[0]['object_id']);

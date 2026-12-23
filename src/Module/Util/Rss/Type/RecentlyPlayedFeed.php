@@ -53,7 +53,7 @@ final readonly class RecentlyPlayedFeed extends AbstractGenericRssFeed
     {
         $userId = $this->user?->getId();
 
-        $data = $this->statsListBuilder->plays($userId ?? -1, 'stream', 'song');
+        $data = $this->statsListBuilder->plays($this->user, 'stream', 'song');
 
         foreach ($data as $item) {
             $client = new User($item['user']);

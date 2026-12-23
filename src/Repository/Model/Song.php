@@ -2429,6 +2429,8 @@ class Song extends database_object implements
 
         // a move comes before the disk, so the disk is made on the album the song ends up on whatever order the caller sent
         $data = array_intersect_key($data, array_flip(['artist', 'artist_name', 'album', 'album_name'])) + $data;
+        // a move lands straight on the disk asked for, or the old number is left behind as an empty disk
+        $disk = (int) ($data['disk'] ?? $this->disk);
 
         foreach ($data as $key => $value) {
             //debug_event(self::class, $key . '=' . $value, 5);
@@ -2443,7 +2445,7 @@ class Song extends database_object implements
                 case 'album_name':
                     // Create new album name and id
                     $new_album_id = Album::check($this->catalog, (string) $value);
-                    $changed      = $this->_move_to_album($new_album_id) || $changed;
+                    $changed      = $this->_move_to_album($new_album_id, $disk) || $changed;
                     break;
                 case 'artist':
                     // Change artist the song is assigned to
@@ -2451,7 +2453,7 @@ class Song extends database_object implements
                     break;
                 case 'album':
                     // Change album the song is assigned to
-                    $changed = $this->_move_to_album((int) $value) || $changed;
+                    $changed = $this->_move_to_album((int) $value, $disk) || $changed;
                     break;
                 case 'disk':
                     // Check to see if it needs to be updated
@@ -2673,9 +2675,10 @@ class Song extends database_object implements
     }
 
     /**
-     * Moves this song only; the old album keeps its other songs, disks and stats, and is collected once empty
+     * Moves this song only, onto `$disk` of the new album; the old album keeps its other songs, disks and
+     * stats, and is collected once empty
      */
-    private function _move_to_album(int $new_album_id): bool
+    private function _move_to_album(int $new_album_id, int $disk): bool
     {
         $old_album_id = $this->album;
         if (
@@ -2686,7 +2689,7 @@ class Song extends database_object implements
             return false;
         }
 
-        $album_disk_id = $this->_album_disk_for($new_album_id, (int) $this->disk);
+        $album_disk_id = $this->_album_disk_for($new_album_id, $disk);
         self::_update_item('album_disk', $album_disk_id, $this->id);
         foreach (self::getSongRepository()->getParentIds($this->id, false) as $artist_id) {
             Album::add_album_map($new_album_id, 'song', $artist_id);

@@ -31,6 +31,7 @@ use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\SongRepositoryInterface;
@@ -93,7 +94,12 @@ final class AlbumSongs5Method implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $album = $this->modelFactory->createAlbum($objectId);
-        if ($album->isNew()) {
+        // a withdrawn or catalog-filtered album is refused like an id that was never there
+        if (
+            $album->isNew()
+            || !$album->isVisible($user)
+            || !Catalog::has_access($album->getCatalogId(), $user->getId())
+        ) {
             throw new ResultEmptyException((string) $objectId);
         }
 

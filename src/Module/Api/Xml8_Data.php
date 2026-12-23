@@ -1346,7 +1346,17 @@ final class Xml8_Data
      */
     public function now_playing(array $results): string
     {
-        $string = "<total_count>" . count($results) . "</total_count>\n<md5>" . md5(serialize(array_map(static fn($row): array => [$row['media']->getId(), $row['client']->getId(), $row['expire']], $results))) . "</md5>\n";
+        // a page of the list still counts the whole of it
+        $total = count($results);
+        if ($this->count > 0) {
+            $total = $this->count;
+        }
+
+        $playing = array_map(
+            static fn($row): array => [$row['media']->getId(), $row['client']->getId(), $row['expire']],
+            $results
+        );
+        $string = "<total_count>" . $total . "</total_count>\n<md5>" . md5(serialize($playing)) . "</md5>\n";
 
         foreach ($results as $now_playing) {
             $user = $now_playing['client'];

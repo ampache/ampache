@@ -36,6 +36,7 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Statistics\StatsListBuilderInterface;
+use Ampache\Module\System\Preference;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
@@ -77,6 +78,12 @@ final readonly class WrappedAction implements ApplicationActionInterface
             throw new ObjectNotFoundException('user_id');
         }
 
+        // someone else's year stays private unless they share their recent activity, as in the api stats
+        $viewer = $gatekeeper->getUser();
+        if ($user->getId() !== $viewer?->getId() && !Preference::get_by_user($user->getId(), 'allow_personal_info_recent')) {
+            throw new AccessDeniedException('Access Denied');
+        }
+
         $year = $this->requestParser->getFromRequest('year');
         if ($year === '') {
             $year = 'Y';
@@ -108,7 +115,6 @@ final readonly class WrappedAction implements ApplicationActionInterface
         ];
 
         // the figures are another listener's, so only the items the reader may see are named
-        $viewer = $gatekeeper->getUser();
         foreach ($sections as &$section) {
             $section['objectIds'] = array_values(array_filter($section['objectIds'], function (int $objectId) use ($section, $viewer): bool {
                 $item = $this->libraryItemLoader->load(LibraryItemEnum::from($section['type']), $objectId);
