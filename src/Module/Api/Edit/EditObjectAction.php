@@ -117,7 +117,16 @@ final class EditObjectAction extends AbstractEditAction
         ) {
             // an uploader may not re-file their own item onto another account, so the ownership and parent keys are dropped
             $requested = $data;
-            unset($data['user'], $data['user_upload'], $data['artist'], $data['artist_name'], $data['album'], $data['album_name'], $data['catalog']);
+            unset(
+                $data['user'],
+                $data['user_upload'],
+                $data['artist'],
+                $data['artist_name'],
+                $data['album_artist_name'],
+                $data['album'],
+                $data['album_name'],
+                $data['catalog']
+            );
             // mbid and mbid_group identify the item, so a forged one could slip a rename past the guard below
             $data['mbid'] = $libitem->mbid;
             // an album keeps its own album artist, as a missing one would leave it with no owner at all

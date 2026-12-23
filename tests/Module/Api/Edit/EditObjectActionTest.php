@@ -80,6 +80,7 @@ class EditObjectActionTest extends TestCase
         yield 'owner of a song' => ['user_upload'];
         yield 'artist id' => ['artist'];
         yield 'artist name' => ['artist_name'];
+        yield 'album artist name' => ['album_artist_name'];
         yield 'album id' => ['album'];
         yield 'album name' => ['album_name'];
         yield 'catalog' => ['catalog'];

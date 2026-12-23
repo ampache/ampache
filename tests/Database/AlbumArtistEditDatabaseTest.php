@@ -104,7 +104,11 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
 
     public function testAnAlbumArtistNameCreatesTheArtistTheAlbumMovesTo(): void
     {
-        new Album($this->album)->update($this->albumForm(['album_artist' => '-1', 'artist_name' => 'Never Seen']));
+        // a typed artist ('Add New', or the search that replaces a long select) posts its name and no id
+        $form = $this->albumForm(['album_artist_name' => 'Never Seen']);
+        unset($form['album_artist']);
+
+        new Album($this->album)->update($form);
 
         self::assertSame(
             (int) $this->value("SELECT `id` FROM `artist` WHERE `name` = 'Never Seen'"),

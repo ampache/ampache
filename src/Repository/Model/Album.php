@@ -1045,13 +1045,10 @@ class Album extends database_object implements
             self::update_enabled((bool) $data['enabled'], $this->id);
         }
 
-        // If you have created an album_artist using 'add new...' we need to create a new artist
-        if (array_key_exists('artist_name', $data) && !empty($data['artist_name'])) {
-            $album_artist = Artist::check($data['artist_name']);
-            if ($album_artist !== null) {
-                self::_update_field(AlbumFieldEnum::ALBUM_ARTIST, $album_artist, $this->id);
-                $this->album_artist = $album_artist;
-            }
+        // an album artist typed in the dialog ('Add New' or the search past SELECT_LIST_LIMIT) is created
+        $artist_name = trim((string) ($data['album_artist_name'] ?? ''));
+        if ($artist_name !== '') {
+            $album_artist = Artist::check($artist_name);
         }
 
         $current_id = $this->id;
