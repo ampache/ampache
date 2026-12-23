@@ -68,9 +68,7 @@
 ### Changed (860000)
 
 * ALL
-  * With `catalog_filter`, `album_songs`, `video` and `podcast_episode` treat media outside your catalogs as missing
-* `playlist_add`, `bookmark_create`, `collection_add` (API6 and API8)
-  * Media outside your catalogs is refused like a missing id
+  * With `catalog_filter`, media outside your catalogs is left out of lists and refused like a missing id
 * `playlist_remove_song`, `podcast_update` and `catalog_create` (API8)
   * Deprecated and still working; each is removed in **API9**
 * `collection`, `collection_create`, `collection_edit`, `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)

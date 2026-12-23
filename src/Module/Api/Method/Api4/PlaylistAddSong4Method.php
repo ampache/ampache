@@ -30,7 +30,9 @@ use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\Playlist;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -83,6 +85,13 @@ final class PlaylistAddSong4Method implements MethodInterface
 
             return $response;
         }
+        // media in a catalog the caller is filtered from is refused like a missing id
+        if (AmpConfig::get('catalog_filter') && !Catalog::has_access(new Song($song)->catalog, $user->getId())) {
+            Api4::message('error', 'Not Found', '404', $input['api_format']);
+
+            return $response;
+        }
+
         if ((AmpConfig::get('unique_playlist') || (array_key_exists('check', $input) && (int) $input['check'] == 1)) && $playlist->has_item($song)) {
             Api4::message('error', "Can't add a duplicate item when check is enabled", '400', $input['api_format']);
 

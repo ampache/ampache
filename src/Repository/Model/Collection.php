@@ -28,6 +28,7 @@ namespace Ampache\Repository\Model;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Database\database_object;
+use Ampache\Module\System\Core;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
 
@@ -341,7 +342,7 @@ class Collection extends playlist_object
     public function get_items(): array
     {
         $items = [];
-        foreach ($this->getCollectionRepository()->getItems($this->getId()) as $item) {
+        foreach ($this->getCollectionRepository()->getItems($this->getId(), Core::get_global('user')?->getId() ?? -1) as $item) {
             $type = LibraryItemEnum::tryFrom(self::normalizeType($item['object_type']));
             if ($type === null || !self::_isEnabledType($item['object_type'])) {
                 continue;
@@ -367,7 +368,7 @@ class Collection extends playlist_object
     public function get_items_by_type(): array
     {
         $grouped = [];
-        foreach ($this->getCollectionRepository()->getItems($this->getId()) as $item) {
+        foreach ($this->getCollectionRepository()->getItems($this->getId(), Core::get_global('user')?->getId() ?? -1) as $item) {
             if (!self::_isEnabledType($item['object_type'])) {
                 continue;
             }
@@ -445,7 +446,7 @@ class Collection extends playlist_object
     public function get_ordered_items(): array
     {
         $items = [];
-        foreach ($this->getCollectionRepository()->getItems($this->getId()) as $item) {
+        foreach ($this->getCollectionRepository()->getItems($this->getId(), Core::get_global('user')?->getId() ?? -1) as $item) {
             if (!self::isValidType($item['object_type']) || !self::_isEnabledType($item['object_type'])) {
                 continue;
             }
