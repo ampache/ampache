@@ -77,7 +77,7 @@ final class PluginTableView extends AbstractModuleTableView
             $rows[] = [
                 $name,
                 $this->e($plugin->_plugin->description),
-                $this->e($plugin->_plugin->categories),
+                $this->e($this->getCategoryLabel($plugin->_plugin->categories)),
                 $this->e($plugin->_plugin->version),
                 $this->e($installedVersion),
                 $this->getActionLinks($pluginName, $installedVersion, (int) $plugin->_plugin->version),
@@ -110,5 +110,31 @@ final class PluginTableView extends AbstractModuleTableView
         }
 
         return $links;
+    }
+
+    /**
+     * A known category shows in the reader's language, a third-party one as its plugin names it
+     */
+    private function getCategoryLabel(string $category): string
+    {
+        return match ($category) {
+            'avatar' => T_('Avatar'),
+            'geolocation' => T_('Location'),
+            'home' => T_('Home'),
+            'lyrics' => T_('Lyrics'),
+            'metadata' => T_('Metadata'),
+            'preview' => T_('Preview'),
+            'save_rating' => T_('Ratings'),
+            'scrobbling' => T_('Scrobbling'),
+            'share' => T_('Share'),
+            'shortener' => T_('URL Shortener'),
+            'slideshow' => T_('Slideshow'),
+            'sonic_analysis' => T_('Sonic Analysis'),
+            'stats' => T_('Statistics'),
+            'stream_control' => T_('Stream Limits'),
+            'user' => T_('User'),
+            'wanted' => T_('Wanted'),
+            default => $category,
+        };
     }
 }
