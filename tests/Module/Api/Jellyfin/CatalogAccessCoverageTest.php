@@ -32,7 +32,8 @@ use SplFileInfo;
 
 /**
  * Item ids are a plain encoding of a row id, so a handler that builds a song or an album from one has to ask
- * the caller's catalog filter itself. Sweeping the directory is what makes a handler added later say so too.
+ * itself whether the caller's catalog filter holds it and whether it was withdrawn. Sweeping the directory
+ * is what makes a handler added later say so too.
  */
 class CatalogAccessCoverageTest extends TestCase
 {
@@ -70,12 +71,12 @@ class CatalogAccessCoverageTest extends TestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('handlerProvider')]
-    public function testAHandlerThatBuildsAMediaAsksTheCatalogFilter(string $name, string $source): void
+    public function testAHandlerThatBuildsAMediaAsksWhetherTheCallerIsShownIt(string $name, string $source): void
     {
         self::assertMatchesRegularExpression(
-            '/Catalog::has_access\(|->isShownTo\(/',
+            '/->isShownTo\(/',
             $source,
-            $name . ' reaches a song or album by a forgeable id without asking the caller\'s catalog filter'
+            $name . ' reaches a song or album by a forgeable id without asking whether the caller is shown it'
         );
     }
 }
