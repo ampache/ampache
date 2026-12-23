@@ -69,8 +69,13 @@ final class PluginTableView extends AbstractModuleTableView
 
             $installedVersion = Plugin::get_plugin_version($plugin->_plugin->name);
 
+            $name = $this->e(T_($plugin->_plugin->name));
+            if ($installedVersion > 0) {
+                $name .= ' <span class="pref-badge">' . $this->e(T_('Enabled')) . '</span>';
+            }
+
             $rows[] = [
-                $this->e(T_($plugin->_plugin->name)),
+                $name,
                 $this->e($plugin->_plugin->description),
                 $this->e($plugin->_plugin->categories),
                 $this->e($plugin->_plugin->version),

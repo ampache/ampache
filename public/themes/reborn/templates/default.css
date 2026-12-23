@@ -4767,21 +4767,11 @@ table.preferences td {
 
 /* filtering hides rows rather than removing them, and `nth-child` counts what it cannot see, so the
    stripes are painted from a class the filter maintains */
-table.preferences.striped-rows tbody tr.pref-row {
+[data-preferences-scope] table.striped-rows tbody tr.pref-row {
     background-color: transparent;
 }
 
-table.preferences tbody tr.pref-row-odd {
-    background-color: color-mix(in srgb, var(--amp-muted) 12%, transparent);
-}
-
-/* filtering hides rows rather than removing them, and `nth-child` counts what it cannot see, so the
-   stripes are painted from a class the filter maintains */
-table.preferences.striped-rows tbody tr.pref-row {
-    background-color: transparent;
-}
-
-table.preferences tbody tr.pref-row-odd {
+[data-preferences-scope] table.striped-rows tbody tr.pref-row.pref-row-odd {
     background-color: color-mix(in srgb, var(--amp-muted) 12%, transparent);
 }
 
