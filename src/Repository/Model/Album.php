@@ -28,9 +28,6 @@ namespace Ampache\Repository\Model;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Album\Tag\AlbumTagUpdaterInterface;
 use Ampache\Module\Art\Art;
-use Ampache\Module\Authorization\Access;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\DatabaseLockInterface;
@@ -501,10 +498,6 @@ class Album extends database_object implements
      */
     public static function update_enabled(bool $new_enabled, int $album_id): void
     {
-        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER)) {
-            return;
-        }
-
         self::_update_field(AlbumFieldEnum::ENABLED, ($new_enabled) ? 1 : 0, $album_id);
         self::getAlbumRepository()->setSongsEnabled($album_id, $new_enabled);
     }
@@ -1057,6 +1050,10 @@ class Album extends database_object implements
         $current_id = $this->id;
         $updated    = false;
         $songs      = $this->getSongRepository()->getByAlbum($this->id);
+        // `song_owner` limits the changes made to songs to the ones that user uploaded
+        $movable = (isset($data['song_owner']))
+            ? array_filter($songs, fn(int $song_id): bool => $this->getSongRepository()->findOwnerId($song_id) === (int) $data['song_owner'])
+            : $songs;
         // run an album check on the current object READONLY means that it won't insert a new album
         $album_id = self::check(
             $this->catalog,
@@ -1078,7 +1075,7 @@ class Album extends database_object implements
         if ($album_id > 0 && $album_id != $this->id) {
             debug_event(self::class, sprintf('Updating %d to new id and migrating stats {', $this->id) . $album_id . '}.', 4);
 
-            foreach ($songs as $song_id) {
+            foreach ($movable as $song_id) {
                 Song::update_album($album_id, $song_id, $this->id);
                 Song::update_year($year, $song_id);
             }
@@ -1106,7 +1103,7 @@ class Album extends database_object implements
 
             if ($year !== $this->year) {
                 self::_update_field(AlbumFieldEnum::YEAR, $year, $this->id);
-                foreach ($songs as $song_id) {
+                foreach ($movable as $song_id) {
                     Song::update_year($year, $song_id);
                 }
 

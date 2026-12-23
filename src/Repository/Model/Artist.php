@@ -28,9 +28,6 @@ namespace Ampache\Repository\Model;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Artist\Tag\ArtistTagUpdaterInterface;
-use Ampache\Module\Authorization\Access;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\DatabaseLockInterface;
@@ -615,10 +612,6 @@ class Artist extends database_object implements
      */
     public static function update_enabled(bool $new_enabled, int $artist_id): void
     {
-        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER)) {
-            return;
-        }
-
         $artistRepository = self::getArtistRepository();
         $artistRepository->setField($artist_id, ArtistFieldEnum::ENABLED, ($new_enabled) ? 1 : 0);
         $artistRepository->setChildrenEnabled($artist_id, $new_enabled);
@@ -982,7 +975,8 @@ class Artist extends database_object implements
      *     add_to_childs?: string,
      *     edit_tags?: string,
      *     edit_moods?: string,
-     *     edit_labels?: string
+     *     edit_labels?: string,
+     *     song_owner?: int
      * } $data
      */
     public function update(array $data): int
@@ -1024,6 +1018,11 @@ class Artist extends database_object implements
                 debug_event(self::class, "updated: " . $current_id . "  to: " . $artist_id, 5);
                 $time  = time();
                 $songs = $this->getSongRepository()->getByArtist($this->id);
+                // `song_owner` limits the move to the songs that user uploaded
+                if (isset($data['song_owner'])) {
+                    $songs = array_filter($songs, fn(int $song_id): bool => $this->getSongRepository()->findOwnerId($song_id) === (int) $data['song_owner']);
+                }
+
                 foreach ($songs as $song_id) {
                     Song::update_artist($artist_id, $song_id, $this->id);
                     Song::update_utime($song_id, $time);

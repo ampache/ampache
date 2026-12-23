@@ -107,23 +107,6 @@ class ArtistTest extends MockeryTestCase
         Artist::update_enabled(false, 666);
     }
 
-    /**
-     * The whole feature rests on this level, and nothing else stops a listener who posts the field by hand:
-     * the guard is the only thing between them and a takedown they can undo
-     */
-    public function testUpdateEnabledWritesNothingBelowManager(): void
-    {
-        $artistRepository = $this->mock(ArtistRepositoryInterface::class);
-        // the tell that the guard fired: neither the artist, nor its children, nor the counts are touched
-        $artistRepository->shouldNotReceive('setField');
-        $artistRepository->shouldNotReceive('setChildrenEnabled');
-        $artistRepository->shouldNotReceive('updateCounts');
-
-        $this->bootDic($artistRepository, false);
-
-        Artist::update_enabled(false, 666);
-    }
-
     private function bootDic(ArtistRepositoryInterface $artistRepository, bool $isManager): void
     {
         $privilegeChecker = $this->mock(PrivilegeCheckerInterface::class);

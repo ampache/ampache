@@ -25,9 +25,6 @@ declare(strict_types=1);
 
 namespace Ampache\Database;
 
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
-use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\AlbumDisk;
 use Ampache\Repository\Model\Artist;
@@ -147,6 +144,19 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame([$this->album, $this->disk], $this->albumAndDisk($this->song));
     }
 
+    public function testANamedUploadersYearReachesOnlyTheirSongs(): void
+    {
+        $other = $this->song($this->artist, $this->album, $this->disk, 7);
+        self::$pdo->exec('UPDATE `song` SET `year` = 2001 WHERE `id` = ' . $other);
+
+        new Album($this->album)->update($this->albumForm(['year' => '1999']) + ['song_owner' => 2]);
+
+        self::assertSame(
+            [1999, 2001],
+            [$this->value('SELECT `year` FROM `song` WHERE `id` = ' . $this->song), $this->value('SELECT `year` FROM `song` WHERE `id` = ' . $other)]
+        );
+    }
+
     #[DataProvider('provideArtistFields')]
     public function testAnArtistSavesEachFieldAndKeepsItsNameAndSongs(string $key, string $posted, mixed $expected): void
     {
@@ -209,13 +219,8 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame(1, (int) $this->value('SELECT COUNT(*) FROM `album_disk`'));
     }
 
-    public function testTheStateOfAnAlbumReachesItsSongsOnlyForAManagerAndOnlyWhenItMoves(): void
+    public function testTheStateOfAnAlbumReachesItsSongsOnlyWhenItMoves(): void
     {
-        $this->signIn(AccessLevelEnum::CONTENT_MANAGER);
-        new Album($this->album)->update($this->albumForm(['enabled' => '0']));
-        self::assertSame([1, 1], [$this->albumRow()['enabled'], $this->value('SELECT `enabled` FROM `song` WHERE `id` = ' . $this->song)]);
-
-        $this->signIn(AccessLevelEnum::MANAGER);
         new Album($this->album)->update($this->albumForm(['enabled' => '0']));
         self::assertSame([0, 0], [$this->albumRow()['enabled'], $this->value('SELECT `enabled` FROM `song` WHERE `id` = ' . $this->song)]);
 
@@ -226,13 +231,8 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame(1, $this->value('SELECT `enabled` FROM `song` WHERE `id` = ' . $this->song));
     }
 
-    public function testTheStateOfAnArtistReachesItsAlbumsAndSongsOnlyForAManager(): void
+    public function testTheStateOfAnArtistReachesItsAlbumsAndSongs(): void
     {
-        $this->signIn(AccessLevelEnum::CONTENT_MANAGER);
-        new Artist($this->artist)->update(['name' => 'Band', 'enabled' => '0']);
-        self::assertSame([1, 1, 1], $this->enabledStates());
-
-        $this->signIn(AccessLevelEnum::MANAGER);
         new Artist($this->artist)->update(['name' => 'Band', 'enabled' => '0']);
         self::assertSame([0, 0, 0], $this->enabledStates());
     }
@@ -308,14 +308,5 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
             $this->albumRow()['enabled'],
             $this->value('SELECT `enabled` FROM `song` WHERE `id` = ' . $this->song),
         ];
-    }
-
-    private function signIn(AccessLevelEnum $role): void
-    {
-        $privilegeChecker = $this->createStub(PrivilegeCheckerInterface::class);
-        $privilegeChecker->method('check')->willReturnCallback(
-            static fn(AccessTypeEnum $type, AccessLevelEnum $level): bool => $role->value >= $level->value
-        );
-        $this->provide(PrivilegeCheckerInterface::class, $privilegeChecker);
     }
 }

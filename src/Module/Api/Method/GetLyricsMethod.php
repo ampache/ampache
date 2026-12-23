@@ -122,7 +122,7 @@ final class GetLyricsMethod implements MethodInterface
 
             // cache the first hit so the same song isn't searched externally again; a forced search never replaces stored lyrics
             $first = current($found);
-            if (empty($databaseLyrics) && $first !== false) {
+            if (empty($databaseLyrics) && $first !== false && $libitem->maySaveLyrics($user)) {
                 Song::update_lyrics((string) $first['text'], $libitem->getId(), LyricsSourceEnum::PLUGIN);
             }
         }

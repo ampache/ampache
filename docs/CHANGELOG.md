@@ -246,6 +246,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Logging in no longer fails with a server error, and logging out ends the session
   * Songs stream when `use_auth` is on instead of answering an empty body
 * A web player or API transcode target no longer overrides `transcode_TYPE = false` for that format
+* CLI
+  * Beets catalog verify saves the changes it finds (#4640)
+  * Enabling or disabling a catalog, and disabling duplicate songs on a catalog add, take effect
 
 ## Ampache 8.5.0
 
