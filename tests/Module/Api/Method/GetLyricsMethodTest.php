@@ -55,6 +55,37 @@ class GetLyricsMethodTest extends MockeryTestCase
         ];
     }
 
+    public function testHandleDoesNotSaveAPluginResultForACallerWhoMayNot(): void
+    {
+        $output   = $this->mock(ApiOutputInterface::class);
+        $response = $this->mock(ResponseInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+        $user     = $this->mock(User::class);
+        $song     = $this->mock(Song::class);
+
+        $this->modelFactory->shouldReceive('createSong')->andReturn($song);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('isShownTo')->andReturnTrue();
+        $song->shouldReceive('fill_ext_info');
+        $song->shouldReceive('get_lyrics')->andReturn([]);
+        $song->shouldReceive('get_lyrics_candidates')->andReturn(['plugin' => ['text' => 'found', 'url' => '']]);
+        $song->shouldReceive('maySaveLyrics')->with($user)->once()->andReturnFalse();
+        $song->shouldNotReceive('getId');
+
+        $output->shouldReceive('keyedArray')->once()->andReturn('some-result');
+        $response->shouldReceive('getBody')->andReturn($stream);
+        $stream->shouldReceive('write')->once();
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['filter' => '666', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            8
+        );
+    }
+
     #[DataProvider('refusedCodeProvider')]
     public function testHandleRefusesASongTheCallerIsNotShown(int $apiVersion, int $code, string $message): void
     {

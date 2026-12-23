@@ -8,7 +8,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Translations 2026-12-23
+* Translations 2026-12-24
 * Plugins
   * `slskd` plugin downloads accepted wanted albums through a slskd server, the only client supported
   * `slsk_url`, `slsk_api_key` and `slsk_prefer_flac` set the server and whether FLAC or MP3 is tried first
@@ -274,12 +274,14 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Spotify art searches ignored the year, and found nothing for albums with very long titles (#3342)
 * The YOURLS IDN option needed the pecl_http extension
 * Plugin categories are shown in the interface language, and "by" is translated in the web player playlist
-* DAAP clients could not log in with a password under PHP-FPM
 * LrcLib and AudioMuse lookups could follow redirects to internal hosts
 * A failed database update shows why
 * A malformed remember me cookie sent the browser to the debug page instead of the login page
 * Log noise: a refused batch download, a request field sent as a list, a browser version without a dot, an empty play selection
 * Calls deprecated in recent PHP versions are gone, and so is the unused `flipField` script
+* CLI
+  * Beets catalog verify saves the changes it finds (#4640)
+  * Enabling or disabling a catalog, and disabling duplicate songs on a catalog add, take effect
 
 ## Ampache 8.5.0
 

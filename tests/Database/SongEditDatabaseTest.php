@@ -35,8 +35,7 @@ use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Each field of the song dialog as the model saves it, and the rights the model checks again on its own for
- * whatever reaches it.
+ * Each field of the song dialog as the model saves it; the rights are checked by whoever calls the model.
  */
 class SongEditDatabaseTest extends SongLibraryDatabaseTestCase
 {
@@ -50,22 +49,22 @@ class SongEditDatabaseTest extends SongLibraryDatabaseTestCase
     private int $tagWrites = 0;
 
     /**
-     * @return iterable<string, array{string, string, mixed, bool, bool}>
+     * @return iterable<string, array{string, string, mixed, bool}>
      */
     public static function provideFields(): iterable
     {
-        // key, posted value, stored value, saved for the owner, rewrites the file tags
-        yield 'title' => ['title', 'New Title', 'New Title', true, true];
-        yield 'track' => ['track', '7', 7, true, true];
-        yield 'year' => ['year', '1999', 1999, true, true];
-        yield 'composer' => ['composer', 'Someone', 'Someone', true, true];
-        yield 'comment' => ['comment', 'A note', 'A note', true, true];
-        yield 'label' => ['label', 'Some Label', 'Some Label', true, true];
-        yield 'license' => ['license', '4', 4, true, true];
-        yield 'mbid' => ['mbid', '99999999-8888-7777-6666-555555555555', '99999999-8888-7777-6666-555555555555', false, true];
-        yield 'owner' => ['user_upload', '9', 9, true, false];
-        yield 'state' => ['enabled', '0', 0, false, false];
-        yield 'lyrics' => ['lyrics', "one\r\ntwo", "one\ntwo", true, false];
+        // key, posted value, stored value, rewrites the file tags
+        yield 'title' => ['title', 'New Title', 'New Title', true];
+        yield 'track' => ['track', '7', 7, true];
+        yield 'year' => ['year', '1999', 1999, true];
+        yield 'composer' => ['composer', 'Someone', 'Someone', true];
+        yield 'comment' => ['comment', 'A note', 'A note', true];
+        yield 'label' => ['label', 'Some Label', 'Some Label', true];
+        yield 'license' => ['license', '4', 4, true];
+        yield 'mbid' => ['mbid', '99999999-8888-7777-6666-555555555555', '99999999-8888-7777-6666-555555555555', true];
+        yield 'owner' => ['user_upload', '9', 9, false];
+        yield 'state' => ['enabled', '0', 0, false];
+        yield 'lyrics' => ['lyrics', "one\r\ntwo", "one\ntwo", false];
     }
 
     public function testABlankTitleKeepsTheTitle(): void
@@ -77,19 +76,8 @@ class SongEditDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame('Old Title', $this->stored('title'));
     }
 
-    public function testAContentManagerDoesNotChangeTheStateAManagerDoes(): void
-    {
-        $this->signIn(AccessLevelEnum::CONTENT_MANAGER, 1);
-        $this->save(['enabled' => '0']);
-        self::assertSame(1, $this->stored('enabled'));
-
-        $this->signIn(AccessLevelEnum::MANAGER, 1);
-        $this->save(['enabled' => '0']);
-        self::assertSame(0, $this->stored('enabled'));
-    }
-
     #[DataProvider('provideFields')]
-    public function testAManagerSavesEachField(string $key, string $posted, mixed $expected, bool $ownerMay, bool $rewritesTags): void
+    public function testAManagerSavesEachField(string $key, string $posted, mixed $expected, bool $rewritesTags): void
     {
         $this->signIn(AccessLevelEnum::MANAGER, 1);
 
@@ -148,41 +136,13 @@ class SongEditDatabaseTest extends SongLibraryDatabaseTestCase
         self::assertSame(0, $this->tagWrites);
     }
 
-    public function testAStrangerChangesNothingWhateverReachesTheModel(): void
+    public function testTheModelSavesForASignedInListenerAsTheCallerHasAlreadyBeenChecked(): void
     {
         $this->signIn(AccessLevelEnum::USER, self::STRANGER);
-        $other      = self::insert('artist', ['name' => 'Elsewhere']);
-        $otherAlbum = $this->album('Elsewhere', $other);
-        $before     = [$this->row(), $this->maps()];
 
-        $this->save([
-            'title' => 'Taken',
-            'track' => '9',
-            'year' => '1980',
-            'composer' => 'Taken',
-            'comment' => 'Taken',
-            'label' => 'Taken',
-            'license' => '9',
-            'mbid' => '99999999-8888-7777-6666-555555555555',
-            'user_upload' => (string) self::STRANGER,
-            'enabled' => '0',
-            'lyrics' => 'Taken',
-            'artist' => (string) $other,
-            'album' => (string) $otherAlbum,
-        ]);
+        $this->save(['title' => 'New Title', 'enabled' => '0']);
 
-        self::assertSame($before, [$this->row(), $this->maps()]);
-    }
-
-    #[DataProvider('provideFields')]
-    public function testTheOwnerSavesTheirOwnFieldsButNotTheMbidOrTheState(string $key, string $posted, mixed $expected, bool $ownerMay): void
-    {
-        $this->signIn(AccessLevelEnum::USER, self::OWNER);
-        $before = $this->stored($key);
-
-        $this->save([$key => $posted]);
-
-        self::assertSame(($ownerMay) ? $expected : $before, $this->stored($key));
+        self::assertSame(['New Title', 0], [$this->stored('title'), $this->stored('enabled')]);
     }
 
     protected function setUp(): void

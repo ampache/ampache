@@ -107,6 +107,12 @@ final class EditObjectAction extends AbstractEditAction
             : null;
 
         $data = $this->scrub($data);
+        // only this action says whose songs an album or artist edit may touch
+        unset($data['song_owner']);
+        if (!$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER)) {
+            unset($data['enabled']);
+        }
+
         $this->logger->debug(
             'edit_object: {' . $object_type . '} {' . $object_id . '}',
             [LegacyLogger::CONTEXT_TYPE => self::class]
@@ -129,6 +135,8 @@ final class EditObjectAction extends AbstractEditAction
             );
             // mbid and mbid_group identify the item, so a forged one could slip a rename past the guard below
             $data['mbid'] = $libitem->mbid;
+            unset($data['size']);
+            $data['song_owner'] = (int) $userId;
             // an album keeps its own album artist, as a missing one would leave it with no owner at all
             if ($libitem instanceof Album || $libitem instanceof AlbumDisk) {
                 $data['mbid_group']   = $libitem->mbid_group;

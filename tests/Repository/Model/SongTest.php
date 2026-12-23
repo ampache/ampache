@@ -602,37 +602,6 @@ class SongTest extends MockeryTestCase
         $song->update(['bitrate' => 320000]);
     }
 
-    public function testUpdateEnabledNeverConsultsTheOwnerToLowerTheLevel(): void
-    {
-        $owner     = $this->mock(User::class);
-        $owner->id = 42;
-
-        $privilegeChecker = $this->mock(PrivilegeCheckerInterface::class);
-        // the owner path would ask at USER, which this instance grants; the field itself asks at MANAGER
-        $privilegeChecker->shouldReceive('check')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER, null)
-            ->andReturnTrue();
-        $privilegeChecker->shouldReceive('check')
-            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, null)
-            ->andReturnFalse();
-
-        $songRepository = $this->mock(SongRepositoryInterface::class);
-        $songRepository->shouldReceive('findOwnerId')->andReturn(42);
-        // the tell that the exemption is gone: the write never happens even though the caller owns the song
-        $songRepository->shouldNotReceive('setField');
-
-        $dic = $this->mock(ContainerInterface::class);
-        $dic->shouldReceive('get')->with(PrivilegeCheckerInterface::class)->andReturn($privilegeChecker);
-        $dic->shouldReceive('get')->with(SongRepositoryInterface::class)->andReturn($songRepository);
-
-        $GLOBALS['dic']  = $dic;
-        $GLOBALS['user'] = $owner;
-
-        Song::update_enabled(true, 666);
-
-        unset($GLOBALS['user']);
-    }
-
     public function testUpdateIgnoresLyricsThatDifferOnlyInLineEndings(): void
     {
         $song         = new Song();

@@ -161,6 +161,24 @@ class EditObjectActionTest extends TestCase
         );
     }
 
+    public function testRunDropsAPostedSongOwnerAndKeepsTheStateForAManager(): void
+    {
+        $libitem = $this->createMock(Song::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => $data['enabled'] === '1' && !array_key_exists('song_owner', $data)))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666', 'enabled' => '1', 'song_owner' => '7']),
+            $this->createGatekeeper($this->createMock(User::class))
+        );
+    }
+
     /**
      * What the uploader's own form never offers must not get through when it is posted by hand
      */
@@ -183,6 +201,24 @@ class EditObjectActionTest extends TestCase
 
         $this->subject->run(
             $this->createRequest(['type' => 'album_disk_row', 'id' => '666'], ['id' => '666', 'summary' => 'kept', $key => '9']),
+            $this->createUploaderGatekeeper()
+        );
+    }
+
+    public function testRunKeepsAnUploaderFromTheStateAndSizeAndNamesTheirSongs(): void
+    {
+        $libitem = $this->createMock(Song::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => !array_key_exists('enabled', $data) && !array_key_exists('size', $data) && $data['song_owner'] === 42))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666', 'enabled' => '1', 'size' => '9', 'song_owner' => '7']),
             $this->createUploaderGatekeeper()
         );
     }
