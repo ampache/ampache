@@ -82,6 +82,16 @@ final class WebPlayerHeadersView extends AbstractView
     }
 
     /**
+     * The word that joins a title to its artist in the playlist ("Title by Artist").
+     *
+     * @throws JsonException
+     */
+    public function getByLabelJs(): string
+    {
+        return $this->toJs(T_('by'));
+    }
+
+    /**
      * @throws JsonException
      */
     public function getConfirmCloseMessageJs(): string

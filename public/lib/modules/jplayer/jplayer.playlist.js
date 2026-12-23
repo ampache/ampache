@@ -315,7 +315,7 @@
             }
 
             // The title is given next in the HTML otherwise the float:right on the free media corrupts in IE6/7
-            listItem += "<a href='javascript:;' class='" + this.options.playlistOptions.itemClass + "' tabindex='1'>" + escapeHtml(media.title) + (media.artist ? " <span class='jp-artist'>by " + escapeHtml(media.artist) + "</span>" : "") + "</a>";
+            listItem += "<a href='javascript:;' class='" + this.options.playlistOptions.itemClass + "' tabindex='1'>" + escapeHtml(media.title) + (media.artist ? " <span class='jp-artist'>" + escapeHtml(window.jpByLabel) + " " + escapeHtml(media.artist) + "</span>" : "") + "</a>";
             listItem += "</div></li>";
 
             return listItem;
@@ -378,7 +378,7 @@
             if (this.playlist.length && typeof index !== "undefined") {
                 $(this.cssSelector.playlist + " .jp-playlist-current").removeClass("jp-playlist-current");
                 $(this.cssSelector.playlist + " li:nth-child(" + (index + 1) + ")").addClass("jp-playlist-current").find(".jp-playlist-item").addClass("jp-playlist-current");
-                $(this.cssSelector.title + " li:last").html(escapeHtml(this.playlist[index].title) + (this.playlist[index].artist ? " <span class='jp-artist'>by " + escapeHtml(this.playlist[index].artist) + "</span>" : ""));
+                $(this.cssSelector.title + " li:last").html(escapeHtml(this.playlist[index].title) + (this.playlist[index].artist ? " <span class='jp-artist'>" + escapeHtml(window.jpByLabel) + " " + escapeHtml(this.playlist[index].artist) + "</span>" : ""));
             }
         },
         add: function(media, playNow) {
