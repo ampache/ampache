@@ -25,6 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Output\ApiOutputInterface;
+use Psr\Http\Message\ResponseInterface;
+
 /**
  * Reading the user a method is asked about, from `filter` or from its `username` alias.
  */
@@ -54,5 +58,49 @@ trait UserParameterTrait
         return ($value === null)
             ? null
             : ['value' => (string) $value, 'byName' => false];
+    }
+
+    /**
+     * The parameter an API8 caller named the user with, which is what an error about that user reports
+     *
+     * @param array{value: string, byName: bool} $parameter
+     */
+    private function userParameterName(array $parameter): string
+    {
+        $name = 'filter';
+        if ($parameter['byName']) {
+            $name = 'username';
+        }
+
+        return $name;
+    }
+
+    /**
+     * A missing user is not found, reported against the parameter that named them in API8
+     *
+     * @param array{value: string, byName: bool} $parameter
+     */
+    private function writeUserNotFound(
+        ResponseInterface $response,
+        ApiOutputInterface $output,
+        int $apiVersion,
+        array $parameter,
+    ): ResponseInterface {
+        $errorType = 'username';
+        if ($apiVersion === 8) {
+            $errorType = $this->userParameterName($parameter);
+        }
+
+        $response->getBody()->write(
+            $output->error(
+                $apiVersion,
+                ErrorCodeEnum::NOT_FOUND,
+                sprintf('Not Found: %s', $parameter['value']),
+                static::ACTION,
+                $errorType
+            )
+        );
+
+        return $response;
     }
 }

@@ -88,11 +88,18 @@ final class GetLyricsMethod implements MethodInterface
 
         // a song outside the caller's catalogs or withdrawn is refused like an id that was never there
         if ($libitem->isNew() || !$libitem->isShownTo($user)) {
+            $code    = ErrorCodeEnum::BAD_REQUEST;
+            $message = sprintf('Bad Request: %s', $objectId);
+            if ($apiVersion === 8) {
+                $code    = ErrorCodeEnum::NOT_FOUND;
+                $message = sprintf('Not Found: %s', $objectId);
+            }
+
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
-                    ($apiVersion === 8) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST,
-                    sprintf('Bad Request: %s', $objectId),
+                    $code,
+                    $message,
                     self::ACTION,
                     'filter'
                 )

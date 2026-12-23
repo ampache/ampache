@@ -144,8 +144,12 @@ abstract class AbstractUserEditMethod implements MethodInterface
         $updateUser = (!$parameter['byName'] && is_numeric($username))
             ? User::get_from_id((int) $username)
             : User::get_from_username((string) $username);
-        if ($updateUser === null) {
-            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username, ($apiVersion === 8) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST);
+        if ($updateUser === null || $updateUser->getId() === 0) {
+            if ($apiVersion !== 8) {
+                return $this->writeBadRequest($response, $output, $apiVersion, (string) $username);
+            }
+
+            return $this->writeUserNotFound($response, $output, $apiVersion, $parameter);
         }
 
         $password = $input['password'] ?? null;
@@ -156,9 +160,6 @@ abstract class AbstractUserEditMethod implements MethodInterface
         }
 
         $userId = $updateUser->getId();
-        if ($userId === 0) {
-            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username, ($apiVersion === 8) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST);
-        }
 
         // a field that is present is written, so an empty value clears it; one that is invalid is refused before anything is changed
         $fullname = $input['fullname'] ?? null;
