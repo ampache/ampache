@@ -5131,6 +5131,8 @@ Delete a non-system preference by name
 
 Edit a preference value and apply to all users if allowed
 
+A preference with a fixed list of values, such as `theme_color`, only accepts one of them (several, comma separated, for `disabled_custom_metadata_fields`, `personalfav_playlist` and `personalfav_smartlist`); any other value answers error `4710` with errorType `value`.
+
 | Input     | Type    | Description                                                                             | Optional |
 |-----------|---------|-----------------------------------------------------------------------------------------|---------:|
 | 'filter'  | string  | Preference name e.g. ('notify_email', 'popular_threshold')                              |       NO |
