@@ -170,9 +170,15 @@ final class EditObjectAction extends AbstractEditAction
             $feedUrl = $data['feed'] ?? '';
 
             if (filter_var($feedUrl, FILTER_VALIDATE_URL)) {
+                // a website left out or not a url keeps the one the podcast has
+                $website = filter_var(urldecode($data['website'] ?? ''), FILTER_VALIDATE_URL);
+                if ($website === false) {
+                    $website = $libitem->getWebsite();
+                }
+
                 $libitem->setTitle($data['title'] ?? $libitem->getTitle())
                     ->setFeedUrl($feedUrl)
-                    ->setWebsite(filter_var(urldecode($data['website']), FILTER_VALIDATE_URL) ?: $libitem->getWebsite())
+                    ->setWebsite($website)
                     ->setDescription($data['description'] ?? $libitem->getDescription())
                     ->setLanguage($data['language'] ?? $libitem->getLanguage())
                     ->setGenerator($data['generator'] ?? $libitem->getGenerator())
