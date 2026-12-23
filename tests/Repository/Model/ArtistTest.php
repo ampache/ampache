@@ -124,6 +124,45 @@ class ArtistTest extends MockeryTestCase
         Artist::update_enabled(false, 666);
     }
 
+    /** A new name and a MusicBrainz ID saved together kept the name and dropped the ID */
+    public function testUpdateKeepsTheMbidSentWithARename(): void
+    {
+        $artistRepository = $this->mock(ArtistRepositoryInterface::class);
+        $artistRepository->shouldReceive('findIdByMbid')->with(self::MBID)->andReturnNull();
+        $artistRepository->shouldReceive('rename')->with(666, null, 'New Name')->once();
+        $artistRepository->shouldReceive('setField')->with(666, ArtistFieldEnum::MBID, self::MBID)->once();
+        $artistRepository->shouldReceive('updateInfo')->once();
+
+        $this->bootDic($artistRepository, true);
+
+        $artist       = new Artist();
+        $artist->id   = 666;
+        $artist->name = 'Old Name';
+
+        $artist->update(['name' => 'New Name', 'mbid' => self::MBID]);
+    }
+
+    // a rename that does not send the MusicBrainz ID must not wipe it
+    public function testUpdateKeepsTheMbidWhenNoneIsSent(): void
+    {
+        $artistRepository = $this->mock(ArtistRepositoryInterface::class);
+        $artistRepository->shouldReceive('findIdByMbid')->with(self::MBID)->andReturnNull();
+        $artistRepository->shouldReceive('rename')->with(666, null, 'New Name')->once();
+        $artistRepository->shouldReceive('setField')->never();
+        $artistRepository->shouldReceive('updateInfo')->once();
+
+        $this->bootDic($artistRepository, true);
+
+        $artist       = new Artist();
+        $artist->id   = 666;
+        $artist->name = 'Old Name';
+        $artist->mbid = self::MBID;
+
+        $artist->update(['name' => 'New Name']);
+
+        $this->assertSame(self::MBID, $artist->mbid);
+    }
+
     private function bootDic(ArtistRepositoryInterface $artistRepository, bool $isManager): void
     {
         $privilegeChecker = $this->mock(PrivilegeCheckerInterface::class);
@@ -134,6 +173,7 @@ class ArtistTest extends MockeryTestCase
         $dic = $this->mock(ContainerInterface::class);
         $dic->shouldReceive('get')->with(PrivilegeCheckerInterface::class)->andReturn($privilegeChecker);
         $dic->shouldReceive('get')->with(ArtistRepositoryInterface::class)->andReturn($artistRepository);
+        $dic->shouldReceive('get')->with(LoggerInterface::class)->andReturn($this->mock(LoggerInterface::class)->shouldIgnoreMissing());
 
         $GLOBALS['dic'] = $dic;
     }
