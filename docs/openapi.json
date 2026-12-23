@@ -4360,11 +4360,12 @@
             "type": "string"
           },
           "username": {
-            "type": "string"
+            "type": "string",
+            "description": "Login to remote catalog ('remote', 'subsonic', 'seafile')"
           },
           "password": {
             "type": "string",
-            "description": "Deprecated: for privacy, send this in a form or JSON request body instead of the query string (query values land in server/proxy logs and browser history). Query-string support is retained for backward compatibility."
+            "description": "Password to remote catalog ('remote', 'subsonic', 'seafile'). Deprecated: for privacy, send this in a form or JSON request body instead of the query string (query values land in server/proxy logs and browser history). Query-string support is retained for backward compatibility."
           }
         },
         "required": [
@@ -13056,7 +13057,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Login to remote catalog ('remote', 'subsonic', 'seafile')"
           },
           {
             "in": "query",
@@ -13066,7 +13068,7 @@
               "type": "string"
             },
             "deprecated": true,
-            "description": "Deprecated: for privacy, send this in a form or JSON request body instead of the query string (query values land in server/proxy logs and browser history). Query-string support is retained for backward compatibility."
+            "description": "Password to remote catalog ('remote', 'subsonic', 'seafile'). Deprecated: for privacy, send this in a form or JSON request body instead of the query string (query values land in server/proxy logs and browser history). Query-string support is retained for backward compatibility."
           }
         ],
         "responses": {

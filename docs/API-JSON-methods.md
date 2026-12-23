@@ -1669,8 +1669,8 @@ Create a new catalog.
 | 'media_type'     | string | 'music', 'podcast', 'clip', 'tvshow', 'movie', 'personal_video' Default: 'music' |      YES |
 | 'file_pattern'   | string | Pattern used to identify tags from the file name. Default: '%T - %t'             |      YES |
 | 'folder_pattern' | string | Pattern used to identify tags from the folder name. Default: '%a/%A'             |      YES |
-| 'username'       | string | login to remote catalog ('remote', 'subsonic', 'seafile', 'beetsremote')         |      YES |
-| 'password'       | string | password to remote catalog ('remote', 'subsonic', 'seafile', 'beetsremote')      |      YES |
+| 'username'       | string | login to remote catalog ('remote', 'subsonic', 'seafile')                        |      YES |
+| 'password'       | string | password to remote catalog ('remote', 'subsonic', 'seafile')                     |      YES |
 
 **NOTE** For privacy, send `password` in a form or JSON request body rather than the query string. Query-string support for `password` is deprecated but still accepted for backward compatibility.
 
