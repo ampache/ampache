@@ -37,6 +37,6 @@ class ObjectHeaderViewTest extends TestCase
             moods: [new HeaderChip('Calm', url: '/mood/2', genre: true)],
         )->render();
 
-        self::assertMatchesRegularExpression('#title="Genres">.*Rock.*</ul>\s*<ul [^>]*title="Moods">.*Calm#s', $html);
+        self::assertMatchesRegularExpression('#<title>Genre</title>.*Rock.*</ul>\s*<ul [^>]*>.*<title>Mood</title>.*Calm#s', $html);
     }
 }
