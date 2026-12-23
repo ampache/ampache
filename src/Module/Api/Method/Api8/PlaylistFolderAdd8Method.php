@@ -106,7 +106,7 @@ final class PlaylistFolderAdd8Method implements MethodInterface
 
         $folder    = $this->loadFolderOrRoot($input, $user);
         $folderId  = $folder?->getId() ?? PlaylistFolder::ROOT;
-        $sortOrder = (isset($input['sort_order'])) ? (int) $input['sort_order'] : null;
+        $sortOrder = $this->readSortOrder($input);
 
         if (!$this->playlistFolderRepository->place($user, (int) $input['id'], $objectType, $folderId, $sortOrder)) {
             $response->getBody()->write(
