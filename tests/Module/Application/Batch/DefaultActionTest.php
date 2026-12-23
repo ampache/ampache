@@ -133,7 +133,7 @@ class DefaultActionTest extends MockeryTestCase
             ->once()
             ->andReturnFalse();
 
-        $this->logger->shouldReceive('error');
+        $this->logger->shouldReceive('notice')->once();
         $browse->shouldNotReceive('get_medias');
 
         $this->expectException(AccessDeniedException::class);
@@ -151,7 +151,7 @@ class DefaultActionTest extends MockeryTestCase
             ->once()
             ->andReturnFalse();
 
-        $this->logger->shouldReceive('error');
+        $this->logger->shouldReceive('notice');
 
         $this->expectException(AccessDeniedException::class);
 
