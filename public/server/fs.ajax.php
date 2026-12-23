@@ -78,6 +78,14 @@ if (isset($_GET['operation'])) {
             throw new AccessDeniedException();
         }
 
+        // a link or a form on another site cannot set this header, so only our own pages can change files
+        if (
+            !in_array(Core::get_get('operation'), ['get_node', 'get_content'], true)
+            && ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest'
+        ) {
+            throw new AccessDeniedException();
+        }
+
         $fs   = new FileSystem($rootdir);
         $rslt = null;
         $node = (isset($_GET['id']) && $_GET['id'] !== '#')
