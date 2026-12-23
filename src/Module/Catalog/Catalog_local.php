@@ -1442,6 +1442,10 @@ class Catalog_local extends Catalog
         );
         set_time_limit(0);
 
+        $status  = self::getMusicBrainzStatus();
+        $skipped = $status->getSkippedFiles();
+        $stopped = false;
+
         $this->count = 0;
         $chunk_size  = 10000;
 
@@ -1518,12 +1522,34 @@ class Catalog_local extends Catalog
                 true
             );
             debug_event('local.catalog', "catalog " . $this->name . " starting verify " . $media_type . sprintf(' on chunk %d/%d', $count, $chunks), 5);
-            $this->count += $this->_verify_chunk($media_type, ($chunks - $chunk), $chunk_size, $verify_by_time, $last_update, ($last_update) ? 0 : ($count - 1) * $chunk_size);
+            $result  = $this->_verify_chunk($media_type, ($chunks - $chunk), $chunk_size, $verify_by_time, $last_update, ($last_update) ? 0 : ($count - 1) * $chunk_size);
+            $stopped = $result['stopped'];
+            $this->count += $result['changed'];
             $chunk++;
             $count++;
             if ($media_type === 'song') {
                 Catalog::clean_empty_albums();
             }
+
+            if ($stopped) {
+                break;
+            }
+        }
+
+        $messages = [];
+        $skipped  = $status->getSkippedFiles() - $skipped;
+        if ($skipped > 0) {
+            $messages[] = sprintf(nT_('MusicBrainz lookup failed, %d file was not updated', 'MusicBrainz lookups failed, %d files were not updated', $skipped), $skipped);
+        }
+
+        if ($stopped) {
+            $messages[] = T_('MusicBrainz is not available, stopping verify. Run it again to continue, or remove MusicBrainz from metadata_order to verify without it');
+        }
+
+        foreach ($messages as $message) {
+            $interactor?->error($message, true);
+            AmpError::add('general', $message);
+            debug_event('local.catalog', $message, 1);
         }
 
         $interactor?->info(
@@ -1538,7 +1564,8 @@ class Catalog_local extends Catalog
 
         sleep(1);
         // No limit set OR we set a limit and we didn't find anything so update the last_update time
-        if ($limit === 0 || $last_update === false) {
+        // A stopped verify keeps the old time, so the next one continues with the files that are left.
+        if (!$stopped && ($limit === 0 || $last_update === false)) {
             $this->update_last_update(time());
         }
 
@@ -2006,8 +2033,12 @@ class Catalog_local extends Catalog
      * _verify_chunk
      * This verifies a chunk of the catalog, done to save
      * memory
+     *
+     * stopped is true when MusicBrainz is down.
+     *
+     * @return array{changed: int, stopped: bool}
      */
-    private function _verify_chunk(string $tableName, int $chunk, int $chunk_size, bool $verify_by_time, bool $last_update, int $offset = 0): int
+    private function _verify_chunk(string $tableName, int $chunk, int $chunk_size, bool $verify_by_time, bool $last_update, int $offset = 0): array
     {
         $count      = $chunk * $chunk_size;
         $verifyRows = match ($tableName) {
@@ -2023,6 +2054,8 @@ class Catalog_local extends Catalog
             $className::build_cache(array_column($verifyRows, 'id'));
         }
 
+        $status  = self::getMusicBrainzStatus();
+        $stopped = false;
         $changed = 0;
         foreach ($verifyRows as $row) {
             $count++;
@@ -2090,6 +2123,7 @@ class Catalog_local extends Catalog
                 }
             }
 
+            $skipped = $status->getSkippedFiles();
             try {
                 if (self::update_single_item($tableName, $row['id'], true, true)['has_garbage']) {
                     $changed++;
@@ -2097,11 +2131,19 @@ class Catalog_local extends Catalog
             } catch (Throwable $error) {
                 debug_event('local.catalog', sprintf('verify failed for %s %d: %s', $tableName, $row['id'], $error->getMessage()), 1);
             }
+
+            if ($status->isDown() && $status->getSkippedFiles() > $skipped) {
+                $stopped = true;
+                break;
+            }
         }
 
         Ui::update_text(T_('Verified'), $count);
 
-        return $changed;
+        return [
+            'changed' => $changed,
+            'stopped' => $stopped,
+        ];
     }
 
     /**
