@@ -98,21 +98,28 @@ trait UserParameterTrait
     }
 
     /**
-     * API6 and older answer every refusal about a user this way, API8 a refused value or a failed change
+     * API6 and older answer every refusal about a user this way, API8 a refused value or a failed change,
+     * against the parameter `$type` it names
      */
     private function writeBadRequest(
         ResponseInterface $response,
         ApiOutputInterface $output,
         int $apiVersion,
-        string $username,
+        string $value,
+        string $type = 'system',
     ): ResponseInterface {
+        $errorType = 'system';
+        if ($apiVersion === 8) {
+            $errorType = $type;
+        }
+
         $response->getBody()->write(
             $output->error(
                 $apiVersion,
                 ErrorCodeEnum::BAD_REQUEST,
-                sprintf('Bad Request: %s', $username),
+                sprintf('Bad Request: %s', $value),
                 static::ACTION,
-                'system'
+                $errorType
             )
         );
 

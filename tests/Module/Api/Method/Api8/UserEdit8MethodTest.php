@@ -75,7 +75,7 @@ class UserEdit8MethodTest extends MockeryTestCase
     {
         $this->target->shouldNotReceive('update_email');
         $this->target->shouldNotReceive('update_fullname');
-        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: email', 'user_edit', 'system')->once()->andReturn('err');
+        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: email', 'user_edit', 'email')->once()->andReturn('err');
         $this->output->shouldNotReceive('success');
 
         $this->handle(['email' => 'not-an-address', 'fullname' => 'New Name']);
@@ -84,7 +84,7 @@ class UserEdit8MethodTest extends MockeryTestCase
     public function testAnInvalidWebsiteIsRefused(): void
     {
         $this->target->shouldNotReceive('update_website');
-        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: website', 'user_edit', 'system')->once()->andReturn('err');
+        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: website', 'user_edit', 'website')->once()->andReturn('err');
 
         $this->handle(['website' => 'not a url']);
     }

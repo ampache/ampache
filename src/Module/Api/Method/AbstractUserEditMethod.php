@@ -168,12 +168,12 @@ abstract class AbstractUserEditMethod implements MethodInterface
         $fullname = $input['fullname'] ?? null;
         $email    = (array_key_exists('email', $input)) ? trim(urldecode($input['email'])) : null;
         if ($email !== null && $email !== '' && !Mailer::validate_address($email)) {
-            return $this->writeBadRequest($response, $output, $apiVersion, 'email');
+            return $this->writeBadRequest($response, $output, $apiVersion, 'email', 'email');
         }
 
         $website = (isset($input['website'])) ? trim(urldecode($input['website'])) : null;
         if ($website !== null && $website !== '' && !filter_var($website, FILTER_VALIDATE_URL)) {
-            return $this->writeBadRequest($response, $output, $apiVersion, 'website');
+            return $this->writeBadRequest($response, $output, $apiVersion, 'website', 'website');
         }
 
         $state              = $input['state'] ?? null;
