@@ -25,8 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Edit;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
@@ -446,6 +448,30 @@ class EditObjectActionTest extends TestCase
             $this->createRequest(['type' => 'playlist_row', 'id' => '666'], ['id' => '666', 'folder' => '3']),
             $gatekeeper
         );
+    }
+
+    public function testRunRefusesAPostFromAnotherSite(): void
+    {
+        $referer = $_SERVER['HTTP_REFERER'] ?? null;
+        $webPath = AmpConfig::get('web_path');
+        AmpConfig::set('web_path', 'https://music.example', true);
+        $_SERVER['HTTP_REFERER'] = 'https://evil.example/page';
+
+        $libitem = $this->createMock(library_item::class);
+        $libitem->expects(static::never())->method('update');
+        $this->libraryItemLoader->method('load')->willReturn($libitem);
+
+        try {
+            $this->expectException(AccessDeniedException::class);
+            $this->subject->run($this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666']), $this->createGatekeeper());
+        } finally {
+            AmpConfig::set('web_path', $webPath, true);
+            if ($referer === null) {
+                unset($_SERVER['HTTP_REFERER']);
+            } else {
+                $_SERVER['HTTP_REFERER'] = $referer;
+            }
+        }
     }
 
     public function testRunRefusesAPrivatePlaylistWithoutContentManagerAccess(): void

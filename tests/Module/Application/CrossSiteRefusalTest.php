@@ -34,7 +34,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use ReflectionClass;
 
 /**
- * Actions a plain link reaches change nothing when the link is on another site.
+ * Actions that change something do nothing when another site sends the request.
  */
 class CrossSiteRefusalTest extends MockeryTestCase
 {
@@ -48,12 +48,15 @@ class CrossSiteRefusalTest extends MockeryTestCase
     {
         foreach ([
             Admin\Mail\SendMailAction::class,
+            Admin\License\EditAction::class,
             Admin\Modules\UpgradePluginAction::class,
             Admin\System\WriteConfigAction::class,
+            Admin\Shout\EditShoutAction::class,
             Album\UpdateDiskFromTagsAction::class,
             Album\UpdateFromTagsAction::class,
             Art\ClearArtAction::class,
             Art\SelectArtAction::class,
+            Art\UploadArtAction::class,
             Artist\UpdateFromMusicBrainzAction::class,
             Artist\UpdateFromTagsAction::class,
             DemocraticPlayback\DeleteAction::class,
@@ -65,6 +68,8 @@ class CrossSiteRefusalTest extends MockeryTestCase
             Search\SaveAsPlaylistAction::class,
             Search\SaveAsSmartPlaylistAction::class,
             Share\ExternalShareAction::class,
+            SmartPlaylist\RefreshPlaylistAction::class,
+            SmartPlaylist\UpdatePlaylistAction::class,
             Song\UpdateFromTagsAction::class,
             Update\ClearAction::class,
             Update\UpdateAction::class,

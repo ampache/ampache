@@ -131,7 +131,10 @@ final class RecentlyPlayedView extends AbstractView
             '?page=stats&action=' . $action . '&activity_id=' . $activityId . $this->getUserParam(),
             'close',
             T_('Delete'),
-            'activity_remove_' . $activityId
+            'activity_remove_' . $activityId,
+            '',
+            '',
+            T_('Are You Sure?')
         );
     }
 

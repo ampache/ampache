@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Edit;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
+use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
@@ -91,6 +92,10 @@ final class EditObjectAction extends AbstractEditAction
         int $object_id,
         ?Browse $browse = null,
     ): ?ResponseInterface {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $data = (array) $request->getParsedBody();
         if (!isset($data['id'])) {
             return null;
