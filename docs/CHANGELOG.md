@@ -59,6 +59,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Config version 107
   * The `debug_level` levels are renamed in the comments; the values are unchanged
   * `cache_age` sets the days a cache file may go unplayed and unchanged before `run:cacheProcess -c` deletes it
+* The plugin, catalog type and localplay lists can be filtered by name and mark the enabled modules
+* Album and artist pages show their moods beside their genres
+* Google Analytics plugin records visits with Google Analytics 4: Google shut down Universal Analytics, so `UA-` ids already collected nothing; set a `G-` Measurement ID
 
 ### Changed (8.6.0)
 
@@ -109,6 +112,11 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * The add form guides you through the Dropbox app setup, with no token to copy by hand
   * Verify and art search download the first 2 MB of each file
   * Requests go through the configured proxy
+* `bin/cli` commands exit with 1 when they fail, so scripts and cron see it
+* `bin/cli admin:updateDatabase` exits with 2 when updates or migration columns are pending
+* Disabled songs in playlists and collections are shown to managers only, as everywhere else
+* User list and user search: only an admin can find accounts by email or by a full name kept private
+  * For everyone else an email filter or rule finds no account
 
 ### Removed (8.6.0)
 
@@ -247,6 +255,31 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Logging in no longer fails with a server error, and logging out ends the session
   * Songs stream when `use_auth` is on instead of answering an empty body
 * A web player or API transcode target no longer overrides `transcode_TYPE = false` for that format
+* Privacy
+  * Now Playing, its page and its feed hide users who don't share what they play
+  * A user's Played and Skipped tabs stay private unless they share their recent activity; admins still see them
+  * The Recently Played RSS link on another user's page carries your own feed token
+  * The art and share page of another user's private playlist or smartlist are refused
+* Edit dialogs save with Enter, and a double click or second Enter saves only once (#1296)
+* Album edit keeps a new album artist, and lists the album under it
+* Moving a song to another album and disk leaves no empty disk behind
+* An artist rename keeps its MusicBrainz ID, and a refused rename says whether the name or the MBID is taken
+* An album disk could not be edited from a dialog that sends its type without the row suffix
+* A podcast edited without a website could not be saved
+* Writing tags after changing only an album's version left the files untouched
+* Beets catalogs: verify keeps hand-entered lyrics, and command line catalogs read bitrate and length right
+* Songs without a track number failed to play under MySQL strict mode
+* A play reported by the client that streams it is listed once in Now Playing
+* Google Maps could not name a location, the API key was not sent
+* Spotify art searches ignored the year, and found nothing for albums with very long titles (#3342)
+* The YOURLS IDN option needed the pecl_http extension
+* Plugin categories are shown in the interface language, and "by" is translated in the web player playlist
+* DAAP clients could not log in with a password under PHP-FPM
+* LrcLib and AudioMuse lookups could follow redirects to internal hosts
+* A failed database update shows why
+* A malformed remember me cookie sent the browser to the debug page instead of the login page
+* Log noise: a refused batch download, a request field sent as a list, a browser version without a dot, an empty play selection
+* Calls deprecated in recent PHP versions are gone, and so is the unused `flipField` script
 
 ## Ampache 8.5.0
 
