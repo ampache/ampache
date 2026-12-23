@@ -108,18 +108,22 @@ final class GetArt4Method implements MethodInterface
         } elseif ($type == 'search') {
             $smartlist = new Search($object_id, 'song', $user);
             $listitems = $smartlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $art       = new Art($item['object_id'], $item['object_type']->value);
-            if (!Art::has_db($item['object_id'], 'song')) {
-                $song = new Song($item['object_id']);
-                $art  = new Art($song->album, 'album');
+            if ($listitems !== []) {
+                $item      = $listitems[array_rand($listitems)];
+                $art       = new Art($item['object_id'], $item['object_type']->value);
+                if (!Art::has_db($item['object_id'], 'song')) {
+                    $song = new Song($item['object_id']);
+                    $art  = new Art($song->album, 'album');
+                }
             }
         } elseif ($type == 'playlist' && !Art::has_db($object_id, $type)) {
             $playlist  = new Playlist($object_id);
             $listitems = $playlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $song      = new Song($item['object_id']);
-            $art       = new Art($song->album, 'album');
+            if ($listitems !== []) {
+                $item      = $listitems[array_rand($listitems)];
+                $song      = new Song($item['object_id']);
+                $art       = new Art($song->album, 'album');
+            }
         }
 
         Session::extend($input['auth'], 'api');

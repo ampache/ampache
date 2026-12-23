@@ -31,6 +31,7 @@ use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
+use Ampache\Module\Api\Method\MediaVisibilityTrait;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessFunctionEnum;
@@ -51,6 +52,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class Download8Method implements MethodInterface
 {
+    use MediaVisibilityTrait;
+
     public const string ACTION = 'download';
 
     public function __construct(
@@ -151,7 +154,9 @@ final class Download8Method implements MethodInterface
         }
 
         $params .= Stream::get_user_session_param($user);
-        $url = $media?->play_url($params, 'api', false, $user->getId(), $user->streamtoken) ?? '';
+        $url = ($media !== null && $this->isMediaVisible($media, $user))
+            ? $media->play_url($params, 'api', false, $user->getId(), $user->streamtoken)
+            : '';
         if ($url === '') {
             throw new ResultEmptyException((string) $objectId);
         }

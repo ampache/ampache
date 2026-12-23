@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method\Api5;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
+use Ampache\Module\Api\Method\MediaVisibilityTrait;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
@@ -45,6 +46,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class Download5Method implements MethodInterface
 {
+    use MediaVisibilityTrait;
+
     public const string ACTION = 'download';
 
     public function __construct(
@@ -102,18 +105,18 @@ final class Download5Method implements MethodInterface
         $url = '';
         if ($type == 'song') {
             $media = $this->modelFactory->createSong($object_id);
-            $url   = $media->play_url($params, 'api', false, $user->id, $user->streamtoken);
+            $url   = $this->isMediaVisible($media, $user) ? $media->play_url($params, 'api', false, $user->id, $user->streamtoken) : '';
         }
 
         if ($type == 'podcast_episode' || $type == 'podcast') {
             $media = $this->modelFactory->createPodcastEpisode($object_id);
-            $url   = $media->play_url($params, 'api', false, $user->id, $user->streamtoken);
+            $url   = $this->isMediaVisible($media, $user) ? $media->play_url($params, 'api', false, $user->id, $user->streamtoken) : '';
         }
 
         if ($type == 'search' || $type == 'playlist') {
             $song_id = Random::get_single_song($type, $user, $object_id);
             $media   = $this->modelFactory->createSong($song_id);
-            $url     = $media->play_url($params, 'api', false, $user->id, $user->streamtoken);
+            $url     = $this->isMediaVisible($media, $user) ? $media->play_url($params, 'api', false, $user->id, $user->streamtoken) : '';
         }
 
         if (!empty($url)) {

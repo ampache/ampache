@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api4;
 
 use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\MediaVisibilityTrait;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Playback\Stream;
@@ -37,6 +38,8 @@ use Psr\Http\Message\ResponseInterface;
 
 final class Download4Method implements MethodInterface
 {
+    use MediaVisibilityTrait;
+
     public const string ACTION = 'download';
 
     /**
@@ -87,11 +90,11 @@ final class Download4Method implements MethodInterface
         $params .= Stream::get_user_session_param($user);
         if ($type == 'song') {
             $media = new Song($fileid);
-            $url   = $media->play_url($params, 'api', false, $user->id, $user->streamtoken);
+            $url   = $this->isMediaVisible($media, $user) ? $media->play_url($params, 'api', false, $user->id, $user->streamtoken) : '';
         }
         if ($type == 'podcast_episode' || $type == 'podcast') {
             $media = new Podcast_Episode($fileid);
-            $url   = $media->play_url($params, 'api', false, $user->id, $user->streamtoken);
+            $url   = $this->isMediaVisible($media, $user) ? $media->play_url($params, 'api', false, $user->id, $user->streamtoken) : '';
         }
         if (!empty($url)) {
             header('Location: ' . str_replace(':443/play', '/play', $url));

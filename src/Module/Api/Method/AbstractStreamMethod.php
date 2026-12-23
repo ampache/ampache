@@ -45,6 +45,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 abstract class AbstractStreamMethod implements MethodInterface
 {
+    use MediaVisibilityTrait;
+
     public const string ACTION = 'stream';
 
     // the alias the version prefers when both names are supplied; overridden per version
@@ -166,7 +168,9 @@ abstract class AbstractStreamMethod implements MethodInterface
             default => null,
         };
 
-        $url = $media?->play_url($params, 'api', false, $user->getId(), $user->streamtoken) ?? '';
+        $url = ($media !== null && $this->isMediaVisible($media, $user))
+            ? $media->play_url($params, 'api', false, $user->getId(), $user->streamtoken)
+            : '';
         if ($url === '') {
             // stream not found
             throw new ResultEmptyException(

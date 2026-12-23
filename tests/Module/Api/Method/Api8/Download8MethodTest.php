@@ -60,6 +60,9 @@ class Download8MethodTest extends MockeryTestCase
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
         $song       = $this->mock(Song::class);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('isVisible')->andReturnTrue();
+        $song->shouldReceive('getCatalogId')->andReturn(1);
 
         $userId = 666;
         $songId = 42;
@@ -114,6 +117,8 @@ class Download8MethodTest extends MockeryTestCase
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
         $episode    = $this->mock(Podcast_Episode::class);
+        $episode->shouldReceive('isNew')->andReturnFalse();
+        $episode->shouldReceive('getCatalogId')->andReturn(1);
 
         $userId    = 666;
         $episodeId = 42;
@@ -163,6 +168,9 @@ class Download8MethodTest extends MockeryTestCase
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
         $song       = $this->mock(Song::class);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('isVisible')->andReturnTrue();
+        $song->shouldReceive('getCatalogId')->andReturn(1);
 
         $userId = 666;
         $songId = 42;
@@ -205,6 +213,29 @@ class Download8MethodTest extends MockeryTestCase
         );
     }
 
+    public function testHandleRefusesASongTheCallerCannotSee(): void
+    {
+        $user = $this->mock(User::class);
+        $song = $this->mock(Song::class);
+
+        $user->shouldReceive('getId')->andReturn(666);
+        $this->modelFactory->shouldReceive('createSong')->with(42)->once()->andReturn($song);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('isVisible')->with($user)->once()->andReturnFalse();
+        $song->shouldNotReceive('play_url');
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '42', 'type' => 'song'],
+            $user,
+            8
+        );
+    }
+
     public function testHandleThrowsExceptionIfFilterAndTypeAreMissing(): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
@@ -232,6 +263,9 @@ class Download8MethodTest extends MockeryTestCase
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
         $song       = $this->mock(Song::class);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('isVisible')->andReturnTrue();
+        $song->shouldReceive('getCatalogId')->andReturn(1);
 
         $userId = 666;
         $songId = 42;

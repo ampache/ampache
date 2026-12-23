@@ -166,18 +166,22 @@ final class GetArt5Method implements MethodInterface
         } elseif ($type == 'search') {
             $smartlist = $this->modelFactory->createSmartlist($object_id, $user);
             $listitems = $smartlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $art       = $this->modelFactory->createArt($item['object_id'], $item['object_type']->value);
-            if (!Art::has_db($item['object_id'], 'song')) {
-                $song = $this->modelFactory->createSong($item['object_id']);
-                $art  = $this->modelFactory->createArt($song->album);
+            if ($listitems !== []) {
+                $item      = $listitems[array_rand($listitems)];
+                $art       = $this->modelFactory->createArt($item['object_id'], $item['object_type']->value);
+                if (!Art::has_db($item['object_id'], 'song')) {
+                    $song = $this->modelFactory->createSong($item['object_id']);
+                    $art  = $this->modelFactory->createArt($song->album);
+                }
             }
         } elseif ($type == 'playlist' && !Art::has_db($object_id, $type)) {
             $playlist  = $this->modelFactory->createPlaylist($object_id);
             $listitems = $playlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $song      = $this->modelFactory->createSong($item['object_id']);
-            $art       = $this->modelFactory->createArt($song->album);
+            if ($listitems !== []) {
+                $item      = $listitems[array_rand($listitems)];
+                $song      = $this->modelFactory->createSong($item['object_id']);
+                $art       = $this->modelFactory->createArt($song->album);
+            }
         }
 
         return $art;

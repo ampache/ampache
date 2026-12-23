@@ -29,6 +29,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
+use Ampache\Module\Api\Method\MediaVisibilityTrait;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
@@ -45,6 +46,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class Download6Method implements MethodInterface
 {
+    use MediaVisibilityTrait;
+
     public const string ACTION = 'download';
 
     private ConfigContainerInterface $configContainer;
@@ -142,7 +145,7 @@ final class Download6Method implements MethodInterface
         };
 
         $params .= Stream::get_user_session_param($user);
-        $url = ($media !== null)
+        $url = ($media !== null && $this->isMediaVisible($media, $user))
             ? $media->play_url($params, 'api', false, $user->getId(), $user->streamtoken)
             : '';
 

@@ -28,6 +28,7 @@ namespace Ampache\Repository;
 use Ampache\Module\Catalog\CountableTableEnum;
 use Ampache\Module\Database\Exception\DatabaseException;
 use Ampache\Module\Database\Exception\InsertIdInvalidException;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\playlist_object;
 use PDO;
@@ -440,6 +441,10 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
                 if ($userId >= 0) {
                     $params[] = $userId;
                 }
+            }
+
+            if ($objectType === 'song') {
+                $sql = WithdrawnFilter::appendCondition(rtrim($sql), 'song', null, $userId) . ' ';
             }
         } else {
             $sql      = 'SELECT `id`, `object_id`, `object_type`, `track`, 0 AS `time` FROM `playlist_data` WHERE `playlist` = ? AND `object_type` = ? ';

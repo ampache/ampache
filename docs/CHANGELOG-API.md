@@ -71,6 +71,10 @@
   * With `catalog_filter`, media outside your catalogs is left out of lists and refused like a missing id
 * `song` (API3, API4), `get_art` (API4, API5), `license_songs` (API4, API5)
   * A disabled or catalog-filtered song, and art you cannot see, is left out or refused
+* `stream`, `download` (API4, API5, API6 and API8)
+  * A disabled or catalog-filtered item answers not found
+* Genre lists and playlist contents (ALL)
+  * Catalog-filtered genre items and disabled playlist songs are left out
 * `playlist_remove_song`, `podcast_update` and `catalog_create` (API8)
   * Deprecated and still working; each is removed in **API9**
 * `collection`, `collection_create`, `collection_edit`, `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)

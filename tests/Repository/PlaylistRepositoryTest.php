@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace Ampache\Repository;
 
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Catalog\CatalogCounterInterface;
 use Ampache\Module\Catalog\CountableTableEnum;
 use Ampache\Module\Database\DatabaseConnectionInterface;
@@ -31,6 +32,7 @@ use Ampache\Repository\Model\Playlist;
 use PDOStatement;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 
 class PlaylistRepositoryTest extends TestCase
 {
@@ -252,7 +254,10 @@ class PlaylistRepositoryTest extends TestCase
     {
         $this->connection->expects(static::once())
             ->method('query')
-            ->with(self::stringContains('`song`.`time` FROM `playlist_data`'))
+            ->with(self::logicalAnd(
+                self::stringContains('`song`.`time` FROM `playlist_data`'),
+                self::stringContains('AND `song`.`enabled` = 1 ORDER BY')
+            ))
             ->willReturn($this->createMock(PDOStatement::class));
 
         $this->subject->getItemsOfType(666, 'song', 42, false, true, false);
@@ -454,6 +459,11 @@ class PlaylistRepositoryTest extends TestCase
         $this->catalogCounter = $this->createMock(CatalogCounterInterface::class);
 
         $this->subject = new PlaylistRepository($this->connection, $this->catalogCounter);
+
+        // the withdrawn filter asks whether the caller may see disabled songs
+        $container = $this->createMock(ContainerInterface::class);
+        $container->method('get')->willReturn($this->createMock(PrivilegeCheckerInterface::class));
+        $GLOBALS['dic'] = $container;
     }
 
     private function playlist(int $playlistId): Playlist
