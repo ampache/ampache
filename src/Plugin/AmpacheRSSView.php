@@ -90,7 +90,7 @@ class AmpacheRSSView extends AmpachePlugin implements PluginDisplayHomeInterface
             ? simplexml_load_string($xmlstr)
             : false;
         if ($xml && $xml->channel) {
-            Ui::show_box_top((string) $xml->channel->title);
+            Ui::show_box_top(scrub_out((string) $xml->channel->title));
             $count     = 0;
             $divString = ($this->order > 0)
                 ? '<div class="home_plugin" style="--order: ' . $this->order . '"><table class="tabledata striped-rows">'

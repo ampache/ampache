@@ -166,7 +166,9 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
                         // a stale/expired session, or an image_index outside the candidate list, leaves no data to draw
                         $imageData   = $_SESSION['form']['images'][$filename] ?? [];
                         $image       = Art::get_from_source($imageData, $object_type);
+                        // the type can come from a tag inside the file, so anything a browser would run is served as bytes
                         $mime        = (string) ($imageData['mime'] ?? '');
+                        $mime        = (preg_match('#^image/(?!svg)[a-z0-9.+-]+$#i', $mime) === 1) ? $mime : 'application/octet-stream';
                         $typeManaged = true;
                     }
 

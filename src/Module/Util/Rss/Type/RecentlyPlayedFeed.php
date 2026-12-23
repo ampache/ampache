@@ -74,13 +74,13 @@ final readonly class RecentlyPlayedFeed extends AbstractGenericRssFeed
                     'description' => sprintf(
                         '<p>%s: %s</p><p>%s: %s</p><p>%s: %s</p><p>%s: %s</p><p>%s: %s</p>',
                         T_('User'),
-                        $client->username,
+                        scrub_out($client->username),
                         T_('Title'),
-                        $song->get_fullname(),
+                        scrub_out($song->get_fullname()),
                         T_('Artist'),
-                        $song->get_parent_fullname(),
+                        scrub_out($song->get_parent_fullname()),
                         T_('Album'),
-                        $song->get_album_fullname(),
+                        scrub_out($song->get_album_fullname()),
                         T_('Play date'),
                         get_datetime($item['date'])
                     ),

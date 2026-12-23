@@ -134,7 +134,7 @@ final class LyricsView extends AbstractView
     {
         $url = $this->lyrics['url'] ?? null;
 
-        return ($url === '') ? null : $url;
+        return (is_string($url) && preg_match('#^https?://#i', $url) === 1) ? $url : null;
     }
 
     /**

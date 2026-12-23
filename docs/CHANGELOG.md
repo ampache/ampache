@@ -62,6 +62,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Changed (8.6.0)
 
+* `index.php#` links only open interface pages
 * Downloading through a share link needs the share and the server to allow downloads
 * With `catalog_filter`, the API refuses media outside your catalogs by id, and when adding it to a list
 * Shares force alphanumeric secrets in the interface
@@ -116,6 +117,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Adding a multi-type selection to a playlist added nothing
+* Names, titles and feed text holding quotes or markup display as text in search, the player and admin pages
 * The search bar suggestions could list fewer results than matched
 * Jellyfin clients could not stay signed in under PHP-FPM or CGI: update `public/jellyfin/.htaccess` from its `.dist`
 * Per-user library totals

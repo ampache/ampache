@@ -88,7 +88,7 @@ class AmpachePiwik extends AmpachePlugin implements PluginDisplayOnFooterInterfa
         echo "_paq.push(['setTrackerUrl', u+'piwik.php']);\n";
         echo "_paq.push(['setSiteId', " . scrub_out($this->site_id) . "]);\n";
         if (Core::get_global('user')?->getId() > 0) {
-            echo "_paq.push(['setUserId', '" . Core::get_global('user')->username . "']);\n";
+            echo "_paq.push(['setUserId', " . json_encode((string) Core::get_global('user')->username, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . "]);\n";
         }
 
         echo "var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];\n";

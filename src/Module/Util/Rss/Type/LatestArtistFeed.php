@@ -53,7 +53,7 @@ final readonly class LatestArtistFeed extends AbstractGenericRssFeed
             yield [
                 'title' => (string) $artist->get_fullname(),
                 'link' => $artist->get_link(),
-                'description' => (string) $artist->summary,
+                'description' => scrub_out((string) $artist->summary),
                 'comments' => '',
                 'pubDate' => ($artist->addition_time !== null && $artist->addition_time > 0) ? date('r', $artist->addition_time) : '',
                 'guid' => ($artist->mbid !== null)

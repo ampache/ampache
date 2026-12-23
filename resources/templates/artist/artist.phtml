@@ -193,7 +193,7 @@ foreach ($this->getMultiObjectIds() as $key => $objectIds) {
         $browse->set_content_div_ak($key);
     }
 
-    $browse->show_objects($objectIds, ['group_disks' => true, 'title' => ($key !== '') ? ucwords($key) : '']);
+    $browse->show_objects($objectIds, ['group_disks' => true, 'title' => ($key !== '') ? $this->e(ucwords($key)) : '']);
     $browse->store();
 } ?>
         </div>

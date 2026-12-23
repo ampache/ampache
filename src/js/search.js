@@ -1,20 +1,20 @@
 $.widget( "custom.catcomplete", $.ui.autocomplete, {
     _renderItem: function( ul, item ) {
-        var itemhtml = "";
+        // the values are stored names, so each one goes in as text or as an attribute, never as markup
+        var link = $( "<a>" );
         if (item.link !== '') {
-            itemhtml += "<a href='" + item.link + "'>";
-        } else {
-            itemhtml += "<a>";
+            link.attr("href", item.link);
         }
         if (item.image !== '') {
-            itemhtml += "<img src='" + item.image + "' class='searchart' alt=''>";
+            $( "<img class='searchart' alt=''>" ).attr("src", item.image).appendTo( link );
         }
-        itemhtml += "<span class='searchitemtxt'>" + item.label + (item.album ? " - " + item.album : "") + ((item.rels === '') ? "" : " - " + item.rels) + "</span>";
-        itemhtml += "</a>";
+        $( "<span class='searchitemtxt'>" )
+            .text(item.label + (item.album ? " - " + item.album : "") + ((item.rels === '') ? "" : " - " + item.rels))
+            .appendTo( link );
 
         return $( "<li class='ui-menu-item'>" )
             .data("ui-autocomplete-item", item)
-            .append( itemhtml + "</li>")
+            .append( link )
             .appendTo( ul );
     },
     _renderMenu: function( ul, items ) {
@@ -23,7 +23,7 @@ $.widget( "custom.catcomplete", $.ui.autocomplete, {
             if (item.type !== currentType) {
                 $( "<li class='ui-autocomplete-category'>")
                     .data("ui-autocomplete-item", item)
-                    .append( item.type + "</li>" )
+                    .text( item.type )
                     .appendTo( ul );
 
                 currentType = item.type;

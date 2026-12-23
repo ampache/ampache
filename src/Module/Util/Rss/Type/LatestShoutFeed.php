@@ -56,7 +56,7 @@ final readonly class LatestShoutFeed extends AbstractGenericRssFeed
                 yield [
                     'title' => sprintf(T_('%s on %s'), $user->getUsername(), $object->get_fullname()),
                     'link' => $object->get_link(),
-                    'description' => $shout->getText(),
+                    'description' => scrub_out($shout->getText()),
                     'comments' => '',
                     'pubDate' => $shout->getDate()->format(DATE_RFC2822),
                     'guid' => 'shout-' . $shout->getId(),

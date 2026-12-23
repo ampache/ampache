@@ -439,7 +439,7 @@ class Stream_Playlist
     public function create_asx(): void
     {
         $ret = '<ASX VERSION="3.0" BANNERBAR="auto">' . "\n";
-        $ret .= "<TITLE>" . ($this->title ?? T_("Ampache ASX Playlist")) . "</TITLE>\n";
+        $ret .= "<TITLE>" . scrub_out($this->title ?? T_("Ampache ASX Playlist")) . "</TITLE>\n";
         $ret .= '<PARAM NAME="Encoding" VALUE="utf-8"' . "></PARAM>\n";
 
         foreach ($this->urls as $url) {
@@ -451,7 +451,7 @@ class Stream_Playlist
             $ret .= '		<PARAM NAME="Album" Value="' . scrub_out($url->album) . '" />' . "\n";
             $ret .= '		<PARAM NAME="Composer" Value="' . scrub_out($url->author) . '" />' . "\n";
             $ret .= '		<PARAM NAME="Prebuffer" Value="false" />' . "\n";
-            $ret .= '<REF HREF="' . $url->url . '" />' . "\n";
+            $ret .= '<REF HREF="' . htmlspecialchars((string) $url->url, ENT_QUOTES | ENT_XML1) . '" />' . "\n";
             $ret .= "</ENTRY>\n";
         }
 
@@ -599,7 +599,8 @@ class Stream_Playlist
         $ret = "#EXTM3U\n";
 
         foreach ($this->urls as $url) {
-            $ret .= '#EXTINF:' . $url->time . ', ' . $url->author . ' - ' . $url->title . "\n";
+            // one entry per line, so a tag cannot carry a line break into the file
+            $ret .= '#EXTINF:' . $url->time . ', ' . str_replace(["\r", "\n"], ' ', $url->author . ' - ' . $url->title) . "\n";
             $ret .= $url->url . "\n";
         }
 
@@ -614,7 +615,7 @@ class Stream_Playlist
         foreach ($this->urls as $url) {
             $count++;
             $ret .= 'File' . $count . '=' . $url->url . "\n";
-            $ret .= 'Title' . $count . '=' . $url->author . ' - ' . $url->title . "\n";
+            $ret .= 'Title' . $count . '=' . str_replace(["\r", "\n"], ' ', $url->author . ' - ' . $url->title) . "\n";
             $ret .= 'Length' . $count . '=' . $url->time . "\n";
         }
 
@@ -694,7 +695,7 @@ class Stream_Playlist
             $result .= Api::keyed_array($xml, true);
         }
 
-        $ret = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n<playlist version = \"1\" xmlns=\"http://xspf.org/ns/0/\">\n<title>" . $this->title . "</title>\n<creator>" . scrub_out(AmpConfig::get('site_title')) . "</creator>\n<annotation>" . scrub_out(AmpConfig::get('site_title')) . "</annotation>\n<info>" . AmpConfig::get_web_path() . "</info>\n<trackList>\n";
+        $ret = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n<playlist version = \"1\" xmlns=\"http://xspf.org/ns/0/\">\n<title>" . htmlspecialchars((string) $this->title, ENT_QUOTES | ENT_XML1) . "</title>\n<creator>" . scrub_out(AmpConfig::get('site_title')) . "</creator>\n<annotation>" . scrub_out(AmpConfig::get('site_title')) . "</annotation>\n<info>" . AmpConfig::get_web_path() . "</info>\n<trackList>\n";
         $ret .= $result;
         $ret .= "</trackList>\n</playlist>\n";
 

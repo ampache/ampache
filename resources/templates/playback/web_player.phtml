@@ -130,8 +130,8 @@ $labels = $this->getLabels(); ?>
     {
         nowPlayingObjectId = null;
         var item = (jplaylist && jplaylist.playlist) ? jplaylist.playlist[jplaylist.current] : null;
-        $('.playing_title').html(item ? item.title : '');
-        $('.playing_artist').html(item ? item.artist : '');
+        $('.playing_title').text(item ? item.title : '');
+        $('.playing_artist').text(item ? item.artist : '');
         clearNowPlayingArt();
         $('.playing_actions').html('');
         setLyricsAvailable(true);
@@ -625,8 +625,8 @@ $labels = $this->getLabels(); ?>
                         var currentobject = 'song_id'
                     }
 
-                    var titleText = obj.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                    var artistText = obj.artist.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    var titleText = obj.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+                    var artistText = obj.artist.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
                     <?php if (
                         !$this->isVideo()

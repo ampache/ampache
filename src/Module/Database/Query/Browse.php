@@ -901,17 +901,17 @@ class Browse extends Query
     private function _getMatchName(): string
     {
         if ($filter_value = $this->get_filter('alpha_match')) {
-            return ' (' . $filter_value . ')';
+            return ' (' . scrub_out((string) $filter_value) . ')';
         }
 
         if ($filter_value = $this->get_filter('starts_with')) {
-            return ' (' . $filter_value . ')';
+            return ' (' . scrub_out((string) $filter_value) . ')';
         }
 
         if ($filter_value = $this->get_filter('catalog')) {
             $catalog = Catalog::create_from_id((int) $filter_value);
             if ($catalog instanceof Catalog) {
-                return ' (' . $catalog->name . ')';
+                return ' (' . scrub_out($catalog->name) . ')';
             }
         }
 

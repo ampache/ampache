@@ -481,6 +481,7 @@ class Api
                     : self::keyed_array($value, true);
                 $string .= ($object) ? "<$object>\n$value\n</$object>\n" : "<$key$attribute>\n$value\n</$key>\n";
             } else {
+                $value = str_replace(']]>', ']]]]><![CDATA[>', (string) $value);
                 $string .= ($object) ? "\t<$object index=\"" . $key . "\"><![CDATA[" . $value . "]]></$object>\n" : "\t<$key$attribute><![CDATA[" . $value . "]]></$key>\n";
             }
         }
@@ -605,7 +606,7 @@ class Api
                         $string .= "\t\t\t<key>$key</key><date>$value</date>\n";
                     } elseif (is_string($value)) {
                         /* We need to escape the value */
-                        $string .= "\t\t\t<key>$key</key><string><![CDATA[" . $value . "]]></string>\n";
+                        $string .= "\t\t\t<key>$key</key><string><![CDATA[" . str_replace(']]>', ']]]]><![CDATA[>', $value) . "]]></string>\n";
                     }
                 }
 
@@ -621,7 +622,7 @@ class Api
                         $string .= "\t\t\t<$key>$value</$key>\n";
                     } elseif (is_string($value)) {
                         /* We need to escape the value */
-                        $string .= "\t\t\t<$key><![CDATA[" . $value . "]]></$key>\n";
+                        $string .= "\t\t\t<$key><![CDATA[" . str_replace(']]>', ']]]]><![CDATA[>', $value) . "]]></$key>\n";
                     }
                 }
 

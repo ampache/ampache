@@ -712,14 +712,9 @@ export function geolocate_user() {
 export function show_selected_license_link(license_select) {
     var license = $("#" + license_select + " option:selected");
     var link = license.attr("data-link");
-    if (typeof(link) !== "undefined") {
+    if (typeof(link) !== "undefined" && /^https?:\/\//i.test(link)) {
         window.open(link);
     }
-}
-
-// The ajax search escapes its labels for html, so an entity would otherwise be typed back into the field verbatim.
-function decodeSearchText(value) {
-    return $("<textarea>").html(value).text();
 }
 
 /**
@@ -754,9 +749,7 @@ export function parentSearch(key) {
                 xoutput: "json"
             }, function (data) {
                 response($.map(data || [], function (item) {
-                    var name = decodeSearchText(item.label);
-
-                    return { label: name, value: name, id: item.id };
+                    return { label: item.label, value: item.label, id: item.id };
                 }));
             });
         },

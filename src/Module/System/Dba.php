@@ -431,7 +431,7 @@ class Dba
             $res = self::read('SHOW PROFILES');
             print '<table>';
             while ($row = self::fetch_row($res)) {
-                print '<tr><td>' . implode('</td><td>', $row) . '</td></tr>';
+                print '<tr><td>' . implode('</td><td>', array_map(static fn(mixed $value): string => scrub_out((string) $value), $row)) . '</td></tr>';
             }
 
             print '</table>';

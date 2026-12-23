@@ -119,6 +119,8 @@ if (isset($_GET['operation'])) {
     } catch (Exception $error) {
         header(Core::get_server('SERVER_PROTOCOL') . ' 500 Server Error');
         header('Status:  500 Server Error');
+        // the message repeats the requested name, so it is never served as html
+        header('Content-Type: text/plain; charset=utf-8');
         echo $error->getMessage();
     }
     die();
