@@ -318,6 +318,8 @@ abstract class Catalog extends \Ampache\Module\Catalog\Catalog
             $data            = $beetsSong;
             $data['artist']  = (int) Artist::check((string) $beetsSong['artist'], (string) ($beetsSong['mb_artistid'] ?? ''));
             $data['album']   = $this->checkAlbum($beetsSong + ['catalog' => $this->id]);
+            // lyrics are written as typed by a user, so beets would erase or overwrite the ones set by hand
+            unset($data['lyrics']);
             $song->update($data);
             if ($this->getMetadataManager()->isCustomMetadataEnabled()) {
                 $this->updateMetadata($song, $beetsSong);
