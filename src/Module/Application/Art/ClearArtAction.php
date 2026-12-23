@@ -47,6 +47,10 @@ final class ClearArtAction extends AbstractArtAction
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $object_type = (string) filter_input(INPUT_GET, 'object_type', FILTER_SANITIZE_SPECIAL_CHARS);
         $kind        = ((string) filter_input(INPUT_GET, 'kind', FILTER_SANITIZE_SPECIAL_CHARS) === 'preview')
             ? 'preview'

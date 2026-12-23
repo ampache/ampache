@@ -56,6 +56,10 @@ final readonly class SetSortOrderAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         if (!$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)) {
             throw new AccessDeniedException('Access Denied: playlist folders are only available to a logged in user.');
         }

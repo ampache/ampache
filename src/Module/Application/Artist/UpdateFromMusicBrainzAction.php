@@ -51,6 +51,10 @@ final readonly class UpdateFromMusicBrainzAction implements ApplicationActionInt
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         if (!$gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)) {
             throw new AccessDeniedException();
         }
