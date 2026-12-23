@@ -65,7 +65,7 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
         string $catalogType,
         ?string $catalogName,
         ?int $limit,
-    ): void {
+    ): bool {
         $start_time = time();
         if ($deactivateMemoryLimit) {
             // Temporarily deactivate PHP memory limit
@@ -93,6 +93,7 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
             $catalogName = '';
         }
 
+        $result       = true;
         $catalog      = null;
         $db_results   = $this->lookupCatalogs($catalogType, $catalogName);
         $external     = false;
@@ -117,6 +118,7 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
                     T_('Catalog root unreadable, stopping check'),
                     true
                 );
+                $result = false;
                 break;
             }
 
@@ -452,6 +454,8 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
             T_('Time') . ": " . date('i:s', $time_diff),
             true
         );
+
+        return $result;
     }
 
     public function updatePath(
@@ -459,7 +463,7 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
         string $catalogType,
         ?string $catalogName,
         ?string $newPath,
-    ): void {
+    ): bool {
         // argument may be incorrect when not setting a type
         if (is_dir($catalogType) && !$newPath) {
             $newPath     = $catalogType;
@@ -479,8 +483,10 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
                 true
             );
 
-            return;
+            return false;
         }
+
+        $moved = true;
 
         while ($row = Dba::fetch_assoc($result)) {
             $catalog = Catalog::create_from_id((int) $row['id']);
@@ -515,12 +521,14 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
                         sprintf('- %s -', T_('There Was a Problem')),
                         true
                     );
+                    $moved = false;
                 }
             } else {
                 $interactor->info(
                     sprintf('- %s -', T_('There is an error with your parameters')),
                     true
                 );
+                $moved = false;
             }
 
             $interactor->info(
@@ -528,6 +536,8 @@ final class UpdateCatalog extends AbstractCatalogUpdater implements UpdateCatalo
                 true
             );
         }
+
+        return $moved;
     }
 
     private function lookupCatalogs(

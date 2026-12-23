@@ -44,10 +44,10 @@ final class StatsConsolidateCommand extends Command
             ->usage('<bold>  cleanup:consolidateStats</end> <comment> ## ' . T_('Show what would be consolidated (dry-run)') . '<eol/>');
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -56,7 +56,7 @@ final class StatsConsolidateCommand extends Command
         if ($older_than <= 0) {
             $interactor->error(T_('Stats consolidation is disabled. Set stats_consolidate_threshold in your ampache.cfg.php to the number of days of detailed play history to keep'), true);
 
-            return;
+            return 1;
         }
 
         $count_type = (in_array($values['countType'], ['stream', 'skip', 'download'], true))
@@ -71,6 +71,8 @@ final class StatsConsolidateCommand extends Command
             /* HINT: %1 row count, %2 group count */
             $interactor->green(sprintf(T_('%d rows would be consolidated into %d summary rows (dry-run)'), $result['rows'], $result['groups']), true);
         }
+
+        return 0;
     }
 
     #[Override]
