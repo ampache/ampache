@@ -147,7 +147,7 @@ abstract class AbstractRateMethod implements MethodInterface
         }
 
         $className = ObjectTypeToClassNameMapper::map($type);
-        if (!$className || !$objectId) {
+        if ($className === $type || !$objectId) {
             return $this->writeTypeError($response, $output, $apiVersion, $type);
         }
 

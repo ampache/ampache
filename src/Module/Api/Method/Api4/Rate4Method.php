@@ -93,7 +93,7 @@ final class Rate4Method implements MethodInterface
         }
 
         $className = ObjectTypeToClassNameMapper::map($type);
-        if (!$className || !$object_id) {
+        if ($className === $type || !$object_id) {
             Api4::message('error', 'Wrong library item type', '401', $input['api_format']);
         } else {
             /** @var library_item $item */

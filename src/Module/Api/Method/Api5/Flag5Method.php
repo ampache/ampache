@@ -114,7 +114,7 @@ final class Flag5Method implements MethodInterface
         }
 
         $className = ObjectTypeToClassNameMapper::map($type);
-        if (!$className || !$object_id) {
+        if ($className === $type || !$object_id) {
             return $this->writeTypeError($response, $output, $apiVersion, $type);
         }
 
