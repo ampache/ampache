@@ -31,6 +31,7 @@ use Ampache\Module\Api\Ajax;
 use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Core;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\Rss\Type\RssFeedTypeEnum;
@@ -61,6 +62,37 @@ final class RecentlyPlayedView extends AbstractView
         private readonly bool $userOnly,
         private readonly string $webPath,
     ) {}
+
+    /**
+     * The list read as the viewer, only the plays of `$userId` when `$userOnly`
+     */
+    public static function load(
+        StatsListBuilderInterface $statsListBuilder,
+        ?User $viewer,
+        RecentlyPlayedMode $mode,
+        int $userId,
+        bool $userOnly,
+    ): self {
+        $countType  = 'stream';
+        $objectType = 'song';
+        if ($mode === RecentlyPlayedMode::SKIPPED) {
+            $countType = 'skip';
+        }
+
+        if ($mode === RecentlyPlayedMode::ALL_TYPES) {
+            $objectType = null;
+        }
+
+        $listenerId = 0;
+        if ($userOnly) {
+            $listenerId = $userId;
+        }
+
+        $data = $statsListBuilder->plays($viewer, $countType, $objectType, $listenerId);
+        self::warm($data);
+
+        return new self($mode, $data, $viewer, $userId, $userOnly, AmpConfig::get_web_path());
+    }
 
     /**
      * Warms what every row reads: the media by type, and the listener who played it
@@ -168,7 +200,7 @@ final class RecentlyPlayedView extends AbstractView
 
             // a user who hides their recent activity drops out of the list entirely
             $rowUserId = ($row['user'] > 0) ? (int) $row['user'] : -1;
-            $isOwn     = $this->isAdmin() || $this->userId === $rowUserId;
+            $isOwn     = $this->isAdmin() || $viewer?->getId() === $rowUserId;
             if (!$isOwn && !$row['user_recent']) {
                 continue;
             }

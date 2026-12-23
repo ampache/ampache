@@ -94,6 +94,24 @@ class StatsListBuilderTest extends MockeryTestCase
         $this->assertSame([], $list($this->subject, 5, 0));
     }
 
+    // the listed user as the viewer would see their own private plays
+    public function testPlaysOfOneListenerAreReadAsTheViewer(): void
+    {
+        $viewer = $this->mock(User::class);
+        $viewer->shouldReceive('getId')->andReturn(1);
+        $loader = $this->mock(PlayHistoryLoaderInterface::class);
+        $loader->shouldReceive('load')->andReturn([]);
+        $this->browse->shouldReceive('set_limit', 'set_sort')->andReturnNull();
+        $this->browse->shouldReceive('get_objects')->andReturn([]);
+        $factory = $this->mock(BrowseFactoryInterface::class);
+        $factory->shouldReceive('create')->andReturn($this->browse);
+
+        new StatsListBuilder($factory, $loader)->plays($viewer, 'skip', 'song', 7);
+
+        $this->browse->shouldHaveReceived('set_user_id')->with($viewer)->once();
+        $this->browse->shouldHaveReceived('set_filter')->with('user', 7)->once();
+    }
+
     public function testShownToKeepsTheOrderAndOnlyWhatTheViewerSees(): void
     {
         $viewer = $this->mock(User::class);

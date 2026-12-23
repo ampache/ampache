@@ -106,24 +106,7 @@ final readonly class StatsAjaxHandler implements AjaxHandlerInterface
 
                 $results['now_playing'] = render_now_playing();
 
-                $user_id = (isset($_REQUEST['user_id']))
-                    ? (int) $this->requestParser->getFromRequest('user_id')
-                    : ($user->id ?: -1);
-                $user_only = isset($_REQUEST['user_only']);
-                $all_types = (bool) AmpConfig::get('home_recently_played_all');
-                $data      = ($all_types)
-                    ? $this->statsListBuilder->plays($user_id, 'stream', null, $user_only)
-                    : $this->statsListBuilder->plays($user_id, 'stream', 'song', $user_only);
-                RecentlyPlayedView::warm($data);
-
-                $results['recently_played'] = new RecentlyPlayedView(
-                    ($all_types) ? RecentlyPlayedMode::ALL_TYPES : RecentlyPlayedMode::SONGS,
-                    $data,
-                    $user,
-                    $user_id,
-                    $user_only,
-                    AmpConfig::get_web_path()
-                )->render();
+                $results['recently_played'] = $this->renderRecentPlays($user, RecentlyPlayedMode::played());
                 break;
             case 'delete_skip':
                 if (
@@ -134,44 +117,33 @@ final readonly class StatsAjaxHandler implements AjaxHandlerInterface
                     Stats::delete((int) $_REQUEST['activity_id']);
                 }
 
-                $results['now_playing'] = render_now_playing();
-
-                $user_id = (isset($_REQUEST['user_id']))
-                    ? (int) $this->requestParser->getFromRequest('user_id')
-                    : ($user->id ?: -1);
-                $user_only = isset($_REQUEST['user_only']);
-                $data      = $this->statsListBuilder->plays($user_id, 'skip', 'song', $user_only);
-                RecentlyPlayedView::warm($data);
-                $results['recently_skipped'] = new RecentlyPlayedView(
-                    RecentlyPlayedMode::SKIPPED,
-                    $data,
-                    $user,
-                    $user_id,
-                    $user_only,
-                    AmpConfig::get_web_path()
-                )->render();
+                $results['now_playing']      = render_now_playing();
+                $results['recently_skipped'] = $this->renderRecentPlays($user, RecentlyPlayedMode::SKIPPED);
                 break;
             case 'refresh_skipped':
-                $results['now_playing'] = render_now_playing();
-
-                $user_id = (isset($_REQUEST['user_id']))
-                    ? (int) $this->requestParser->getFromRequest('user_id')
-                    : ($user->id ?: -1);
-                $user_only = isset($_REQUEST['user_only']);
-                $data      = $this->statsListBuilder->plays($user_id, 'skip', 'song', $user_only);
-                RecentlyPlayedView::warm($data);
-                $results['recently_skipped'] = new RecentlyPlayedView(
-                    RecentlyPlayedMode::SKIPPED,
-                    $data,
-                    $user,
-                    $user_id,
-                    $user_only,
-                    AmpConfig::get_web_path()
-                )->render();
+                $results['now_playing']      = render_now_playing();
+                $results['recently_skipped'] = $this->renderRecentPlays($user, RecentlyPlayedMode::SKIPPED);
                 break;
         } // switch on action;
 
         // We always do this
         echo xoutput_from_array($results);
+    }
+
+    /**
+     * The recently played or skipped box, read as the caller even when it lists one other user's plays
+     */
+    private function renderRecentPlays(User $user, RecentlyPlayedMode $mode): string
+    {
+        $userId = -1;
+        if (isset($_REQUEST['user_id'])) {
+            $userId = (int) $this->requestParser->getFromRequest('user_id');
+        } elseif ($user->getId() > 0) {
+            $userId = $user->getId();
+        }
+
+        $userOnly = isset($_REQUEST['user_only']);
+
+        return RecentlyPlayedView::load($this->statsListBuilder, $user, $mode, $userId, $userOnly)->render();
     }
 }

@@ -117,8 +117,13 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     }
 
     #[Override]
-    public function plays(int $userId, string $countType = 'stream', ?string $objectType = null, bool $userOnly = false, int $count = 0): array
-    {
+    public function plays(
+        ?User $viewer,
+        string $countType = 'stream',
+        ?string $objectType = null,
+        int $listenerId = 0,
+        int $count = 0,
+    ): array {
         if ($count === 0) {
             $count = AmpConfig::get_int('popular_threshold', 10);
         }
@@ -131,15 +136,15 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         foreach ($types as $type) {
             $browse = $this->browseFactory->create(null, false);
             $browse->set_type('play_history');
-            if ($userId > 0) {
-                $browse->set_user_id(new User($userId));
+            if ($viewer instanceof User && $viewer->getId() > 0) {
+                $browse->set_user_id($viewer);
             }
 
             $browse->set_limit($count);
             $browse->set_filter('count_type', $countType);
             $browse->set_filter('object_type', $type);
-            if ($userOnly && $userId > 0) {
-                $browse->set_filter('user', $userId);
+            if ($listenerId > 0) {
+                $browse->set_filter('user', $listenerId);
             }
 
             $browse->set_sort('date', 'DESC', false);

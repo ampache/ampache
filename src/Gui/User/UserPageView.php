@@ -215,10 +215,19 @@ final class UserPageView extends AbstractView
      */
     public function getRecentlyPlayed(): RecentlyPlayedViewFactoryResult
     {
-        $allTypes = (bool) AmpConfig::get('home_recently_played_all');
-        $data     = ($allTypes)
-            ? $this->statsListBuilder->plays($this->getClientId(), 'stream', null, true)
-            : $this->statsListBuilder->plays($this->getClientId(), 'stream', 'song', true);
+        $allTypes   = (bool) AmpConfig::get('home_recently_played_all');
+        $objectType = 'song';
+        if ($allTypes) {
+            $objectType = null;
+        }
+
+        // read as the viewer, so a user who keeps their recent plays private is not listed to others
+        $data = $this->statsListBuilder->plays(
+            $this->currentUser,
+            'stream',
+            $objectType,
+            $this->getClientId()
+        );
         RecentlyPlayedView::warm($data);
 
         return new RecentlyPlayedViewFactoryResult($allTypes, $data);
@@ -229,7 +238,7 @@ final class UserPageView extends AbstractView
      */
     public function getRecentlySkipped(): array
     {
-        $data = $this->statsListBuilder->plays($this->getClientId(), 'skip', 'song', true);
+        $data = $this->statsListBuilder->plays($this->currentUser, 'skip', 'song', $this->getClientId());
         RecentlyPlayedView::warm($data);
 
         return $data;
