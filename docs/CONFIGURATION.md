@@ -44,7 +44,7 @@ work, but they take a table lock for the whole of each write, so a catalog updat
 
 ## Apache with PHP-FPM or CGI
 
-Jellyfin clients and API Bearer tokens use the `Authorization` header, which Apache does not pass to PHP-FPM or CGI on
+Jellyfin clients, API Bearer tokens and the DAAP password use the `Authorization` header, which Apache does not pass to PHP-FPM or CGI on
 its own. Without it, Jellyfin signs in but every following request answers 401, and QuickConnect has no device id.
 
 Debian and Ubuntu pass it on in their PHP-FPM config, so enable that (with your PHP version) and reload Apache:

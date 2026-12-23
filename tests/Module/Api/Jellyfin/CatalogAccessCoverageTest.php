@@ -38,13 +38,11 @@ use SplFileInfo;
 class CatalogAccessCoverageTest extends TestCase
 {
     /**
-     * `ImageMethod` answers unauthenticated callers by design, so it has no caller to ask about, and
-     * `PlaylistItemsMethod` lists what a playlist holds after clearing the caller to read that playlist,
-     * so its ids come from the list rather than from the request.
+     * `ImageMethod` answers unauthenticated callers by design, so it has no caller to ask about.
      *
      * @var list<string>
      */
-    private const array EXEMPT = ['ImageMethod.php', 'PlaylistItemsMethod.php'];
+    private const array EXEMPT = ['ImageMethod.php'];
 
     /**
      * @return list<array{0: string, 1: string}>

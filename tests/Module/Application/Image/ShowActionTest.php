@@ -29,13 +29,16 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Art\Generated\GeneratedArtServiceInterface;
 use Ampache\Module\Authentication\AuthenticationManagerInterface;
+use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Util\Horde_Browser;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Playlist;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\LoggerInterface;
@@ -84,5 +87,47 @@ class ShowActionTest extends MockeryTestCase
         )();
 
         $this->assertSame(['', 42, $expected], $fileName);
+    }
+
+    // public images answer anyone, but never with another user's private list
+    public function testRunRefusesAPrivateListToAnAnonymousCallerWithPublicImages(): void
+    {
+        $configContainer       = $this->mock(ConfigContainerInterface::class);
+        $requestParser         = $this->mock(RequestParserInterface::class);
+        $authenticationManager = $this->mock(AuthenticationManagerInterface::class);
+        $responseFactory       = $this->mock(ResponseFactoryInterface::class);
+        $response              = $this->mock(ResponseInterface::class);
+        $refused               = $this->mock(ResponseInterface::class);
+        $request               = $this->mock(ServerRequestInterface::class);
+        $libraryItemLoader     = $this->mock(LibraryItemLoaderInterface::class);
+        $modelFactory          = $this->mock(ModelFactoryInterface::class);
+        $playlist              = $this->mock(Playlist::class);
+
+        $configContainer->allows('isFeatureEnabled')->andReturnTrue();
+        $configContainer->allows('get')->andReturnNull();
+        $requestParser->allows('getFromRequest')->andReturn('');
+        $authenticationManager->allows('tokenLogin')->andReturn([]);
+        $responseFactory->allows('createResponse')->andReturn($response);
+        $request->allows('getQueryParams')->andReturn(['object_type' => 'playlist', 'object_id' => '42']);
+        $libraryItemLoader->allows('load')->andReturnNull();
+        $modelFactory->expects('createPlaylist')->with(42)->andReturn($playlist);
+        $playlist->allows('isNew')->andReturnFalse();
+        $playlist->allows('isPrivate')->andReturnTrue();
+        $response->expects('withStatus')->with(403, 'Access denied')->andReturn($refused);
+
+        $subject = new ShowAction(
+            $requestParser,
+            $authenticationManager,
+            $configContainer,
+            $this->mock(Horde_Browser::class),
+            $responseFactory,
+            $this->mock(StreamFactoryInterface::class),
+            $libraryItemLoader,
+            $this->mock(LoggerInterface::class),
+            $this->mock(GeneratedArtServiceInterface::class),
+            $modelFactory,
+        );
+
+        $this->assertSame($refused, $subject->run($request, $this->mock(GuiGatekeeperInterface::class)));
     }
 }

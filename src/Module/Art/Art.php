@@ -987,7 +987,8 @@ class Art extends database_object
             return null;
         }
 
-        if (self::isPublic()) {
+        // a private list's art is checked even when images are public, so a caller's token stays on list urls
+        if (self::isPublic() && ($sid === null || !in_array($type, ['playlist', 'search'], true))) {
             $sid = 'none';
         } else {
             // Falls back to `none` (so no token is appended) when the caller has no session of its own; callers that

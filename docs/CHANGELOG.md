@@ -260,7 +260,10 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Now Playing, its page and its feed hide users who don't share what they play
   * A user's Played and Skipped tabs stay private unless they share their recent activity; admins still see them
   * The Recently Played RSS link on another user's page carries your own feed token
-  * The art and share page of another user's private playlist or smartlist are refused
+  * The art and share page of another user's private playlist or smartlist are refused, also with `public_images`
+  * Jellyfin playlists leave out songs you cannot see
+  * Rating or flagging an item you cannot see answers like one that does not exist
+  * Subsonic scrobbles, playback reports and saved play queues record no play of an item you cannot see
 * Edit dialogs save with Enter, and a double click or second Enter saves only once (#1296)
 * Album edit keeps a new album artist, and lists the album under it
 * Moving a song to another album and disk leaves no empty disk behind
