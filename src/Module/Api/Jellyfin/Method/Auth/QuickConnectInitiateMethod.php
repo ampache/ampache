@@ -56,7 +56,7 @@ final class QuickConnectInitiateMethod implements JellyfinMethodInterface
             $request->getHeaderLine('X-Emby-Authorization'),
         );
         if ($header->deviceId === null || $header->deviceId === '') {
-            debug_event(self::class, 'QuickConnect /Initiate without a device id: under PHP-FPM or CGI the web server must pass the Authorization header, see public/jellyfin/.htaccess.dist', 3);
+            debug_event(self::class, 'QuickConnect /Initiate without a device id: under PHP-FPM or CGI the web server must pass the Authorization header, see docs/CONFIGURATION.md', 3);
 
             return JellyfinResponse::badRequest('No device id: the Authorization header did not reach the server');
         }

@@ -107,7 +107,7 @@ $passphrase = hash('sha256', $user . $key);
 
 Ampache supports sending your auth parameter to the server using a Bearer Token.
 
-Apache does not pass the `Authorization` header to PHP-FPM or CGI on its own; `public/server/.htaccess` passes it on.
+Under Apache with PHP-FPM or CGI the server config must pass this header on, see [CONFIGURATION.md](CONFIGURATION.md#apache-with-php-fpm-or-cgi).
 
 The `auth` parameter does not need to be sent with your URL. When it is absent the header is used.
 
