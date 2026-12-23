@@ -274,6 +274,9 @@ final class Stats5Method implements MethodInterface
                 }
         }
 
+        // built for someone else or for no one, these lists would name what the caller's catalogs refuse
+        $results = $this->statsListBuilder->shownTo($type, $results, $viewer);
+
         if (empty($results)) {
             return $response->withBody(
                 $this->streamFactory->createStream(

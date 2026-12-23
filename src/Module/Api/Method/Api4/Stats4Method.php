@@ -172,6 +172,9 @@ final class Stats4Method implements MethodInterface
                 };
         }
 
+        // built for someone else or for no one, these lists would name what the caller's catalogs refuse
+        $results = $this->statsListBuilder->shownTo($type, $results, $viewer);
+
         if ($results === []) {
             Api4::message('error', 'No Results', '404', $input['api_format']);
 

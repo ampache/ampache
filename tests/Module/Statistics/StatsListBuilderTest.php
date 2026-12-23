@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Repository\Model\User;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -91,6 +92,23 @@ class StatsListBuilderTest extends MockeryTestCase
         $this->browse->shouldReceive('get_objects')->once()->andReturn([]);
 
         $this->assertSame([], $list($this->subject, 5, 0));
+    }
+
+    public function testShownToKeepsTheOrderAndOnlyWhatTheViewerSees(): void
+    {
+        $viewer = $this->mock(User::class);
+        $this->browse->shouldReceive('get_objects')->once()->andReturn(['30', '10']);
+
+        $this->assertSame([10, 30], $this->subject->shownTo('song', [10, 20, 30], $viewer));
+        $this->browse->shouldHaveReceived('set_user_id')->with($viewer);
+    }
+
+    // a smartlist id is not a number, so lists outside a catalog are left alone
+    public function testShownToLeavesPlaylistsAlone(): void
+    {
+        $this->browse->shouldNotReceive('get_objects');
+
+        $this->assertSame(['smart_3', 5], $this->subject->shownTo('playlist', ['smart_3', 5], $this->mock(User::class)));
     }
 
     /**

@@ -84,6 +84,15 @@ interface StatsListBuilderInterface
     public function recent(string $type, int $count = 0, int $offset = 0, ?User $user = null, bool $newest = true, int $catalogId = 0): array;
 
     /**
+     * isShownTo for a whole list in one query, order kept, since a list built for another user or for no one
+     * would name what the viewer's catalogs refuse. Playlists are not checked here, a smartlist id is no number.
+     *
+     * @param array<int|string> $objectIds
+     * @return ($objectIds is array<int> ? list<int> : list<int|string>)
+     */
+    public function shownTo(string $type, array $objectIds, ?User $viewer): array;
+
+    /**
      * The most played objects of a type over a window of days or between two times, optionally only the plays of one user
      *
      * @return list<int>

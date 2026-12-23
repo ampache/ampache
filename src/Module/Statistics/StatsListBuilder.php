@@ -208,6 +208,22 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     }
 
     #[Override]
+    public function shownTo(string $type, array $objectIds, ?User $viewer): array
+    {
+        $type = $this->browseType($type);
+        if ($objectIds === [] || !in_array($type, self::CATALOG_TYPES, true)) {
+            return array_values($objectIds);
+        }
+
+        $browse = $this->open($type, -1, 0, $viewer);
+        $browse->set_filter('id', $objectIds);
+
+        $kept = array_flip($this->ids($browse));
+
+        return array_values(array_filter(array_map(intval(...), $objectIds), static fn(int $id): bool => isset($kept[$id])));
+    }
+
+    #[Override]
     public function top(
         string $type,
         int $count,
@@ -322,13 +338,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         $span  = max(200, $want * 5);
         for ($round = 0; $round < 3; $round++) {
             $window = $fetch($span);
-            $ids    = [];
-            if ($window['ids'] !== []) {
-                $browse = $this->open($type, -1, 0, $user);
-                $browse->set_filter('id', $window['ids']);
-                $kept = array_flip($this->ids($browse));
-                $ids  = array_values(array_filter($window['ids'], static fn(int $id): bool => isset($kept[$id])));
-            }
+            $ids    = $this->shownTo($type, $window['ids'], $user);
 
             if ($window['complete'] || ($want > 0 && count($ids) >= $want)) {
                 return ($want === 0) ? $ids : array_slice($ids, $offset, $limit);

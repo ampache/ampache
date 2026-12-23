@@ -133,6 +133,7 @@ class StatsMethodTest extends MockeryTestCase
         $output   = $this->mock(ApiOutputInterface::class);
         $stream   = $this->mock(StreamInterface::class);
         $builder  = $this->mock(StatsListBuilderInterface::class);
+        $builder->shouldReceive('shownTo')->with('song', \Mockery::any(), $viewer)->andReturnUsing(static fn(string $type, array $objectIds): array => $objectIds);
 
         $viewer->shouldReceive('getId')->andReturn(1);
         $viewer->shouldReceive('isNew')->andReturnFalse();
@@ -334,13 +335,17 @@ class StatsMethodTest extends MockeryTestCase
         $this->modelFactory      = $this->mock(ModelFactoryInterface::class);
         $this->browseFactory     = $this->mock(BrowseFactoryInterface::class);
 
+        // what the caller may see is checked against the database, so these lists pass as they are
+        $statsListBuilder = $this->createStub(StatsListBuilderInterface::class);
+        $statsListBuilder->method('shownTo')->willReturnArgument(1);
+
         $this->subject = new StatsMethod(
             $this->albumRepository,
             $this->artistRepository,
             $this->configContainer,
             $this->modelFactory,
             $this->browseFactory,
-            $this->createStub(StatsListBuilderInterface::class)
+            $statsListBuilder
         );
     }
 }

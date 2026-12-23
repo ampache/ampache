@@ -95,6 +95,8 @@
 
 ### Fixed (860000)
 
+* `stats` (ALL)
+  * Another user's lists, and the server-wide `recent`, leave out what is outside your catalogs
 * `podcast_episodes` (API4)
   * `sort` and `cond` are applied again
 * `catalogs` (API6, API8)

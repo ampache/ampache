@@ -252,6 +252,9 @@ final class StatsMethod implements MethodInterface
                 $results = $this->getRandom($type, $user, $userId, $viewer->getId(), $limit, $input);
         }
 
+        // built for someone else or for no one, these lists would name what the caller's catalogs refuse
+        $results = $this->statsListBuilder->shownTo($type, $results, $viewer);
+
         if ($results === []) {
             $response->getBody()->write(
                 $output->writeEmpty($apiVersion, $type)

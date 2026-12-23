@@ -125,6 +125,9 @@ final class Stats3Method implements MethodInterface
             $results = $this->albumRepository->getRandom($user->id, $limit);
         }
 
+        // built for someone else or for no one, these lists would name what the caller's catalogs refuse
+        $results = $this->statsListBuilder->shownTo('album', $results, $viewer);
+
         if (!empty($results)) {
             ob_end_clean();
 
