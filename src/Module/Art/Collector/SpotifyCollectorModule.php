@@ -132,14 +132,11 @@ final readonly class SpotifyCollectorModule implements CollectorModuleInterface
 
             if ($filter !== []) {
                 foreach ($filter as $item) {
-                    switch (trim($item)) {
-                        case 'artist':
-                            $query1 .= sprintf(' artist:"%s"', $artist_str);
-                            break;
-                        case preg_match('/year:.*/', $item):
-                            $query1 .= ' ' . $item;
-                            break;
-                        default:
+                    $item = trim($item);
+                    if ($item === 'artist') {
+                        $query1 .= sprintf(' artist:"%s"', $artist_str);
+                    } elseif (str_starts_with($item, 'year:')) {
+                        $query1 .= ' ' . $item;
                     }
                 }
 
