@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api8;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
@@ -95,18 +96,7 @@ final class AlbumDisk8Method implements MethodInterface
             throw new ResultEmptyException((string) $objectId);
         }
 
-        $include = [];
-        if (array_key_exists('include', $input)) {
-            if (is_array($input['include'])) {
-                foreach ($input['include'] as $item) {
-                    if ($item === 'songs' || $item == '1') {
-                        $include[] = 'songs';
-                    }
-                }
-            } elseif ($input['include'] === 'songs' || $input['include'] == '1') {
-                $include[] = 'songs';
-            }
-        }
+        $include = Api::includes($input, ['songs']);
 
         $result = $output->albumDisks(
             $apiVersion,

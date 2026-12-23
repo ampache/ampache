@@ -454,6 +454,33 @@ class Api
     }
 
     /**
+     * The `$names` that `include` asks for, as names sent as a list or comma separated; 1 asks for them all
+     *
+     * @param array<string, mixed> $input
+     * @param list<string> $names
+     * @return list<string>
+     */
+    public static function includes(array $input, array $names): array
+    {
+        $items = $input['include'] ?? [];
+        if (!is_array($items)) {
+            $items = explode(',', html_entity_decode((string) $items));
+        }
+
+        $included = [];
+        foreach ($names as $name) {
+            foreach ($items as $item) {
+                if ($item === $name || $item == '1') {
+                    $included[] = $name;
+                    break;
+                }
+            }
+        }
+
+        return $included;
+    }
+
+    /**
      * keyed_array
      *
      * This will build an xml document from a key'd array,

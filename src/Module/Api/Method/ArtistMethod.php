@@ -86,21 +86,7 @@ final class ArtistMethod implements MethodInterface
             throw new ResultEmptyException((string) $objectId);
         }
 
-        $include = [];
-        if (array_key_exists('include', $input)) {
-            $includeInput = (is_array($input['include']))
-                ? $input['include']
-                : explode(',', html_entity_decode((string) $input['include']));
-
-            foreach ($includeInput as $item) {
-                if ($item === 'songs' || $item == '1') {
-                    $include[] = 'songs';
-                }
-                if ($item === 'albums' || $item == '1') {
-                    $include[] = 'albums';
-                }
-            }
-        }
+        $include = Api::includes($input, ['songs', 'albums']);
 
         $response->getBody()->write(
             $output->artists($apiVersion, [$objectId], $include, $user, $input['auth'], false)
