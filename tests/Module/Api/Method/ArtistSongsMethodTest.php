@@ -94,6 +94,10 @@ class ArtistSongsMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $parent->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnTrue();
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)
@@ -170,6 +174,10 @@ class ArtistSongsMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $parent->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnTrue();
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)
@@ -245,6 +253,45 @@ class ArtistSongsMethodTest extends MockeryTestCase
             $response,
             $output,
             ['api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleThrowsIfParentIsHidden(int $apiVersion): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+        $parent     = $this->mock(Artist::class);
+
+        $objectId = 666;
+
+        $this->modelFactory->shouldReceive('createArtist')
+            ->with($objectId)
+            ->once()
+            ->andReturn($parent);
+
+        $parent->shouldReceive('isNew')
+            ->withNoArgs()
+            ->once()
+            ->andReturnFalse();
+        // withdrawn or outside the caller's catalogs answers like a missing id, not with an empty list
+        $parent->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnFalse();
+
+        $this->expectException(ResultEmptyException::class);
+        $this->expectExceptionMessage((string) $objectId);
+
+        $this->subject->handle(
+            $gatekeeper,
+            $response,
+            $output,
+            ['filter' => (string) $objectId, 'api_format' => 'json', 'auth' => 'some-auth'],
             $user,
             $apiVersion
         );

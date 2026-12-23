@@ -106,7 +106,7 @@ class ArtistMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
-        $artist->shouldReceive('isVisible')
+        $artist->shouldReceive('isShownTo')
             ->with($user)
             ->once()
             ->andReturnFalse();
@@ -149,18 +149,10 @@ class ArtistMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
-        $artist->shouldReceive('isVisible')
+        $artist->shouldReceive('isShownTo')
             ->with($user)
             ->once()
             ->andReturnTrue();
-        $artist->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn($objectId);
-        $user->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn(42);
 
         $output->shouldReceive('artists')
             ->with($apiVersion, [$objectId], $expected, $user, 'some-auth', false)
@@ -215,18 +207,10 @@ class ArtistMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
-        $artist->shouldReceive('isVisible')
+        $artist->shouldReceive('isShownTo')
             ->with($user)
             ->once()
             ->andReturnTrue();
-        $artist->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn($objectId);
-        $user->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn(42);
 
         // the resolved api version must reach the output untouched
         $output->shouldReceive('artists')

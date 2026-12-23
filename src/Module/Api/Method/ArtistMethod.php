@@ -30,7 +30,6 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -82,12 +81,8 @@ final class ArtistMethod implements MethodInterface
         }
 
         $artist = $this->modelFactory->createArtist($objectId);
-        if ($artist->isNew()) {
-            throw new ResultEmptyException((string) $objectId);
-        }
-
-        // a withdrawn or catalog-filtered artist is refused like an id that was never there, so nothing says it exists
-        if (!$artist->isVisible($user) || !Catalog::has_access_to_artist($artist->getId(), $user->getId())) {
+        // a hidden artist is refused like an id that was never there, so nothing says it exists
+        if ($artist->isNew() || !$artist->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 
