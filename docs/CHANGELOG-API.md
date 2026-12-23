@@ -25,6 +25,11 @@
   * `GET localplay/songs` and `POST catalogs/{catalog_id}/(add|clean|verify)` are documented in `openapi-6.json`
   * `localplay/songs` has its own rewrite rule, as in Ampache8
 
+### Changed (693001)
+
+* ALL
+  * XML responses keep a value holding `]]>` as text
+
 ### Fixed (693001)
 
 * `ping`, `handshake` (API3, API4, API5, API6)
