@@ -511,6 +511,7 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     ("put", "playlist_create"): "PlaylistObject",
     ("put", "podcast_create"): "PodcastObject",
     ("put", "catalog_create"): "CatalogObject",
+    ("put", "user_create"): "UserObject",
     # the collection and playlist folder writers echo the item back as one flat object
     ("put", "collection_create"): "CollectionObject",
     ("patch", "collection_edit"): "CollectionObject",
@@ -583,7 +584,6 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
     "put": (
         "collection_add",
         "playlist_folder_add",
-        "user_create",
     ),
 }
 

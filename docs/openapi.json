@@ -22103,10 +22103,11 @@
           {
             "in": "query",
             "name": "since",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "description": "Only activity at or before this UNIXTIME; omit for the latest"
           }
         ],
         "responses": {
@@ -99264,7 +99265,7 @@
             "$ref": "#/components/responses/InternalServerErrorResponse"
           }
         },
-        "summary": "Get information about your own user account",
+        "summary": "Check for and run a server update",
         "tags": [
           "Maintenance"
         ],
@@ -99521,26 +99522,30 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UserObject"
                 },
                 "examples": {
-                  "users": {
-                    "summary": "users",
+                  "user": {
+                    "summary": "user",
                     "value": {
-                      "user": [
-                        {
-                          "id": "2",
-                          "username": "admin"
-                        },
-                        {
-                          "id": "3",
-                          "username": "demo"
-                        },
-                        {
-                          "id": "4",
-                          "username": "user"
-                        }
-                      ]
+                      "id": "4",
+                      "username": "user",
+                      "auth": "demodemo",
+                      "email": "generic@gmail.com",
+                      "access": 100,
+                      "streamtoken": null,
+                      "fullname_public": false,
+                      "validation": null,
+                      "disabled": false,
+                      "create_date": 1670202701,
+                      "last_seen": 1783644401,
+                      "link": "https://music.com.au/stats.php?action=show_user&user_id=4",
+                      "website": null,
+                      "state": null,
+                      "city": null,
+                      "art": "https://music.com.au/image.php?action=show_user_avatar&object_id=4&object_type=user&name=art.jpg",
+                      "has_art": false,
+                      "fullname": "Some Guy"
                     }
                   }
                 }

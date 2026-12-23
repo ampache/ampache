@@ -1481,7 +1481,7 @@
         "GET /live-streams query:update": "optional string:date",
         "GET /live-streams/{live_stream_id} path:live_stream_id": "required string",
         "GET /me/friends-timeline query:limit": "optional integer",
-        "GET /me/friends-timeline query:since": "required integer",
+        "GET /me/friends-timeline query:since": "optional integer",
         "GET /me/last-shouts query:filter": "optional string",
         "GET /me/last-shouts query:limit": "optional integer",
         "GET /me/last-shouts query:username": "optional string",
@@ -2479,7 +2479,7 @@
         "PUT /shares": "#ShareObject",
         "PUT /smartlists": "#PlaylistObject",
         "PUT /songs/{song_id}/bookmark": "#BookmarkObject",
-        "PUT /users": "#SuccessResponse",
+        "PUT /users": "#UserObject",
         "PUT /videos/{video_id}/bookmark": "#BookmarkObject"
     }
 }

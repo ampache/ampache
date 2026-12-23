@@ -538,7 +538,7 @@ Just add 1 to the rule value to create a new group of rules.
 | rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                  |      YES |
 | rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id |      YES |
 | group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)    |      YES |
-| type             | string  | `song`, `album`, `artist`, `label`, `playlist`                        |       NO |
+| type             | string  | `song`, `album`, `artist`, `label`, `playlist`                        |      YES |
 |                  |         | `podcast`, `podcast_episode`, `genre`, `user`, `video`                |          |
 | random           | boolean | `0`, `1` (random order of results; default to 0)                      |      YES |
 | 'offset'         | integer | Return results starting from this index position                      |      YES |
@@ -2552,10 +2552,10 @@ Each `user` entry ([UserSummaryObject](#users)):
 
 This gets current user friends timeline
 
-| Input   | Type    | Description                         | Optional |
-|---------|---------|-------------------------------------|---------:|
-| 'limit' | integer | Maximum number of results to return |      YES |
-| 'since' | integer | UNIXTIME()                          |       NO |
+| Input   | Type    | Description                                                   | Optional |
+|---------|---------|---------------------------------------------------------------|---------:|
+| 'limit' | integer | Maximum number of results to return                           |      YES |
+| 'since' | integer | Only activity at or before this UNIXTIME; omit for the latest |      YES |
 
 * return array
 
@@ -4005,25 +4005,6 @@ This adds a song to a playlist. Setting check=1 will not add duplicates to the p
 
 **NOTE** This method was **removed** in **API8** (Use playlist_add)
 
-| Input    | Type    | Description                                                   | Optional |
-|----------|---------|---------------------------------------------------------------|---------:|
-| 'filter' | string  | UID of Playlist                                               |       NO |
-| 'song'   | string  | UID of song to add to playlist                                |       NO |
-| 'check'  | boolean | `0`, `1` Whether to check and ignore duplicates (default = 0) |      YES |
-
-* return object
-
-```JSON
-"success": ""
-```
-
-* throws object
-
-```JSON
-"error": ""
-```
-
-
 ### playlist_create
 
 This creates a new playlist and returns it
@@ -4494,7 +4475,7 @@ Returns a single object.
 
 ### playlist_folder_edit
 
-Change a folder's name, parent, position or visibility. Anything not sent is left as it is; at least one of `name`, `parent`, `sort_order` or `type` must be sent. Moving a folder into its own subtree is refused, because it would detach the branch from the tree.
+Change a folder's name, parent, position or visibility. Anything not sent is left as it is; at least one of `name`, `parent`, `sort_order`, `type` or `hidden` must be sent. `hidden` is the only one a user who does not own the folder may send, for a folder shared with them. Moving a folder into its own subtree is refused, because it would detach the branch from the tree.
 
 | Input        | Type    | Description                                                                      | Optional |
 |--------------|---------|----------------------------------------------------------------------------------|---------:|
@@ -4503,6 +4484,7 @@ Change a folder's name, parent, position or visibility. Anything not sent is lef
 | 'parent'     | string  | New parent as an id or a name path, or `0` for the root                          |      YES |
 | 'sort_order' | integer | New position among its siblings                                                  |      YES |
 | 'type'       | string  | `private`, `public`; setting `public` requires Content Manager access (level 50) |      YES |
+| 'hidden'     | boolean | `1` hides the folder from your own root, `0` shows it again                      |      YES |
 
 * return object
 
@@ -5269,7 +5251,7 @@ Refer to the [Advanced Search](https://ampache.org/api/api-advanced-search) page
 | rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                  |      YES |
 | rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id |      YES |
 | group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)    |      YES |
-| type             | string  | `song`, `album`, `artist`, `label`, `playlist`                        |       NO |
+| type             | string  | `song`, `album`, `artist`, `label`, `playlist`                        |      YES |
 |                  |         | `podcast`, `podcast_episode`, `genre`, `user`, `video`                |          |
 | random           | boolean | `0`, `1` (random order of results; default to 0)                      |      YES |
 | 'offset'         | integer | Return results starting from this index position                      |      YES |
@@ -6855,11 +6837,30 @@ Create a new user. (Requires the username, password and email.)
 
 * return object
 
-The new user, as returned by `user`. API6 returns a `success` message.
+<!-- GENERATED:RESPONSE:BEGIN -->
+Returns a single object.
 
-```JSON
-"user": {}
-```
+| Field           | Type    | Nullable | Optional | Notes |
+|-----------------|---------|:--------:|:--------:|-------|
+| id              | string  |    NO    |    NO    |       |
+| username        | string  |   YES    |    NO    |       |
+| create_date     | integer |   YES    |    NO    |       |
+| last_seen       | integer |    NO    |    NO    |       |
+| link            | string  |    NO    |    NO    |       |
+| website         | string  |   YES    |    NO    |       |
+| state           | string  |   YES    |    NO    |       |
+| city            | string  |   YES    |    NO    |       |
+| art             | string  |   YES    |    NO    |       |
+| has_art         | boolean |    NO    |    NO    |       |
+| auth            | string  |   YES    |   YES    |       |
+| email           | string  |   YES    |   YES    |       |
+| access          | integer |    NO    |   YES    |       |
+| streamtoken     | string  |   YES    |   YES    |       |
+| fullname_public | boolean |    NO    |   YES    |       |
+| validation      | string  |   YES    |   YES    |       |
+| disabled        | boolean |    NO    |   YES    |       |
+| fullname        | string  |   YES    |   YES    |       |
+<!-- GENERATED:RESPONSE:END -->
 
 * throws object
 
