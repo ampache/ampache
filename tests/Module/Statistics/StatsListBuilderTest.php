@@ -103,12 +103,17 @@ class StatsListBuilderTest extends MockeryTestCase
         $this->browse->shouldHaveReceived('set_user_id')->with($viewer);
     }
 
-    // a smartlist id is not a number, so lists outside a catalog are left alone
-    public function testShownToLeavesPlaylistsAlone(): void
+    // another user's private playlist would reach the stats of every api version and their total_count
+    public function testShownToKeepsThePlaylistsAndSmartlistsTheViewerMayOpen(): void
     {
-        $this->browse->shouldNotReceive('get_objects');
+        $viewer = $this->mock(User::class);
+        $viewer->shouldReceive('getId')->andReturn(4);
+        $this->browse->shouldReceive('get_objects')->once()->andReturn(['5', 'smart_3']);
 
-        $this->assertSame(['smart_3', 5], $this->subject->shownTo('playlist', ['smart_3', 5], $this->mock(User::class)));
+        $this->assertSame(['smart_3', 5], $this->subject->shownTo('playlist', ['smart_3', 7, 5], $viewer));
+        $this->browse->shouldHaveReceived('set_type')->with('playlist_search');
+        $this->browse->shouldHaveReceived('set_filter')->with('id', ['smart_3', '7', '5']);
+        $this->browse->shouldHaveReceived('set_filter')->with('playlist_open', 4);
     }
 
     /**

@@ -85,7 +85,7 @@ interface StatsListBuilderInterface
 
     /**
      * isShownTo for a whole list in one query, order kept, since a list built for another user or for no one
-     * would name what the viewer's catalogs refuse. Playlists are not checked here, a smartlist id is no number.
+     * would name what the viewer's catalogs refuse, or another user's private playlists and smartlists.
      *
      * @param array<int|string> $objectIds
      * @return ($objectIds is array<int> ? list<int> : list<int|string>)

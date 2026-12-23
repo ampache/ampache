@@ -167,6 +167,53 @@ class StatsMethodTest extends MockeryTestCase
         );
     }
 
+    public function testHandleRendersAnotherUsersPlaylistsAsTheCallerSeesThem(): void
+    {
+        $response = $this->mock(ResponseInterface::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $viewer   = $this->mock(User::class);
+        $target   = $this->mock(User::class);
+        $stream   = $this->mock(StreamInterface::class);
+        $builder  = $this->createStub(StatsListBuilderInterface::class);
+        $builder->method('shownTo')->willReturnArgument(1);
+        $builder->method('flagged')->willReturn([5]);
+
+        // the target shares recent activity, so the request goes through to the output
+        AmpConfig::set('memory_cache', true, true);
+        new ReflectionProperty(database_object::class, '_enabled')->setValue(null, null);
+        Preference::add_to_cache('get_by_user-allow_personal_info_recent', 7, [1]);
+
+        $viewer->shouldReceive('getId')->andReturn(1);
+        $target->shouldReceive('getId')->andReturn(7);
+        $target->shouldReceive('isNew')->andReturnFalse();
+        $this->modelFactory->shouldReceive('createUser')->with(7)->once()->andReturn($target);
+        $this->configContainer->shouldReceive('getInt')->with(ConfigurationKeyEnum::POPULAR_THRESHOLD)->andReturn(10);
+
+        // rendered for the target, the visibility check would let their private playlists through
+        $output->shouldReceive('setCount', 'setOffset', 'setLimit');
+        $output->shouldReceive('playlists')->with(8, [5], $viewer, 'some-auth')->once()->andReturn('playlists');
+        $response->shouldReceive('getBody')->andReturn($stream);
+        $stream->shouldReceive('write')->with('playlists')->once();
+
+        $subject = new StatsMethod(
+            $this->albumRepository,
+            $this->artistRepository,
+            $this->configContainer,
+            $this->modelFactory,
+            $this->browseFactory,
+            $builder
+        );
+
+        $subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['type' => 'playlist', 'user_id' => '7', 'filter' => 'flagged', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $viewer,
+            8
+        );
+    }
+
     public function testHandleRendersNothingForAUserWhoKeepsRecentPrivate(): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);

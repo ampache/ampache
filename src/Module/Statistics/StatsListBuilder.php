@@ -211,6 +211,10 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     public function shownTo(string $type, array $objectIds, ?User $viewer): array
     {
         $type = $this->browseType($type);
+        if ($objectIds !== [] && $type === 'playlist') {
+            return $this->playlistsShownTo($objectIds, $viewer);
+        }
+
         if ($objectIds === [] || !in_array($type, self::CATALOG_TYPES, true)) {
             return array_values($objectIds);
         }
@@ -323,6 +327,30 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         }
 
         return $browse;
+    }
+
+    /**
+     * Another user's private playlists and smartlists stay out of the list and its total_count
+     *
+     * @param array<int|string> $objectIds
+     * @return list<int|string>
+     */
+    private function playlistsShownTo(array $objectIds, ?User $viewer): array
+    {
+        $viewerId = -1;
+        if ($viewer instanceof User) {
+            $viewerId = $viewer->getId();
+        }
+
+        $browse = $this->open('playlist_search', -1, 0, $viewer);
+        $browse->set_filter('id', array_map(strval(...), $objectIds));
+        $browse->set_filter('playlist_open', $viewerId);
+
+        $kept = array_flip(array_map(strval(...), $browse->get_objects()));
+
+        return array_values(
+            array_filter($objectIds, static fn(int|string $id): bool => isset($kept[(string) $id]))
+        );
     }
 
     /**

@@ -299,7 +299,7 @@ final class StatsMethod implements MethodInterface
                 'artist' => $output->artists($apiVersion, $results, [], $user, $auth),
                 'album' => $output->albums($apiVersion, $results, [], $user, $auth),
                 'album_disk' => $output->albumDisks($apiVersion, $results, [], $user, $auth),
-                'playlist' => $output->playlists($apiVersion, $results, $user, $auth),
+                'playlist' => $output->playlists($apiVersion, $results, $viewer, $auth),
                 'video' => $output->videos($apiVersion, $results, $user, $auth),
                 'podcast' => $output->podcasts($apiVersion, $results, $user, $auth),
                 'podcast_episode' => $output->podcastEpisodes($apiVersion, $results, $user, $auth),
