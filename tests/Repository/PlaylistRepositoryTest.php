@@ -171,6 +171,16 @@ class PlaylistRepositoryTest extends TestCase
         $this->subject->deleteTrackByNumber($this->playlist(666), 3);
     }
 
+    public function testDeleteTrackByObjectIdOnlyRemovesTheNamedType(): void
+    {
+        // a song and a video can share an id; removing one must leave the other in the list
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(self::stringContains('`playlist_data`.`object_type` = ? LIMIT 1'), [666, 21, 'video']);
+
+        $this->subject->deleteTrackByObjectId($this->playlist(666), 21, 'video');
+    }
+
     public function testFindEditableIdsAsksForOwnedAndCollaboratedRows(): void
     {
         // access level plays no part: an admin must get a usable list, not every playlist on the server

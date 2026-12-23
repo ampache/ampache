@@ -137,12 +137,13 @@ abstract class AbstractPlaylistRemoveMethod implements MethodInterface
         }
 
         if (array_key_exists(static::ITEM_KEY, $input)) {
-            $track = (int) scrub_in((string) $input[static::ITEM_KEY]);
-            if (!$this->hasItem($playlist, $track, $input)) {
+            $track      = (int) scrub_in((string) $input[static::ITEM_KEY]);
+            $objectType = $this->objectType($input);
+            if (!$playlist->has_item($track, null, $objectType)) {
                 return $this->writeNotFound($response, $output, $apiVersion, 'song');
             }
 
-            $playlist->delete_song($track);
+            $playlist->delete_song($track, $objectType);
 
             return $this->writeRemoved($response, $output, $apiVersion, $playlist);
         }
@@ -164,13 +165,13 @@ abstract class AbstractPlaylistRemoveMethod implements MethodInterface
     }
 
     /**
-     * Whether the playlist holds the item; the newer method also matches on the object type
+     * The type of the item to remove; only the newer method lets the caller name it
      *
      * @param array<string, mixed> $input
      */
-    protected function hasItem(Playlist $playlist, int $track, array $input): bool
+    protected function objectType(array $input): string
     {
-        return $playlist->has_item($track);
+        return 'song';
     }
 
     private function writeNotFound(
