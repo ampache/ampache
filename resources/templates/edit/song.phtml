@@ -156,7 +156,7 @@ $parentOwnerId = $this->getParentOwnerId(); ?>
         </table>
         <?php if ($this->showMetadata()) { ?>
         <?php // the two labels are handed to the toggle, which used to compare against the english literal?>
-        <button class="metadataAccordionButton" data-more="<?php echo $this->e(T_('More Metadata')); ?>" data-less="<?php echo $this->e(T_('Less Metadata')); ?>"><?php echo T_('More Metadata'); ?></button>
+        <button type="button" class="metadataAccordionButton" data-more="<?php echo $this->e(T_('More Metadata')); ?>" data-less="<?php echo $this->e(T_('Less Metadata')); ?>"><?php echo T_('More Metadata'); ?></button>
         <div class="metadataAccordion">
             <table class="tabledata">
                 <?php foreach ($this->getMetadata() as $metadata) { ?>

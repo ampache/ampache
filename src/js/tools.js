@@ -448,6 +448,13 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
 
         parent.dialog_buttons = {};
         parent.dialog_buttons[jsSaveTitle] = function () {
+            var saveButton = $("#editdialog").dialog("widget").find(".ui-dialog-buttonpane button").first();
+            // a double click or a second Enter would save twice, so a save waits for the one already sent
+            if (saveButton.button("option", "disabled")) {
+                return;
+            }
+
+            saveButton.button("disable");
             $.ajax({
                 url: parent.saveUrl,
                 type: "POST",
@@ -483,6 +490,7 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
                     }
                 },
                 error(resp) {
+                    saveButton.button("enable");
                     // a refused save says why, and the dialog stays open for the name to be changed
                     if (resp.status === 409 && resp.responseText) {
                         displayNotification(resp.responseText, 5000);
@@ -511,6 +519,11 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
             show: { effect: "fade", duration: 400 },
             open() {
                 loadDialogContent(this, parent.contentUrl, function() {
+                    // a form with several fields and no submit button ignores Enter (#1296)
+                    $("<button type=\"submit\" tabindex=\"-1\" aria-hidden=\"true\"></button>").css({
+                        position: "absolute", width: "1px", height: "1px",
+                        overflow: "hidden", clipPath: "inset(50%)"
+                    }).appendTo(parent.editFormId);
                     // pressing Enter in a field saves, instead of reloading the page and losing the edit
                     $(parent.editFormId).on("submit", function(e) {
                         e.preventDefault();
@@ -762,6 +775,13 @@ export function parentSearch(key) {
         },
         focus: function () {
             return false;
+        }
+    });
+
+    // Enter picks the highlighted suggestion but never saves, or a half-typed name becomes a new parent
+    search.on("keydown", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
         }
     });
 }
