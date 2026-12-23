@@ -35,6 +35,9 @@ use SpotifyWebAPI\SpotifyWebAPIException;
 
 final readonly class SpotifyCollectorModule implements CollectorModuleInterface
 {
+    // spotify answers 400 to an over-long search query, so a long title would silently find no art
+    private const int MAX_NAME_LENGTH = 100;
+
     public function __construct(
         private ConfigContainerInterface $configContainer,
         private SpotifyWebAPI $spotifyWebAPI,
@@ -106,11 +109,11 @@ final readonly class SpotifyCollectorModule implements CollectorModuleInterface
                 'gather_spotify artist: ' . $data['artist'],
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
-            $query   = $data['artist'];
+            $query   = mb_substr($data['artist'], 0, self::MAX_NAME_LENGTH);
             $getType = 'getArtist';
         } elseif ($art->object_type === 'album') {
-            $album_str  = $data['album'] ?? '';
-            $artist_str = $data['artist'] ?? '';
+            $album_str  = mb_substr($data['album'] ?? '', 0, self::MAX_NAME_LENGTH);
+            $artist_str = mb_substr($data['artist'] ?? '', 0, self::MAX_NAME_LENGTH);
             $logString  = sprintf('gather_spotify album: %s, artist: %s', $album_str, $artist_str);
             $this->logger->debug(
                 $logString,
