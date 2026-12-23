@@ -30,6 +30,7 @@ use Ampache\MockeryTestCase;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\User;
+use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -64,6 +65,20 @@ class StatsListBuilderTest extends MockeryTestCase
         $this->browse->shouldReceive('get_objects')->once()->andReturn([]);
 
         $this->assertSame([], $list($this->subject, -1, 7));
+    }
+
+    // a list of everyone's plays read as the viewer keeps to their catalogs without narrowing to their own plays
+    public function testEveryonesPlaysAreReadAsTheViewer(): void
+    {
+        $viewer = $this->mock(User::class);
+        $this->browse->shouldReceive('set_limit', 'set_sort', 'set_start')->andReturnNull();
+        $this->browse->shouldReceive('get_objects')->andReturn([]);
+
+        $this->subject->recent('album', 5, 10, null, true, 0, $viewer);
+        $this->subject->top('album', 5, 0, 10, null, false, 0, 0, false, 0, $viewer);
+
+        $this->browse->shouldHaveReceived('set_user_id')->with($viewer)->twice();
+        $this->browse->shouldNotHaveReceived('set_filter', ['played_by', Mockery::any()]);
     }
 
     /**

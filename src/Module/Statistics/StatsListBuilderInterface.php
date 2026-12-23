@@ -84,11 +84,20 @@ interface StatsListBuilderInterface
     public function rated(string $type, ?User $user = null, int $count = 0, int $offset = 0, int $since = 0, int $before = 0, int $catalogId = 0): array;
 
     /**
-     * The objects of a type played most recently, optionally only the plays of one user
+     * The objects of a type played most recently, optionally only the plays of one user, read as `$viewer`
+     * when no user is given
      *
      * @return list<int>
      */
-    public function recent(string $type, int $count = 0, int $offset = 0, ?User $user = null, bool $newest = true, int $catalogId = 0): array;
+    public function recent(
+        string $type,
+        int $count = 0,
+        int $offset = 0,
+        ?User $user = null,
+        bool $newest = true,
+        int $catalogId = 0,
+        ?User $viewer = null,
+    ): array;
 
     /**
      * isShownTo for a whole list in one query, order kept, since a list built for another user or for no one
@@ -100,7 +109,8 @@ interface StatsListBuilderInterface
     public function shownTo(string $type, array $objectIds, ?User $viewer): array;
 
     /**
-     * The most played objects of a type over a window of days or between two times, optionally only the plays of one user
+     * The most played objects of a type over a window of days or between two times, optionally only the plays
+     * of one user, read as `$viewer` when no user is given
      *
      * @return list<int>
      */
@@ -115,5 +125,6 @@ interface StatsListBuilderInterface
         int $before = 0,
         bool $byUser = false,
         int $catalogId = 0,
+        ?User $viewer = null,
     ): array;
 }

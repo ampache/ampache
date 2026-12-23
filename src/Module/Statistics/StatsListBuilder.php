@@ -186,8 +186,15 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     }
 
     #[Override]
-    public function recent(string $type, int $count = 0, int $offset = 0, ?User $user = null, bool $newest = true, int $catalogId = 0): array
-    {
+    public function recent(
+        string $type,
+        int $count = 0,
+        int $offset = 0,
+        ?User $user = null,
+        bool $newest = true,
+        int $catalogId = 0,
+        ?User $viewer = null,
+    ): array {
         $type = $this->browseType($type);
         if ($newest && $count !== -1 && $catalogId === 0 && $user instanceof User && $user->getId() > 0 && in_array($type, ['album', 'artist', 'song'], true)) {
             $ids = $this->recentByUser($type, $count, $offset, $user);
@@ -196,7 +203,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
             }
         }
 
-        $browse = $this->open($type, $count, $offset, $user);
+        $browse = $this->open($type, $count, $offset, $user ?? $viewer);
         if ($user instanceof User) {
             $browse->set_filter('played_by', $user->getId());
         } else {
@@ -244,8 +251,10 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         int $before = 0,
         bool $byUser = false,
         int $catalogId = 0,
+        ?User $viewer = null,
     ): array {
         $type   = $this->browseType($type);
+        $viewer = $user ?? $viewer;
         $player = $user ?? (($byUser) ? Core::get_global('user') : null);
         if (!$random && $count !== -1 && $catalogId === 0 && $player instanceof User && $player->getId() > 0 && in_array($type, ['album', 'artist', 'song'], true)) {
             $from = ($since > 0 || $threshold <= 0) ? $since : time() - ($threshold * 86400);
@@ -253,7 +262,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
                 $type,
                 $count,
                 $offset,
-                $user,
+                $viewer,
                 static fn(int $span): array => PlayHistoryQuery::topObjectIds($player->getId(), $type, $span, $from, ($since > 0) ? $before : 0)
             );
             if ($ids !== null) {
@@ -261,7 +270,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
             }
         }
 
-        $browse = $this->open($type, $count, $offset, $user);
+        $browse = $this->open($type, $count, $offset, $viewer);
         if ($player instanceof User && $player->getId() > 0) {
             $browse->set_filter('played_by', $player->getId());
         }
