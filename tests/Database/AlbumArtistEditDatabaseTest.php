@@ -174,6 +174,14 @@ class AlbumArtistEditDatabaseTest extends SongLibraryDatabaseTestCase
         );
     }
 
+    public function testANewAlbumVersionMarksItsSongsUpdated(): void
+    {
+        new Album($this->album)->update($this->albumForm(['version' => 'Deluxe']));
+
+        // a version is part of the album like its name, so its songs count as changed
+        self::assertGreaterThan(0, $this->value('SELECT `update_time` FROM `song` WHERE `id` = ' . $this->song));
+    }
+
     public function testANewAlbumYearReachesItsSongs(): void
     {
         new Album($this->album)->update($this->albumForm(['year' => '1999']));

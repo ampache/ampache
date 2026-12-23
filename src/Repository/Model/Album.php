@@ -1175,6 +1175,7 @@ class Album extends database_object implements
 
             if ($version != $this->version) {
                 self::_update_field(AlbumFieldEnum::VERSION, $version, $this->id);
+                $updated = true;
             }
         }
 
