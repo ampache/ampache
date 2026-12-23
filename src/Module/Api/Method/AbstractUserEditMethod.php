@@ -156,7 +156,11 @@ abstract class AbstractUserEditMethod implements MethodInterface
 
         // an admin password cannot be changed through the api
         if ($password && $updateUser->access === AccessLevelEnum::ADMIN->value) {
-            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username, ($apiVersion === 8) ? ErrorCodeEnum::FAILED_ACCESS_CHECK : ErrorCodeEnum::BAD_REQUEST);
+            if ($apiVersion !== 8) {
+                return $this->writeBadRequest($response, $output, $apiVersion, (string) $username);
+            }
+
+            return $this->writeAccessDenied($response, $output, $apiVersion, 'password');
         }
 
         $userId = $updateUser->getId();
@@ -253,12 +257,11 @@ abstract class AbstractUserEditMethod implements MethodInterface
         ApiOutputInterface $output,
         int $apiVersion,
         string $username,
-        int $code = ErrorCodeEnum::BAD_REQUEST,
     ): ResponseInterface {
         $response->getBody()->write(
             $output->error(
                 $apiVersion,
-                $code,
+                ErrorCodeEnum::BAD_REQUEST,
                 sprintf('Bad Request: %s', $username),
                 static::ACTION,
                 'system'

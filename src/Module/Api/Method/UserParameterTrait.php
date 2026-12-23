@@ -76,6 +76,28 @@ trait UserParameterTrait
     }
 
     /**
+     * API8 refuses what the caller may not do to this user against the parameter that asked for it
+     */
+    private function writeAccessDenied(
+        ResponseInterface $response,
+        ApiOutputInterface $output,
+        int $apiVersion,
+        string $type,
+    ): ResponseInterface {
+        $response->getBody()->write(
+            $output->error(
+                $apiVersion,
+                ErrorCodeEnum::FAILED_ACCESS_CHECK,
+                'Access Denied',
+                static::ACTION,
+                $type
+            )
+        );
+
+        return $response;
+    }
+
+    /**
      * A missing user is not found, reported against the parameter that named them in API8
      *
      * @param array{value: string, byName: bool} $parameter

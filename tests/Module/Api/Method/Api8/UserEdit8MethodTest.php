@@ -51,6 +51,16 @@ class UserEdit8MethodTest extends MockeryTestCase
     private User|MockInterface|null $target;
     private UserStateTogglerInterface|MockInterface|null $toggler;
 
+    public function testAnAdminPasswordIsRefusedAgainstThePassword(): void
+    {
+        $this->target->access = 100;
+        $this->target->shouldNotReceive('update_password');
+        $this->output->shouldReceive('error')->with(8, ErrorCodeEnum::FAILED_ACCESS_CHECK, 'Access Denied', 'user_edit', 'password')->once()->andReturn('err');
+        $this->output->shouldNotReceive('success');
+
+        $this->handle(['password' => 'secret']);
+    }
+
     public function testAnEmptyValueClearsTheField(): void
     {
         $this->target->shouldReceive('update_email')->with('')->once();
