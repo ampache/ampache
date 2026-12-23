@@ -106,6 +106,54 @@ class SongTest extends MockeryTestCase
         yield 'a value the enum does not know' => [4495105, 'bogus', null];
     }
 
+    // playlists and collections hide a disabled song from anyone below a manager
+    public function testADisabledSongIsVisibleOnlyToAManager(): void
+    {
+        $viewer = $this->createMock(User::class);
+        $viewer->method('getId')->willReturn(7);
+
+        foreach ([true, false] as $isManager) {
+            $privilegeChecker = $this->mock(PrivilegeCheckerInterface::class);
+            $privilegeChecker->shouldReceive('check')
+                ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, 7)
+                ->once()
+                ->andReturn($isManager);
+            $dic = $this->mock(ContainerInterface::class);
+            $dic->shouldReceive('get')->with(PrivilegeCheckerInterface::class)->andReturn($privilegeChecker);
+            $GLOBALS['dic'] = $dic;
+
+            $song          = new Song();
+            $song->enabled = false;
+
+            self::assertSame($isManager, $song->isVisible($viewer));
+        }
+
+        $song          = new Song();
+        $song->enabled = false;
+        self::assertFalse($song->isVisible(null));
+    }
+
+    // without a login, the session user carries default_auth_level, which a rebuilt user -1 would not
+    public function testADisabledSongIsVisibleWithoutALoginWhenEveryoneIsAManager(): void
+    {
+        $viewer = $this->createMock(User::class);
+        $viewer->method('getId')->willReturn(-1);
+
+        $privilegeChecker = $this->mock(PrivilegeCheckerInterface::class);
+        $privilegeChecker->shouldReceive('check')
+            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, null)
+            ->once()
+            ->andReturnTrue();
+        $dic = $this->mock(ContainerInterface::class);
+        $dic->shouldReceive('get')->with(PrivilegeCheckerInterface::class)->andReturn($privilegeChecker);
+        $GLOBALS['dic'] = $dic;
+
+        $song          = new Song();
+        $song->enabled = false;
+
+        self::assertTrue($song->isVisible($viewer));
+    }
+
     /**
      * A player asks for bpm first, and that read must not be mistaken for the whole row afterwards
      */
