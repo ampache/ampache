@@ -74,6 +74,8 @@
   * A disabled or catalog-filtered song, and art you cannot see, is left out or refused
 * `stream`, `download` (API4, API5, API6 and API8)
   * A disabled or catalog-filtered item answers not found
+* `get_external_metadata` (API6 and API8)
+  * An object you cannot see answers like a missing id
 * Genre lists and playlist contents (ALL)
   * Catalog-filtered genre items and disabled playlist songs are left out
 * `playlist_remove_song`, `podcast_update` and `catalog_create` (API8)
