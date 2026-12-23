@@ -342,7 +342,11 @@ final class UserPageView extends AbstractView
 
     public function showWrapped(): bool
     {
-        return (bool) AmpConfig::get('show_wrapped');
+        if (!AmpConfig::get('show_wrapped')) {
+            return false;
+        }
+
+        return $this->isSelf() || (bool) Preference::get_by_user($this->getClientId(), 'allow_personal_info_recent');
     }
 
     #[Override]

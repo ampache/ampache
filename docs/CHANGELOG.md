@@ -121,6 +121,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Another user's Wrapped is only shown when they share their recent activity
 * Adding a multi-type selection to a playlist added nothing
 * Names, titles and feed text holding quotes or markup display as text in search, the player and admin pages
 * The search bar suggestions could list fewer results than matched
