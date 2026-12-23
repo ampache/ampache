@@ -57,7 +57,6 @@ final class RecentlyPlayedView extends AbstractView
     public function __construct(
         private readonly RecentlyPlayedMode $mode,
         private readonly array $data,
-        private readonly ?User $user,
         private readonly int $userId,
         private readonly bool $userOnly,
         private readonly string $webPath,
@@ -91,7 +90,7 @@ final class RecentlyPlayedView extends AbstractView
         $data = $statsListBuilder->plays($viewer, $countType, $objectType, $listenerId);
         self::warm($data);
 
-        return new self($mode, $data, $viewer, $userId, $userOnly, AmpConfig::get_web_path());
+        return new self($mode, $data, $userId, $userOnly, AmpConfig::get_web_path());
     }
 
     /**
@@ -120,7 +119,8 @@ final class RecentlyPlayedView extends AbstractView
     {
         $title = ($this->mode === RecentlyPlayedMode::SKIPPED) ? T_('Recently Skipped') : T_('Recently Played');
         if ($this->mode === RecentlyPlayedMode::SONGS && AmpConfig::get('use_rss')) {
-            $title .= '&nbsp' . Ui::getRssLink(RssFeedTypeEnum::RECENTLY_PLAYED, $this->user);
+            // the viewer's own feed, so the link on another user's page never carries their token
+            $title .= '&nbsp' . Ui::getRssLink(RssFeedTypeEnum::RECENTLY_PLAYED, Core::get_global('user'));
         }
 
         return $title . '&nbsp' . $this->getRefreshButton();

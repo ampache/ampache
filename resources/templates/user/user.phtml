@@ -146,14 +146,13 @@ $recent = $this->getRecentlyPlayed();
 echo $this->raw((new RecentlyPlayedView(
     ($recent->allTypes) ? RecentlyPlayedMode::ALL_TYPES : RecentlyPlayedMode::SONGS,
     $recent->data,
-    $this->getClient(),
     $clientId,
     true,
     $webPath
 ))->render()); ?>
         </div>
         <div id="recently_skipped" class="tab_content">
-            <?php echo $this->raw((new RecentlyPlayedView(RecentlyPlayedMode::SKIPPED, $this->getRecentlySkipped(), $this->getClient(), $clientId, true, $webPath))->render()); ?>
+            <?php echo $this->raw((new RecentlyPlayedView(RecentlyPlayedMode::SKIPPED, $this->getRecentlySkipped(), $clientId, true, $webPath))->render()); ?>
         </div>
         <?php if ($mayUpload) { ?>
         <div id="artists" class="tab_content">
