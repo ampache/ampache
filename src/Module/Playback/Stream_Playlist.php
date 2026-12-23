@@ -704,7 +704,7 @@ class Stream_Playlist
     public function generate_playlist(string $type, bool $redirect = false, ?string $name = '', bool $preventCaching = false): bool
     {
         if ($this->urls === []) {
-            debug_event(self::class, 'Error: Empty URL array for ' . $this->id, 2);
+            debug_event(self::class, 'Empty URL array for ' . $this->id, 4);
 
             return false;
         }
