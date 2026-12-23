@@ -137,11 +137,18 @@ final class EditObjectAction extends AbstractEditAction
             // a new name is looked up as Artist::update will, mbid first: a match not theirs takes their songs
             $name = trim((string) ($data['name'] ?? ''));
             if ($libitem instanceof Artist && $name !== '' && $name !== (string) $libitem->get_fullname()) {
-                $match = (int) Artist::check(Catalog::trim_prefix($name)['string'], $libitem->mbid, null, true);
+                $new_name = Catalog::trim_prefix($name)['string'];
+                $match    = (int) Artist::check($new_name, $libitem->mbid, null, true);
                 if ($match > 0 && $match !== $libitem->getId() && new Artist($match)->get_user_owner() !== $userId) {
+                    // the match may come through the mbid alone, and then no artist goes by that name
+                    $message = T_('That MusicBrainz ID belongs to another artist');
+                    if ((int) Artist::check($new_name, '', null, true) > 0) {
+                        $message = T_('That name already exists');
+                    }
+
                     $response = $this->responseFactory->createResponse(409)
                         ->withHeader('Content-Type', 'text/plain; charset=UTF-8');
-                    $response->getBody()->write(T_('That name already exists'));
+                    $response->getBody()->write($message);
 
                     return $response;
                 }
