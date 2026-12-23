@@ -481,8 +481,7 @@ class Api
                     : self::keyed_array($value, true);
                 $string .= ($object) ? "<$object>\n$value\n</$object>\n" : "<$key$attribute>\n$value\n</$key>\n";
             } else {
-                $value = str_replace(']]>', ']]]]><![CDATA[>', (string) $value);
-                $string .= ($object) ? "\t<$object index=\"" . $key . "\"><![CDATA[" . $value . "]]></$object>\n" : "\t<$key$attribute><![CDATA[" . $value . "]]></$key>\n";
+                $string .= ($object) ? "\t<$object index=\"" . $key . "\">" . XmlCdata::wrap($value) . "</$object>\n" : "\t<$key$attribute>" . XmlCdata::wrap($value) . "</$key>\n";
             }
         }
 
@@ -533,18 +532,18 @@ class Api
                     $filter      = '';
                     if (is_array($value[1])) {
                         foreach ($value[1] as $key => $val) {
-                            $filter .= "\t\t<$widget_type id=\"$key\"><![CDATA[" . $val . "]]></$widget_type>\n";
+                            $filter .= "\t\t<$widget_type id=\"$key\">" . XmlCdata::wrap($val) . "</$widget_type>\n";
                         }
                     } else {
-                        $filter = "\t\t<$widget_type><![CDATA[" . $value[1] . "]]></$widget_type>\n";
+                        $filter = "\t\t<$widget_type>" . XmlCdata::wrap($value[1]) . "</$widget_type>\n";
                     }
                 } elseif (($name === 'values' || $name === 'subtypes') && is_array($value)) {
                     $filter = '';
                     foreach ($value as $key => $val) {
-                        $filter .= "\t\t<value id=\"$key\"><![CDATA[" . $val . "]]></value>\n";
+                        $filter .= "\t\t<value id=\"$key\">" . XmlCdata::wrap($val) . "</value>\n";
                     }
                 } else {
-                    $filter = (is_numeric($value)) ? $value : "<![CDATA[" . $value . "]]>";
+                    $filter = (is_numeric($value)) ? $value : XmlCdata::wrap($value);
                 }
                 $string .= ($name !== 'id') ? "\t\t<$name>$filter</$name>\n" : '';
             }
@@ -606,7 +605,7 @@ class Api
                         $string .= "\t\t\t<key>$key</key><date>$value</date>\n";
                     } elseif (is_string($value)) {
                         /* We need to escape the value */
-                        $string .= "\t\t\t<key>$key</key><string><![CDATA[" . str_replace(']]>', ']]]]><![CDATA[>', $value) . "]]></string>\n";
+                        $string .= "\t\t\t<key>$key</key><string>" . XmlCdata::wrap($value) . "</string>\n";
                     }
                 }
 
@@ -622,7 +621,7 @@ class Api
                         $string .= "\t\t\t<$key>$value</$key>\n";
                     } elseif (is_string($value)) {
                         /* We need to escape the value */
-                        $string .= "\t\t\t<$key><![CDATA[" . str_replace(']]>', ']]]]><![CDATA[>', $value) . "]]></$key>\n";
+                        $string .= "\t\t\t<$key>" . XmlCdata::wrap($value) . "</$key>\n";
                     }
                 }
 
@@ -640,7 +639,7 @@ class Api
                         $string .= "\t<content div=\"$key\">$value</content>\n";
                     } else {
                         /* We need to escape the value */
-                        $string .= "\t<content div=\"$key\"><![CDATA[" . $value . "]]></content>\n";
+                        $string .= "\t<content div=\"$key\">" . XmlCdata::wrap($value) . "</content>\n";
                     }
                 }
                 if (!$callback) {
