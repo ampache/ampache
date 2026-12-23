@@ -488,7 +488,18 @@ class Stream
 
         $db_results = Dba::read($sql, $params);
         $results    = [];
+        $listed     = [];
         while ($row = Dba::fetch_assoc($db_results)) {
+            // a client that streams and reports a play leaves two rows: show one, with the client's state
+            $key  = $row['user'] . '-' . $row['object_type'] . '-' . $row['object_id'];
+            $slot = $listed[$key] ?? null;
+            if ($slot !== null) {
+                // the row already listed stays, unless this one alone carries the client's state
+                if ($results[$slot]['state'] !== null || !isset($row['state'])) {
+                    continue;
+                }
+            }
+
             $className = ObjectTypeToClassNameMapper::map($row['object_type']);
             /** @var Song|Video $media */
             $media = new $className($row['object_id']);
@@ -502,7 +513,7 @@ class Stream
                     continue;
                 }
 
-                $results[] = [
+                $entry = [
                     'media' => $media,
                     'client' => $client,
                     'agent' => (string) ($row['agent'] ?? ''),
@@ -511,6 +522,12 @@ class Stream
                     'playback_rate' => (isset($row['playback_rate'])) ? (float) $row['playback_rate'] : null,
                     'state' => (isset($row['state'])) ? (string) $row['state'] : null,
                 ];
+                if ($slot === null) {
+                    $listed[$key] = count($results);
+                    $results[]    = $entry;
+                } else {
+                    $results[$slot] = $entry;
+                }
             }
         }
 
