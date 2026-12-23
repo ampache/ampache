@@ -97,6 +97,8 @@
 
 * `stats` (ALL)
   * Another user's lists, and the server-wide `recent`, leave out what is outside your catalogs
+* `stats` (API4)
+  * An unknown `user_id` reads your own stats instead of the whole server's
 * `podcast_episodes` (API4)
   * `sort` and `cond` are applied again
 * `catalogs` (API6, API8)
