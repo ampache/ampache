@@ -98,6 +98,28 @@ trait UserParameterTrait
     }
 
     /**
+     * API6 and older answer every refusal about a user this way, API8 a refused value or a failed change
+     */
+    private function writeBadRequest(
+        ResponseInterface $response,
+        ApiOutputInterface $output,
+        int $apiVersion,
+        string $username,
+    ): ResponseInterface {
+        $response->getBody()->write(
+            $output->error(
+                $apiVersion,
+                ErrorCodeEnum::BAD_REQUEST,
+                sprintf('Bad Request: %s', $username),
+                static::ACTION,
+                'system'
+            )
+        );
+
+        return $response;
+    }
+
+    /**
      * A missing user is not found, reported against the parameter that named them in API8
      *
      * @param array{value: string, byName: bool} $parameter

@@ -28,7 +28,6 @@ namespace Ampache\Module\Api\Method;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
-use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
@@ -247,25 +246,6 @@ abstract class AbstractUserEditMethod implements MethodInterface
 
         $response->getBody()->write(
             $output->success($apiVersion, 'successfully updated: ' . $username)
-        );
-
-        return $response;
-    }
-
-    private function writeBadRequest(
-        ResponseInterface $response,
-        ApiOutputInterface $output,
-        int $apiVersion,
-        string $username,
-    ): ResponseInterface {
-        $response->getBody()->write(
-            $output->error(
-                $apiVersion,
-                ErrorCodeEnum::BAD_REQUEST,
-                sprintf('Bad Request: %s', $username),
-                static::ACTION,
-                'system'
-            )
         );
 
         return $response;
