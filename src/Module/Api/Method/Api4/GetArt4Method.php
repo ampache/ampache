@@ -27,11 +27,13 @@ namespace Ampache\Module\Api\Method\Api4;
 
 use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Module\System\Session;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
@@ -39,7 +41,13 @@ use Psr\Http\Message\ResponseInterface;
 
 final class GetArt4Method implements MethodInterface
 {
+    use ArtVisibilityTrait;
+
     public const string ACTION = 'get_art';
+
+    public function __construct(
+        private ModelFactoryInterface $modelFactory,
+    ) {}
 
     /**
      * get_art
@@ -82,6 +90,11 @@ final class GetArt4Method implements MethodInterface
             Api4::message('error', 'Incorrect object type' . ' ' . $type, '401', $input['api_format']);
 
             return $response;
+        }
+
+        // a hidden object answers like one with no art
+        if (!$this->isArtVisible($this->modelFactory, $type, $object_id, $user)) {
+            return $response->withStatus(404);
         }
 
         $art = new Art($object_id, $type);

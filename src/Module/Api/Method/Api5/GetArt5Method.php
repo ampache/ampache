@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method\Api5;
 use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
@@ -46,6 +47,8 @@ use Psr\Http\Message\StreamFactoryInterface;
  */
 final class GetArt5Method implements MethodInterface
 {
+    use ArtVisibilityTrait;
+
     public const string ACTION = 'get_art';
 
     /** @var string[] */
@@ -122,6 +125,11 @@ final class GetArt5Method implements MethodInterface
                     )
                 )
             );
+        }
+
+        // a hidden object answers like one with no art
+        if (!$this->isArtVisible($this->modelFactory, $type, $object_id, $user)) {
+            return $response->withStatus(404);
         }
 
         $art = $this->resolveArt($type, $object_id, $user);
