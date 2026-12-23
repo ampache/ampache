@@ -83,21 +83,19 @@ TYPES: dict[str, dict[str, str]] = {
     "share": {"builder": "shares_array", "object": "ShareObject", "list": "SharesResponse", "key": "share"},
     "bookmark": {"builder": "bookmarks_array", "object": "BookmarkObject", "list": "BookmarksResponse", "key": "bookmark"},
     # users list returns only {id, username}; the single user endpoint returns the fuller UserObject.
-    # Verified against a live server: the users list uses a bare envelope (no total_count/md5).
-    "user_list": {"builder": "users_array", "object": "UserSummaryObject", "list": "UsersResponse", "key": "user", "envelope": "bare"},
+    "user_list": {"builder": "users_array", "object": "UserSummaryObject", "list": "UsersResponse", "key": "user"},
     "user": {"builder": "user_array", "object": "UserObject", "list": "", "key": ""},
     "song_tag": {"builder": "song_tags_array", "object": "SongTagObject", "list": "SongTagsResponse", "key": "song_tag"},
-    # Fixed-shape list/activity endpoints (note the bare envelopes with no total_count/md5).
+    # Fixed-shape list/activity endpoints
     "list": {"builder": "lists_array", "object": "ListObject", "list": "ListsResponse", "key": "list"},
     "browse": {"builder": "browses_array", "object": "BrowseObject", "list": "BrowseResponse", "key": "browse", "envelope": "browse"},
-    "now_playing": {"builder": "now_playing_array", "object": "NowPlayingObject", "list": "NowPlayingResponse", "key": "now_playing", "envelope": "bare"},
-    "activity": {"builder": "timeline_array", "object": "ActivityObject", "list": "TimelineResponse", "key": "activity", "envelope": "bare"},
-    # last_shouts returns a bare {shout: [...]} (verified live); only the empty path adds total_count/md5.
-    "shout": {"builder": "shouts_array", "object": "ShoutObject", "list": "ShoutsResponse", "key": "shout", "envelope": "bare"},
-    # democratic playlist items: a reduced song shape plus the current vote count, in a bare envelope.
-    "democratic": {"builder": "democratic_array", "object": "DemocraticSongObject", "list": "DemocraticSongsResponse", "key": "song", "envelope": "bare"},
+    "now_playing": {"builder": "now_playing_array", "object": "NowPlayingObject", "list": "NowPlayingResponse", "key": "now_playing"},
+    "activity": {"builder": "timeline_array", "object": "ActivityObject", "list": "TimelineResponse", "key": "activity"},
+    "shout": {"builder": "shouts_array", "object": "ShoutObject", "list": "ShoutsResponse", "key": "shout"},
+    # democratic playlist items: a reduced song shape plus the current vote count
+    "democratic": {"builder": "democratic_array", "object": "DemocraticSongObject", "list": "DemocraticSongsResponse", "key": "song"},
     # preferences are assembled by PreferenceItemBuilder, not Json8_Data; single and list items share a shape.
-    "preference": {"builder": "buildList", "object": "PreferenceObject", "list": "PreferencesResponse", "key": "preference", "envelope": "bare", "source": "preference_builder"},
+    "preference": {"builder": "buildList", "object": "PreferenceObject", "list": "PreferencesResponse", "key": "preference", "source": "preference_builder"},
     # handshake writes Api::server_details() straight out; ping wraps the same fields (see build_ping_schema).
     "handshake": {"builder": "server_details", "object": "HandshakeResponse", "list": "", "key": "", "source": "api"},
     # quickconnect_initiate writes QuickConnectService::initiate()'s pairing-request row straight out
@@ -858,7 +856,7 @@ def apply_property_descriptions(object_name: str, schema: dict) -> None:
 def build_list_response(key: str, object_name: str, envelope: str = "standard") -> dict:
     items = {"type": "array", "items": {"$ref": f"#/components/schemas/{object_name}"}}
     if envelope == "bare":
-        # {<key>: [...]} with no total_count/md5 (now_playing, timeline, shouts).
+        # {<key>: [...]} with no total_count/md5 (localplay_songs, search_rules).
         props = {key: items}
         required = [key]
     elif envelope == "browse":
@@ -1001,6 +999,8 @@ MANUAL_SCHEMAS: dict[str, dict] = {
             "value is an array of object ids; with `include` it is an array of `{id, type}` references, "
             "or a map of parent id -> reference array for parent types such as playlists."
         ),
+        "properties": {"total_count": {"type": "integer"}, "md5": {"type": "string"}},
+        "required": ["total_count", "md5"],
         "additionalProperties": {
             "oneOf": [
                 {"type": "array", "items": {"type": "string"}},

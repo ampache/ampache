@@ -2229,6 +2229,12 @@
       "UsersResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "user": {
             "type": "array",
             "items": {
@@ -2237,6 +2243,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "user"
         ],
         "additionalProperties": true
@@ -2814,6 +2822,12 @@
       "NowPlayingResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "now_playing": {
             "type": "array",
             "items": {
@@ -2822,6 +2836,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "now_playing"
         ],
         "additionalProperties": true
@@ -2829,6 +2845,12 @@
       "TimelineResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "activity": {
             "type": "array",
             "items": {
@@ -2837,6 +2859,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "activity"
         ],
         "additionalProperties": true
@@ -2844,6 +2868,12 @@
       "ShoutsResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "shout": {
             "type": "array",
             "items": {
@@ -2852,6 +2882,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "shout"
         ],
         "additionalProperties": true
@@ -3083,6 +3115,18 @@
       "IndexResponse": {
         "type": "object",
         "description": "Keyed by the requested `type` (e.g. `album`, `artist`, `song`). Without `include` the value is an array of object ids; with `include` it is an array of `{id, type}` references, or a map of parent id -> reference array for parent types such as playlists.",
+        "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "total_count",
+          "md5"
+        ],
         "additionalProperties": {
           "oneOf": [
             {
@@ -3202,6 +3246,12 @@
       "DemocraticSongsResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "song": {
             "type": "array",
             "items": {
@@ -3210,6 +3260,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "song"
         ],
         "additionalProperties": true
@@ -3336,6 +3388,12 @@
       "PreferencesResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "preference": {
             "type": "array",
             "items": {
@@ -3344,6 +3402,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "preference"
         ],
         "additionalProperties": true
@@ -14818,6 +14878,8 @@
                   "democratic_playlist": {
                     "summary": "democratic (playlist)",
                     "value": {
+                      "total_count": 16,
+                      "md5": "fe919659c779ae6bac3cf6c3d5061def",
                       "song": [
                         {
                           "id": "110",
@@ -16834,6 +16896,8 @@
                   "index_album_with_include": {
                     "summary": "index (album with include)",
                     "value": {
+                      "total_count": 9,
+                      "md5": "41dfb94ae0828d5ad0bb9932a0623b41",
                       "album": {
                         "12": [
                           {
@@ -17159,6 +17223,8 @@
                   "index_album": {
                     "summary": "index (album)",
                     "value": {
+                      "total_count": 9,
+                      "md5": "b80a35db6f42610dda49a8f4b5d160cb",
                       "album": [
                         "12",
                         "10",
@@ -17175,6 +17241,8 @@
                   "index_album_artist_with_include": {
                     "summary": "index (album artist with include)",
                     "value": {
+                      "total_count": 9,
+                      "md5": "63da0362d50827ee61f6f91d30284fe8",
                       "album_artist": {
                         "16": [
                           {
@@ -17236,6 +17304,8 @@
                   "index_album_artist": {
                     "summary": "index (album artist)",
                     "value": {
+                      "total_count": 9,
+                      "md5": "eba3aa3300742d68a6d6b3e35a674e0c",
                       "album_artist": [
                         "16",
                         "36",
@@ -17252,6 +17322,8 @@
                   "index_artist_with_include": {
                     "summary": "index (artist with include)",
                     "value": {
+                      "total_count": 18,
+                      "md5": "922452a771c6b8998ce8443168294779",
                       "artist": {
                         "16": [
                           {
@@ -17367,6 +17439,8 @@
                   "index_artist": {
                     "summary": "index (artist)",
                     "value": {
+                      "total_count": 18,
+                      "md5": "55b09a9ac33fbe2e50b83805c9165252",
                       "artist": [
                         "16",
                         "27",
@@ -17392,6 +17466,8 @@
                   "index_catalog_with_include": {
                     "summary": "index (catalog with include)",
                     "value": {
+                      "total_count": 4,
+                      "md5": "2231d91e7043ce21c6ac1d673388b005",
                       "catalog": [
                         "1",
                         "3",
@@ -17403,6 +17479,8 @@
                   "index_catalog": {
                     "summary": "index (catalog)",
                     "value": {
+                      "total_count": 4,
+                      "md5": "2231d91e7043ce21c6ac1d673388b005",
                       "catalog": [
                         "1",
                         "3",
@@ -17414,6 +17492,8 @@
                   "index_live_stream": {
                     "summary": "index (live stream)",
                     "value": {
+                      "total_count": 2,
+                      "md5": "b2fef6eb8f397e89eb908acc61ef3c1a",
                       "live_stream": [
                         "1",
                         "2"
@@ -17423,6 +17503,8 @@
                   "index_playlist_with_include": {
                     "summary": "index (playlist with include)",
                     "value": {
+                      "total_count": 22,
+                      "md5": "8938f6813c8e53cecfb4a7ab7b820e47",
                       "playlist": {
                         "smart_21": [
                           {
@@ -18840,6 +18922,8 @@
                   "index_playlist": {
                     "summary": "index (playlist)",
                     "value": {
+                      "total_count": 22,
+                      "md5": "fb43437d0f3df799f88d43fc118b069c",
                       "playlist": [
                         "smart_21",
                         "smart_14",
@@ -18869,6 +18953,8 @@
                   "index_podcast_with_include": {
                     "summary": "index (podcast with include)",
                     "value": {
+                      "total_count": 2,
+                      "md5": "cf6664d0e397deca25c3e8e71423bc67",
                       "podcast": {
                         "1": [
                           {
@@ -18932,6 +19018,8 @@
                   "index_podcast": {
                     "summary": "index (podcast)",
                     "value": {
+                      "total_count": 2,
+                      "md5": "b2fef6eb8f397e89eb908acc61ef3c1a",
                       "podcast": [
                         "1",
                         "2"
@@ -18941,6 +19029,8 @@
                   "index_podcast_episode": {
                     "summary": "index (podcast episode)",
                     "value": {
+                      "total_count": 13,
+                      "md5": "7a71e98d419ccb424131244768762a58",
                       "podcast_episode": [
                         "24",
                         "82861",
@@ -18961,6 +19051,8 @@
                   "index_share_with_include": {
                     "summary": "index (share with include)",
                     "value": {
+                      "total_count": 3,
+                      "md5": "a4f516793607c6ec7c1b7d628b06019d",
                       "share": [
                         "1",
                         "2",
@@ -18971,6 +19063,8 @@
                   "index_share": {
                     "summary": "index (share)",
                     "value": {
+                      "total_count": 3,
+                      "md5": "a4f516793607c6ec7c1b7d628b06019d",
                       "share": [
                         "1",
                         "2",
@@ -18981,6 +19075,8 @@
                   "index_song": {
                     "summary": "index (song)",
                     "value": {
+                      "total_count": 75,
+                      "md5": "756bd44f879582c9f6983226e21fc6d6",
                       "song": [
                         "115",
                         "107",
@@ -19063,6 +19159,8 @@
                   "index_song_artist_with_include": {
                     "summary": "index (song artist with include)",
                     "value": {
+                      "total_count": 17,
+                      "md5": "1355cb121f6fa437e883912f2b30cb26",
                       "song_artist": {
                         "16": [
                           {
@@ -19172,6 +19270,8 @@
                   "index_song_artist": {
                     "summary": "index (song artist)",
                     "value": {
+                      "total_count": 17,
+                      "md5": "c89425ce460eb4b8df6f4afc960e609b",
                       "song_artist": [
                         "16",
                         "27",
@@ -19196,6 +19296,8 @@
                   "index_video": {
                     "summary": "index (video)",
                     "value": {
+                      "total_count": 3,
+                      "md5": "31ba2db1c77b01d78ad6d3729bb7c581",
                       "video": [
                         "5",
                         "2",
@@ -22136,6 +22238,8 @@
                   "friends_timeline": {
                     "summary": "friends timeline",
                     "value": {
+                      "total_count": 4,
+                      "md5": "1469de2b17c5d4d447b2bd0fa31daebf",
                       "activity": [
                         {
                           "id": "364",
@@ -22247,6 +22351,8 @@
                   "last_shouts": {
                     "summary": "last shouts",
                     "value": {
+                      "total_count": 1,
+                      "md5": "ea4011cbb799c6a1d3863fcc3462adeb",
                       "shout": [
                         {
                           "id": "1",
@@ -22357,6 +22463,8 @@
                   "now_playing": {
                     "summary": "now playing",
                     "value": {
+                      "total_count": 0,
+                      "md5": "d751713988987e9331980363e24189ce",
                       "now_playing": []
                     }
                   }
@@ -82192,6 +82300,8 @@
                   "success": {
                     "summary": "success",
                     "value": {
+                      "total_count": 0,
+                      "md5": "d751713988987e9331980363e24189ce",
                       "now_playing": []
                     }
                   }
@@ -84167,6 +84277,8 @@
                   "user_preferences": {
                     "summary": "user preferences",
                     "value": {
+                      "total_count": 116,
+                      "md5": "b9eb455b931f41c6b007ce813c82774b",
                       "preference": [
                         {
                           "id": "123",
@@ -96779,6 +96891,8 @@
                   "success": {
                     "summary": "success",
                     "value": {
+                      "total_count": 0,
+                      "md5": "d751713988987e9331980363e24189ce",
                       "now_playing": []
                     }
                   }
@@ -97470,6 +97584,8 @@
                   "system_preferences": {
                     "summary": "system preferences",
                     "value": {
+                      "total_count": 145,
+                      "md5": "1c851ff4b66eff820cfe485380adcd7d",
                       "preference": [
                         {
                           "id": "123",
@@ -99434,6 +99550,8 @@
                   "users": {
                     "summary": "users",
                     "value": {
+                      "total_count": 3,
+                      "md5": "d6e5c8c0d51ed0a5ea9bf592399b8f6d",
                       "user": [
                         {
                           "id": "2",
@@ -99680,6 +99798,8 @@
                   "users": {
                     "summary": "users (search results)",
                     "value": {
+                      "total_count": 3,
+                      "md5": "d6e5c8c0d51ed0a5ea9bf592399b8f6d",
                       "user": [
                         {
                           "id": "2",
@@ -100141,6 +100261,8 @@
                   "followers": {
                     "summary": "followers",
                     "value": {
+                      "total_count": 1,
+                      "md5": "9197d9ee72485577e48d9ec7c1c4d8c9",
                       "user": [
                         {
                           "id": "3",
@@ -100208,6 +100330,8 @@
                   "following": {
                     "summary": "following",
                     "value": {
+                      "total_count": 2,
+                      "md5": "a6bb0fe5d17f26f1b5e3d664ed0061e4",
                       "user": [
                         {
                           "id": "2",
@@ -100278,6 +100402,8 @@
                   "timeline": {
                     "summary": "timeline",
                     "value": {
+                      "total_count": 10,
+                      "md5": "4ae62727fced7a3b56f153671fa1703e",
                       "activity": [
                         {
                           "id": "365",
@@ -101635,6 +101761,8 @@
                   "localplay": {
                     "summary": "localplay",
                     "value": {
+                      "total_count": 0,
+                      "md5": "d751713988987e9331980363e24189ce",
                       "now_playing": []
                     }
                   }

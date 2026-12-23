@@ -408,9 +408,11 @@ Get your server preferences
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `preference`.
 
-| Field      | Type                                              | Nullable | Optional | Notes                                           |
-|------------|---------------------------------------------------|:--------:|:--------:|-------------------------------------------------|
-| preference | array&lt;[PreferenceObject](#user_preference)&gt; |    NO    |    NO    | see [PreferenceObject](#user_preference) fields |
+| Field       | Type                                              | Nullable | Optional | Notes                                           |
+|-------------|---------------------------------------------------|:--------:|:--------:|-------------------------------------------------|
+| total_count | integer                                           |    NO    |    NO    |                                                 |
+| md5         | string                                            |    NO    |    NO    |                                                 |
+| preference  | array&lt;[PreferenceObject](#user_preference)&gt; |    NO    |    NO    | see [PreferenceObject](#user_preference) fields |
 
 Each `preference` entry ([PreferenceObject](#user_preference)):
 
@@ -445,9 +447,11 @@ Get ids and usernames for your site
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `user`.
 
-| Field | Type                                     | Nullable | Optional | Notes                                  |
-|-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
-| user  | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| Field       | Type                                     | Nullable | Optional | Notes                                  |
+|-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
+| total_count | integer                                  |    NO    |    NO    |                                        |
+| md5         | string                                   |    NO    |    NO    |                                        |
+| user        | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
 
 Each `user` entry ([UserSummaryObject](#users)):
 
@@ -479,9 +483,11 @@ Get your user preferences
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `preference`.
 
-| Field      | Type                                              | Nullable | Optional | Notes                                           |
-|------------|---------------------------------------------------|:--------:|:--------:|-------------------------------------------------|
-| preference | array&lt;[PreferenceObject](#user_preference)&gt; |    NO    |    NO    | see [PreferenceObject](#user_preference) fields |
+| Field       | Type                                              | Nullable | Optional | Notes                                           |
+|-------------|---------------------------------------------------|:--------:|:--------:|-------------------------------------------------|
+| total_count | integer                                           |    NO    |    NO    |                                                 |
+| md5         | string                                            |    NO    |    NO    |                                                 |
+| preference  | array&lt;[PreferenceObject](#user_preference)&gt; |    NO    |    NO    | see [PreferenceObject](#user_preference) fields |
 
 Each `preference` entry ([PreferenceObject](#user_preference)):
 
@@ -2488,9 +2494,11 @@ This gets the followers for the requested username
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `user`.
 
-| Field | Type                                     | Nullable | Optional | Notes                                  |
-|-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
-| user  | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| Field       | Type                                     | Nullable | Optional | Notes                                  |
+|-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
+| total_count | integer                                  |    NO    |    NO    |                                        |
+| md5         | string                                   |    NO    |    NO    |                                        |
+| user        | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
 
 Each `user` entry ([UserSummaryObject](#users)):
 
@@ -2528,9 +2536,11 @@ Get a list of people that this user follows
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `user`.
 
-| Field | Type                                     | Nullable | Optional | Notes                                  |
-|-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
-| user  | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| Field       | Type                                     | Nullable | Optional | Notes                                  |
+|-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
+| total_count | integer                                  |    NO    |    NO    |                                        |
+| md5         | string                                   |    NO    |    NO    |                                        |
+| user        | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
 
 Each `user` entry ([UserSummaryObject](#users)):
 
@@ -2562,9 +2572,11 @@ This gets current user friends timeline
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `activity`.
 
-| Field    | Type                                             | Nullable | Optional | Notes                                          |
-|----------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
-| activity | array&lt;[ActivityObject](#friends_timeline)&gt; |    NO    |    NO    | see [ActivityObject](#friends_timeline) fields |
+| Field       | Type                                             | Nullable | Optional | Notes                                          |
+|-------------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
+| total_count | integer                                          |    NO    |    NO    |                                                |
+| md5         | string                                           |    NO    |    NO    |                                                |
+| activity    | array&lt;[ActivityObject](#friends_timeline)&gt; |    NO    |    NO    | see [ActivityObject](#friends_timeline) fields |
 
 Each `activity` entry ([ActivityObject](#friends_timeline)):
 
@@ -3157,7 +3169,10 @@ This takes a collection of inputs and returns IDs for the object type. Add 'incl
 <!-- GENERATED:RESPONSE:BEGIN -->
 Keyed by the requested `type` (e.g. `album`, `artist`, `song`). Without `include` the value is an array of object ids; with `include` it is an array of `{id, type}` references, or a map of parent id -> reference array for parent types such as playlists.
 
-Open map — each value is: array&lt;string&gt; \| array&lt;[IndexReferenceObject](#indexreferenceobject)&gt; \| object&lt;string, array&lt;[IndexReferenceObject](#indexreferenceobject)&gt;&gt;.
+| Field       | Type    | Nullable | Optional | Notes |
+|-------------|---------|:--------:|:--------:|-------|
+| total_count | integer |    NO    |    NO    |       |
+| md5         | string  |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -3358,9 +3373,11 @@ This gets the latest posted shouts
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `shout`.
 
-| Field | Type                                     | Nullable | Optional | Notes                                  |
-|-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
-| shout | array&lt;[ShoutObject](#last_shouts)&gt; |    NO    |    NO    | see [ShoutObject](#last_shouts) fields |
+| Field       | Type                                     | Nullable | Optional | Notes                                  |
+|-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
+| total_count | integer                                  |    NO    |    NO    |                                        |
+| md5         | string                                   |    NO    |    NO    |                                        |
+| shout       | array&lt;[ShoutObject](#last_shouts)&gt; |    NO    |    NO    | see [ShoutObject](#last_shouts) fields |
 
 Each `shout` entry ([ShoutObject](#last_shouts)):
 
@@ -3798,6 +3815,8 @@ Returns a list of `now_playing`.
 
 | Field       | Type                                          | Nullable | Optional | Notes                                       |
 |-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
+| total_count | integer                                       |    NO    |    NO    |                                             |
+| md5         | string                                        |    NO    |    NO    |                                             |
 | now_playing | array&lt;[NowPlayingObject](#now_playing)&gt; |    NO    |    NO    | see [NowPlayingObject](#now_playing) fields |
 
 Each `now_playing` entry ([NowPlayingObject](#now_playing)):
@@ -3840,6 +3859,8 @@ Returns a list of `now_playing`.
 
 | Field       | Type                                          | Nullable | Optional | Notes                                       |
 |-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
+| total_count | integer                                       |    NO    |    NO    |                                             |
+| md5         | string                                        |    NO    |    NO    |                                             |
 | now_playing | array&lt;[NowPlayingObject](#now_playing)&gt; |    NO    |    NO    | see [NowPlayingObject](#now_playing) fields |
 
 Each `now_playing` entry ([NowPlayingObject](#now_playing)):
@@ -6420,9 +6441,11 @@ This gets a user's timeline
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `activity`.
 
-| Field    | Type                                             | Nullable | Optional | Notes                                          |
-|----------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
-| activity | array&lt;[ActivityObject](#friends_timeline)&gt; |    NO    |    NO    | see [ActivityObject](#friends_timeline) fields |
+| Field       | Type                                             | Nullable | Optional | Notes                                          |
+|-------------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
+| total_count | integer                                          |    NO    |    NO    |                                                |
+| md5         | string                                           |    NO    |    NO    |                                                |
+| activity    | array&lt;[ActivityObject](#friends_timeline)&gt; |    NO    |    NO    | see [ActivityObject](#friends_timeline) fields |
 
 Each `activity` entry ([ActivityObject](#friends_timeline)):
 
@@ -7383,9 +7406,11 @@ Returned by `method=vote` and `method=devote`.
 
 Returns a list of `song`.
 
-| Field | Type                                             | Nullable | Optional | Notes                                          |
-|-------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
-| song  | array&lt;[DemocraticSongObject](#democratic)&gt; |    NO    |    NO    | see [DemocraticSongObject](#democratic) fields |
+| Field       | Type                                             | Nullable | Optional | Notes                                          |
+|-------------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
+| total_count | integer                                          |    NO    |    NO    |                                                |
+| md5         | string                                           |    NO    |    NO    |                                                |
+| song        | array&lt;[DemocraticSongObject](#democratic)&gt; |    NO    |    NO    | see [DemocraticSongObject](#democratic) fields |
 
 Each `song` entry ([DemocraticSongObject](#democratic)):
 
