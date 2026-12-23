@@ -70,13 +70,18 @@ class AmpacheGoogleAnalytics extends AmpachePlugin implements PluginDisplayOnFoo
     public function display_on_footer(): void
     {
         echo "<!-- Google Analytics -->\n";
+        $tagUrl = 'https://www.googletagmanager.com/gtag/js?id=' . urlencode($this->tracking_id);
+        echo '<script async src="' . scrub_out($tagUrl) . '"></script>' . "\n";
         echo "<script>\n";
-        echo "(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){\n";
-        echo "(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),\n";
-        echo "m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)\n";
-        echo "})(window,document, 'script', '//www.google-analytics.com/analytics.js', 'ga');\n";
-        echo "ga('create', '" . scrub_out($this->tracking_id) . "', 'auto');\n";
-        echo "ga('send', 'pageview');\n";
+        echo "window.dataLayer = window.dataLayer || [];\n";
+        echo "function gtag(){dataLayer.push(arguments);}\n";
+        echo "gtag('js', new Date());\n";
+        // the id lands in a script, so no quote or tag in it can close the string or the element
+        $trackingId = json_encode(
+            $this->tracking_id,
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
+        echo "gtag('config', " . $trackingId . ");\n";
         echo "</script>\n";
     }
 
@@ -86,7 +91,15 @@ class AmpacheGoogleAnalytics extends AmpachePlugin implements PluginDisplayOnFoo
      */
     public function install(): bool
     {
-        return Preference::insert('googleanalytics_tracking_id', 'Google Analytics Tracking ID', '', AccessLevelEnum::ADMIN->value, 'string', 'plugins', $this->name);
+        return Preference::insert(
+            'googleanalytics_tracking_id',
+            'Google Analytics 4 Measurement ID (G-XXXXXXXXXX)',
+            '',
+            AccessLevelEnum::ADMIN->value,
+            'string',
+            'plugins',
+            $this->name
+        );
     }
 
     /**
@@ -106,6 +119,17 @@ class AmpacheGoogleAnalytics extends AmpachePlugin implements PluginDisplayOnFoo
         $this->tracking_id = trim((string) $data['googleanalytics_tracking_id']);
         if ($this->tracking_id === '') {
             debug_event('googleanalytics.plugin', 'No Tracking ID, user field plugin skipped', 3);
+
+            return false;
+        }
+
+        // a Universal Analytics id loads a GA4 tag that records nothing
+        if (str_starts_with(strtoupper($this->tracking_id), 'UA-')) {
+            debug_event(
+                'googleanalytics.plugin',
+                'Universal Analytics ID ignored, GA4 needs a G- measurement ID',
+                3
+            );
 
             return false;
         }
