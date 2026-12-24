@@ -431,12 +431,11 @@ class Playlist extends playlist_object
     }
 
     /**
-     * delete_song
-     * this deletes a single track, you specify the playlist_data.id here
+     * Deletes a single entry, named by the id and type of the object it points at
      */
-    public function delete_song(int $object_id): bool
+    public function delete_song(int $object_id, string $object_type = 'song'): bool
     {
-        self::getPlaylistRepository()->deleteTrackByObjectId($this, $object_id);
+        self::getPlaylistRepository()->deleteTrackByObjectId($this, $object_id, $object_type);
         debug_event(self::class, 'Delete object_id: ' . $object_id . ' from ' . $this->id, 4);
 
         $this->_update_last();

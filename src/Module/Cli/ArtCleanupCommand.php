@@ -46,10 +46,10 @@ final class ArtCleanupCommand extends Command
             ->option('-x|--execute', T_('Disables dry-run'), 'boolval', false);
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -91,7 +91,7 @@ final class ArtCleanupCommand extends Command
                     T_('Maximum Dimensions: album_art_max_width AND album_art_max_height')
                 );
 
-                return;
+                return 1;
             }
 
             if ($execute === false) {
@@ -100,7 +100,7 @@ final class ArtCleanupCommand extends Command
                     true
                 );
 
-                return;
+                return 0;
             }
 
             $this->artCleanup->cleanup();
@@ -140,6 +140,8 @@ final class ArtCleanupCommand extends Command
             'Clean Completed',
             true
         );
+
+        return 0;
     }
 
     #[Override]

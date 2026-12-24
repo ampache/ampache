@@ -34,6 +34,7 @@ use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\Bookmark;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -137,6 +138,7 @@ final class BookmarkCreateMethod implements MethodInterface
         if (
             $item === null
             || $item->isNew()
+            || !Catalog::has_access($item->getCatalogId(), $user->getId())
         ) {
             throw new ResultEmptyException(
                 (string) $objectId

@@ -35,6 +35,9 @@ use SpotifyWebAPI\SpotifyWebAPIException;
 
 final readonly class SpotifyCollectorModule implements CollectorModuleInterface
 {
+    // spotify answers 400 to an over-long search query, so a long title would silently find no art
+    private const int MAX_NAME_LENGTH = 100;
+
     public function __construct(
         private ConfigContainerInterface $configContainer,
         private SpotifyWebAPI $spotifyWebAPI,
@@ -106,11 +109,11 @@ final readonly class SpotifyCollectorModule implements CollectorModuleInterface
                 'gather_spotify artist: ' . $data['artist'],
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
-            $query   = $data['artist'];
+            $query   = mb_substr($data['artist'], 0, self::MAX_NAME_LENGTH);
             $getType = 'getArtist';
         } elseif ($art->object_type === 'album') {
-            $album_str  = $data['album'] ?? '';
-            $artist_str = $data['artist'] ?? '';
+            $album_str  = mb_substr($data['album'] ?? '', 0, self::MAX_NAME_LENGTH);
+            $artist_str = mb_substr($data['artist'] ?? '', 0, self::MAX_NAME_LENGTH);
             $logString  = sprintf('gather_spotify album: %s, artist: %s', $album_str, $artist_str);
             $this->logger->debug(
                 $logString,
@@ -132,14 +135,11 @@ final readonly class SpotifyCollectorModule implements CollectorModuleInterface
 
             if ($filter !== []) {
                 foreach ($filter as $item) {
-                    switch (trim($item)) {
-                        case 'artist':
-                            $query1 .= sprintf(' artist:"%s"', $artist_str);
-                            break;
-                        case preg_match('/year:.*/', $item):
-                            $query1 .= ' ' . $item;
-                            break;
-                        default:
+                    $item = trim($item);
+                    if ($item === 'artist') {
+                        $query1 .= sprintf(' artist:"%s"', $artist_str);
+                    } elseif (str_starts_with($item, 'year:')) {
+                        $query1 .= ' ' . $item;
                     }
                 }
 

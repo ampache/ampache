@@ -408,9 +408,11 @@ Get your server preferences
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `preference`.
 
-| Field      | Type                                              | Nullable | Optional | Notes                                           |
-|------------|---------------------------------------------------|:--------:|:--------:|-------------------------------------------------|
-| preference | array&lt;[PreferenceObject](#user_preference)&gt; |    NO    |    NO    | see [PreferenceObject](#user_preference) fields |
+| Field       | Type                                              | Nullable | Optional | Notes                                           |
+|-------------|---------------------------------------------------|:--------:|:--------:|-------------------------------------------------|
+| total_count | integer                                           |    NO    |    NO    |                                                 |
+| md5         | string                                            |    NO    |    NO    |                                                 |
+| preference  | array&lt;[PreferenceObject](#user_preference)&gt; |    NO    |    NO    | see [PreferenceObject](#user_preference) fields |
 
 Each `preference` entry ([PreferenceObject](#user_preference)):
 
@@ -445,9 +447,11 @@ Get ids and usernames for your site
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `user`.
 
-| Field | Type                                     | Nullable | Optional | Notes                                  |
-|-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
-| user  | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| Field       | Type                                     | Nullable | Optional | Notes                                  |
+|-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
+| total_count | integer                                  |    NO    |    NO    |                                        |
+| md5         | string                                   |    NO    |    NO    |                                        |
+| user        | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
 
 Each `user` entry ([UserSummaryObject](#users)):
 
@@ -479,9 +483,11 @@ Get your user preferences
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `preference`.
 
-| Field      | Type                                              | Nullable | Optional | Notes                                           |
-|------------|---------------------------------------------------|:--------:|:--------:|-------------------------------------------------|
-| preference | array&lt;[PreferenceObject](#user_preference)&gt; |    NO    |    NO    | see [PreferenceObject](#user_preference) fields |
+| Field       | Type                                              | Nullable | Optional | Notes                                           |
+|-------------|---------------------------------------------------|:--------:|:--------:|-------------------------------------------------|
+| total_count | integer                                           |    NO    |    NO    |                                                 |
+| md5         | string                                            |    NO    |    NO    |                                                 |
+| preference  | array&lt;[PreferenceObject](#user_preference)&gt; |    NO    |    NO    | see [PreferenceObject](#user_preference) fields |
 
 Each `preference` entry ([PreferenceObject](#user_preference)):
 
@@ -531,18 +537,18 @@ Just add 1 to the rule value to create a new group of rules.
 * Optional (Metadata searches **only**)
   * rule_1_subtype
 
-| Input            | Type    | Description                                                           | Optional |
-|------------------|---------|-----------------------------------------------------------------------|---------:|
-| operator         | string  | and, or (whether to match one rule or all)                            |       NO |
-| rule_*           | array   | [`rule_1`, `rule_1_operator`, `rule_1_input`]                         |       NO |
-| rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                  |      YES |
-| rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id |      YES |
-| group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)    |      YES |
-| type             | string  | `song`, `album`, `artist`, `label`, `playlist`                        |       NO |
-|                  |         | `podcast`, `podcast_episode`, `genre`, `user`, `video`                |          |
-| random           | boolean | `0`, `1` (random order of results; default to 0)                      |      YES |
-| 'offset'         | integer | Return results starting from this index position                      |      YES |
-| 'limit'          | integer | Maximum number of results to return                                   |      YES |
+| Input            | Type    | Description                                                                                  | Optional |
+|------------------|---------|----------------------------------------------------------------------------------------------|---------:|
+| operator         | string  | and, or (whether to match one rule or all)                                                   |       NO |
+| rule_*           | array   | [`rule_1`, `rule_1_operator`, `rule_1_input`]                                                |       NO |
+| rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                                         |      YES |
+| rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id                        |      YES |
+| group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)                           |      YES |
+| type             | string  | `song` (default), `album`, `album_disk`, `artist`, `album_artist`, `song_artist`             |      YES |
+|                  |         | `label`, `playlist`, `podcast`, `podcast_episode`, `genre`, `tag`, `folder`, `user`, `video` |          |
+| random           | boolean | `0`, `1` (random order of results; default to 0)                                             |      YES |
+| 'offset'         | integer | Return results starting from this index position                                             |      YES |
+| 'limit'          | integer | Maximum number of results to return                                                          |      YES |
 
 * return array
 
@@ -1669,8 +1675,8 @@ Create a new catalog.
 | 'media_type'     | string | 'music', 'podcast', 'clip', 'tvshow', 'movie', 'personal_video' Default: 'music' |      YES |
 | 'file_pattern'   | string | Pattern used to identify tags from the file name. Default: '%T - %t'             |      YES |
 | 'folder_pattern' | string | Pattern used to identify tags from the folder name. Default: '%a/%A'             |      YES |
-| 'username'       | string | login to remote catalog ('remote', 'subsonic', 'seafile', 'beetsremote')         |      YES |
-| 'password'       | string | password to remote catalog ('remote', 'subsonic', 'seafile', 'beetsremote')      |      YES |
+| 'username'       | string | login to remote catalog ('remote', 'subsonic', 'seafile')                        |      YES |
+| 'password'       | string | password to remote catalog ('remote', 'subsonic', 'seafile')                     |      YES |
 
 **NOTE** For privacy, send `password` in a form or JSON request body rather than the query string. Query-string support for `password` is deprecated but still accepted for backward compatibility.
 
@@ -2409,13 +2415,13 @@ This flags a library item as a favorite
 
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `id` is deprecated and will be removed in **API9**.
 
-| Input    | Type    | Description                                           | Optional |
-|----------|---------|-------------------------------------------------------|---------:|
-| 'type'   | string  | `song`, `album`, `artist`, `playlist`, `podcast`      |       NO |
-|          |         | `podcast_episode`, `video`, `tvshow`, `tvshow_season` |          |
-| 'filter' | string  | $object_id                                            |       NO |
-| 'flag'   | boolean | `0`, `1`                                              |       NO |
-| 'date'   | integer | UNIXTIME() recorded for the flag                      |      YES |
+| Input    | Type    | Description                                                                  | Optional |
+|----------|---------|------------------------------------------------------------------------------|---------:|
+| 'type'   | string  | `song`, `album`, `album_disk`, `artist`, `playlist`, `search` (smartlist)    |       NO |
+|          |         | `podcast`, `podcast_episode`, `video`, `live_stream`, `collection`, `folder` |          |
+| 'filter' | string  | $object_id                                                                   |       NO |
+| 'flag'   | boolean | `0`, `1`                                                                     |       NO |
+| 'date'   | integer | UNIXTIME() recorded for the flag                                             |      YES |
 
 * return object
 
@@ -2488,9 +2494,11 @@ This gets the followers for the requested username
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `user`.
 
-| Field | Type                                     | Nullable | Optional | Notes                                  |
-|-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
-| user  | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| Field       | Type                                     | Nullable | Optional | Notes                                  |
+|-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
+| total_count | integer                                  |    NO    |    NO    |                                        |
+| md5         | string                                   |    NO    |    NO    |                                        |
+| user        | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
 
 Each `user` entry ([UserSummaryObject](#users)):
 
@@ -2528,9 +2536,11 @@ Get a list of people that this user follows
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `user`.
 
-| Field | Type                                     | Nullable | Optional | Notes                                  |
-|-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
-| user  | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
+| Field       | Type                                     | Nullable | Optional | Notes                                  |
+|-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
+| total_count | integer                                  |    NO    |    NO    |                                        |
+| md5         | string                                   |    NO    |    NO    |                                        |
+| user        | array&lt;[UserSummaryObject](#users)&gt; |    NO    |    NO    | see [UserSummaryObject](#users) fields |
 
 Each `user` entry ([UserSummaryObject](#users)):
 
@@ -2552,19 +2562,21 @@ Each `user` entry ([UserSummaryObject](#users)):
 
 This gets current user friends timeline
 
-| Input   | Type    | Description                         | Optional |
-|---------|---------|-------------------------------------|---------:|
-| 'limit' | integer | Maximum number of results to return |      YES |
-| 'since' | integer | UNIXTIME()                          |       NO |
+| Input   | Type    | Description                                                   | Optional |
+|---------|---------|---------------------------------------------------------------|---------:|
+| 'limit' | integer | Maximum number of results to return                           |      YES |
+| 'since' | integer | Only activity at or before this UNIXTIME; omit for the latest |      YES |
 
 * return array
 
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `activity`.
 
-| Field    | Type                                             | Nullable | Optional | Notes                                          |
-|----------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
-| activity | array&lt;[ActivityObject](#friends_timeline)&gt; |    NO    |    NO    | see [ActivityObject](#friends_timeline) fields |
+| Field       | Type                                             | Nullable | Optional | Notes                                          |
+|-------------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
+| total_count | integer                                          |    NO    |    NO    |                                                |
+| md5         | string                                           |    NO    |    NO    |                                                |
+| activity    | array&lt;[ActivityObject](#friends_timeline)&gt; |    NO    |    NO    | see [ActivityObject](#friends_timeline) fields |
 
 Each `activity` entry ([ActivityObject](#friends_timeline)):
 
@@ -3138,7 +3150,7 @@ This takes a collection of inputs and returns IDs for the object type. Add 'incl
 | Input         | Type       | Description                                                                                        | Optional |
 |---------------|------------|----------------------------------------------------------------------------------------------------|---------:|
 | 'type'        | string     | `catalog`, `song`, `album`, `artist`, `album_artist`, `song_artist`                                |       NO |
-|               |            | `playlist`, `podcast`, `podcast_episode`, `share`, `video`, `live_stream`                          |          |
+|               |            | `playlist`, `podcast`, `podcast_episode`, `share`, `video`, `live_stream`, `album_disk`            |          |
 | 'filter'      | string     | Value is Alpha Match for returned results, may be more than one letter/number                      |      YES |
 | 'hide_search' | integer    | `0`, `1` (if true do not include searches/smartlists in the result)                                |      YES |
 | 'exact'       | boolean    | `0`, `1` (if true filter is exact `=` rather than fuzzy `LIKE`)                                    |      YES |
@@ -3157,7 +3169,10 @@ This takes a collection of inputs and returns IDs for the object type. Add 'incl
 <!-- GENERATED:RESPONSE:BEGIN -->
 Keyed by the requested `type` (e.g. `album`, `artist`, `song`). Without `include` the value is an array of object ids; with `include` it is an array of `{id, type}` references, or a map of parent id -> reference array for parent types such as playlists.
 
-Open map — each value is: array&lt;string&gt; \| array&lt;[IndexReferenceObject](#indexreferenceobject)&gt; \| object&lt;string, array&lt;[IndexReferenceObject](#indexreferenceobject)&gt;&gt;.
+| Field       | Type    | Nullable | Optional | Notes |
+|-------------|---------|:--------:|:--------:|-------|
+| total_count | integer |    NO    |    NO    |       |
+| md5         | string  |    NO    |    NO    |       |
 <!-- GENERATED:RESPONSE:END -->
 
 * throws object
@@ -3358,9 +3373,11 @@ This gets the latest posted shouts
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `shout`.
 
-| Field | Type                                     | Nullable | Optional | Notes                                  |
-|-------|------------------------------------------|:--------:|:--------:|----------------------------------------|
-| shout | array&lt;[ShoutObject](#last_shouts)&gt; |    NO    |    NO    | see [ShoutObject](#last_shouts) fields |
+| Field       | Type                                     | Nullable | Optional | Notes                                  |
+|-------------|------------------------------------------|:--------:|:--------:|----------------------------------------|
+| total_count | integer                                  |    NO    |    NO    |                                        |
+| md5         | string                                   |    NO    |    NO    |                                        |
+| shout       | array&lt;[ShoutObject](#last_shouts)&gt; |    NO    |    NO    | see [ShoutObject](#last_shouts) fields |
 
 Each `shout` entry ([ShoutObject](#last_shouts)):
 
@@ -3798,6 +3815,8 @@ Returns a list of `now_playing`.
 
 | Field       | Type                                          | Nullable | Optional | Notes                                       |
 |-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
+| total_count | integer                                       |    NO    |    NO    |                                             |
+| md5         | string                                        |    NO    |    NO    |                                             |
 | now_playing | array&lt;[NowPlayingObject](#now_playing)&gt; |    NO    |    NO    | see [NowPlayingObject](#now_playing) fields |
 
 Each `now_playing` entry ([NowPlayingObject](#now_playing)):
@@ -3840,6 +3859,8 @@ Returns a list of `now_playing`.
 
 | Field       | Type                                          | Nullable | Optional | Notes                                       |
 |-------------|-----------------------------------------------|:--------:|:--------:|---------------------------------------------|
+| total_count | integer                                       |    NO    |    NO    |                                             |
+| md5         | string                                        |    NO    |    NO    |                                             |
 | now_playing | array&lt;[NowPlayingObject](#now_playing)&gt; |    NO    |    NO    | see [NowPlayingObject](#now_playing) fields |
 
 Each `now_playing` entry ([NowPlayingObject](#now_playing)):
@@ -4004,25 +4025,6 @@ body-over-path precedence rule in the REST dispatcher
 This adds a song to a playlist. Setting check=1 will not add duplicates to the playlist
 
 **NOTE** This method was **removed** in **API8** (Use playlist_add)
-
-| Input    | Type    | Description                                                   | Optional |
-|----------|---------|---------------------------------------------------------------|---------:|
-| 'filter' | string  | UID of Playlist                                               |       NO |
-| 'song'   | string  | UID of song to add to playlist                                |       NO |
-| 'check'  | boolean | `0`, `1` Whether to check and ignore duplicates (default = 0) |      YES |
-
-* return object
-
-```JSON
-"success": ""
-```
-
-* throws object
-
-```JSON
-"error": ""
-```
-
 
 ### playlist_create
 
@@ -4494,7 +4496,7 @@ Returns a single object.
 
 ### playlist_folder_edit
 
-Change a folder's name, parent, position or visibility. Anything not sent is left as it is; at least one of `name`, `parent`, `sort_order` or `type` must be sent. Moving a folder into its own subtree is refused, because it would detach the branch from the tree.
+Change a folder's name, parent, position or visibility. Anything not sent is left as it is; at least one of `name`, `parent`, `sort_order`, `type` or `hidden` must be sent. `hidden` is the only one a user who does not own the folder may send, for a folder shared with them. Moving a folder into its own subtree is refused, because it would detach the branch from the tree.
 
 | Input        | Type    | Description                                                                      | Optional |
 |--------------|---------|----------------------------------------------------------------------------------|---------:|
@@ -4503,6 +4505,7 @@ Change a folder's name, parent, position or visibility. Anything not sent is lef
 | 'parent'     | string  | New parent as an id or a name path, or `0` for the root                          |      YES |
 | 'sort_order' | integer | New position among its siblings                                                  |      YES |
 | 'type'       | string  | `private`, `public`; setting `public` requires Content Manager access (level 50) |      YES |
+| 'hidden'     | boolean | `1` hides the folder from your own root, `0` shows it again                      |      YES |
 
 * return object
 
@@ -5131,6 +5134,8 @@ Delete a non-system preference by name
 
 Edit a preference value and apply to all users if allowed
 
+A preference with a fixed list of values, such as `theme_color`, only accepts one of them (several, comma separated, for `disabled_custom_metadata_fields`, `personalfav_playlist` and `personalfav_smartlist`); any other value answers error `4710` with errorType `value`.
+
 | Input     | Type    | Description                                                                             | Optional |
 |-----------|---------|-----------------------------------------------------------------------------------------|---------:|
 | 'filter'  | string  | Preference name e.g. ('notify_email', 'popular_threshold')                              |       NO |
@@ -5171,12 +5176,12 @@ This rates a library item
 
 **NOTE** `filter` is available in Ampache 7.9.0 and higher. `id` is deprecated and will be removed in **API9**.
 
-| Input    | Type    | Description                                           | Optional |
-|----------|---------|-------------------------------------------------------|---------:|
-| 'filter' | string  | library item id                                       |       NO |
-| 'type'   | string  | `song`, `album`, `artist`, `playlist`, `podcast`      |       NO |
-|          |         | `podcast_episode`, `video`, `tvshow`, `tvshow_season` |          |
-| 'rating' | integer | rating between 0-5                                    |       NO |
+| Input    | Type    | Description                                                                  | Optional |
+|----------|---------|------------------------------------------------------------------------------|---------:|
+| 'filter' | string  | library item id                                                              |       NO |
+| 'type'   | string  | `song`, `album`, `album_disk`, `artist`, `playlist`, `search` (smartlist)    |       NO |
+|          |         | `podcast`, `podcast_episode`, `video`, `live_stream`, `collection`, `folder` |          |
+| 'rating' | integer | rating between 0-5                                                           |       NO |
 
 * return object
 
@@ -5260,18 +5265,18 @@ This is the current name for the [advanced_search](#advanced_search) method; par
 
 Refer to the [Advanced Search](https://ampache.org/api/api-advanced-search) page for details about creating searches.
 
-| Input            | Type    | Description                                                           | Optional |
-|------------------|---------|-----------------------------------------------------------------------|---------:|
-| operator         | string  | and, or (whether to match one rule or all)                            |       NO |
-| rule_*           | array   | [`rule_1`, `rule_1_operator`, `rule_1_input`]                         |       NO |
-| rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                  |      YES |
-| rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id |      YES |
-| group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)    |      YES |
-| type             | string  | `song`, `album`, `artist`, `label`, `playlist`                        |       NO |
-|                  |         | `podcast`, `podcast_episode`, `genre`, `user`, `video`                |          |
-| random           | boolean | `0`, `1` (random order of results; default to 0)                      |      YES |
-| 'offset'         | integer | Return results starting from this index position                      |      YES |
-| 'limit'          | integer | Maximum number of results to return                                   |      YES |
+| Input            | Type    | Description                                                                                  | Optional |
+|------------------|---------|----------------------------------------------------------------------------------------------|---------:|
+| operator         | string  | and, or (whether to match one rule or all)                                                   |       NO |
+| rule_*           | array   | [`rule_1`, `rule_1_operator`, `rule_1_input`]                                                |       NO |
+| rule_*           | array   | [`rule_2`, `rule_2_operator`, `rule_2_input`], [etc]                                         |      YES |
+| rule_*_group     | integer | Group id for this rule, to combine it with other rules sharing the id                        |      YES |
+| group_*_operator | string  | `and`, `or` (operator joining the rules assigned to that group id)                           |      YES |
+| type             | string  | `song` (default), `album`, `album_disk`, `artist`, `album_artist`, `song_artist`             |      YES |
+|                  |         | `label`, `playlist`, `podcast`, `podcast_episode`, `genre`, `tag`, `folder`, `user`, `video` |          |
+| random           | boolean | `0`, `1` (random order of results; default to 0)                                             |      YES |
+| 'offset'         | integer | Return results starting from this index position                                             |      YES |
+| 'limit'          | integer | Maximum number of results to return                                                          |      YES |
 
 * return array
 
@@ -6324,14 +6329,14 @@ Get some items based on some simple search types and filters. (Random by default
 This method **HAD** partial backwards compatibility with older api versions but it has now been removed
 Pass -1 limit to get all results. (0 will fall back to the `popular_threshold` value)
 
-| Input      | Type    | Description                                                                  | Optional |
-|------------|---------|------------------------------------------------------------------------------|---------:|
-| 'type'     | string  | `song`, `album`, `artist`, `video`, `playlist`, `podcast`, `podcast_episode` |       NO |
-| 'filter'   | string  | `newest`, `highest`, `frequent`, `recent`, `forgotten`, `flagged`, `random`  |      YES |
-| 'user_id'  | integer |                                                                              |      YES |
-| 'username' | string  |                                                                              |      YES |
-| 'offset'   | integer | Return results starting from this index position                             |      YES |
-| 'limit'    | integer | Maximum number of results (Use `popular_threshold` when missing; default 10) |      YES |
+| Input      | Type    | Description                                                                                | Optional |
+|------------|---------|--------------------------------------------------------------------------------------------|---------:|
+| 'type'     | string  | `song`, `album`, `album_disk`, `artist`, `video`, `playlist`, `podcast`, `podcast_episode` |       NO |
+| 'filter'   | string  | `newest`, `highest`, `frequent`, `recent`, `forgotten`, `flagged`, `random`                |      YES |
+| 'user_id'  | integer |                                                                                            |      YES |
+| 'username' | string  |                                                                                            |      YES |
+| 'offset'   | integer | Return results starting from this index position                                           |      YES |
+| 'limit'    | integer | Maximum number of results (Use `popular_threshold` when missing; default 10)               |      YES |
 
 * return array
 
@@ -6436,9 +6441,11 @@ This gets a user's timeline
 <!-- GENERATED:RESPONSE:BEGIN -->
 Returns a list of `activity`.
 
-| Field    | Type                                             | Nullable | Optional | Notes                                          |
-|----------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
-| activity | array&lt;[ActivityObject](#friends_timeline)&gt; |    NO    |    NO    | see [ActivityObject](#friends_timeline) fields |
+| Field       | Type                                             | Nullable | Optional | Notes                                          |
+|-------------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
+| total_count | integer                                          |    NO    |    NO    |                                                |
+| md5         | string                                           |    NO    |    NO    |                                                |
+| activity    | array&lt;[ActivityObject](#friends_timeline)&gt; |    NO    |    NO    | see [ActivityObject](#friends_timeline) fields |
 
 Each `activity` entry ([ActivityObject](#friends_timeline)):
 
@@ -6853,11 +6860,30 @@ Create a new user. (Requires the username, password and email.)
 
 * return object
 
-The new user, as returned by `user`. API6 returns a `success` message.
+<!-- GENERATED:RESPONSE:BEGIN -->
+Returns a single object.
 
-```JSON
-"user": {}
-```
+| Field           | Type    | Nullable | Optional | Notes |
+|-----------------|---------|:--------:|:--------:|-------|
+| id              | string  |    NO    |    NO    |       |
+| username        | string  |   YES    |    NO    |       |
+| create_date     | integer |   YES    |    NO    |       |
+| last_seen       | integer |    NO    |    NO    |       |
+| link            | string  |    NO    |    NO    |       |
+| website         | string  |   YES    |    NO    |       |
+| state           | string  |   YES    |    NO    |       |
+| city            | string  |   YES    |    NO    |       |
+| art             | string  |   YES    |    NO    |       |
+| has_art         | boolean |    NO    |    NO    |       |
+| auth            | string  |   YES    |   YES    |       |
+| email           | string  |   YES    |   YES    |       |
+| access          | integer |    NO    |   YES    |       |
+| streamtoken     | string  |   YES    |   YES    |       |
+| fullname_public | boolean |    NO    |   YES    |       |
+| validation      | string  |   YES    |   YES    |       |
+| disabled        | boolean |    NO    |   YES    |       |
+| fullname        | string  |   YES    |   YES    |       |
+<!-- GENERATED:RESPONSE:END -->
 
 * throws object
 
@@ -7380,9 +7406,11 @@ Returned by `method=vote` and `method=devote`.
 
 Returns a list of `song`.
 
-| Field | Type                                             | Nullable | Optional | Notes                                          |
-|-------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
-| song  | array&lt;[DemocraticSongObject](#democratic)&gt; |    NO    |    NO    | see [DemocraticSongObject](#democratic) fields |
+| Field       | Type                                             | Nullable | Optional | Notes                                          |
+|-------------|--------------------------------------------------|:--------:|:--------:|------------------------------------------------|
+| total_count | integer                                          |    NO    |    NO    |                                                |
+| md5         | string                                           |    NO    |    NO    |                                                |
+| song        | array&lt;[DemocraticSongObject](#democratic)&gt; |    NO    |    NO    | see [DemocraticSongObject](#democratic) fields |
 
 Each `song` entry ([DemocraticSongObject](#democratic)):
 

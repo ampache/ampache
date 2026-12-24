@@ -25,8 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Edit;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
@@ -78,6 +80,7 @@ class EditObjectActionTest extends TestCase
         yield 'owner of a song' => ['user_upload'];
         yield 'artist id' => ['artist'];
         yield 'artist name' => ['artist_name'];
+        yield 'album artist name' => ['album_artist_name'];
         yield 'album id' => ['album'];
         yield 'album name' => ['album_name'];
         yield 'catalog' => ['catalog'];
@@ -158,6 +161,24 @@ class EditObjectActionTest extends TestCase
         );
     }
 
+    public function testRunDropsAPostedSongOwnerAndKeepsTheStateForAManager(): void
+    {
+        $libitem = $this->createMock(Song::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => $data['enabled'] === '1' && !array_key_exists('song_owner', $data)))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666', 'enabled' => '1', 'song_owner' => '7']),
+            $this->createGatekeeper($this->createMock(User::class))
+        );
+    }
+
     /**
      * What the uploader's own form never offers must not get through when it is posted by hand
      */
@@ -180,6 +201,24 @@ class EditObjectActionTest extends TestCase
 
         $this->subject->run(
             $this->createRequest(['type' => 'album_disk_row', 'id' => '666'], ['id' => '666', 'summary' => 'kept', $key => '9']),
+            $this->createUploaderGatekeeper()
+        );
+    }
+
+    public function testRunKeepsAnUploaderFromTheStateAndSizeAndNamesTheirSongs(): void
+    {
+        $libitem = $this->createMock(Song::class);
+        $libitem->method('get_user_owner')->willReturn(42);
+
+        $this->arrangeUploaderEdit($libitem);
+
+        $libitem->expects(static::once())
+            ->method('update')
+            ->with(self::callback(static fn(array $data): bool => !array_key_exists('enabled', $data) && !array_key_exists('size', $data) && $data['song_owner'] === 42))
+            ->willReturn(666);
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666', 'enabled' => '1', 'size' => '9', 'song_owner' => '7']),
             $this->createUploaderGatekeeper()
         );
     }
@@ -448,6 +487,30 @@ class EditObjectActionTest extends TestCase
         );
     }
 
+    public function testRunRefusesAPostFromAnotherSite(): void
+    {
+        $referer = $_SERVER['HTTP_REFERER'] ?? null;
+        $webPath = AmpConfig::get('web_path');
+        AmpConfig::set('web_path', 'https://music.example', true);
+        $_SERVER['HTTP_REFERER'] = 'https://evil.example/page';
+
+        $libitem = $this->createMock(library_item::class);
+        $libitem->expects(static::never())->method('update');
+        $this->libraryItemLoader->method('load')->willReturn($libitem);
+
+        try {
+            $this->expectException(AccessDeniedException::class);
+            $this->subject->run($this->createRequest(['type' => 'song_row', 'id' => '666'], ['id' => '666']), $this->createGatekeeper());
+        } finally {
+            AmpConfig::set('web_path', $webPath, true);
+            if ($referer === null) {
+                unset($_SERVER['HTTP_REFERER']);
+            } else {
+                $_SERVER['HTTP_REFERER'] = $referer;
+            }
+        }
+    }
+
     public function testRunRefusesAPrivatePlaylistWithoutContentManagerAccess(): void
     {
         $libitem = $this->createMock(playlist_object::class);
@@ -594,6 +657,27 @@ class EditObjectActionTest extends TestCase
                 $this->createRequest(['type' => 'catalog_row', 'id' => '666'], ['id' => '666']),
                 $this->createGatekeeper()
             )
+        );
+    }
+
+    public function testRunSavesAPodcastPostedWithoutAWebsite(): void
+    {
+        $libitem = $this->createMock(Podcast::class);
+        $this->libraryItemLoader->method('load')->willReturn($libitem);
+
+        $libitem->method('setTitle')->willReturnSelf();
+        $libitem->method('setFeedUrl')->willReturnSelf();
+        $libitem->method('getWebsite')->willReturn('https://example.org');
+        $libitem->expects(static::once())->method('setWebsite')->with('https://example.org')->willReturnSelf();
+        $libitem->method('setDescription')->willReturnSelf();
+        $libitem->method('setLanguage')->willReturnSelf();
+        $libitem->method('setGenerator')->willReturnSelf();
+        $libitem->method('setCopyright')->willReturnSelf();
+        $libitem->expects(static::once())->method('save');
+
+        $this->subject->run(
+            $this->createRequest(['type' => 'podcast_row', 'id' => '666'], ['id' => '666', 'feed' => 'https://example.org/feed.xml']),
+            $this->createGatekeeper()
         );
     }
 

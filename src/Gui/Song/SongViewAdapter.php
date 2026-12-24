@@ -359,7 +359,10 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
                 ($bitrate > 0) ? new HeaderChip(sprintf('%d kbps', $bitrate), true, title: T_('Bitrate')) : null,
                 $this->getLicenseChip(),
             ),
-            tags: HeaderChip::genres($this->song->get_tags(), $this->configContainer->getWebPath() . '/browse.php?action=tag&type=song&show_tag='),
+            tags: HeaderChip::tags(
+                $this->song->get_tags(),
+                $this->configContainer->getWebPath() . '/browse.php?action=tag&type=song&show_tag='
+            ),
             rating: $this->getRating(),
             userflag: $this->getUserFlags(),
             globalRating: Rating::show_global_rating($this->song->getId(), 'song'),
@@ -446,7 +449,7 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
         $license = $this->song->getLicense();
 
         return ($license instanceof License)
-            ? new HeaderChip($license->getName(), url: $license->getExternalLink(), accent: true, external: true)
+            ? new HeaderChip($license->getName(), url: (preg_match('#^https?://#i', $license->getExternalLink()) === 1) ? $license->getExternalLink() : '', accent: true, external: true)
             : null;
     }
 
@@ -609,7 +612,7 @@ final class SongViewAdapter extends AbstractView implements SongViewAdapterInter
             $songprops[T_('Path')]     = scrub_out((string) ($data['dirname'] ?? ''));
             $songprops[T_('Filename')] = scrub_out($data['filename'] . "." . ($data['extension'] ?? ''));
             $songprops[T_('Size')]     = Ui::format_bytes($this->song->size);
-            $songprops[T_('Catalog')]  = $this->catalogRepository->findName($this->song->catalog);
+            $songprops[T_('Catalog')]  = scrub_out($this->catalogRepository->findName($this->song->catalog));
         }
 
         if ($this->song->update_time !== 0) {

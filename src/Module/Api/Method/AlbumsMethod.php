@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
@@ -126,18 +127,7 @@ final class AlbumsMethod implements MethodInterface
         $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
 
         $results = $browse->get_objects();
-        $include = [];
-        if (array_key_exists('include', $input)) {
-            $items = is_array($input['include'])
-                ? $input['include']
-                : explode(',', html_entity_decode((string) $input['include']));
-            foreach ($items as $item) {
-                if ($item === 'songs' || $item == '1') {
-                    $include[] = 'songs';
-                    break;
-                }
-            }
-        }
+        $include = Api::includes($input, ['songs']);
 
         ob_end_clean();
 

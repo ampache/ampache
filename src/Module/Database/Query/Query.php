@@ -1225,7 +1225,7 @@ class Query
 
         // a withdrawn item leaves every browse here, so no caller forgets it the way `album_songs` did
         if (
-            in_array($type, ['album', 'album_disk', 'artist', 'song'], true)
+            in_array($type, ['album', 'album_disk', 'artist', 'song', 'video', 'podcast_episode'], true)
             && !Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $this->user_id)
         ) {
             $enabled_sql = WithdrawnFilter::condition($type) . ' AND ';
@@ -1233,6 +1233,16 @@ class Query
             $sql .= ($sql === "WHERE")
                 ? ' ' . $enabled_sql
                 : $enabled_sql;
+        }
+
+        // a folder browse lists files of several types by their own ids
+        if ($type === 'folder') {
+            foreach (['song', 'video', 'podcast_episode'] as $mediaType) {
+                $media_sql = WithdrawnFilter::conditionFor($mediaType, '`folder`.`int_id`', $this->user_id);
+                if ($media_sql !== '') {
+                    $sql .= " (NOT `folder`.`object_type` <=> '" . $mediaType . "' OR " . $media_sql . ') AND ';
+                }
+            }
         }
 
         // a share belongs to its creator, so only a manager browses the shares of others

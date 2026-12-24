@@ -108,7 +108,7 @@ final class PodcastHandler implements PodcastHandlerInterface
             $podcast    = ($podcast_id)
                 ? $this->podcastRepository->findById($podcast_id)
                 : null;
-            if ($podcast === null) {
+            if ($podcast === null || !$podcast->isShownTo($user)) {
                 $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
             } else {
                 $this->podcastDeleter->delete($podcast);
@@ -239,7 +239,7 @@ final class PodcastHandler implements PodcastHandlerInterface
             : null;
         if ($podcast_id) {
             $podcast = $this->podcastRepository->findById($podcast_id);
-            if ($podcast === null) {
+            if ($podcast === null || !$podcast->isShownTo($user)) {
                 $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
                 return;

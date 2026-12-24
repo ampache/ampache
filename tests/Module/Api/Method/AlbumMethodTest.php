@@ -175,7 +175,7 @@ class AlbumMethodTest extends MockeryTestCase
                 $output,
                 [
                     'filter' => (string) $albumId,
-                    'include' => $include,
+                    'include' => 'songs,albums',
                     'auth' => 'stringauth',
                 ],
                 $user,

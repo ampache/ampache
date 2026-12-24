@@ -190,6 +190,10 @@ final class GetIndexes5Method implements MethodInterface
             $browse->set_filter('not_starts_with', $hideString);
         }
 
+        if ($type === 'catalog') {
+            $browse->set_filter('user', $user->getId());
+        }
+
         $browse->set_sort('name', 'ASC', false);
 
         $method = (array_key_exists('exact', $input) && (int) $input['exact'] == 1)

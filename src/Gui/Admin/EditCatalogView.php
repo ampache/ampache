@@ -92,7 +92,7 @@ final class EditCatalogView extends AbstractView
         /* HINT: Catalog Name */
         return sprintf(
             T_('Settings for Catalog: %s'),
-            $this->e($this->catalog->name) . ' (' . $this->catalog->get_f_info() . ')'
+            $this->e($this->catalog->name) . ' (' . $this->e($this->catalog->get_f_info()) . ')'
         );
     }
 

@@ -34,6 +34,7 @@ use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\playlist_object;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -93,12 +94,12 @@ final class Rate4Method implements MethodInterface
         }
 
         $className = ObjectTypeToClassNameMapper::map($type);
-        if (!$className || !$object_id) {
+        if ($className === $type || !$object_id) {
             Api4::message('error', 'Wrong library item type', '401', $input['api_format']);
         } else {
             /** @var library_item $item */
             $item = new $className($object_id);
-            if ($item->getId() === 0 || ($item instanceof playlist_object && !$item->isVisible($user))) {
+            if ($item->getId() === 0 || ($item instanceof playlist_object && !$item->isVisible($user)) || ($item instanceof ShownItemInterface && !$item->isShownTo($user))) {
                 Api4::message('error', 'Library item not found', '404', $input['api_format']);
 
                 return $response;

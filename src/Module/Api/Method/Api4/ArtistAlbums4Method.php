@@ -67,7 +67,7 @@ final class ArtistAlbums4Method implements MethodInterface
         $artist = $this->modelFactory->createArtist((int) ($input['filter'] ?? 0));
 
         // an empty result still prints an albums document here, unlike genre_albums
-        $results = ($artist->isNew())
+        $results = ($artist->isNew() || !$artist->isShownTo($user))
             ? []
             : $this->albumRepository->getAlbumByArtist($artist->id);
 

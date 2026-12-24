@@ -230,8 +230,10 @@ class UploaderEditDatabaseTest extends SongLibraryDatabaseTestCase
         self::$pdo->exec("UPDATE `artist` SET `mbid` = '11111111-2222-3333-4444-555555555555' WHERE `id` IN (" . $this->ids['orphan'] . ', ' . $this->ids['myArtist'] . ')');
         $orphansBefore = $this->orphanRows();
 
-        $this->edit('artist', $this->ids['myArtist'], ['name' => 'Brand New']);
+        $response = $this->edit('artist', $this->ids['myArtist'], ['name' => 'Brand New']);
 
+        // no artist goes by the new name, so the refusal names the mbid that matched
+        self::assertSame('That MusicBrainz ID belongs to another artist', (string) $response?->getBody());
         self::assertSame([$this->ids['myArtist']], $this->songArtists($this->ids['myOwnSong']));
         self::assertSame($orphansBefore, $this->orphanRows());
     }

@@ -71,7 +71,13 @@ final readonly class Session implements SessionInterface
         $auth  = false;
         $cname = AmpConfig::get('session_name', 'ampache') . '_remember';
         if (isset($_COOKIE[$cname])) {
-            [$username, $token, $mac] = explode(':', (string) $_COOKIE[$cname]);
+            $parts = explode(':', (string) $_COOKIE[$cname]);
+            // a cookie without its three parts (another instance on this host) goes to login, not test.php
+            if (count($parts) !== 3) {
+                return false;
+            }
+
+            [$username, $token, $mac] = $parts;
             if (hash_equals(hash_hmac('sha256', $username . ':' . $token, (string) AmpConfig::get('secret_key')), $mac)) {
                 $sql        = "SELECT * FROM `session_remember` WHERE `username` = ? AND `token` = ? AND `expire` >= ?";
                 $db_results = Dba::read($sql, [$username, $token, time()]);

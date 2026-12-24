@@ -206,6 +206,7 @@ TYPES: dict[str, dict[str, object]] = {
         "notes": [
             "Users have no rating or favorite of their own, so this browse has no `user_flag` or `user_rating` filters.",
             "The `follower` browse type is an alias of this one, with `follow_user` and `user` as aliases of `follower_of` and `followed_by`.",
+            "Only an admin can filter or sort by `email`, or match a full name its user keeps private. For everyone else an `email` filter finds no account, and the name filters and the `fullname` filter and sort only read the username and a public full name.",
         ],
     },
     "video": {

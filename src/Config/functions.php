@@ -895,10 +895,10 @@ function show_license_select(string $name, ?int $license_id = 0, ?int $song_id =
 
         echo "\t<option value=\"" . $row['id'] . "\" $selected";
         if (!empty($row['description'])) {
-            echo " title=\"" . addslashes($row['description']) . "\"";
+            echo " title=\"" . scrub_out($row['description']) . "\"";
         }
         if (!empty($row['external_link'])) {
-            echo " data-link=\"" . $row['external_link'] . "\"";
+            echo " data-link=\"" . scrub_out($row['external_link']) . "\"";
         }
         echo ">" . scrub_out($row['name']) . "</option>\n";
     }

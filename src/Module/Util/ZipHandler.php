@@ -36,7 +36,7 @@ use Ampache\Repository\Model\container_item;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
-use Ampache\Repository\Model\WithdrawableInterface;
+use Ampache\Repository\Model\Song;
 use Exception;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -99,7 +99,7 @@ final class ZipHandler implements ZipHandlerInterface
             if (
                 !$media instanceof container_item
                 || !property_exists($media, 'enabled')
-                || (!$media->enabled && (!$withWithdrawn || !$media instanceof WithdrawableInterface))
+                || (!$media->enabled && (!$withWithdrawn || !$media instanceof Song))
                 || empty($media->file)
                 || ($media instanceof CatalogItemInterface && !Catalog::has_access($media->getCatalogId(), $userId))
             ) {

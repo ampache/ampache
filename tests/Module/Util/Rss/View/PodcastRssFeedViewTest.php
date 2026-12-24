@@ -51,6 +51,29 @@ class PodcastRssFeedViewTest extends TestCase
         ];
     }
 
+    public function testDescriptionsReachAReaderAsTextRatherThanMarkup(): void
+    {
+        $item = $this->createMock(RssItemInterface::class);
+        foreach ([
+            'getAuthor' => 'Band', 'getCategory' => 'Music', 'getExplicit' => 'no', 'getImageUrl' => 'http://x/i.png',
+            'getLanguage' => 'en', 'getLink' => 'http://x/l', 'getOwnerName' => 'Owner', 'getPodcastGuid' => 'g',
+            'getRssLink' => 'http://x/rss', 'getSubCategory' => '', 'getTitle' => 'Feed', 'getSummary' => '&lt;img src=x&gt;',
+        ] as $m => $v) {
+            $item->method($m)->willReturn($v);
+        }
+        $item->method('getMedias')->willReturn(new ArrayIterator([[
+            'title' => 'Song', 'link' => '', 'guid' => 'g', 'length' => '1', 'author' => '', 'description' => '<img src=x>',
+            'pubDate' => null, 'season' => null, 'episode' => null, 'image' => null, 'explicit' => 'no', 'url' => null,
+        ]]));
+
+        $dom = new \DOMDocument();
+        $dom->loadXML(new PodcastRssFeedView($item)->render());
+
+        foreach ($dom->getElementsByTagName('description') as $description) {
+            $this->assertSame('&lt;img src=x&gt;', trim($description->textContent));
+        }
+    }
+
     #[DataProvider('nastyProvider')]
     public function testFeedStaysWellFormedXmlForAnyDescription(string $nasty): void
     {

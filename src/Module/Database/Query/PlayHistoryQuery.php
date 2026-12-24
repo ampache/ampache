@@ -167,7 +167,8 @@ final class PlayHistoryQuery implements QueryInterface
             $sql .= "IFNULL((SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id` AND `catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $viewerId, true)) . ") LIMIT 1), 0) = 1 AND ";
         }
 
-        if ($viewerId > 0 || !Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, $viewerId)) {
+        // an admin sees every play, private ones included
+        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, $viewerId)) {
             $allowed = array_values(array_unique(array_merge(self::getSharingUsers(), [$viewerId])));
             $sql .= self::userCondition($allowed, (count($allowed) > self::MAX_LISTED_USERS) ? self::getAllUsers() : []);
         }

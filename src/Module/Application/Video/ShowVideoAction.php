@@ -52,7 +52,8 @@ final readonly class ShowVideoAction implements ApplicationActionInterface
     {
         $video = new Video((int) filter_input(INPUT_GET, 'video_id', FILTER_SANITIZE_SPECIAL_CHARS));
 
-        if (!$video->isNew()) {
+        $shown = !$video->isNew() && $video->isShownTo($gatekeeper->getUser());
+        if ($shown) {
             $webPath = AmpConfig::get_web_path();
             $url     = $webPath . '/video.php?action=show_video&video_id=' . $video->getId();
             PageMeta::set(
@@ -77,6 +78,14 @@ final readonly class ShowVideoAction implements ApplicationActionInterface
         }
 
         $this->ui->showHeader();
+        if (!$shown) {
+            echo T_('You have requested an object that does not exist');
+            $this->ui->showQueryStats();
+            $this->ui->showFooter();
+
+            return null;
+        }
+
 
         $mayInteract = $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER);
 

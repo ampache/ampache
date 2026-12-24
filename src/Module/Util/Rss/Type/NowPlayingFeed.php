@@ -85,7 +85,8 @@ final readonly class NowPlayingFeed extends AbstractGenericRssFeed
                         : '',
                 };
                 $title       = str_replace($search, $text, $title);
-                $description = str_replace($search, $text, $description);
+                // readers render the description as html, the title as text
+                $description = str_replace($search, (string) scrub_out($text), $description);
             }
 
             yield [

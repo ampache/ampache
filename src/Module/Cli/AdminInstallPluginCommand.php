@@ -44,9 +44,9 @@ final class AdminInstallPluginCommand extends Command
 
     public function execute(
         string $name,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -55,7 +55,11 @@ final class AdminInstallPluginCommand extends Command
             $interactor->ok(sprintf(T_('%s has been enabled'), $name), true);
         } else {
             $interactor->error(sprintf('%s: %s', T_('Unable to install this Plugin'), $name), true);
+
+            return 1;
         }
+
+        return 0;
     }
 
     #[Override]

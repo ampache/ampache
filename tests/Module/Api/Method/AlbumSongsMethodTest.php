@@ -94,6 +94,9 @@ class AlbumSongsMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $parent->shouldReceive('isVisible')->with($user)->once()->andReturnTrue();
+        $parent->shouldReceive('getCatalogId')->andReturn(1);
+        $user->shouldReceive('getId')->andReturn(42);
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)
@@ -173,6 +176,9 @@ class AlbumSongsMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $parent->shouldReceive('isVisible')->with($user)->once()->andReturnTrue();
+        $parent->shouldReceive('getCatalogId')->andReturn(1);
+        $user->shouldReceive('getId')->andReturn(42);
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)

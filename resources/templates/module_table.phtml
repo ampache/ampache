@@ -25,10 +25,21 @@ declare(strict_types=1);
 
 // module_table.phtml -- rendered by the Ampache\Gui\Admin module table views
 
+use Ampache\Module\Util\Ui;
+
 /** @var Ampache\Gui\Admin\AbstractModuleTableView $this */
 
+// the preferences script filters these rows by name and keeps the stripes on the ones left
 $columns = $this->getColumns();
 $rows    = $this->getRows(); ?>
+<div data-preferences-scope>
+<div class="pref-bar">
+    <label class="pref-search" for="module-filter">
+        <?php echo $this->raw(Ui::get_material_symbol('search', T_('Filter'))); ?>
+        <input type="search" id="module-filter" data-pref-filter placeholder="<?php echo $this->e(T_('Filter by name')); ?>" />
+        <button type="button" class="pref-search-clear" data-pref-clear title="<?php echo $this->e(T_('Clear')); ?>" hidden>&times;</button>
+    </label>
+</div>
 <table class="tabledata striped-rows">
     <thead>
         <tr class="th-top">
@@ -39,7 +50,7 @@ $rows    = $this->getRows(); ?>
     </thead>
     <tbody>
         <?php foreach ($rows as $row) { ?>
-        <tr>
+        <tr class="pref-row" data-search="<?php echo $this->e(html_entity_decode(strip_tags($row[0] ?? ''))); ?>">
             <?php foreach ($columns as $index => $column) { ?>
             <td class="<?php echo $this->e($column['class']); ?>"><?php echo $this->raw($row[$index] ?? ''); ?></td>
             <?php } ?>
@@ -59,4 +70,5 @@ $rows    = $this->getRows(); ?>
         </tr>
     </tfoot>
 </table>
+</div>
 <br />

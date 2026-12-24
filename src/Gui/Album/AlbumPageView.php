@@ -154,6 +154,13 @@ final class AlbumPageView extends AbstractView
     public function getHeader(): ObjectHeaderView
     {
         $album = $this->album;
+        $moods = [];
+        if (AmpConfig::get('show_mood')) {
+            $moods = HeaderChip::tags(
+                $album->get_moods(),
+                $this->webPath . '/browse.php?action=mood&type=album&show_mood='
+            );
+        }
 
         return new ObjectHeaderView(
             kind: ($album instanceof AlbumDisk) ? T_('Album Disk') : T_('Album'),
@@ -165,7 +172,11 @@ final class AlbumPageView extends AbstractView
                 ($album->song_count > 0) ? new HeaderChip(sprintf(nT_('%d song', '%d songs', $album->song_count), $album->song_count), true) : null,
                 ($album->time > 0) ? new HeaderChip($this->e($album->get_f_time()), true, title: T_('Time')) : null,
             ),
-            tags: HeaderChip::genres($album->get_tags(), $this->webPath . '/browse.php?action=tag&type=album&show_tag='),
+            tags: HeaderChip::tags(
+                $album->get_tags(),
+                $this->webPath . '/browse.php?action=tag&type=album&show_tag='
+            ),
+            moods: $moods,
             rating: ($this->showRatings()) ? Rating::show($this->getAlbumId(), $this->getObjectType()) : '',
             userflag: ($this->showRatings()) ? Userflag::show($this->getAlbumId(), $this->getObjectType()) : '',
             globalRating: ($this->showRatings()) ? Rating::show_global_rating($this->getAlbumId(), $this->getObjectType()) : '',

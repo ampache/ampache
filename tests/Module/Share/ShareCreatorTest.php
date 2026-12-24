@@ -27,6 +27,7 @@ use Ampache\Module\System\Plugin\PluginRetrieverInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Playlist;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -46,6 +47,12 @@ class ShareCreatorTest extends TestCase
 
         $user->method('getId')
             ->willReturn($userId);
+
+        $song = $this->createMock(Song::class);
+        $song->method('isShownTo')
+            ->willReturn(true);
+        $this->modelFactory->method('createSong')
+            ->willReturn($song);
 
         $this->pluginRetriever->expects(static::once())
             ->method('retrieveByType')
@@ -79,6 +86,22 @@ class ShareCreatorTest extends TestCase
                 $secret
             );
         }
+    }
+
+    public function testCreateRefusesASongTheSharerCannotSee(): void
+    {
+        $song = $this->createMock(Song::class);
+        $song->method('isShownTo')
+            ->willReturn(false);
+        $this->modelFactory->method('createSong')
+            ->willReturn($song);
+
+        $this->pluginRetriever->expects(static::never())
+            ->method('retrieveByType');
+
+        self::assertNull(
+            $this->subject->create($this->createMock(User::class), LibraryItemEnum::SONG, 42, true, true, 7, 'aB3xY9zQ')
+        );
     }
 
     public function testCreateReturnsNullForInvalidObjectType(): void

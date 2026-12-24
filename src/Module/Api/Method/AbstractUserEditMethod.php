@@ -28,7 +28,6 @@ namespace Ampache\Module\Api\Method;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
-use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
@@ -144,32 +143,37 @@ abstract class AbstractUserEditMethod implements MethodInterface
         $updateUser = (!$parameter['byName'] && is_numeric($username))
             ? User::get_from_id((int) $username)
             : User::get_from_username((string) $username);
-        if ($updateUser === null) {
-            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username, ($apiVersion === 8) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST);
+        if ($updateUser === null || $updateUser->getId() === 0) {
+            if ($apiVersion !== 8) {
+                return $this->writeBadRequest($response, $output, $apiVersion, (string) $username);
+            }
+
+            return $this->writeUserNotFound($response, $output, $apiVersion, $parameter);
         }
 
         $password = $input['password'] ?? null;
 
         // an admin password cannot be changed through the api
         if ($password && $updateUser->access === AccessLevelEnum::ADMIN->value) {
-            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username, ($apiVersion === 8) ? ErrorCodeEnum::FAILED_ACCESS_CHECK : ErrorCodeEnum::BAD_REQUEST);
+            if ($apiVersion !== 8) {
+                return $this->writeBadRequest($response, $output, $apiVersion, (string) $username);
+            }
+
+            return $this->writeAccessDenied($response, $output, $apiVersion, 'password');
         }
 
         $userId = $updateUser->getId();
-        if ($userId === 0) {
-            return $this->writeBadRequest($response, $output, $apiVersion, (string) $username, ($apiVersion === 8) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST);
-        }
 
         // a field that is present is written, so an empty value clears it; one that is invalid is refused before anything is changed
         $fullname = $input['fullname'] ?? null;
         $email    = (array_key_exists('email', $input)) ? trim(urldecode($input['email'])) : null;
         if ($email !== null && $email !== '' && !Mailer::validate_address($email)) {
-            return $this->writeBadRequest($response, $output, $apiVersion, 'email');
+            return $this->writeBadRequest($response, $output, $apiVersion, 'email', 'email');
         }
 
         $website = (isset($input['website'])) ? trim(urldecode($input['website'])) : null;
         if ($website !== null && $website !== '' && !filter_var($website, FILTER_VALIDATE_URL)) {
-            return $this->writeBadRequest($response, $output, $apiVersion, 'website');
+            return $this->writeBadRequest($response, $output, $apiVersion, 'website', 'website');
         }
 
         $state              = $input['state'] ?? null;
@@ -242,26 +246,6 @@ abstract class AbstractUserEditMethod implements MethodInterface
 
         $response->getBody()->write(
             $output->success($apiVersion, 'successfully updated: ' . $username)
-        );
-
-        return $response;
-    }
-
-    private function writeBadRequest(
-        ResponseInterface $response,
-        ApiOutputInterface $output,
-        int $apiVersion,
-        string $username,
-        int $code = ErrorCodeEnum::BAD_REQUEST,
-    ): ResponseInterface {
-        $response->getBody()->write(
-            $output->error(
-                $apiVersion,
-                $code,
-                sprintf('Bad Request: %s', $username),
-                static::ACTION,
-                'system'
-            )
         );
 
         return $response;

@@ -25,6 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Output\ApiOutputInterface;
+use Psr\Http\Message\ResponseInterface;
+
 /**
  * Reading the user a method is asked about, from `filter` or from its `username` alias.
  */
@@ -54,5 +58,100 @@ trait UserParameterTrait
         return ($value === null)
             ? null
             : ['value' => (string) $value, 'byName' => false];
+    }
+
+    /**
+     * The parameter an API8 caller named the user with, which is what an error about that user reports
+     *
+     * @param array{value: string, byName: bool} $parameter
+     */
+    private function userParameterName(array $parameter): string
+    {
+        $name = 'filter';
+        if ($parameter['byName']) {
+            $name = 'username';
+        }
+
+        return $name;
+    }
+
+    /**
+     * API8 refuses what the caller may not do to this user against the parameter that asked for it
+     */
+    private function writeAccessDenied(
+        ResponseInterface $response,
+        ApiOutputInterface $output,
+        int $apiVersion,
+        string $type,
+    ): ResponseInterface {
+        $response->getBody()->write(
+            $output->error(
+                $apiVersion,
+                ErrorCodeEnum::FAILED_ACCESS_CHECK,
+                'Access Denied',
+                static::ACTION,
+                $type
+            )
+        );
+
+        return $response;
+    }
+
+    /**
+     * API6 and older answer every refusal about a user this way, API8 a refused value or a failed change,
+     * against the parameter `$type` it names
+     */
+    private function writeBadRequest(
+        ResponseInterface $response,
+        ApiOutputInterface $output,
+        int $apiVersion,
+        string $value,
+        string $type = 'system',
+    ): ResponseInterface {
+        $errorType = 'system';
+        if ($apiVersion === 8) {
+            $errorType = $type;
+        }
+
+        $response->getBody()->write(
+            $output->error(
+                $apiVersion,
+                ErrorCodeEnum::BAD_REQUEST,
+                sprintf('Bad Request: %s', $value),
+                static::ACTION,
+                $errorType
+            )
+        );
+
+        return $response;
+    }
+
+    /**
+     * A missing user is not found, reported against the parameter that named them in API8
+     *
+     * @param array{value: string, byName: bool} $parameter
+     */
+    private function writeUserNotFound(
+        ResponseInterface $response,
+        ApiOutputInterface $output,
+        int $apiVersion,
+        array $parameter,
+    ): ResponseInterface {
+        $errorType = 'username';
+        if ($apiVersion === 8) {
+            $errorType = $this->userParameterName($parameter);
+        }
+
+        $response->getBody()->write(
+            $output->error(
+                $apiVersion,
+                ErrorCodeEnum::NOT_FOUND,
+                sprintf('Not Found: %s', $parameter['value']),
+                static::ACTION,
+                $errorType
+            )
+        );
+
+        return $response;
     }
 }

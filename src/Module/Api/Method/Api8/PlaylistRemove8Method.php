@@ -26,7 +26,6 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api8;
 
 use Ampache\Module\Api\Method\AbstractPlaylistRemoveMethod;
-use Ampache\Repository\Model\Playlist;
 use Override;
 
 /**
@@ -52,8 +51,8 @@ final class PlaylistRemove8Method extends AbstractPlaylistRemoveMethod
      * @param array<string, mixed> $input
      */
     #[Override]
-    protected function hasItem(Playlist $playlist, int $track, array $input): bool
+    protected function objectType(array $input): string
     {
-        return $playlist->has_item($track, null, (string) ($input['object_type'] ?? $input['type'] ?? 'song'));
+        return (string) ($input['object_type'] ?? $input['type'] ?? 'song');
     }
 }

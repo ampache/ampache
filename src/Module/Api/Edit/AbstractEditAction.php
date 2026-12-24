@@ -88,10 +88,12 @@ abstract class AbstractEditAction implements ApplicationActionInterface
         $source_object_type = $this->readType($body, 'type') ?: $this->readType($query, 'type');
         if ($source_object_type === '') {
             $source_object_type = $this->readType($query, 'object_type');
-            $object_type        = $source_object_type;
-        } else {
-            // a type carrying no suffix strips to nothing, so it falls back to itself rather than resolving as an empty type
-            $object_type = implode('_', explode('_', $source_object_type, -1)) ?: $source_object_type;
+        }
+
+        // only the row suffix is cut, so a bare `album_disk` stays an album disk instead of becoming an album
+        $object_type = $source_object_type;
+        if (str_ends_with($source_object_type, '_row')) {
+            $object_type = substr($source_object_type, 0, -4);
         }
 
         $object_id = (int) $this->readString($query, 'id');

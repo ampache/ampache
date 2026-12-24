@@ -28,7 +28,7 @@ namespace Ampache\Database;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * A negative filter on the user browse keeps only the accounts where no name field matches, NULL included.
+ * A negative filter on the admin user list keeps only the accounts where no name field matches, NULL included.
  */
 class UserNegativeFilterDatabaseTest extends BrowseDatabaseTestCase
 {
@@ -58,12 +58,31 @@ class UserNegativeFilterDatabaseTest extends BrowseDatabaseTestCase
         ];
     }
 
+    // an email filter a non-admin may not apply finds no account instead of listing every account
+    public function testANonAdminEmailFilterFindsNoAccount(): void
+    {
+        $ids = $this->browse('user', ['email' => 'gmail']);
+
+        self::assertSame([], array_values(array_intersect(self::$users, $ids)));
+    }
+
+    // a private full name is not read for a non-admin, so it cannot drop the account from a negative filter
+    public function testANonAdminNegativeFilterKeepsAPrivateFullNameMatch(): void
+    {
+        $ids = $this->browse('user', ['not_like' => 'stone']);
+
+        self::assertContains(self::$users['bob'], $ids);
+    }
+
     /**
      * @param list<string> $expected
      */
     #[DataProvider('filters')]
     public function testOnlyAccountsWithNoMatchingFieldAreKept(string $filter, string $value, array $expected): void
     {
+        // email and private full names are only searched for an admin, which the admin user list is
+        $this->admin = true;
+
         $ids  = $this->browse('user', [$filter => $value]);
         $kept = array_keys(array_filter(self::$users, static fn(int $id): bool => in_array($id, $ids, true)));
 

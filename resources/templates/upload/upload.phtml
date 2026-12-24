@@ -73,6 +73,8 @@ Ui::show_box_top(T_('Upload')); ?>
 <script>
 (function() {
     const AJAXFS = <?php echo $this->raw($this->getTreeSourceJs()); ?>;
+    // the server only changes files for a request carrying this header
+    const FS_WRITE = {headers: {'X-Requested-With': 'XMLHttpRequest'}};
     const NEW_FOLDER = <?php echo $this->raw($this->getNewFolderLabelJs()); ?>;
     const DELETE_CONFIRM = <?php echo $this->raw($this->getDeleteConfirmJs()); ?>;
 
@@ -133,7 +135,7 @@ Ui::show_box_top(T_('Upload')); ?>
             select: true,
             trim: true,
             apply: function (e) {
-                fetch(`${AJAXFS}?operation=rename_node&id=${e.node.key}&text=${encodeURIComponent(e.newValue)}`)
+                fetch(`${AJAXFS}?operation=rename_node&id=${e.node.key}&text=${encodeURIComponent(e.newValue)}`, FS_WRITE)
                     .then(response => {
                         if (!response.ok) throw new Error('Network response was not ok');
                         return response.json();
@@ -158,7 +160,7 @@ Ui::show_box_top(T_('Upload')); ?>
     function createNode() {
         getActiveNode().setExpanded();
 
-        fetch(`${AJAXFS}?operation=create_node&id=${encodeURIComponent(getActiveNode().key)}&text=${encodeURIComponent(NEW_FOLDER)}`)
+        fetch(`${AJAXFS}?operation=create_node&id=${encodeURIComponent(getActiveNode().key)}&text=${encodeURIComponent(NEW_FOLDER)}`, FS_WRITE)
             .then(response => {
                 if (!response.ok) throw new Error('Network response was not ok');
                 return response.json();
@@ -183,7 +185,7 @@ Ui::show_box_top(T_('Upload')); ?>
             if (!confirmed) {
                 return;
             }
-            fetch(`${AJAXFS}?operation=delete_node&id=${encodeURIComponent(getActiveNode().key)}`)
+            fetch(`${AJAXFS}?operation=delete_node&id=${encodeURIComponent(getActiveNode().key)}`, FS_WRITE)
                 .then(() => {
                     let parent = getActiveNode().parent;
                     getActiveNode().remove();
@@ -206,7 +208,7 @@ Ui::show_box_top(T_('Upload')); ?>
     function moveNode(itemNode, destinationNode) {
         let finalParent = destinationNode.key === "/" ? tree.root : destinationNode;
 
-        fetch(`${AJAXFS}?operation=move_node&id=${itemNode.key}&parent=${destinationNode.key}`)
+        fetch(`${AJAXFS}?operation=move_node&id=${itemNode.key}&parent=${destinationNode.key}`, FS_WRITE)
             .then(response => {
                 if (!response.ok) throw new Error('Network response was not ok');
                 return response.json();
@@ -238,7 +240,7 @@ Ui::show_box_top(T_('Upload')); ?>
     function copyNode(itemNode, destinationNode) {
         let finalParent = destinationNode.key === "/" ? tree.root : destinationNode;
 
-        fetch(`${AJAXFS}?operation=copy_node&id=${itemNode.key}&parent=${destinationNode.key}`)
+        fetch(`${AJAXFS}?operation=copy_node&id=${itemNode.key}&parent=${destinationNode.key}`, FS_WRITE)
             .then(response => {
                 if (!response.ok) throw new Error('Network response was not ok');
                 return response.json();

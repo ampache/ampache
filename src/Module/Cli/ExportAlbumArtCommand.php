@@ -54,7 +54,7 @@ final class ExportAlbumArtCommand extends Command
     public function execute(
         string $type,
         ?string $catalogName,
-    ): void {
+    ): int {
         $interactor         = $this->io();
         $metadataWriterType = MetadataWriterTypeEnum::MAP[$type] ?? MetadataWriterTypeEnum::EXPORT_DRIVER_LINUX;
 
@@ -63,6 +63,7 @@ final class ExportAlbumArtCommand extends Command
             true
         );
 
+        $exitCode = 0;
         $catalogs = [];
         if (in_array($catalogName, [null, '', '0'], true)) {
             $catalogs = Catalog::get_all_catalogs();
@@ -95,6 +96,8 @@ final class ExportAlbumArtCommand extends Command
                     $error->getMessage(),
                     true
                 );
+
+                $exitCode = 1;
             }
 
             $interactor->info(
@@ -102,6 +105,8 @@ final class ExportAlbumArtCommand extends Command
                 true
             );
         }
+
+        return $exitCode;
     }
 
     #[Override]

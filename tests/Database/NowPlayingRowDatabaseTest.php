@@ -25,13 +25,16 @@ declare(strict_types=1);
 
 namespace Ampache\Database;
 
-use Ampache\DatabaseTestCase;
+use Ampache\Module\Database\DbaDatabaseConnection;
 use Ampache\Module\Playback\Stream;
+use Ampache\Repository\UserRepository;
+use Ampache\Repository\UserRepositoryInterface;
+use Psr\Log\NullLogger;
 
 /**
  * A play is one now playing row, whichever of the stream or the web player reports it first.
  */
-class NowPlayingRowDatabaseTest extends DatabaseTestCase
+class NowPlayingRowDatabaseTest extends SongLibraryDatabaseTestCase
 {
     public function testFindNowPlayingIdIsNullForAnotherUserOrItem(): void
     {
@@ -57,6 +60,21 @@ class NowPlayingRowDatabaseTest extends DatabaseTestCase
         self::assertSame('stream-session', Stream::find_now_playing_id(4, 'Song', 1));
     }
 
+    public function testNowPlayingListsAPlayTheClientAlsoReportsOnceWithTheClientsState(): void
+    {
+        $this->provide(UserRepositoryInterface::class, new UserRepository(new DbaDatabaseConnection(), new NullLogger()));
+        self::$pdo->exec("INSERT INTO `user` (`id`, `username`, `access`) VALUES (1, 'listener', 25)");
+        self::$pdo->exec("INSERT INTO `song` (`id`, `file`, `catalog`, `album`, `artist`, `time`, `enabled`) VALUES (4, '/tmp/a.mp3', 1, 1, 1, 200, 1)");
+        // the stream row outlives the report, as the stream adds the whole length
+        Stream::insert_now_playing(4, 1, 900, 'stream-session', 'song');
+        Stream::insert_now_playing(4, 1, 200, 'listener', 'song', null, 30000, 1.0, 'paused');
+
+        $playing = Stream::get_now_playing();
+
+        self::assertCount(1, $playing);
+        self::assertSame(['paused', 30000], [$playing[0]['state'], $playing[0]['position_ms']]);
+    }
+
     public function testPauseClearsTheRowTheStreamWrote(): void
     {
         Stream::insert_now_playing(4, 1, 200, 'stream-session', 'song');
@@ -80,6 +98,7 @@ class NowPlayingRowDatabaseTest extends DatabaseTestCase
 
     protected function setUp(): void
     {
-        self::$pdo->exec('DELETE FROM `now_playing`');
+        parent::setUp();
+        self::$pdo->exec('DELETE FROM `now_playing`; DELETE FROM `user`');
     }
 }

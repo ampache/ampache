@@ -31,6 +31,8 @@ use Ampache\Module\Api\Ajax;
 use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
+use Ampache\Module\System\Core;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\Rss\Type\RssFeedTypeEnum;
 use Ampache\Module\Util\Ui;
@@ -55,11 +57,41 @@ final class RecentlyPlayedView extends AbstractView
     public function __construct(
         private readonly RecentlyPlayedMode $mode,
         private readonly array $data,
-        private readonly ?User $user,
         private readonly int $userId,
         private readonly bool $userOnly,
         private readonly string $webPath,
     ) {}
+
+    /**
+     * The list read as the viewer, only the plays of `$userId` when `$userOnly`
+     */
+    public static function load(
+        StatsListBuilderInterface $statsListBuilder,
+        ?User $viewer,
+        RecentlyPlayedMode $mode,
+        int $userId,
+        bool $userOnly,
+    ): self {
+        $countType  = 'stream';
+        $objectType = 'song';
+        if ($mode === RecentlyPlayedMode::SKIPPED) {
+            $countType = 'skip';
+        }
+
+        if ($mode === RecentlyPlayedMode::ALL_TYPES) {
+            $objectType = null;
+        }
+
+        $listenerId = 0;
+        if ($userOnly) {
+            $listenerId = $userId;
+        }
+
+        $data = $statsListBuilder->plays($viewer, $countType, $objectType, $listenerId);
+        self::warm($data);
+
+        return new self($mode, $data, $userId, $userOnly, AmpConfig::get_web_path());
+    }
 
     /**
      * Warms what every row reads: the media by type, and the listener who played it
@@ -87,7 +119,8 @@ final class RecentlyPlayedView extends AbstractView
     {
         $title = ($this->mode === RecentlyPlayedMode::SKIPPED) ? T_('Recently Skipped') : T_('Recently Played');
         if ($this->mode === RecentlyPlayedMode::SONGS && AmpConfig::get('use_rss')) {
-            $title .= '&nbsp' . Ui::getRssLink(RssFeedTypeEnum::RECENTLY_PLAYED, $this->user);
+            // the viewer's own feed, so the link on another user's page never carries their token
+            $title .= '&nbsp' . Ui::getRssLink(RssFeedTypeEnum::RECENTLY_PLAYED, Core::get_global('user'));
         }
 
         return $title . '&nbsp' . $this->getRefreshButton();
@@ -130,7 +163,10 @@ final class RecentlyPlayedView extends AbstractView
             '?page=stats&action=' . $action . '&activity_id=' . $activityId . $this->getUserParam(),
             'close',
             T_('Delete'),
-            'activity_remove_' . $activityId
+            'activity_remove_' . $activityId,
+            '',
+            '',
+            T_('Are You Sure?')
         );
     }
 
@@ -151,19 +187,20 @@ final class RecentlyPlayedView extends AbstractView
      */
     public function getRows(): array
     {
-        $rows = [];
+        $viewer = Core::get_global('user');
+        $rows   = [];
         foreach ($this->data as $row) {
             $type      = ($this->mode === RecentlyPlayedMode::ALL_TYPES) ? $row['object_type'] : 'song';
             $className = ObjectTypeToClassNameMapper::map($type);
             /** @var Live_Stream|Podcast_Episode|Song|Video $media */
             $media = new $className($row['object_id']);
-            if ($media->isNew()) {
+            if ($media->isNew() || !$media->isShownTo(($viewer instanceof User) ? $viewer : null)) {
                 continue;
             }
 
             // a user who hides their recent activity drops out of the list entirely
             $rowUserId = ($row['user'] > 0) ? (int) $row['user'] : -1;
-            $isOwn     = $this->isAdmin() || $this->userId === $rowUserId;
+            $isOwn     = $this->isAdmin() || $viewer?->getId() === $rowUserId;
             if (!$isOwn && !$row['user_recent']) {
                 continue;
             }

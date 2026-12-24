@@ -167,6 +167,31 @@ class Xml8DataTotalCountTest extends MockeryTestCase
         self::assertStringContainsString('<total_count>0</total_count>', $xml);
     }
 
+    public function testNowPlayingReportsTheWholeListBesideThePage(): void
+    {
+        $subject = $this->buildSubject();
+        $subject->set_count(3);
+
+        self::assertStringContainsString('<total_count>3</total_count>', $subject->now_playing([]));
+    }
+
+    public function testNowPlayingReportsTheWholeListBesideThePageInJson(): void
+    {
+        $subject = new Json8_Data(
+            $this->mock(AlbumRepositoryInterface::class),
+            $this->mock(BookmarkRepositoryInterface::class),
+            $this->mock(LabelRepositoryInterface::class),
+            $this->mock(LicenseRepositoryInterface::class),
+            $this->mock(PlaylistFolderRepositoryInterface::class),
+            $this->mock(PodcastRepositoryInterface::class),
+            $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
+        );
+        $subject->set_count(3);
+
+        self::assertSame(3, json_decode($subject->now_playing([]), true)['total_count']);
+    }
+
     public function testSongsReportsTheExplicitCountInsteadOfTheCatalogShortcut(): void
     {
         $subject  = $this->buildSubject();

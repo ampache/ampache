@@ -127,9 +127,9 @@ final readonly class MissingArtistFromMusicBrainzRetriever implements MissingArt
         $artist['link'] = sprintf(
             '<a href="%s/artists.php?action=show_missing&mbid=%s" title="%s">%s</a>',
             AmpConfig::get_web_path(),
-            $artist['mbid'],
-            $name,
-            $name
+            rawurlencode((string) $artist['mbid']),
+            scrub_out($name),
+            scrub_out($name)
         );
 
         return $artist;

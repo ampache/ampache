@@ -29,6 +29,7 @@ use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -60,7 +61,8 @@ final class Catalog4Method implements MethodInterface
             return $response;
         }
 
-        $results = [(int) ($input['filter'] ?? 0)];
+        $catalogId = (int) ($input['filter'] ?? 0);
+        $results   = (Catalog::has_access($catalogId, $user->getId())) ? [$catalogId] : [];
 
         return $response->withBody(
             $this->streamFactory->createStream(

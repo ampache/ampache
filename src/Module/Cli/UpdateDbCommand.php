@@ -45,10 +45,10 @@ final class UpdateDbCommand extends Command
             ->usage('<bold>  run:updateDb</end> <comment> ## ' . T_('Update the database') . '<eol/>');
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -85,7 +85,7 @@ final class UpdateDbCommand extends Command
                 true
             );
 
-            return;
+            return 0;
         }
 
         /* HINT: %d is a number of database/table/column entries */
@@ -118,7 +118,7 @@ final class UpdateDbCommand extends Command
                 true
             );
 
-            return;
+            return 0;
         }
 
         $interactor->warn(
@@ -126,6 +126,7 @@ final class UpdateDbCommand extends Command
             true
         );
 
+        $exitCode = 0;
         foreach ($this->databaseCharsetUpdater->update() as $result) {
             if ($result['success']) {
                 $interactor->ok(
@@ -137,8 +138,11 @@ final class UpdateDbCommand extends Command
                     sprintf(T_('Failed to fix %s'), $this->describe($result)),
                     true
                 );
+                $exitCode = 1;
             }
         }
+
+        return $exitCode;
     }
 
     #[Override]

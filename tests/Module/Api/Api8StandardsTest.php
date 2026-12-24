@@ -35,15 +35,9 @@ class Api8StandardsTest extends MockeryTestCase
 {
     /** lists of records that carry no total_count or md5 */
     private const array BARE_LISTS = [
-        'DemocraticSongsResponse',
         'LocalplaySongsResponse',
-        'NowPlayingResponse',
-        'PreferencesResponse',
         'SearchRulesResponse',
-        'ShoutsResponse',
         'SonicMatchResponse',
-        'TimelineResponse',
-        'UsersResponse',
     ];
 
     /** date-like names that carry a free-form tag value, or are 0 for a perpetual session, rather than a plain date */

@@ -252,6 +252,9 @@ final class StatsMethod implements MethodInterface
                 $results = $this->getRandom($type, $user, $userId, $viewer->getId(), $limit, $input);
         }
 
+        // built for someone else or for no one, these lists would name what the caller's catalogs refuse
+        $results = $this->statsListBuilder->shownTo($type, $results, $viewer);
+
         if ($results === []) {
             $response->getBody()->write(
                 $output->writeEmpty($apiVersion, $type)
@@ -296,7 +299,7 @@ final class StatsMethod implements MethodInterface
                 'artist' => $output->artists($apiVersion, $results, [], $user, $auth),
                 'album' => $output->albums($apiVersion, $results, [], $user, $auth),
                 'album_disk' => $output->albumDisks($apiVersion, $results, [], $user, $auth),
-                'playlist' => $output->playlists($apiVersion, $results, $user, $auth),
+                'playlist' => $output->playlists($apiVersion, $results, $viewer, $auth),
                 'video' => $output->videos($apiVersion, $results, $user, $auth),
                 'podcast' => $output->podcasts($apiVersion, $results, $user, $auth),
                 'podcast_episode' => $output->podcastEpisodes($apiVersion, $results, $user, $auth),

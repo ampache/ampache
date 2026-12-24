@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method\Api5;
 use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
@@ -46,6 +47,8 @@ use Psr\Http\Message\StreamFactoryInterface;
  */
 final class GetArt5Method implements MethodInterface
 {
+    use ArtVisibilityTrait;
+
     public const string ACTION = 'get_art';
 
     /** @var string[] */
@@ -124,6 +127,11 @@ final class GetArt5Method implements MethodInterface
             );
         }
 
+        // a hidden object answers like one with no art
+        if (!$this->isArtVisible($this->modelFactory, $type, $object_id, $user)) {
+            return $response->withStatus(404);
+        }
+
         $art = $this->resolveArt($type, $object_id, $user);
 
         Session::extend($input['auth'], 'api');
@@ -158,18 +166,22 @@ final class GetArt5Method implements MethodInterface
         } elseif ($type == 'search') {
             $smartlist = $this->modelFactory->createSmartlist($object_id, $user);
             $listitems = $smartlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $art       = $this->modelFactory->createArt($item['object_id'], $item['object_type']->value);
-            if (!Art::has_db($item['object_id'], 'song')) {
-                $song = $this->modelFactory->createSong($item['object_id']);
-                $art  = $this->modelFactory->createArt($song->album);
+            if ($listitems !== []) {
+                $item      = $listitems[array_rand($listitems)];
+                $art       = $this->modelFactory->createArt($item['object_id'], $item['object_type']->value);
+                if (!Art::has_db($item['object_id'], 'song')) {
+                    $song = $this->modelFactory->createSong($item['object_id']);
+                    $art  = $this->modelFactory->createArt($song->album);
+                }
             }
         } elseif ($type == 'playlist' && !Art::has_db($object_id, $type)) {
             $playlist  = $this->modelFactory->createPlaylist($object_id);
             $listitems = $playlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $song      = $this->modelFactory->createSong($item['object_id']);
-            $art       = $this->modelFactory->createArt($song->album);
+            if ($listitems !== []) {
+                $item      = $listitems[array_rand($listitems)];
+                $song      = $this->modelFactory->createSong($item['object_id']);
+                $art       = $this->modelFactory->createArt($song->album);
+            }
         }
 
         return $art;

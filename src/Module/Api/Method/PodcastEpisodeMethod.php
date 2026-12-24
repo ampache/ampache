@@ -98,7 +98,7 @@ final class PodcastEpisodeMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $episode = $this->modelFactory->createPodcastEpisode($objectId);
-        if ($episode->isNew()) {
+        if ($episode->isNew() || !$episode->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 

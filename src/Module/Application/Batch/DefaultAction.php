@@ -100,7 +100,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
         }
 
         if (!$this->zipHandler->isZipable($object_type)) {
-            $this->logger->error(
+            $this->logger->notice(
                 'Object type `' . $object_type . '` is not allowed to be zipped.',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );

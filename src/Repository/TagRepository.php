@@ -300,6 +300,13 @@ final readonly class TagRepository implements TagRepositoryInterface
         $userId = Core::get_global('user')?->getId();
         $sql    = WithdrawnFilter::appendCondition($sql, $objectType, '`tag_map`.`object_id`', $userId);
 
+        if (AmpConfig::get('catalog_filter') && $userId !== null && in_array($objectType, self::CATALOG_TYPES, true)) {
+            $catalogs = implode(',', Catalog::get_catalogs('', $userId, true));
+            $sql .= ($objectType === 'artist')
+                ? " AND EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = 'artist' AND `catalog_map`.`object_id` = `tag_map`.`object_id` AND `catalog_map`.`catalog_id` IN (" . $catalogs . '))'
+                : sprintf(' AND `tag_map`.`object_id` IN (SELECT `id` FROM `%s` WHERE `catalog` IN (%s))', $objectType, $catalogs);
+        }
+
         $sql .= $this->limitClause($count, $offset);
 
         $result = $this->connection->query($sql, $params);

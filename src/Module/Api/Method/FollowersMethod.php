@@ -64,7 +64,7 @@ final class FollowersMethod implements MethodInterface
      * offset   = (integer) //optional
      * limit    = (integer) //optional
      * cond     = (string) Apply additional filters to the browse using ';' separated comma string pairs //optional
-     * sort     = (string) sort name or comma separated key pair. Order default 'ASC' (name, ASC) //optional
+     * sort     = (string) sort name or comma separated key pair. Default: follow_date, DESC //optional
      *
      * @param array{
      *     filter?: int|string,

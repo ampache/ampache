@@ -76,7 +76,7 @@ class ShowEditPlaylistActionTest extends TestCase
             'action' => 'show_edit_playlist',
             'object_type' => 'song',
             'id' => "5,12,88'); alert(1); ('",
-            'groups' => 'song,album"); alert(2); ("',
+            'groups' => 'song:3,4;album:5"); alert(2); ("',
             'browse_id' => '0',
         ]);
 
@@ -85,7 +85,7 @@ class ShowEditPlaylistActionTest extends TestCase
 
         $this->guiFactory->expects(self::once())
             ->method('createNewPlaylistDialogAdapter')
-            ->with($this->gatekeeper, 'song', '5,12,88alert1', 'song,albumalert2')
+            ->with($this->gatekeeper, 'song', '5,12,88alert1', 'song:3,4;album:5;alert2;')
             ->willReturn($dialog);
 
         $response = $this->createMock(ResponseInterface::class);

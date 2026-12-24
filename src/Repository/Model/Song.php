@@ -68,6 +68,7 @@ use DateTimeInterface;
 use Traversable;
 
 class Song extends database_object implements
+    ShownItemInterface,
     Media,
     VisibleItemInterface,
     WithdrawableInterface,
@@ -84,13 +85,6 @@ class Song extends database_object implements
     protected const string DB_TABLENAME = 'song';
     // the value Waveform passes to fill_ext_info() to reach the blob the other reads leave behind
     private const string WAVEFORM_FILTER = 'waveform';
-
-    /**
-     * Uploader per song id, so a multi-column save resolves ownership once instead of per column
-     *
-     * @var array<int, int|false|null>
-     */
-    private static array $_owner_cache = [];
 
     public ?int $addition_time       = null;
     public int $album                = 0;
@@ -970,7 +964,7 @@ class Song extends database_object implements
      */
     public static function update_album(int $new_album, int $song_id, int $old_album): bool
     {
-        if ($old_album != $new_album && self::_update_item('album', $new_album, $song_id, AccessLevelEnum::CONTENT_MANAGER, true) !== false) {
+        if ($old_album != $new_album && self::_update_item('album', $new_album, $song_id) !== false) {
             self::migrate_album($new_album, $song_id, $old_album);
 
             return true;
@@ -985,7 +979,7 @@ class Song extends database_object implements
      */
     public static function update_artist(int $new_artist, int $song_id, int $old_artist): bool
     {
-        return $old_artist != $new_artist && self::_update_item('artist', $new_artist, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        return $old_artist != $new_artist && self::_update_item('artist', $new_artist, $song_id);
     }
 
     /**
@@ -994,7 +988,7 @@ class Song extends database_object implements
      */
     public static function update_bitrate(int $new_bitrate, int $song_id): void
     {
-        self::_update_item('bitrate', $new_bitrate, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_item('bitrate', $new_bitrate, $song_id);
     }
 
     /**
@@ -1003,7 +997,7 @@ class Song extends database_object implements
      */
     public static function update_comment(string $new_comment, int $song_id): void
     {
-        self::_update_ext_item('comment', $new_comment, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_ext_item('comment', $new_comment, $song_id);
     }
 
     /**
@@ -1012,7 +1006,7 @@ class Song extends database_object implements
      */
     public static function update_composer(string $new_composer, int $song_id): void
     {
-        self::_update_item('composer', $new_composer, $song_id, AccessLevelEnum::CONTENT_MANAGER, true, true);
+        self::_update_item('composer', $new_composer, $song_id, true);
     }
 
     /**
@@ -1021,7 +1015,7 @@ class Song extends database_object implements
      */
     public static function update_disk(int $new_disk, int $song_id): void
     {
-        self::_update_item('disk', $new_disk, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_item('disk', $new_disk, $song_id);
     }
 
     /**
@@ -1034,7 +1028,7 @@ class Song extends database_object implements
      */
     public static function update_enabled(bool $new_enabled, int $song_id): void
     {
-        self::_update_item('enabled', (($new_enabled) ? 1 : 0), $song_id, AccessLevelEnum::MANAGER);
+        self::_update_item('enabled', (($new_enabled) ? 1 : 0), $song_id);
     }
 
     /**
@@ -1043,7 +1037,7 @@ class Song extends database_object implements
      */
     public static function update_label(string $new_value, int $song_id): void
     {
-        self::_update_ext_item('label', $new_value, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_ext_item('label', $new_value, $song_id);
     }
 
     /**
@@ -1052,7 +1046,7 @@ class Song extends database_object implements
      */
     public static function update_language(string $new_lang, int $song_id): void
     {
-        self::_update_ext_item('language', $new_lang, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_ext_item('language', $new_lang, $song_id);
     }
 
     /**
@@ -1061,7 +1055,7 @@ class Song extends database_object implements
      */
     public static function update_license(?int $new_license, int $song_id): void
     {
-        self::_update_item('license', $new_license, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_item('license', $new_license, $song_id);
     }
 
     /**
@@ -1070,14 +1064,7 @@ class Song extends database_object implements
      */
     public static function update_lyrics(string $new_lyrics, int $song_id, LyricsSourceEnum $source = LyricsSourceEnum::USER): void
     {
-        $level = AccessLevelEnum::CONTENT_MANAGER;
-        if (Core::get_global('user') instanceof User) {
-            $level = self::_ownerLevel($song_id, $level);
-        }
-
-        if (Access::check(AccessTypeEnum::INTERFACE, $level)) {
-            self::getSongRepository()->setLyrics($song_id, (trim($new_lyrics) === '') ? null : $new_lyrics, $source);
-        }
+        self::getSongRepository()->setLyrics($song_id, (trim($new_lyrics) === '') ? null : $new_lyrics, $source);
     }
 
     /**
@@ -1086,7 +1073,7 @@ class Song extends database_object implements
      */
     public static function update_mbid(string $new_mbid, int $song_id): void
     {
-        self::_update_item('mbid', $new_mbid, $song_id, AccessLevelEnum::CONTENT_MANAGER);
+        self::_update_item('mbid', $new_mbid, $song_id);
     }
 
     /**
@@ -1095,7 +1082,7 @@ class Song extends database_object implements
      */
     public static function update_mode(string $new_mode, int $song_id): void
     {
-        self::_update_item('mode', $new_mode, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_item('mode', $new_mode, $song_id);
     }
 
     /**
@@ -1104,7 +1091,11 @@ class Song extends database_object implements
      */
     public static function update_played(bool $new_played, int $song_id): void
     {
-        self::_update_item('played', (($new_played) ? 1 : 0), $song_id, AccessLevelEnum::USER);
+        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)) {
+            return;
+        }
+
+        self::_update_item('played', (($new_played) ? 1 : 0), $song_id);
     }
 
     /**
@@ -1113,7 +1104,7 @@ class Song extends database_object implements
      */
     public static function update_rate(int $new_rate, int $song_id): void
     {
-        self::_update_item('rate', $new_rate, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_item('rate', $new_rate, $song_id);
     }
 
     /**
@@ -1122,7 +1113,7 @@ class Song extends database_object implements
      */
     public static function update_size(int $new_size, int $song_id): void
     {
-        self::_update_item('size', $new_size, $song_id, AccessLevelEnum::CONTENT_MANAGER);
+        self::_update_item('size', $new_size, $song_id);
     }
 
     /**
@@ -1159,7 +1150,7 @@ class Song extends database_object implements
      */
     public static function update_title(string $new_title, int $song_id): void
     {
-        self::_update_item('title', $new_title, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_item('title', $new_title, $song_id);
     }
 
     /**
@@ -1168,7 +1159,7 @@ class Song extends database_object implements
      */
     public static function update_track(int $new_track, int $song_id): void
     {
-        self::_update_item('track', $new_track, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_item('track', $new_track, $song_id);
     }
 
     /**
@@ -1178,7 +1169,7 @@ class Song extends database_object implements
     public static function update_user_upload(?int $new_user_upload, int $song_id): void
     {
         $value = ((int) $new_user_upload === 0) ? null : (int) $new_user_upload;
-        self::_update_item('user_upload', $value, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_item('user_upload', $value, $song_id);
     }
 
     /**
@@ -1200,7 +1191,7 @@ class Song extends database_object implements
      */
     public static function update_year(int $new_year, int $song_id): void
     {
-        self::_update_item('year', $new_year, $song_id, AccessLevelEnum::CONTENT_MANAGER, true);
+        self::_update_item('year', $new_year, $song_id);
     }
 
     /**
@@ -1226,26 +1217,6 @@ class Song extends database_object implements
     private static function _is_codec_name(string $codec): bool
     {
         return preg_match('/^[A-Za-z0-9_+-]+$/', $codec) === 1;
-    }
-
-    /**
-     * Downgrades the required access level to USER when the current user uploaded the song
-     *
-     * The owner is resolved once per song per request: this used to build a whole `Song`, whose
-     * `get_info()` is a three-way join, for every single column a save touched.
-     */
-    private static function _ownerLevel(int $song_id, AccessLevelEnum $level): AccessLevelEnum
-    {
-        if (!array_key_exists($song_id, self::$_owner_cache)) {
-            self::$_owner_cache[$song_id] = self::getSongRepository()->findOwnerId($song_id);
-        }
-
-        $ownerId = self::$_owner_cache[$song_id];
-
-        // false is "no such song", which is what the old `$item->id` guard tested before comparing
-        return ($ownerId !== false && $ownerId == Core::get_global('user')?->id)
-            ? AccessLevelEnum::USER
-            : $level;
     }
 
     private static function _scrub_custom_play_arg(string $value): string
@@ -1286,16 +1257,8 @@ class Song extends database_object implements
      * This updates a song record that is housed in the song_ext_info table
      * These are items that aren't used normally, and often large/informational only
      */
-    private static function _update_ext_item(string $field, string $value, int $song_id, AccessLevelEnum $level, bool $check_owner = false): void
+    private static function _update_ext_item(string $field, string $value, int $song_id): void
     {
-        if ($check_owner && Core::get_global('user') instanceof User) {
-            $level = self::_ownerLevel($song_id, $level);
-        }
-
-        if (!Access::check(AccessTypeEnum::INTERFACE, $level)) {
-            return;
-        }
-
         $column = SongDataFieldEnum::tryFrom($field);
         if ($column !== null) {
             self::getSongRepository()->setDataField($song_id, $column, $value);
@@ -1305,21 +1268,10 @@ class Song extends database_object implements
     /**
      * _update_item
      * This is a private function that should only be called from within the song class.
-     * It takes a field, value song id and level. first and foremost it checks the level
-     * against Core::get_global('user') to make sure they are allowed to update this record
-     * it then updates it and sets $this->{$field} to the new value
+     * It writes one field of a song; the caller is responsible for any permission check.
      */
-    private static function _update_item(string $field, int|string|null $value, int $song_id, AccessLevelEnum $level, bool $check_owner = false, bool $allow_null = false): bool
+    private static function _update_item(string $field, int|string|null $value, int $song_id, bool $allow_null = false): bool
     {
-        if ($check_owner && Core::get_global('user') instanceof User) {
-            $level = self::_ownerLevel($song_id, $level);
-        }
-
-        /* Check them Rights! */
-        if (!Access::check(AccessTypeEnum::INTERFACE, $level)) {
-            return false;
-        }
-
         /* Can't update to blank */
         if (!$allow_null && !strlen(trim((string) $value))) {
             return false;
@@ -1328,10 +1280,6 @@ class Song extends database_object implements
         $column = SongFieldEnum::tryFrom($field);
         if ($column === null) {
             return false;
-        }
-
-        if ($column === SongFieldEnum::USER_UPLOAD) {
-            unset(self::$_owner_cache[$song_id]);
         }
 
         return self::getSongRepository()->setField($song_id, $column, $value);
@@ -1942,7 +1890,7 @@ class Song extends database_object implements
         }
 
         // save the lyrics if not set before
-        if (!empty($lyrics['text'])) {
+        if (!empty($lyrics['text']) && $this->maySaveLyrics($user)) {
             self::update_lyrics($lyrics['text'], $this->id, LyricsSourceEnum::PLUGIN);
         }
 
@@ -2228,10 +2176,22 @@ class Song extends database_object implements
     /**
      * What the song page answers: nothing outside the viewer's catalogs, nothing withdrawn
      */
-    public function isShownTo(User $user): bool
+    public function isShownTo(?User $user): bool
     {
-        return in_array($this->catalog, $user->catalogs['music'] ?? User::get_user_catalogs($user->id))
+        return in_array($this->catalog, $user?->catalogs['music'] ?? User::get_user_catalogs($user->id ?? User::INTERNAL_SYSTEM_USER_ID))
             && $this->isVisible($user);
+    }
+
+    /**
+     * Whether this user's lyrics lookup may be saved onto the song.
+     */
+    public function maySaveLyrics(User $user): bool
+    {
+        $level = ($this->get_user_owner() === $user->getId())
+            ? AccessLevelEnum::USER
+            : AccessLevelEnum::CONTENT_MANAGER;
+
+        return Access::check(AccessTypeEnum::INTERFACE, $level, $user->getId());
     }
 
     /**
@@ -2469,6 +2429,8 @@ class Song extends database_object implements
 
         // a move comes before the disk, so the disk is made on the album the song ends up on whatever order the caller sent
         $data = array_intersect_key($data, array_flip(['artist', 'artist_name', 'album', 'album_name'])) + $data;
+        // a move lands straight on the disk asked for, or the old number is left behind as an empty disk
+        $disk = (int) ($data['disk'] ?? $this->disk);
 
         foreach ($data as $key => $value) {
             //debug_event(self::class, $key . '=' . $value, 5);
@@ -2483,7 +2445,7 @@ class Song extends database_object implements
                 case 'album_name':
                     // Create new album name and id
                     $new_album_id = Album::check($this->catalog, (string) $value);
-                    $changed      = $this->_move_to_album($new_album_id) || $changed;
+                    $changed      = $this->_move_to_album($new_album_id, $disk) || $changed;
                     break;
                 case 'artist':
                     // Change artist the song is assigned to
@@ -2491,7 +2453,7 @@ class Song extends database_object implements
                     break;
                 case 'album':
                     // Change album the song is assigned to
-                    $changed = $this->_move_to_album((int) $value) || $changed;
+                    $changed = $this->_move_to_album((int) $value, $disk) || $changed;
                     break;
                 case 'disk':
                     // Check to see if it needs to be updated
@@ -2505,7 +2467,7 @@ class Song extends database_object implements
                         $changed    = true;
 
                         if ($new_album_disk > 0 && $new_album_disk !== $this->album_disk) {
-                            self::_update_item('album_disk', $new_album_disk, $this->id, AccessLevelEnum::CONTENT_MANAGER, true);
+                            self::_update_item('album_disk', $new_album_disk, $this->id);
                             $this->album_disk = $new_album_disk;
                         }
 
@@ -2536,7 +2498,6 @@ class Song extends database_object implements
                 case 'enabled':
                     $new_enabled = (bool) $value;
                     if ($new_enabled !== $this->enabled) {
-                        // update_enabled carries the manager check, so no caller can flip the state around it
                         self::update_enabled($new_enabled, $this->id);
                         $this->setUpdatedFieldValue($key, $value);
                     }
@@ -2714,21 +2675,22 @@ class Song extends database_object implements
     }
 
     /**
-     * Moves this song only; the old album keeps its other songs, disks and stats, and is collected once empty
+     * Moves this song only, onto `$disk` of the new album; the old album keeps its other songs, disks and
+     * stats, and is collected once empty
      */
-    private function _move_to_album(int $new_album_id): bool
+    private function _move_to_album(int $new_album_id, int $disk): bool
     {
         $old_album_id = $this->album;
         if (
             $new_album_id < 1
             || $new_album_id === $old_album_id
-            || !self::_update_item('album', $new_album_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true)
+            || !self::_update_item('album', $new_album_id, $this->id)
         ) {
             return false;
         }
 
-        $album_disk_id = $this->_album_disk_for($new_album_id, (int) $this->disk);
-        self::_update_item('album_disk', $album_disk_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true);
+        $album_disk_id = $this->_album_disk_for($new_album_id, $disk);
+        self::_update_item('album_disk', $album_disk_id, $this->id);
         foreach (self::getSongRepository()->getParentIds($this->id, false) as $artist_id) {
             Album::add_album_map($new_album_id, 'song', $artist_id);
             Album::check_album_map($old_album_id, 'song', $artist_id);
@@ -2754,7 +2716,7 @@ class Song extends database_object implements
         if (
             $new_artist_id < 1
             || $new_artist_id === $old_artist_id
-            || !self::_update_item('artist', $new_artist_id, $this->id, AccessLevelEnum::CONTENT_MANAGER, true)
+            || !self::_update_item('artist', $new_artist_id, $this->id)
         ) {
             return false;
         }

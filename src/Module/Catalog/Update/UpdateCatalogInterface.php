@@ -29,6 +29,9 @@ use Ahc\Cli\IO\Interactor;
 
 interface UpdateCatalogInterface
 {
+    /**
+     * Runs the requested actions on the matching catalogs, false when a catalog root is unreadable
+     */
     public function update(
         Interactor $interactor,
         bool $deactivateMemoryLimit,
@@ -46,15 +49,15 @@ interface UpdateCatalogInterface
         string $catalogType,
         ?string $catalogName,
         ?int $limit,
-    ): void;
+    ): bool;
 
     /**
-     * Updates the filesystem path of all files related to this catalog
+     * Updates the path of every file of this catalog, false when the path or a move is refused
      */
     public function updatePath(
         Interactor $interactor,
         string $catalogType,
         ?string $catalogName,
         ?string $newPath,
-    ): void;
+    ): bool;
 }

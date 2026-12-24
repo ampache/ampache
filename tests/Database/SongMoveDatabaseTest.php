@@ -238,6 +238,20 @@ class SongMoveDatabaseTest extends SongLibraryDatabaseTestCase
         );
     }
 
+    public function testMovingASongAndItsDiskInOneSaveLeavesNoEmptyDisk(): void
+    {
+        $artist = self::insert('artist', ['name' => 'Band']);
+        $old    = $this->album('Old', $artist);
+        $new    = $this->album('New', $artist);
+        $disk   = self::insert('album_disk', ['album_id' => $old, 'disk' => 1, 'catalog' => 1]);
+        $moved  = $this->song($artist, $old, $disk);
+
+        new Song($moved)->update(['album' => $new, 'disk' => 3]);
+
+        // the song lands on disk 3 straight away, so no disk 1 is made on the new album on the way
+        self::assertSame([3], array_map(intval(...), self::$pdo->query('SELECT `disk` FROM `album_disk` WHERE `album_id` = ' . $new)->fetchAll(PDO::FETCH_COLUMN)));
+    }
+
     public function testMovingASongLeavesRatingsFavoritesTagsSharesAndPlaylistsWhereTheyWere(): void
     {
         $artist = self::insert('artist', ['name' => 'Band']);

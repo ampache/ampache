@@ -35,6 +35,16 @@ class RequestParserTest extends TestCase
     private LoggerInterface $logger;
     private RequestParser $subject;
 
+    // `x[]=` sends a list where a single value is expected
+    public function testAFieldSentAsAListReadsAsEmpty(): void
+    {
+        $_POST['snafu']    = ['a'];
+        $_REQUEST['snafu'] = ['a'];
+
+        self::assertSame('', $this->subject->getFromPost('snafu'));
+        self::assertSame('', $this->subject->getFromRequest('snafu'));
+    }
+
     /**
      * A token that survives its own use can be replayed, which is the whole point of having one.
      */
@@ -214,5 +224,10 @@ class RequestParserTest extends TestCase
         $this->subject = new RequestParser(
             $this->logger
         );
+    }
+
+    protected function tearDown(): void
+    {
+        unset($_POST['snafu'], $_REQUEST['snafu']);
     }
 }

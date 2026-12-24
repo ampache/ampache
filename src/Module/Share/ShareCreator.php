@@ -119,9 +119,15 @@ final readonly class ShareCreator implements ShareCreatorInterface
             LibraryItemEnum::VIDEO => Catalog::has_access($this->modelFactory->createVideo($object_id)->getCatalogId(), $user->getId()),
             default => true,
         };
-        if (!$catalogAccess) {
+        $media = match ($object_type) {
+            LibraryItemEnum::SONG => $this->modelFactory->createSong($object_id),
+            LibraryItemEnum::VIDEO => $this->modelFactory->createVideo($object_id),
+            LibraryItemEnum::PODCAST_EPISODE => $this->modelFactory->createPodcastEpisode($object_id),
+            default => null,
+        };
+        if (!$catalogAccess || ($media !== null && !$media->isShownTo($user))) {
             $this->logger->error(
-                'create_share: not allowed to share an object outside your catalog filter',
+                'create_share: not allowed to share a hidden object or one outside your catalog filter',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 

@@ -78,12 +78,25 @@ final readonly class AjaxApplication implements ApiApplicationInterface
 
     /** @var array<string, list<string>> actions that change state on a plain GET */
     private const array MUTATING_ACTIONS = [
+        '' => [
+            'current_playlist', 'basket', 'browse_set_random', 'album_random', 'album_disk_random', 'folder_random',
+            'tag_random', 'artist_random', 'playlist_random', 'clear_all', 'set_rating', 'set_userflag',
+        ],
+        'album' => ['flip_state'],
+        'artist' => ['flip_state'],
         'catalog' => ['flip_state'],
-        'song' => ['flip_state'],
-        'tag' => ['delete'],
-        'democratic' => ['delete', 'delete_vote', 'add_vote', 'send_playlist', 'clear_playlist'],
-        'playlist' => ['delete_track', 'append_item'],
         'collection' => ['delete_track', 'append_item'],
+        'democratic' => ['delete', 'delete_vote', 'add_vote', 'send_playlist', 'clear_playlist'],
+        'index' => ['add_wanted', 'remove_wanted', 'accept_wanted', 'ignore_wanted', 'restore_wanted', 'delete_play', 'ignore_update'],
+        'localplay' => ['set_instance', 'delete_instance', 'delete_track', 'command', 'repeat', 'random'],
+        'play_queue' => ['rename', 'delete', 'remove_item'],
+        'player' => ['save_queue', 'broadcast', 'unbroadcast'],
+        'playlist' => ['delete_track', 'append_item'],
+        'random' => ['song', 'album', 'artist', 'playlist'],
+        'song' => ['flip_state'],
+        'stats' => ['geolocation', 'delete_play', 'delete_skip'],
+        'tag' => ['delete'],
+        'user' => ['flip_follow'],
     ];
 
     public function __construct(

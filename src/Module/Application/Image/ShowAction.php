@@ -34,6 +34,7 @@ use Ampache\Module\Util\Horde_Browser;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
@@ -57,6 +58,7 @@ final readonly class ShowAction extends AbstractShowAction
         private LibraryItemLoaderInterface $libraryItemLoader,
         LoggerInterface $logger,
         GeneratedArtServiceInterface $generatedArt,
+        ModelFactoryInterface $modelFactory,
     ) {
         parent::__construct(
             $requestParser,
@@ -66,7 +68,8 @@ final readonly class ShowAction extends AbstractShowAction
             $responseFactory,
             $streamFactory,
             $logger,
-            $generatedArt
+            $generatedArt,
+            $modelFactory
         );
     }
 
@@ -89,6 +92,12 @@ final readonly class ShowAction extends AbstractShowAction
 
         if (!Art::is_valid_type($objectType)) {
             return null;
+        }
+
+        // one spelling per type, or `Playlist` or `smartlist` would get past the private list check
+        $objectType = strtolower($objectType);
+        if ($objectType === 'smartlist') {
+            $objectType = 'search';
         }
 
         $objectId = (int) ($queryParams['object_id'] ?? 0);

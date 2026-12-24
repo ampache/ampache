@@ -96,7 +96,7 @@ final class VideoMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $video = $this->modelFactory->createVideo($objectId);
-        if ($video->isNew()) {
+        if ($video->isNew() || !$video->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 

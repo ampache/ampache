@@ -222,7 +222,8 @@ $(function() {
     // Legacy hash bookmarks (/index.php#browse.php?action=album) still resolve, and upgrade
     // themselves to the real url. Same single extra fetch these bookmarks have always cost.
     var legacy = window.location.hash.substring(1);
-    if (legacy && legacy.indexOf(".php") > -1) {
+    // only a ui page is upgraded: the fragment is anyone's to write, and api or media urls must not be loaded into the document
+    if (legacy && /^(admin\/)?[a-z_]+\.php(\?|$)/i.test(legacy)) {
         var legacyTarget = ampacheUrl(jsWebPath + "/" + legacy);
         if (legacyTarget) {
             history.replaceState(null, "", legacyTarget.href);
@@ -443,6 +444,11 @@ export function loadContentPage(url)
         .find("#guts")
         .fadeOut(200, function() {
             $.get(url, function (data, status, jqXHR) {
+                // a response that is not a page is never parsed as one
+                if ((jqXHR.getResponseHeader("Content-Type") || "").indexOf("text/html") !== 0) {
+                    window.location.href = url;
+                    return;
+                }
                 loadContentData(data, status, jqXHR);
             }, "html");
         });

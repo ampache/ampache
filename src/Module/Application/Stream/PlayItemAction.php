@@ -36,6 +36,7 @@ use Ampache\Repository\Model\container_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\playlist_object;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -82,6 +83,10 @@ final class PlayItemAction extends AbstractStreamAction
                 $objectType,
                 (int) $object_id,
             );
+
+            if ($item instanceof ShownItemInterface && !$item->isShownTo($user)) {
+                continue;
+            }
 
             if ($item instanceof container_item) {
                 // a private playlist or smartlist belongs to its owner and must not expand for anyone else

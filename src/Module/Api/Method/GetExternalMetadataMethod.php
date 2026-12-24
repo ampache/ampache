@@ -33,11 +33,15 @@ use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\System\Plugin\Plugin;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Plugin\PluginGetMetadataInterface;
+use Ampache\Repository\Model\Album;
+use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\Label;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -152,12 +156,26 @@ final class GetExternalMetadataMethod implements MethodInterface
                 break;
         }
 
-        if (!isset($data) || !isset($libitem) || $libitem->isNew()) {
+        // an object the caller cannot see is refused like an id that was never there, and no plugin is told its name
+        $isMissing = isset($libitem) && (
+            $libitem->isNew()
+            || (($libitem instanceof Song || $libitem instanceof Album) && !$libitem->isShownTo($user))
+            || ($libitem instanceof Artist && (!$libitem->isVisible($user) || !Catalog::has_access_to_artist($libitem->getId(), $user->getId())))
+        );
+
+        if (!isset($data) || !isset($libitem) || $isMissing) {
+            $code    = ErrorCodeEnum::BAD_REQUEST;
+            $message = sprintf('Bad Request: %s', $type);
+            if ($apiVersion === 8 && $isMissing) {
+                $code    = ErrorCodeEnum::NOT_FOUND;
+                $message = sprintf('Not Found: %s', $objectId);
+            }
+
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
-                    ($apiVersion === 8 && isset($libitem) && $libitem->isNew()) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST,
-                    sprintf('Bad Request: %s', $type),
+                    $code,
+                    $message,
                     self::ACTION,
                     'filter'
                 )

@@ -633,13 +633,15 @@ class Daap_Api
         $pass          = AmpConfig::get('daap_pass');
         // DAAP password specified, need to authenticate the client
         if (!empty($pass)) {
-            $headers = apache_request_headers();
-            $auth    = $headers['Authorization'] ?? '';
+            $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+            if ($auth === '' && function_exists('apache_request_headers')) {
+                $auth = apache_request_headers()['Authorization'] ?? '';
+            }
             if (str_starts_with(strtolower((string) $auth), 'basic')) {
                 $decauth  = base64_decode(substr($auth, 6));
                 $userpass = explode(':', (string) $decauth);
                 if (count($userpass) == 2) {
-                    if ($userpass[1] == $pass) {
+                    if (hash_equals((string) $pass, $userpass[1])) {
                         $authenticated = true;
                     }
                 }

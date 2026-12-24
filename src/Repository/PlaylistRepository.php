@@ -28,6 +28,7 @@ namespace Ampache\Repository;
 use Ampache\Module\Catalog\CountableTableEnum;
 use Ampache\Module\Database\Exception\DatabaseException;
 use Ampache\Module\Database\Exception\InsertIdInvalidException;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\playlist_object;
 use PDO;
@@ -191,13 +192,14 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
     }
 
     /**
-     * Removes one entry by the id of the object it points at
+     * Removes one entry by the id and type of the object it points at
      */
-    public function deleteTrackByObjectId(Playlist $playlist, int $objectId): void
+    public function deleteTrackByObjectId(Playlist $playlist, int $objectId, string $objectType): void
     {
         $this->connection->query(
-            'DELETE FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? AND `playlist_data`.`object_id` = ? LIMIT 1',
-            [$playlist->getId(), $objectId]
+            'DELETE FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? '
+            . 'AND `playlist_data`.`object_id` = ? AND `playlist_data`.`object_type` = ? LIMIT 1',
+            [$playlist->getId(), $objectId, $objectType]
         );
     }
 
@@ -440,6 +442,10 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
                 if ($userId >= 0) {
                     $params[] = $userId;
                 }
+            }
+
+            if ($objectType === 'song') {
+                $sql = WithdrawnFilter::appendCondition(rtrim($sql), 'song', null, $userId) . ' ';
             }
         } else {
             $sql      = 'SELECT `id`, `object_id`, `object_type`, `track`, 0 AS `time` FROM `playlist_data` WHERE `playlist` = ? AND `object_type` = ? ';

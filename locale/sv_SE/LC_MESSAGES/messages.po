@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-21 15:43+1000\n"
+"POT-Creation-Date: 2026-12-23 07:48+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -7072,9 +7072,16 @@ msgstr "Återställ sammanställd uppspelningshistorik från arkivet"
 msgid "Show what would be restored (dry-run)"
 msgstr "Visa vad som skulle återställas (testkörning)"
 
+msgid "Garbage collection is already running, try again later"
+msgstr "Databasrensningen pågår redan. Försök igen senare"
+
 msgid "The play history archive is empty, there is nothing to restore"
 msgstr ""
 "Arkivet med uppspelningshistorik är tomt. Det finns inget att återställa."
+
+#, php-format
+msgid "%d rows would be restored (dry-run)"
+msgstr "%d rader skulle återställas (testkörning)"
 
 #. HINT: %1 archived row count, %2 rebuilt album/artist/podcast row count
 #, php-format
@@ -7082,13 +7089,6 @@ msgid "%d rows restored, %d album/artist/podcast rows rebuilt"
 msgstr ""
 "%d rader har återställts och %d rader för album, artister och poddar har "
 "återskapats"
-
-msgid "Garbage collection is already running, try again later"
-msgstr ""
-
-#, php-format
-msgid "%d rows would be restored (dry-run)"
-msgstr "%d rader skulle återställas (testkörning)"
 
 msgid ""
 "Perform catalog actions for all files of a catalog. If no options are given,"

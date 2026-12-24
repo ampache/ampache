@@ -239,6 +239,8 @@ Searching 'anywhere' searches song title, song filename, song genre, album title
 | mbid_artist | MusicBrainz ID (Artist) | text          | song, album, artist |
 | mbid_song   | MusicBrainz ID (Song)   | text          | song, album, artist |
 
+**NOTE** Only an admin can search users by `email`, or match a full name its user keeps private. For everyone else an `email` rule finds no account, and `name` and `fullname` only read the username and a public full name.
+
 ### Available operator values
 
 Select your operator (integer only!) based on the type of your selected search.

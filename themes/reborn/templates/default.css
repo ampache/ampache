@@ -4111,6 +4111,18 @@ table.gridview tbody tr.withdrawn::before {
     padding: 1px 9px;
 }
 
+.object-header-chips li.object-header-tags-icon {
+    align-items: center;
+    background-color: transparent;
+    display: flex;
+    padding: 0;
+}
+
+.object-header-chips li.object-header-tags-icon .material-symbol {
+    height: 18px;
+    width: 18px;
+}
+
 .object-header-chips li.accent {
     background-color: color-mix(in srgb, var(--amp-accent) 16%, transparent);
     border: 1px solid color-mix(in srgb, var(--amp-accent) 50%, transparent);
@@ -4767,21 +4779,11 @@ table.preferences td {
 
 /* filtering hides rows rather than removing them, and `nth-child` counts what it cannot see, so the
    stripes are painted from a class the filter maintains */
-table.preferences.striped-rows tbody tr.pref-row {
+[data-preferences-scope] table.striped-rows tbody tr.pref-row {
     background-color: transparent;
 }
 
-table.preferences tbody tr.pref-row-odd {
-    background-color: color-mix(in srgb, var(--amp-muted) 12%, transparent);
-}
-
-/* filtering hides rows rather than removing them, and `nth-child` counts what it cannot see, so the
-   stripes are painted from a class the filter maintains */
-table.preferences.striped-rows tbody tr.pref-row {
-    background-color: transparent;
-}
-
-table.preferences tbody tr.pref-row-odd {
+[data-preferences-scope] table.striped-rows tbody tr.pref-row.pref-row-odd {
     background-color: color-mix(in srgb, var(--amp-muted) 12%, transparent);
 }
 

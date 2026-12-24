@@ -25,10 +25,28 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Util;
 
+use ErrorException;
 use PHPUnit\Framework\TestCase;
 
 class Horde_BrowserTest extends TestCase
 {
+    // current Chrome sends a version without a dot
+    public function testAVersionWithoutADotIsRead(): void
+    {
+        $browser = new Horde_Browser();
+
+        set_error_handler(static function (int $errno, string $errstr): never {
+            throw new ErrorException($errstr, 0, $errno);
+        });
+        try {
+            $browser->match('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146 Safari/537.36');
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertTrue($browser->isBrowser('webkit'));
+    }
+
     /**
      * The filename lands inside a quoted `Content-Disposition` value; an unescaped `"` lets it break out and
      * inject additional parameters, so it must be stripped like the linebreak/comma/semicolon characters are

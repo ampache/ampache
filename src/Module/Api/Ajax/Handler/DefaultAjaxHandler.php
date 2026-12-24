@@ -41,6 +41,7 @@ use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\playlist_object;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Tag;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\SongRepositoryInterface;
@@ -108,6 +109,10 @@ final readonly class DefaultAjaxHandler implements AjaxHandlerInterface
                         foreach ($object_ids as $object_id) {
                             $object = $this->libraryItemLoader->load($itemType, $object_id);
                             if (!$object instanceof container_item) {
+                                continue;
+                            }
+
+                            if ($object instanceof ShownItemInterface && !$object->isShownTo($user)) {
                                 continue;
                             }
 
