@@ -901,10 +901,12 @@ abstract class Catalog extends database_object
         $results['album_mbid']       = $results['mb_albumid'] ?? null;
         $results['album_mbid_group'] = $results['mb_albumid_group'] ?? null;
         $results['release_type']     = self::_check_length($results['release_type'], 32);
-        if (empty($results['album'])) {
-            $results['album_id'] = ($song?->album > 0)
-                ? $song->album
-                : Album::check($song->catalog ?? 0, '', $song->year ?? 0, null, null, $song?->get_album_artist() ?? $song->artist ?? null);
+        // a new song gets an album named after its uploader from Song::insert, so none is looked up here
+        if (empty($results['album']) && $song instanceof Song) {
+            $results['album_id'] = $song->album;
+            if ($results['album_id'] < 1) {
+                $results['album_id'] = Album::check($song->catalog, '', $song->year, null, null, $song->get_album_artist() ?? $song->artist);
+            }
         }
 
         $results['albumartist'] = ($results['albumartist'])
@@ -930,7 +932,7 @@ abstract class Catalog extends database_object
             }
         }
 
-        if (empty($results['albumartist']) && $results['albumartist_id'] > 0) {
+        if (empty($results['albumartist']) && ($results['albumartist_id'] ?? 0) > 0) {
             $results['albumartist'] = Artist::get_fullname_by_id($results['albumartist_id']);
         }
 
