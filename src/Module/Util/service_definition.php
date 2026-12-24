@@ -29,6 +29,8 @@ use Ampache\Module\Util\FileSystem\FileNameConverter;
 use Ampache\Module\Util\FileSystem\FileNameConverterInterface;
 use Ampache\Module\Util\Rss\RssFeedTypeFactory;
 use Ampache\Module\Util\Rss\RssFeedTypeFactoryInterface;
+use Ampache\Module\Util\WebFetcher\CurlClient;
+use Ampache\Module\Util\WebFetcher\CurlClientInterface;
 use Ampache\Module\Util\WebFetcher\WebFetcher;
 use Ampache\Module\Util\WebFetcher\WebFetcherInterface;
 
@@ -49,6 +51,7 @@ return [
     BulkMailerInterface::class => autowire(BulkMailer::class),
     UrlValidatorInterface::class => autowire(UrlValidator::class),
     UtilityFactoryInterface::class => autowire(UtilityFactory::class),
+    CurlClientInterface::class => autowire(CurlClient::class),
     WebFetcherInterface::class => autowire(WebFetcher::class),
     RssFeedTypeFactoryInterface::class => autowire(RssFeedTypeFactory::class),
     Waveform::class => autowire(),

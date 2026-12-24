@@ -28,7 +28,6 @@ namespace Ampache\Module\Util;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\MockeryTestCase;
 use Ampache\Repository\UserRepositoryInterface;
-use Curl\Curl;
 use Mockery\MockInterface;
 use Override;
 use Psr\Log\LoggerInterface;
@@ -39,14 +38,6 @@ class UtilityFactoryTest extends MockeryTestCase
     private MockInterface&LoggerInterface $logger;
     private UtilityFactory $subject;
     private MockInterface&UserRepositoryInterface $userRepository;
-
-    public function testCreateCurlReturnsNewInstance(): void
-    {
-        self::assertInstanceOf(
-            Curl::class,
-            $this->subject->createCurl()
-        );
-    }
 
     public function testCreateMailerReturnsInstance(): void
     {

@@ -125,10 +125,12 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `rsd/seafile-php-sdk` and 2 packages; the Seafile catalog makes its own api calls
   * `kunalvarma05/dropbox-php-sdk` and 7 packages; the Dropbox catalog makes its own api calls
   * `idleberg/vite-manifest` and 2 packages; the page reads the vite manifest itself
+  * `php-curl-class/php-curl-class`; web downloads use the `curl` extension directly
 * Config options `throttle_download` and `mail_check`, which did nothing
 
 ### Fixed (8.6.0)
 
+* A DAAP range request is answered as partial content, and a failed stream passes on its error status
 * Another user's Wrapped is only shown when they share their recent activity
 * Adding a multi-type selection to a playlist added nothing
 * Names, titles and feed text holding quotes or markup display as text in search, the player and admin pages

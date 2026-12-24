@@ -25,15 +25,8 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Util;
 
-use Curl\Curl;
-
 interface UtilityFactoryInterface
 {
-    /**
-     * Returns a new Curl instance
-     */
-    public function createCurl(): Curl;
-
     public function createMailer(): MailerInterface;
 
     /**
