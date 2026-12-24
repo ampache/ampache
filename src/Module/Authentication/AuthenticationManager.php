@@ -143,7 +143,7 @@ final class AuthenticationManager implements AuthenticationManagerInterface
             'SELECT `apikey`, `subsonic_secret`, `username` FROM `user` WHERE `username` = ?',
             [$username]
         );
-        // an unknown user is answered like one without a secret, so the reply does not reveal accounts
+        // an unknown user is answered like one without a secret, both get a retry with the password
         $unsupported = [
             'success' => false,
             'type' => 'unsupported',
