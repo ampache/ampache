@@ -104,15 +104,18 @@ final class OpenSubsonic_Transcode
         }
 
         $format  = (string) $settings['format'];
-        $bitrate = self::_targetBitrate($clientInfo, $format);
+        $bitrate = self::_targetBitrate($clientInfo, $format, (int) $media->bitrate);
 
         $decision['canTranscode']    = true;
         $decision['transcodeStream'] = [
             'protocol' => 'http',
             'container' => $format,
             'codec' => $format,
-            'audioBitrate' => (int) round($bitrate / 1000),
         ];
+        // an unknown rate is left out, as for the source stream
+        if ($bitrate > 0) {
+            $decision['transcodeStream']['audioBitrate'] = $bitrate;
+        }
         $decision['transcodeParams'] = self::encodeParams([
             'format' => $format,
             'bitrate' => $bitrate,
@@ -225,9 +228,10 @@ final class OpenSubsonic_Transcode
             }
         }
 
+        // the spec gives every bitrate in bits per second, as Ampache stores them
         $maxBitrate = (int) ($clientInfo['maxAudioBitrate'] ?? 0);
-        if ($maxBitrate > 0 && $media->bitrate > ($maxBitrate * 1000)) {
-            $reasons[] = 'The bitrate exceeds the client maximum of ' . $maxBitrate . ' kbps';
+        if ($maxBitrate > 0 && $media->bitrate > $maxBitrate) {
+            $reasons[] = 'The bitrate exceeds the client maximum of ' . $maxBitrate . ' bps';
         }
 
         return $reasons;
@@ -296,7 +300,7 @@ final class OpenSubsonic_Transcode
         ];
 
         if ($media->bitrate > 0) {
-            $stream['audioBitrate'] = (int) round($media->bitrate / 1000);
+            $stream['audioBitrate'] = $media->bitrate;
         }
 
         if ($media instanceof Song) {
@@ -316,24 +320,30 @@ final class OpenSubsonic_Transcode
      * _targetBitrate
      *
      * The output bitrate in bits per second, held to whatever the server already allows for API players so a client
-     * cannot ask its way past the configured ceiling.
+     * cannot ask its way past the configured ceiling. 0 only when neither a limit nor the source rate is known.
      *
      * @param array<string, mixed> $clientInfo
      */
-    private static function _targetBitrate(array $clientInfo, string $format): int
+    private static function _targetBitrate(array $clientInfo, string $format, int $sourceBitrate): int
     {
-        $allowed = Stream::get_allowed_bitrate('api');
+        $limits = [
+            Stream::get_allowed_bitrate('api'),
+            (int) ($clientInfo['maxAudioBitrate'] ?? 0),
+            (int) ($clientInfo['maxTranscodingAudioBitrate'] ?? 0),
+        ];
+        // with no limit the transcoder keeps the source rate, so that is the rate the client is told
+        if (max($limits) < 1) {
+            $limits = [$sourceBitrate];
+        }
+        $limits[] = Stream::get_format_max_bitrate($format);
 
-        $requested = (int) ($clientInfo['maxTranscodingAudioBitrate'] ?? 0);
-        if ($requested > 0) {
-            $allowed = min($allowed, $requested * 1000);
+        // 0 is no limit, so it must not win over a real one
+        $limits = array_filter($limits, static fn(int $limit): bool => $limit > 0);
+        if ($limits === []) {
+            return 0;
         }
 
-        $format_max = Stream::get_format_max_bitrate($format);
-
-        return ($format_max > 0)
-            ? min($allowed, $format_max)
-            : $allowed;
+        return min($limits);
     }
 
     /**
