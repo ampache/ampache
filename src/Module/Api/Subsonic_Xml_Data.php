@@ -667,7 +667,7 @@ class Subsonic_Xml_Data
             : $status['track'] - 1;
         $xjbox->addAttribute('currentIndex', (string) $index);
         $xjbox->addAttribute('playing', ($status['state'] == 'play') ? 'true' : 'false');
-        $xjbox->addAttribute('gain', (string) $status['volume']);
+        $xjbox->addAttribute('gain', (string) min(1.0, max(0.0, (float) $status['volume'] / 100)));
         $xjbox->addAttribute('position', '0'); // TODO Not supported
 
         return $xml;

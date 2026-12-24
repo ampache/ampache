@@ -59,6 +59,28 @@ class OpenSubsonicJukeboxStatusTest extends MockeryTestCase
     }
 
     #[DataProvider('volumeProvider')]
+    public function testSubsonicJsonGainIsAFractionOfTheVolume(int $volume, float $gain): void
+    {
+        [$album, $folder, $fields, $song] = $this->dependencies();
+
+        $response = new Subsonic_Json_Data($album, $folder, $song, $fields)
+            ->addJukeboxStatus(['subsonic-response' => []], $this->localplay($volume));
+
+        self::assertSame($gain, $response['subsonic-response']['jukeboxStatus']['gain']);
+    }
+
+    #[DataProvider('volumeProvider')]
+    public function testSubsonicXmlGainIsAFractionOfTheVolume(int $volume, float $gain): void
+    {
+        [$album, $folder, $fields, $song] = $this->dependencies();
+
+        $xml = new SimpleXMLElement('<?xml version="1.0" encoding="UTF-8"?><subsonic-response/>');
+        new Subsonic_Xml_Data($album, $folder, $song, $fields)->addJukeboxStatus($xml, $this->localplay($volume));
+
+        self::assertSame($gain, (float) $xml->jukeboxStatus['gain']);
+    }
+
+    #[DataProvider('volumeProvider')]
     public function testXmlGainIsAFractionOfTheVolume(int $volume, float $gain): void
     {
         $xml = new SimpleXMLElement('<?xml version="1.0" encoding="UTF-8"?><subsonic-response/>');

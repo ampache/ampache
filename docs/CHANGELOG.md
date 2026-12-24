@@ -251,6 +251,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `getAlbumInfo` returns an empty `musicBrainzId` instead of `null` for an album without one
   * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
   * `getSongsByGenre` returns 10 songs when no `count` is given
+  * Plain Subsonic `jukeboxControl` reports `gain` from 0.0 to 1.0 instead of the player's volume
 * UPnP
   * Browsing a container works, and the artist, album and song lists are no longer empty
   * Songs stream when `use_auth` is on instead of being refused as a disabled user
