@@ -30,6 +30,7 @@ use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Subsonic_Api;
 use Ampache\Module\Api\Subsonic_Json_Data;
 use Ampache\Module\Api\Subsonic_Xml_Data;
+use Ampache\Module\Api\SubsonicApiApplication;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Playback\Localplay\LocalPlay;
 use Ampache\Module\Playback\Stream;
@@ -383,24 +384,31 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
             $rid[]   = $sub_ids;
             $sub_ids = $rid;
         }
+        $valid_media = [];
+        $durations   = [];
+        foreach (array_values($sub_ids) as $index => $sub_id) {
+            $durations[$index] = 0;
+            $media             = Subsonic_Api::getAmpacheObject((string) $sub_id);
+            if (!$media instanceof Media || !$media instanceof ShownItemInterface || !$media->isShownTo($user) || !isset($media->time) || !isset($media->id)) {
+                continue;
+            }
+
+            $durations[$index]   = (int) $media->time;
+            $valid_media[$index] = [$media, Subsonic_Api::getAmpacheType($sub_id)];
+        }
+
         $playqueue_time = (int) User::get_user_data($user->id, 'playqueue_time', 0)['playqueue_time'];
         $now_time       = time();
         // don't scrobble after setting the play queue too quickly
         if ($playqueue_time < ($now_time - 2)) {
             // long pauses might cause your now_playing to hide, and the sweep is the same for every id
             Stream::garbage_collection();
-            foreach ($sub_ids as $sub_id) {
-                $time = (isset($input['time']))
-                    ? (int) (((int) $input['time']) / 1000)
-                    : time();
+            $times = SubsonicApiApplication::scrobbleTimes($input['time'] ?? null, $durations, $now_time);
+            foreach ($valid_media as $index => [$media, $type]) {
+                $time      = $times[$index];
                 $previous  = Stats::get_last_play($user->id, $client, $time);
                 $prev_obj  = $previous['object_id'] ?: 0;
                 $prev_date = $previous['date'];
-                $type      = Subsonic_Api::getAmpacheType($sub_id);
-                $media     = Subsonic_Api::getAmpacheObject((string) $sub_id);
-                if (!$media instanceof Media || !$media instanceof ShownItemInterface || !$media->isShownTo($user) || !isset($media->time) || !isset($media->id)) {
-                    continue;
-                }
 
                 Stream::insert_now_playing((int) $media->id, $user->id, $media->time, (string) $user->username, $type, $time);
                 // submission is true: stream finished. Record the play locally

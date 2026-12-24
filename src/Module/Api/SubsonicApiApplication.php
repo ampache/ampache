@@ -239,6 +239,32 @@ final class SubsonicApiApplication implements ApiApplicationInterface
         return $tokens;
     }
 
+    /**
+     * The time of each scrobbled id: the one sent with it, else the ids played one after the other up to now.
+     *
+     * @param array<int, string>|string|null $time milliseconds since 1970, one per id
+     * @param array<int, int> $durations the length in seconds of each id, in the order they were sent
+     * @return array<int, int>
+     */
+    public static function scrobbleTimes(array|string|null $time, array $durations, int $now): array
+    {
+        $sent    = array_values((array) $time);
+        $times   = [];
+        $default = $now;
+        for ($index = count($durations) - 1; $index >= 0; $index--) {
+            $times[$index] = $default;
+            if (isset($sent[$index])) {
+                $times[$index] = (int) (((int) $sent[$index]) / 1000);
+            }
+            // a batch sharing one time would see each play skip the one before it
+            $default = $times[$index] - $durations[$index];
+        }
+
+        ksort($times);
+
+        return $times;
+    }
+
     private static function _setHeaders(string $action, string $format, string $site_charset): void
     {
         if (!in_array($action, ['getcoverart', 'hls', 'stream', 'download', 'getavatar'])) {

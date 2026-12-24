@@ -30,6 +30,7 @@ use Ampache\Module\Api\OpenSubsonic\OpenSubsonicResponseHandlerInterface;
 use Ampache\Module\Api\OpenSubsonic_Api;
 use Ampache\Module\Api\OpenSubsonic_Json_Data;
 use Ampache\Module\Api\OpenSubsonic_Xml_Data;
+use Ampache\Module\Api\SubsonicApiApplication;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Playback\Localplay\LocalPlay;
 use Ampache\Module\Playback\Stream;
@@ -410,14 +411,17 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
 
         // check that all the objects are valid
         $valid_media = [];
-        foreach ($sub_ids as $sub_id) {
-            $object      = OpenSubsonic_Api::getAmpacheObject((string) $sub_id);
-            $object_type = OpenSubsonic_Api::getAmpacheType($sub_id);
+        $durations   = [];
+        foreach (array_values($sub_ids) as $index => $sub_id) {
+            $durations[$index] = 0;
+            $object            = OpenSubsonic_Api::getAmpacheObject((string) $sub_id);
+            $object_type       = OpenSubsonic_Api::getAmpacheType($sub_id);
             if ($object_type === "" || !$object instanceof Media || $object->isNew() || !$object instanceof ShownItemInterface || !$object->isShownTo($user) || !isset($object->time) || !isset($object->id)) {
                 continue;
             }
 
-            $valid_media[] = [$object, $object_type];
+            $durations[$index]   = (int) $object->time;
+            $valid_media[$index] = [$object, $object_type];
         }
 
         if ($valid_media === []) {
@@ -435,10 +439,9 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
         if ($playqueue_time < ($now_time - 2)) {
             // long pauses might cause your now_playing to hide, and the sweep is the same for every id
             Stream::garbage_collection();
-            foreach ($valid_media as list($media, $type)) {
-                $time = (isset($input['time']))
-                    ? (int) (((int) $input['time']) / 1000)
-                    : time();
+            $times = SubsonicApiApplication::scrobbleTimes($input['time'] ?? null, $durations, $now_time);
+            foreach ($valid_media as $index => [$media, $type]) {
+                $time      = $times[$index];
                 $previous  = Stats::get_last_play($user->id, $client, $time);
                 $prev_obj  = $previous['object_id'] ?: 0;
                 $prev_date = $previous['date'];
