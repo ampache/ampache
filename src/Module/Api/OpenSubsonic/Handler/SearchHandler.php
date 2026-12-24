@@ -224,19 +224,24 @@ final class SearchHandler implements SearchHandlerInterface
         }
 
         if ($songCount > 0) {
-            $data             = [];
-            $data['limit']    = $songCount;
-            $data['offset']   = $songOffset;
-            $data['type']     = 'song';
-            $data['operator'] = 'or';
-            $data['weight']   = true;
-            $ruleCount        = 1;
+            $data                     = [];
+            $data['limit']            = $songCount;
+            $data['offset']           = $songOffset;
+            $data['type']             = 'song';
+            $data['operator']         = 'and';
+            $data['group_1_operator'] = 'or';
+            $data['weight']           = true;
+            $ruleCount                = 1;
             foreach ($query as $token) {
                 $data['rule_' . $ruleCount . '_input']    = $token['value'];
                 $data['rule_' . $ruleCount . '_operator'] = $token['operator'];
+                $data['rule_' . $ruleCount . '_group']    = 1;
                 $data['rule_' . $ruleCount]               = 'title';
                 $ruleCount++;
             }
+            // a disabled song is dropped on output, so an admin would get short pages if the search kept it
+            $data['rule_' . $ruleCount]               = 'enabled';
+            $data['rule_' . $ruleCount . '_operator'] = 0;
             if ($musicFolderId !== 0) {
                 $data['catalog_id'] = $musicFolderId;
             }

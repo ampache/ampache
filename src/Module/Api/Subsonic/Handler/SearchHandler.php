@@ -235,6 +235,9 @@ final class SearchHandler implements SearchHandlerInterface
                 $data['rule_' . $ruleCount]               = 'title';
                 $ruleCount++;
             }
+            // a disabled song is dropped on output, so an admin would get short pages if the search kept it
+            $data['rule_' . $ruleCount]               = 'enabled';
+            $data['rule_' . $ruleCount . '_operator'] = 0;
             if ($musicFolderId !== 0) {
                 $data['catalog_id'] = $musicFolderId;
             }
