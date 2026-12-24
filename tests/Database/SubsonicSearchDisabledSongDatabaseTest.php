@@ -99,6 +99,33 @@ class SubsonicSearchDisabledSongDatabaseTest extends SearchDatabaseTestCase
         self::assertSame([self::$enabled[1]], $this->firstPage($handler, $json, 'two three'));
     }
 
+    public function testTheFirstSearchVersionGivesAnAdminAFullPageWithoutTheDisabledSong(): void
+    {
+        $this->admin = true;
+        $user        = Mockery::mock(User::class);
+        $user->shouldReceive('getId')->andReturn(2);
+        $json    = Mockery::mock(Subsonic_Json_Data::class);
+        $handler = new Subsonic\Handler\SearchHandler(
+            $this->resolver(Subsonic\MusicFolderResolverInterface::class),
+            $this->responses(Subsonic\SubsonicResponseHandlerInterface::class),
+            $json,
+            Mockery::mock(Subsonic_Xml_Data::class)
+        );
+        $songs = null;
+        $total = null;
+        $json->shouldReceive('addSearchResult')->andReturnUsing(function (array $response, array $found, int $offset, int $count) use (&$songs, &$total): array {
+            $songs = $found;
+            $total = $count;
+
+            return $response;
+        });
+
+        $handler->search(['f' => 'json', 'count' => '2'], $user);
+
+        self::assertEqualsCanonicalizing(self::$enabled, array_map('intval', (array) $songs));
+        self::assertSame(2, $total);
+    }
+
     /**
      * @return int[]|null the songs of a two song page, as handed to the output
      */

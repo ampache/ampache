@@ -95,7 +95,12 @@ final class SearchHandler implements SearchHandlerInterface
             $data['rule_' . $rule_count]               = 'added';
             $data['rule_' . $rule_count . '_operator'] = 1; // after
             $data['rule_' . $rule_count . '_input']    = date('Y-m-d\TH:i', (int) ($newerThan / 1000)); // e.g. 2025-08-12T10:15
+            $rule_count++;
         }
+
+        // a disabled song is dropped on output, so an admin would get short pages if the search kept it
+        $data['rule_' . $rule_count]               = 'enabled';
+        $data['rule_' . $rule_count . '_operator'] = 0;
 
         $search_sql = Search::prepare($data, $user);
         $query      = Search::query($search_sql);
