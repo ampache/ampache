@@ -35,6 +35,11 @@ class SubsonicScrobbleTimesTest extends MockeryTestCase
         $this->assertSame([1000], SubsonicApiApplication::scrobbleTimes('1000000', [200], 5000));
     }
 
+    public function testATimeOfZeroIsNow(): void
+    {
+        $this->assertSame([5000], SubsonicApiApplication::scrobbleTimes('0', [200], 5000));
+    }
+
     public function testEachIdKeepsTheTimeSentWithIt(): void
     {
         $this->assertSame([1000, 2000], SubsonicApiApplication::scrobbleTimes(['1000000', '2000000'], [200, 300], 5000));

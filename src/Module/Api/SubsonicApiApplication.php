@@ -252,7 +252,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
         $default = $now;
         for ($index = count($durations) - 1; $index >= 0; $index--) {
             $times[$index] = $default;
-            if (isset($sent[$index])) {
+            if (isset($sent[$index]) && (int) $sent[$index] > 0) {
                 $times[$index] = (int) (((int) $sent[$index]) / 1000);
             }
             // a batch sharing one time would see each play skip the one before it
