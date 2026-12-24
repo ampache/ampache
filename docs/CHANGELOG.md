@@ -255,7 +255,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `getSongsByGenre` returns 10 songs when no `count` is given
   * Plain Subsonic `jukeboxControl` reports `gain` from 0.0 to 1.0 instead of the player's volume
   * A `0` sent as a value is kept: `setRating` removes the rating, `updatePlaylist` removes the first song, a `search3` count of 0 returns nothing
-  * A `count` or `size` of 0 gives the default page size, `musicFolderId=0` every folder, and `createShare` with `expires=0` the default duration
+  * A `count` or `size` of 0 gives the default page size (the sonic endpoints still return nothing), `musicFolderId=0` every folder, and `createShare` with `expires=0` the default duration
   * `search2` and `search3` give an admin full pages, without the disabled songs
   * Token authentication for a user without a Subsonic password, or an unknown one, answers code 41, so the client retries with the password
   * `savePlayQueue` and `savePlayQueueByIndex` keep the current item at its place, also after an unknown id or when saved twice within 2 seconds, and `getPlayQueueByIndex` returns that index

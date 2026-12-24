@@ -117,7 +117,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             return;
         }
 
-        $count   = SubsonicApiApplication::pageSize($input, 'count', 50);
+        $count   = $this->sonicCount($input);
         $matches = $plugin->get_sonic_path($start, $end, $count);
 
         $format = (string) ($input['f'] ?? 'xml');
@@ -914,7 +914,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             return;
         }
 
-        $count   = SubsonicApiApplication::pageSize($input, 'count', 50);
+        $count   = $this->sonicCount($input);
         $matches = $plugin->get_sonic_similar_songs($song, $count);
 
         $format = (string) ($input['f'] ?? 'xml');
@@ -1184,5 +1184,20 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         $artistId = $this->folderRepository->resolveSingleArtistId($folder, $userId);
 
         return ($artistId === null) ? null : new Artist($artistId);
+    }
+
+    /**
+     * sonicCount
+     *
+     * The result ceiling shared by the two sonic endpoints. The spec allows 0, which asks for nothing at all, so
+     * only a negative value falls back to the default.
+     *
+     * @param array<string, mixed> $input
+     */
+    private function sonicCount(array $input): int
+    {
+        $count = (int) ($input['count'] ?? 50);
+
+        return ($count < 0) ? 50 : $count;
     }
 }
