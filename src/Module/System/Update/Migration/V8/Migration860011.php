@@ -30,11 +30,12 @@ use Ampache\Module\System\Update\Migration\AbstractMigration;
 use Traversable;
 
 /**
- * Index `playlist_data` by object, so finding the playlists that hold a song no longer reads the whole table
+ * Index `playlist_data` by object and by position, so finding the playlists of a song or reading one in order no
+ * longer goes through the whole table
  */
 final class Migration860011 extends AbstractMigration
 {
-    protected array $changelog = ['Add a `playlist_data` index by `object_type` and `object_id`, so the artist page playlists tab loads faster'];
+    protected array $changelog = ['Add `playlist_data` indexes by `object_type` and `object_id` and by `playlist` and `track`, so the artist page playlists tab, playlists and their generated art load faster'];
 
     public function getSchemaMigrations(int $build): Traversable
     {
@@ -43,12 +44,17 @@ final class Migration860011 extends AbstractMigration
         }
 
         yield 'index playlist_data.object_type_id_IDX' => 'ALTER TABLE `playlist_data` ADD KEY `object_type_id_IDX` (`object_type`, `object_id`);';
+        yield 'index playlist_data.playlist_track_IDX' => 'ALTER TABLE `playlist_data` ADD KEY `playlist_track_IDX` (`playlist`, `track`);';
     }
 
     public function migrate(): void
     {
         if (!Dba::has_index('playlist_data', 'object_type_id_IDX')) {
             $this->updateDatabase('ALTER TABLE `playlist_data` ADD KEY `object_type_id_IDX` (`object_type`, `object_id`);');
+        }
+
+        if (!Dba::has_index('playlist_data', 'playlist_track_IDX')) {
+            $this->updateDatabase('ALTER TABLE `playlist_data` ADD KEY `playlist_track_IDX` (`playlist`, `track`);');
         }
     }
 }

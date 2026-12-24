@@ -36,7 +36,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * New indexes on `rating`, `user_flag`, `object_count`, `tag_map` and `artist`.`mbid`, for stats and genre lookups
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists
   * New `song` indexes by `weight` and `file_sort`, and by `catalog`, `time` and `size`
-  * New `playlist_data` index by `object_type` and `object_id`, for the artist page playlists tab
+  * New `playlist_data` indexes by `object_type` and `object_id`, for the artist page playlists tab, and by `playlist` and `track`, for playlist pages and their generated art
   * Trim the spaces around user names, emails, websites, states and cities, and drop websites that are no address
 * Play queue
   * The web player saves its queue and position as the `Ampache Web` play queue, with random items kept as streams
