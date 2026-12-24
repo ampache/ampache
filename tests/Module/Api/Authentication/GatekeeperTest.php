@@ -36,9 +36,24 @@ use Psr\Log\LoggerInterface;
 class GatekeeperTest extends MockeryTestCase
 {
     private MockInterface&LoggerInterface $logger;
+
+    /** @var list<string> */
+    private array $notices = [];
+
     private MockInterface&ServerRequestInterface $request;
     private Gatekeeper $subject;
     private MockInterface&UserRepositoryInterface $userRepository;
+
+    public function testGetAuthKeepsTheKeyOutOfTheLog(): void
+    {
+        $this->expectAuthTokenFromQuery('apiKey', 'secret-key');
+
+        $this->assertSame('secret-key', $this->subject->getAuth('apiKey'));
+        $this->assertNotSame([], $this->notices);
+        foreach ($this->notices as $message) {
+            $this->assertStringNotContainsString('secret-key', $message);
+        }
+    }
 
     /**
      * Regression: a non-matching key must never fall back to a bare `user` lookup, or any string plus
@@ -102,7 +117,10 @@ class GatekeeperTest extends MockeryTestCase
         $this->request        = $this->mock(ServerRequestInterface::class);
         $this->logger         = $this->mock(LoggerInterface::class);
 
-        $this->logger->shouldReceive('notice')->andReturnNull();
+        $this->notices = [];
+        $this->logger->shouldReceive('notice')->andReturnUsing(function (string $message): void {
+            $this->notices[] = $message;
+        });
 
         $this->subject = new Gatekeeper(
             $this->userRepository,

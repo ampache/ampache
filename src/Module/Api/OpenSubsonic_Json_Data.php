@@ -1160,7 +1160,7 @@ class OpenSubsonic_Json_Data
 
             if ($current !== []) {
                 $json = [
-                    'currentIndex' => (int) $current['current_track'],
+                    'currentIndex' => 0,
                     'position' => (int) ($current['current_time'] > 0 ? $current['current_time'] * 1000 : 0),
                     'username' => $username,
                     'changed' => $date->format('c'),
@@ -1175,12 +1175,18 @@ class OpenSubsonic_Json_Data
                 ];
             }
 
+            // the index counts the entries sent, so a song left out does not shift it
+            $index = 0;
             foreach ($items as $row) {
                 $song = new Song((int) $row['object_id']);
                 if ($song->isNew() || !$song->enabled) {
                     continue;
                 }
+                if ((int) $row['current_track'] === 1) {
+                    $json['currentIndex'] = $index;
+                }
                 $json['entry'][] = $this->_getChildSong($song);
+                $index++;
             }
 
             if (empty($json['entry'])) {
@@ -2751,7 +2757,7 @@ class OpenSubsonic_Json_Data
             'parent' => $subParent,
             'title' => $album->get_fullname(),
             'album' => $album->get_fullname(),
-            'isDir' => false,
+            'isDir' => true,
             'isVideo' => false,
             'type' => 'music',
             'artistId' => $subParent,
@@ -3863,7 +3869,7 @@ class OpenSubsonic_Json_Data
             $json['coverArt'] = $sub_id;
         }
 
-        $json['readonly'] = $playlist->has_access($user);
+        $json['readonly'] = !$playlist->has_access($user);
 
         $allowed_users = $this->openSubsonicFields->allowedUsers($playlist);
         if ($allowed_users !== []) {
@@ -3935,7 +3941,8 @@ class OpenSubsonic_Json_Data
             $json['coverArt'] = $sub_id;
         }
 
-        $json['readonly'] = false;
+        // updatePlaylist refuses a smartlist
+        $json['readonly'] = true;
 
         try {
             $date = new DateTime(date("Y-m-d H:i:s", time() + 300));

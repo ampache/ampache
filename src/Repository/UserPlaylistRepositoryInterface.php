@@ -124,11 +124,6 @@ interface UserPlaylistRepositoryInterface
     public function removeItem(int $userId, string $client, int $track): bool;
 
     /**
-     * Marks a named object as the one being played
-     */
-    public function setCurrentByObject(int $userId, string $client, string $objectType, int $objectId, int $position): void;
-
-    /**
      * Marks the item at a track position as the one being played
      */
     public function setCurrentByTrack(int $userId, string $client, string $objectType, int $track, int $position): void;

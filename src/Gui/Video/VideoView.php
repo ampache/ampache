@@ -128,11 +128,11 @@ final class VideoView extends AbstractView
 
         if ($this->directPlay) {
             if ($this->autoplayNext) {
-                $actions[] = Ajax::button_with_text('?page=stream&action=directplay&object_type=video&object_id=' . $videoId . '&playnext=true', 'menu_open', T_('Play next'), 'nextplay_video_' . $videoId);
+                $actions[] = Ajax::button_with_text($this->directPlayUrl('&playnext=true'), 'menu_open', T_('Play next'), 'nextplay_video_' . $videoId);
             }
 
             if ($this->autoplayAppend) {
-                $actions[] = Ajax::button_with_text('?page=stream&action=directplay&object_type=video&object_id=' . $videoId . '&append=true', 'low_priority', T_('Play last'), 'addplay_video_' . $videoId);
+                $actions[] = Ajax::button_with_text($this->directPlayUrl('&append=true'), 'low_priority', T_('Play last'), 'addplay_video_' . $videoId);
             }
         }
 
@@ -192,7 +192,7 @@ final class VideoView extends AbstractView
         $videoId = $this->video->getId();
 
         return ($this->directPlay)
-            ? Ajax::button_with_text('?page=stream&action=directplay&object_type=video&object_id=' . $videoId, 'play_circle', T_('Play'), 'play_video_' . $videoId)
+            ? Ajax::button_with_text($this->directPlayUrl(), 'play_circle', T_('Play'), 'play_video_' . $videoId)
             : '';
     }
 
@@ -346,6 +346,14 @@ final class VideoView extends AbstractView
     protected function templateFile(): string
     {
         return $this->findTemplate('video.phtml');
+    }
+
+    /**
+     * The subtitle picked on the page is joined at click time, so Ajax::action() must keep this url unescaped.
+     */
+    private function directPlayUrl(string $params = ''): string
+    {
+        return '?page=stream&action=directplay&object_type=video&object_id=' . $this->video->getId() . $params . "' + getPagePlaySettings() + '";
     }
 
     private function link(string $url, string $icon, string $label, bool $external = false): string

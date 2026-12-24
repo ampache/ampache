@@ -1017,65 +1017,6 @@ class Subsonic_Json_Data
     }
 
     /**
-     * addPlayQueueByIndex
-     *
-     * NowPlayingEntry.Subsonic
-     * @param array{'subsonic-response': array<string, mixed>} $response
-     * @return array{'subsonic-response': array<string, mixed>}
-     */
-    public function addPlayQueueByIndex(array $response, User_Playlist $playQueue, string $username): array
-    {
-        $items = $playQueue->get_items();
-        if (!empty($items)) {
-            $current   = $playQueue->get_current_object();
-            $play_time = date("Y-m-d H:i:s", $playQueue->get_time());
-            try {
-                $date = new DateTime($play_time);
-            } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
-
-                return $response;
-            }
-
-            $date->setTimezone(new DateTimeZone('UTC'));
-            $changedBy = $playQueue->client ?? '';
-
-            if ($current !== []) {
-                $json = [
-                    'currentIndex' => (int) $current['current_track'],
-                    'position' => (int) ($current['current_time'] > 0 ? $current['current_time'] * 1000 : 0),
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                    'entry' => [],
-                ];
-            } else {
-                $json = [
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                ];
-            }
-
-            foreach ($items as $row) {
-                $song = new Song((int) $row['object_id']);
-                if ($song->isNew() || !$song->enabled) {
-                    continue;
-                }
-                $json['entry'][] = $this->_getChildSong($song);
-            }
-
-            if (empty($json['entry'])) {
-                unset($json['entry']);
-            }
-
-            $response['subsonic-response']['playQueueByIndex'] = $json;
-        }
-
-        return $response;
-    }
-
-    /**
      * addPodcastChannel
      *
      * A Podcast channelSubsonic
@@ -2276,7 +2217,7 @@ class Subsonic_Json_Data
             'parent' => $subParent,
             'title' => $album->get_fullname(),
             'album' => $album->get_fullname(),
-            'isDir' => false,
+            'isDir' => true,
             'isVideo' => false,
             'type' => 'music',
             'artistId' => $subParent,

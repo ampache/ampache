@@ -249,16 +249,6 @@ final readonly class UserPlaylistRepository implements UserPlaylistRepositoryInt
         return true;
     }
 
-    public function setCurrentByObject(int $userId, string $client, string $objectType, int $objectId, int $position): void
-    {
-        $this->clearCurrent($userId, $client);
-
-        $this->connection->query(
-            'UPDATE `user_playlist` SET `current_track` = 1, `current_time` = ? WHERE `object_type` = ? AND `object_id` = ? AND `user` = ? AND `playqueue_client` = ? LIMIT 1',
-            [$position, $objectType, $objectId, $userId, $client]
-        );
-    }
-
     public function setCurrentByTrack(int $userId, string $client, string $objectType, int $track, int $position): void
     {
         $this->clearCurrent($userId, $client);

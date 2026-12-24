@@ -95,7 +95,12 @@ final class SearchHandler implements SearchHandlerInterface
             $data['rule_' . $rule_count]               = 'added';
             $data['rule_' . $rule_count . '_operator'] = 1; // after
             $data['rule_' . $rule_count . '_input']    = date('Y-m-d\TH:i', (int) ($newerThan / 1000)); // e.g. 2025-08-12T10:15
+            $rule_count++;
         }
+
+        // a disabled song is dropped on output, so an admin would get short pages if the search kept it
+        $data['rule_' . $rule_count]               = 'enabled';
+        $data['rule_' . $rule_count . '_operator'] = 0;
 
         $search_sql = Search::prepare($data, $user);
         $query      = Search::query($search_sql);
@@ -103,7 +108,7 @@ final class SearchHandler implements SearchHandlerInterface
         $total      = $query['count'];
 
         $offset  = (int) ($input['offset'] ?? 0);
-        $count   = (int) ($input['count'] ?? 20);
+        $count   = SubsonicApiApplication::pageSize($input, 'count', 20);
         $results = array_slice($results, $offset, $count);
 
         $format = (string) ($input['f'] ?? 'xml');
@@ -224,19 +229,24 @@ final class SearchHandler implements SearchHandlerInterface
         }
 
         if ($songCount > 0) {
-            $data             = [];
-            $data['limit']    = $songCount;
-            $data['offset']   = $songOffset;
-            $data['type']     = 'song';
-            $data['operator'] = 'or';
-            $data['weight']   = true;
-            $ruleCount        = 1;
+            $data                     = [];
+            $data['limit']            = $songCount;
+            $data['offset']           = $songOffset;
+            $data['type']             = 'song';
+            $data['operator']         = 'and';
+            $data['group_1_operator'] = 'or';
+            $data['weight']           = true;
+            $ruleCount                = 1;
             foreach ($query as $token) {
                 $data['rule_' . $ruleCount . '_input']    = $token['value'];
                 $data['rule_' . $ruleCount . '_operator'] = $token['operator'];
+                $data['rule_' . $ruleCount . '_group']    = 1;
                 $data['rule_' . $ruleCount]               = 'title';
                 $ruleCount++;
             }
+            // a disabled song is dropped on output, so an admin would get short pages if the search kept it
+            $data['rule_' . $ruleCount]               = 'enabled';
+            $data['rule_' . $ruleCount . '_operator'] = 0;
             if ($musicFolderId !== 0) {
                 $data['catalog_id'] = $musicFolderId;
             }

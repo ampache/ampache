@@ -32,8 +32,7 @@ final class MusicFolderResolver implements MusicFolderResolverInterface
 {
     public function musicFolderId(array $input, User $user): int
     {
-        $sub_id = $input['musicFolderId'] ?? null;
-        if ($sub_id === null || $sub_id === '') {
+        if ($this->isAllFolders($input)) {
             return 0;
         }
 
@@ -43,11 +42,20 @@ final class MusicFolderResolver implements MusicFolderResolverInterface
     public function musicFolders(array $input, User $user): array
     {
         $catalogs = $user->get_catalogs('music');
-        $sub_id   = $input['musicFolderId'] ?? null;
-        if ($sub_id === null || $sub_id === '') {
+        if ($this->isAllFolders($input)) {
             return $catalogs;
         }
 
-        return array_values(array_intersect($catalogs, [(int) OpenSubsonic_Api::getAmpacheId((string) $sub_id)]));
+        return array_values(array_intersect($catalogs, [(int) OpenSubsonic_Api::getAmpacheId((string) $input['musicFolderId'])]));
+    }
+
+    /**
+     * Catalog ids start at 1, so a client sending 0 means every folder, as when it sends none.
+     *
+     * @param array<string, mixed> $input
+     */
+    private function isAllFolders(array $input): bool
+    {
+        return in_array($input['musicFolderId'] ?? null, [null, '', '0'], true);
     }
 }

@@ -176,32 +176,6 @@ class AuthenticationManagerTest extends MockeryTestCase
         );
     }
 
-    public function testTokenLoginFailsForAnUnknownUser(): void
-    {
-        $this->expectTokenRow(false);
-
-        self::assertSame(
-            [],
-            $this->subject->tokenLogin(self::USERNAME, 'some-token', 'some-salt')
-        );
-    }
-
-    public function testTokenLoginFailsWhenNoCredentialIsStored(): void
-    {
-        $this->expectTokenRow([
-            'apikey' => null,
-            'subsonic_secret' => null,
-            'username' => self::USERNAME,
-        ]);
-
-        $this->symmetricEncrypter->shouldNotReceive('decrypt');
-
-        self::assertSame(
-            [],
-            $this->subject->tokenLogin(self::USERNAME, hash('md5', 'some-salt'), 'some-salt')
-        );
-    }
-
     public function testTokenLoginFailsWhenTheSubsonicSecretCannotBeDecrypted(): void
     {
         $this->expectTokenRow([
@@ -252,6 +226,34 @@ class AuthenticationManagerTest extends MockeryTestCase
                 hash('md5', 'not-the-real-password' . 'some-salt'),
                 'some-salt'
             )
+        );
+    }
+
+    // answered like a user without a secret, so a token does not reveal which accounts exist
+    public function testTokenLoginIsUnsupportedForAnUnknownUser(): void
+    {
+        $this->expectTokenRow(false);
+
+        self::assertSame(
+            ['success' => false, 'type' => 'unsupported'],
+            $this->subject->tokenLogin(self::USERNAME, 'some-token', 'some-salt')
+        );
+    }
+
+    // the subsonic api answers 41 for it, so the client retries with a password
+    public function testTokenLoginIsUnsupportedWhenNoCredentialIsStored(): void
+    {
+        $this->expectTokenRow([
+            'apikey' => null,
+            'subsonic_secret' => null,
+            'username' => self::USERNAME,
+        ]);
+
+        $this->symmetricEncrypter->shouldNotReceive('decrypt');
+
+        self::assertSame(
+            ['success' => false, 'type' => 'unsupported'],
+            $this->subject->tokenLogin(self::USERNAME, hash('md5', 'some-salt'), 'some-salt')
         );
     }
 

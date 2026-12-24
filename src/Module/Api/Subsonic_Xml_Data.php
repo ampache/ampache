@@ -910,46 +910,6 @@ class Subsonic_Xml_Data
     }
 
     /**
-     * addPlayQueueByIndex
-     * currentIndex="133" position="45000" username="admin" changed="2015-02-18T15:22:22.825Z" changedBy="android"
-     */
-    public function addPlayQueueByIndex(SimpleXMLElement $xml, User_Playlist $playQueue, string $username): SimpleXMLElement
-    {
-        $items = $playQueue->get_items();
-        if (!empty($items)) {
-            $current   = $playQueue->get_current_object();
-            $play_time = date("Y-m-d H:i:s", $playQueue->get_time());
-            try {
-                $date = new DateTime($play_time);
-            } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
-
-                return $xml;
-            }
-            $date->setTimezone(new DateTimeZone('UTC'));
-            $changedBy  = $playQueue->client ?? '';
-            $xplayqueue = $this->_addChildToResultXml($xml, 'playQueueByIndex');
-            if (!empty($current)) {
-                $xplayqueue->addAttribute('currentIndex', (string) $current['current_track']);
-                $xplayqueue->addAttribute('position', (string) ($current['current_time'] * 1000));
-                $xplayqueue->addAttribute('username', $username);
-                $xplayqueue->addAttribute('changed', $date->format('c'));
-                $xplayqueue->addAttribute('changedBy', $changedBy);
-            }
-
-            foreach ($items as $row) {
-                $song = new Song((int) $row['object_id']);
-                if ($song->isNew() || !$song->enabled) {
-                    continue;
-                }
-                $this->addSong($xplayqueue, $song, 'entry');
-            }
-        }
-
-        return $xml;
-    }
-
-    /**
      * addPodcastEpisode
      */
     public function addPodcastEpisode(SimpleXMLElement $xml, Podcast_Episode $episode): SimpleXMLElement

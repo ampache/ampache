@@ -264,7 +264,7 @@ final readonly class Session implements SessionInterface
             return '';
         }
 
-        debug_event(self::class, 'Session created: ' . $key, 5);
+        debug_event(self::class, 'Session created', 5);
 
         return $key;
     }
@@ -443,7 +443,7 @@ final readonly class Session implements SessionInterface
         $sql = 'DELETE FROM `session` WHERE `id` = ?';
         Dba::write($sql, [$key]);
 
-        debug_event(self::class, 'Deleting Session with key:' . $key, 6);
+        debug_event(self::class, 'Deleting Session', 6);
 
         $session_name   = AmpConfig::get('session_name', 'ampache');
         $cookie_options = [
@@ -571,7 +571,7 @@ final readonly class Session implements SessionInterface
 
         if (($db_results = Dba::write($sql, $params)) instanceof PDOStatement) {
             if ($expire !== 0) {
-                debug_event(self::class, $sid . ' has been extended to ' . @date('r', $expire) . ' extension length ' . ($expire - $time), 5);
+                debug_event(self::class, 'Session has been extended to ' . @date('r', $expire) . ' extension length ' . ($expire - $time), 5);
             }
 
             $results = Dba::fetch_assoc($db_results);
@@ -817,7 +817,7 @@ final readonly class Session implements SessionInterface
         $sql = 'UPDATE `session` SET `value` = ?, `expire` = ? WHERE `id` = ?';
         Dba::write($sql, [$value, $expire, $key]);
 
-        debug_event(self::class, 'Writing to ' . $key . ' with expiration ' . $expire, 5);
+        debug_event(self::class, 'Writing session with expiration ' . $expire, 5);
 
         return true;
     }
@@ -840,7 +840,7 @@ final readonly class Session implements SessionInterface
             return (string) ($results[$column] ?? '');
         }
 
-        debug_event(self::class, 'Unable to read ' . $column . ' from key ' . $key . ' no data found', 3);
+        debug_event(self::class, 'Unable to read ' . $column . ' from session, no data found', 3);
 
         return '';
     }

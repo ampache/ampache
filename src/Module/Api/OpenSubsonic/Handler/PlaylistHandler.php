@@ -75,7 +75,7 @@ final class PlaylistHandler implements PlaylistHandlerInterface
                 return;
             }
 
-            $this->applyPlaylistUpdate($playlistId, $name, $songIdList, [], true, true);
+            $this->applyPlaylistUpdate($playlistId, $name, $songIdList, [], null, true);
             $this->responseHandler->responseOutput($input, __FUNCTION__);
         } elseif (!empty($name)) {
             $playlistId = Playlist::create($name, 'public', $user->id);
@@ -241,9 +241,13 @@ final class PlaylistHandler implements PlaylistHandlerInterface
         }
 
         $name              = $input['name'] ?? '';
-        $public            = make_bool($input['public'] ?? false);
         $songIdToAdd       = $input['songIdToAdd'] ?? [];
         $songIndexToRemove = $input['songIndexToRemove'] ?? [];
+        // leaving `public` out of an update keeps the playlist as it was
+        $public = null;
+        if (array_key_exists('public', $input)) {
+            $public = make_bool($input['public']);
+        }
 
         $object = OpenSubsonic_Api::getAmpacheObject($sub_id);
         if (!$object) {
@@ -281,14 +285,20 @@ final class PlaylistHandler implements PlaylistHandlerInterface
         string $name,
         array $songsIdToAdd = [],
         array $songIndexToRemove = [],
-        bool $public = true,
+        ?bool $public = null,
         bool $clearFirst = false,
     ): void {
         $playlist                 = new Playlist($playlist_id);
         $songsIdToAdd_count       = count($songsIdToAdd);
         $newdata                  = [];
         $newdata['name']          = (!empty($name)) ? $name : $playlist->name;
-        $newdata['playlist_type'] = ($public) ? "public" : "private";
+        $newdata['playlist_type'] = $playlist->type;
+        if ($public === true) {
+            $newdata['playlist_type'] = 'public';
+        }
+        if ($public === false) {
+            $newdata['playlist_type'] = 'private';
+        }
         $playlist->update($newdata);
         if ($clearFirst) {
             $playlist->delete_all();

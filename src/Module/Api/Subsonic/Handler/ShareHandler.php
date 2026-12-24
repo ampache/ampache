@@ -83,10 +83,12 @@ final class ShareHandler implements ShareHandlerInterface
 
         $description = $input['description'] ?? null;
         if (AmpConfig::get('share')) {
-            $share_expire = AmpConfig::get('share_expire', 7);
-            $expire_days  = (isset($input['expires']))
-                ? Share::get_expiry(((int) filter_var($input['expires'], FILTER_SANITIZE_NUMBER_INT)) / 1000)
-                : $share_expire;
+            // an expiry of 0 gets the default duration, only updateShare uses it for a share that never expires
+            $expire_days = (int) AmpConfig::get('share_expire', 7);
+            $expires     = (int) filter_var($input['expires'] ?? 0, FILTER_SANITIZE_NUMBER_INT);
+            if ($expires > 0) {
+                $expire_days = Share::get_expiry((int) ($expires / 1000));
+            }
             if (is_array($sub_id) && $object_type === 'song') {
                 debug_event(self::class, 'createShare: sharing song list (album)', 5);
                 $song_id     = Subsonic_Api::getAmpacheId($sub_id[0]);

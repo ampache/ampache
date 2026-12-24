@@ -81,9 +81,9 @@ class Core
             'expire' => $expire
         ];
         if (!isset($_SESSION['forms'][$sid])) {
-            debug_event(self::class, sprintf('Form %s not found in session, failed to register!', $sid), 2);
+            debug_event(self::class, sprintf('Form %s not found in session, failed to register!', $name), 2);
         } else {
-            debug_event(self::class, sprintf('Registered %s form %s with SID %s and expiration %s (%s seconds from now)', $type, $name, $sid, $expire, $window), 5);
+            debug_event(self::class, sprintf('Registered %s form %s with expiration %s (%s seconds from now)', $type, $name, $expire, $window), 5);
         }
 
         return match ($type) {
