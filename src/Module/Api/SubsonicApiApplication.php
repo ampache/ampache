@@ -335,7 +335,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
         }
 
         // Legacy Subsonic API by default.
-        $subsonic_legacy = AmpConfig::get('subsonic_legacy', true); // force this for the moment to always use subsonic
+        $subsonic_legacy = (bool) AmpConfig::get('subsonic_legacy', true); // force this for the moment to always use subsonic
 
         // Authenticate the user with preemptive HTTP Basic authentication first
         $userName = $query['PHP_AUTH_USER'] ?? '';
@@ -370,18 +370,20 @@ final class SubsonicApiApplication implements ApiApplicationInterface
                 $userName = $user->getUsername();
                 $api_auth = (!empty($userName));
                 // get the user preference in case the server is different
-                $subsonic_legacy = Preference::get_by_user($user->getId(), 'subsonic_legacy');
+                $subsonic_legacy = (bool) Preference::get_by_user($user->getId(), 'subsonic_legacy');
             }
+        }
+
+        // a client that sent an API key is told the key is bad, not the password
+        $badAuth = OpenSubsonic_Api::SSERROR_BADAUTH;
+        if ($apiKey) {
+            $badAuth = OpenSubsonic_Api::SSERROR_BADAPIKEY;
         }
 
         // an API key that belongs to no user is refused as a bad key, not as missing parameters
         if ($apiKey && !isset($user)) {
             ob_end_clean();
-            if ($subsonic_legacy) {
-                $this->subsonicApi->error($query, Subsonic_Api::SSERROR_BADAUTH, $action);
-            } else {
-                $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_BADAPIKEY, $action);
-            }
+            $this->_error($query, $action, $subsonic_legacy, Subsonic_Api::SSERROR_BADAUTH, OpenSubsonic_Api::SSERROR_BADAPIKEY);
 
             return;
         }
@@ -399,11 +401,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 
-            if ($subsonic_legacy) {
-                $this->subsonicApi->error($query, Subsonic_Api::SSERROR_MISSINGPARAM, $action);
-            } else {
-                $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_MISSINGPARAM, $action);
-            }
+            $this->_error($query, $action, $subsonic_legacy, Subsonic_Api::SSERROR_MISSINGPARAM, OpenSubsonic_Api::SSERROR_MISSINGPARAM);
 
             return;
         }
@@ -417,13 +415,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
                 'Error Invalid Authentication attempt to Subsonic API',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
-            if ($subsonic_legacy) {
-                $this->subsonicApi->error($query, Subsonic_Api::SSERROR_BADAUTH, $action);
-            } elseif ($apiKey) {
-                $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_BADAPIKEY, $action);
-            } else {
-                $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_BADAUTH, $action);
-            }
+            $this->_error($query, $action, $subsonic_legacy, Subsonic_Api::SSERROR_BADAUTH, $badAuth);
 
             return;
         }
@@ -441,11 +433,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
                 ob_end_clean();
-                if ($subsonic_legacy) {
-                    $this->subsonicApi->error($query, Subsonic_Api::SSERROR_TOKENAUTHNOTSUPPORTED, $action);
-                } else {
-                    $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_TOKENAUTHNOTSUPPORTED, $action);
-                }
+                $this->_error($query, $action, $subsonic_legacy, Subsonic_Api::SSERROR_TOKENAUTHNOTSUPPORTED, OpenSubsonic_Api::SSERROR_TOKENAUTHNOTSUPPORTED);
 
                 return;
             }
@@ -470,13 +458,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
             ob_end_clean();
-            if ($subsonic_legacy) {
-                $this->subsonicApi->error($query, Subsonic_Api::SSERROR_BADAUTH, $action);
-            } elseif ($apiKey) {
-                $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_BADAPIKEY, $action);
-            } else {
-                $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_BADAUTH, $action);
-            }
+            $this->_error($query, $action, $subsonic_legacy, Subsonic_Api::SSERROR_BADAUTH, $badAuth);
 
             return;
         }
@@ -512,7 +494,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
         Preference::init();
 
         // get the user preference in case the server is different
-        $subsonic_legacy = Preference::get_by_user($user->getId(), 'subsonic_legacy');
+        $subsonic_legacy = (bool) Preference::get_by_user($user->getId(), 'subsonic_legacy');
 
         // Get the list of possible methods for the Ampache API. The action has already been lowercased, so the
         // handler names are folded to match: a camelCase method is otherwise unreachable through this gate.
@@ -635,10 +617,21 @@ final class SubsonicApiApplication implements ApiApplicationInterface
             sprintf('Bad function call %s', $action),
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
-        if ($subsonic_legacy) {
-            $this->subsonicApi->error($input, Subsonic_Api::SSERROR_GENERIC, $action);
-        } else {
-            $this->openSubsonicApi->error($input, OpenSubsonic_Api::SSERROR_GENERIC, $action);
+        $this->_error($input, $action, $subsonic_legacy, Subsonic_Api::SSERROR_GENERIC, OpenSubsonic_Api::SSERROR_GENERIC);
+    }
+
+    /**
+     * Answer with the error code of the backend the user runs, the legacy one has fewer codes.
+     * @param array<string, mixed> $query
+     */
+    private function _error(array $query, string $action, bool $legacy, int $legacyCode, int $openCode): void
+    {
+        if ($legacy) {
+            $this->subsonicApi->error($query, $legacyCode, $action);
+
+            return;
         }
+
+        $this->openSubsonicApi->error($query, $openCode, $action);
     }
 }
