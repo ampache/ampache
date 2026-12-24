@@ -1185,19 +1185,25 @@ class OpenSubsonic_Xml_Data
             $changedBy  = $playQueue->client ?? '';
             $xplayqueue = $this->_addChildToResultXml($xml, 'playQueueByIndex');
             if (!empty($current)) {
-                $xplayqueue->addAttribute('currentIndex', (string) $current['current_track']);
+                $xplayqueue->addAttribute('currentIndex', '0');
                 $xplayqueue->addAttribute('position', (string) ($current['current_time'] * 1000));
                 $xplayqueue->addAttribute('username', $username);
                 $xplayqueue->addAttribute('changed', $date->format('c'));
                 $xplayqueue->addAttribute('changedBy', $changedBy);
             }
 
+            // the index counts the entries sent, so a song left out does not shift it
+            $index = 0;
             foreach ($items as $row) {
                 $song = new Song((int) $row['object_id']);
                 if ($song->isNew() || !$song->enabled) {
                     continue;
                 }
+                if ((int) $row['current_track'] === 1) {
+                    $xplayqueue['currentIndex'] = (string) $index;
+                }
                 $this->addSong($xplayqueue, $song, 'entry');
+                $index++;
             }
         }
 
