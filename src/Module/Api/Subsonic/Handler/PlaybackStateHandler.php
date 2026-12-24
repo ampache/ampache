@@ -336,12 +336,13 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
             // set the new items
             $playQueue->add_items($playlist, $time);
 
-            // by its place rather than its id, so a song queued twice resumes at the first one, as OpenSubsonic does
+            // by place, not id, so a song queued twice resumes at the first one, as in OpenSubsonic
+            $track = 0;
             $index = array_search($current, $sub_ids, true);
-            if ($index === false) {
-                $index = -1;
+            if ($index !== false) {
+                $track = $playlist[$index]['track'] ?? 0;
             }
-            $playQueue->set_current_id($type, $playlist[$index]['track'] ?? 0, $position);
+            $playQueue->set_current_id($type, $track, $position);
 
             // subsonic cares about queue dates so set them (and set them together)
             User::set_user_data($user_id, 'playqueue_time', $time);

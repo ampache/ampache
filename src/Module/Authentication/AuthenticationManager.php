@@ -143,7 +143,7 @@ final class AuthenticationManager implements AuthenticationManagerInterface
             'SELECT `apikey`, `subsonic_secret`, `username` FROM `user` WHERE `username` = ?',
             [$username]
         );
-        // an unknown user gets the answer of a user without a secret, so the reply does not reveal who has an account
+        // an unknown user is answered like one without a secret, so the reply does not reveal accounts
         $unsupported = [
             'success' => false,
             'type' => 'unsupported',
@@ -163,7 +163,6 @@ final class AuthenticationManager implements AuthenticationManagerInterface
             $candidates[] = (string) $row['apikey'];
         }
 
-        // nothing a token can be checked against, which the subsonic api reports apart from a wrong token
         if ($candidates === []) {
             return $unsupported;
         }

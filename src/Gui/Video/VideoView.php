@@ -349,7 +349,7 @@ final class VideoView extends AbstractView
     }
 
     /**
-     * The subtitle picked on the page is only known at click time, so the url is closed by the button's script.
+     * The subtitle picked on the page is joined at click time, so Ajax::action() must keep this url unescaped.
      */
     private function directPlayUrl(string $params = ''): string
     {

@@ -358,12 +358,13 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
         }
         $current = (string) ($input['current'] ?? '');
         // a current id missing from the queue matches no item, so the queue is saved without one
-        $index = array_search($current, $sub_ids, true);
-        if ($index === false) {
-            $index = -1;
+        $index = -1;
+        $found = array_search($current, $sub_ids, true);
+        if ($found !== false) {
+            $index = (int) $found;
         }
 
-        $this->storePlayQueue($input, $user, $sub_ids, $current, (int) $index, __FUNCTION__);
+        $this->storePlayQueue($input, $user, $sub_ids, $current, $index, __FUNCTION__);
     }
 
     /**
@@ -492,7 +493,7 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
     }
 
     /**
-     * Save the queue of savePlayQueue and savePlayQueueByIndex, `$index` being the place of the current id in `$sub_ids`.
+     * `$index` is the place of the current id in `$sub_ids`, -1 when the queue has no current item.
      *
      * @param array<string, mixed> $input
      * @param array<int, string> $sub_ids

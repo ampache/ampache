@@ -94,7 +94,6 @@ final class SubsonicApiApplication implements ApiApplicationInterface
      */
     public static function pageSize(array $input, string $key, int $default): int
     {
-        // 0 means no limit further down, so it keeps the default page size
         $size = (int) ($input[$key] ?? $default);
         if ($size < 1) {
             $size = $default;
@@ -634,6 +633,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
 
     /**
      * Answer with the error code of the backend the user runs, the legacy one has fewer codes.
+     *
      * @param array<string, mixed> $query
      */
     private function _error(array $query, string $action, bool $legacy, int $legacyCode, int $openCode): void
