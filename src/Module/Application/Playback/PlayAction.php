@@ -1203,7 +1203,17 @@ final readonly class PlayAction implements ApplicationActionInterface
 
             // Build the transcode settings only after $troptions is fully populated, otherwise args never reach the command.
             $transcode_settings = $media->get_transcode_settings($transcode_to, $player, $troptions);
+            if ($transcode_settings === []) {
+                // a transcode the config cannot run (no transcode_cmd, no encode args) would answer an empty 500
+                $this->logger->warning(
+                    'Transcode settings unavailable, sending the original file',
+                    [LegacyLogger::CONTEXT_TYPE => self::class]
+                );
+                $transcode = false;
+            }
+        }
 
+        if ($transcode) {
             $transcoder  = Stream::start_transcode($media, $transcode_settings, $troptions, $player);
             $filepointer = $transcoder['handle'] ?? null;
             $media_name  = $media->get_parent_fullname() . " - " . $media->title . "." . ($transcoder['format'] ?? '');
