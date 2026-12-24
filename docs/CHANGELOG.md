@@ -148,6 +148,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * With `upload_allow_edit` off, uploaders can no longer edit or update their songs, albums and artists
   * Uploaders can no longer change the MusicBrainz id of their songs, albums and artists
   * Uploading to an artist or album id checks that you own it, and refuses ids that do not exist
+  * An untagged upload goes to an album named after the uploader, without a PHP warning or an orphan album
 * Updating an artist from MusicBrainz now requires content manager access
 * Renaming your artist after an artist that is not yours is refused with a message instead of merging the two
 * Saving an artist or album with an empty name keeps its current name
@@ -161,6 +162,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Web player
   * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
   * AAC and Vorbis radios play
+  * The subtitle picked on a video page is played
 * Writing art into a FLAC or Ogg file keeps the type of the picture it already held
 * The installer gives the admin its user name as full name instead of `Administrator`
 * The installer no longer alters each table's charset from a stale hard-coded list (#4618)
@@ -262,6 +264,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * JSON marks an album listed as a folder entry as a directory (`isDir`)
   * `getTranscodeDecision` reads and returns bitrates in bits per second, honors a client limit, and announces the source rate instead of 0 when nothing limits it
   * `getIndexes` with `ifModifiedSince` returns the whole index once anything changed, and no index when nothing did
+  * An `apiKey` sent with `u`, `p`, `t` or `s` answers code 43 (40 on the legacy backend)
 * UPnP
   * Browsing a container works, and the artist, album and song lists are no longer empty
   * Songs stream when `use_auth` is on instead of being refused as a disabled user
@@ -269,6 +272,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Logging in no longer fails with a server error, and logging out ends the session
   * Songs stream when `use_auth` is on instead of answering an empty body
 * A web player or API transcode target no longer overrides `transcode_TYPE = false` for that format
+* A stream whose transcode cannot run sends the original file instead of an empty error 500, and a download with `transcode_to` is transcoded
 * Privacy
   * Now Playing, its page and its feed hide users who don't share what they play
   * A user's Played and Skipped tabs stay private unless they share their recent activity; admins still see them
@@ -277,6 +281,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Jellyfin playlists leave out songs you cannot see
   * Rating or flagging an item you cannot see answers like one that does not exist
   * Subsonic scrobbles, playback reports and saved play queues record no play of an item you cannot see
+  * The log no longer holds session keys or API keys
 * Edit dialogs save with Enter, and a double click or second Enter saves only once (#1296)
 * Album edit keeps a new album artist, and lists the album under it
 * Moving a song to another album and disk leaves no empty disk behind
