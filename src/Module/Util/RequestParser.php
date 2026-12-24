@@ -97,7 +97,7 @@ final readonly class RequestParser implements RequestParserInterface
 
         if ($form['name'] === $formName) {
             $this->logger->debug(
-                sprintf('Verified SID %s for form %s', $sid, $formName),
+                sprintf('Verified SID for form %s', $formName),
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 
