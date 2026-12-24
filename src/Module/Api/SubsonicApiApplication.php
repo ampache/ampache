@@ -88,6 +88,44 @@ final class SubsonicApiApplication implements ApiApplicationInterface
     }
 
     /**
+     * Read a page size or count from the request, `$default` when it is missing, 0 or negative.
+     *
+     * @param array<string, mixed> $input
+     */
+    public static function pageSize(array $input, string $key, int $default): int
+    {
+        // 0 means no limit further down, so it keeps the default page size
+        $size = (int) ($input[$key] ?? $default);
+        if ($size < 1) {
+            $size = $default;
+        }
+
+        return $size;
+    }
+
+    /**
+     * Split one `name=value` pair of the query string, null when it has no name or an empty value.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public static function parseParameter(string $param): ?array
+    {
+        if (!strpos($param, '=')) {
+            return null;
+        }
+
+        [$name, $value] = explode('=', $param, 2);
+        $name           = urldecode($name);
+        $value          = urldecode($value);
+        // a "0" is a real value for a rating, an index or a count, so only an empty one is dropped
+        if ($name === '' || $value === '') {
+            return null;
+        }
+
+        return [$name, $value];
+    }
+
+    /**
      * Parse a Subsonic/OpenSubsonic query into search tokens.
      *
      * Rules:
@@ -466,14 +504,9 @@ final class SubsonicApiApplication implements ApiApplicationInterface
             $input['_body'] = $body;
         }
         foreach ($query as $param) {
-            $decname  = false;
-            $decvalue = false;
-            if (strpos($param, '=')) {
-                [$name, $value] = explode('=', $param);
-                $decname        = urldecode($name);
-                $decvalue       = urldecode($value);
-            }
-            if ($decname && $decvalue) {
+            $pair = self::parseParameter($param);
+            if ($pair !== null) {
+                [$decname, $decvalue] = $pair;
                 // workaround for clementine/Qt5 bug
                 // see https://github.com/clementine-player/Clementine/issues/6080
                 $matches = [];

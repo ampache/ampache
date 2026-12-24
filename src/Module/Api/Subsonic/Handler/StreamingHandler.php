@@ -301,9 +301,10 @@ final class StreamingHandler implements StreamingHandlerInterface
 
         // clients each pick their own pixel count, and every distinct one is stored and kept, so snap
         // onto a size the interface already makes. Larger than anything we make serves the original.
-        $size = (isset($input['size']) && is_numeric($input['size']))
-            ? (Art::canonical_size((int) $input['size']) ?? 'original')
-            : 'original';
+        $size = 'original';
+        if (isset($input['size']) && is_numeric($input['size']) && (int) $input['size'] > 0) {
+            $size = Art::canonical_size((int) $input['size']) ?? 'original';
+        }
 
         // we have the art so lets show it
         header("Access-Control-Allow-Origin: *");

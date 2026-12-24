@@ -32,8 +32,9 @@ final class MusicFolderResolver implements MusicFolderResolverInterface
 {
     public function musicFolderId(array $input, User $user): int
     {
+        // catalog ids start at 1, so a client sending 0 means every folder, as when it sends none
         $sub_id = $input['musicFolderId'] ?? null;
-        if ($sub_id === null || $sub_id === '') {
+        if (in_array($sub_id, [null, '', '0'], true)) {
             return 0;
         }
 
@@ -44,7 +45,7 @@ final class MusicFolderResolver implements MusicFolderResolverInterface
     {
         $catalogs = $user->get_catalogs('music');
         $sub_id   = $input['musicFolderId'] ?? null;
-        if ($sub_id === null || $sub_id === '') {
+        if (in_array($sub_id, [null, '', '0'], true)) {
             return $catalogs;
         }
 
