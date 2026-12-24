@@ -3133,7 +3133,7 @@ class Subsonic_Json_Data
 
         $json['currentIndex'] = (int) $index;
         $json['playing']      = ($status['state'] == 'play');
-        $json['gain']         = (float) $status['volume'];
+        $json['gain']         = min(1.0, max(0.0, (float) $status['volume'] / 100));
         $json['position']     = 0; // TODO Not supported
 
         return $json;

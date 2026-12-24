@@ -38,7 +38,7 @@ Ampache Subsonic support is being extended to support these changes.
 
 ### Spec compliance
 
-**Audited against the OpenSubsonic specification on 2026-11-13.**
+**Audited against the OpenSubsonic specification on 2026-12-24.**
 
 The spec is a moving target — upstream rebuilds it continuously and states the schema and prose are still being
 reconciled — so the audit is pinned to one build rather than to "latest". `docs/openapi-opensubsonic.json` is that
