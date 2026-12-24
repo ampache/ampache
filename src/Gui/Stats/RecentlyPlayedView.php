@@ -90,7 +90,7 @@ final class RecentlyPlayedView extends AbstractView
         $data = $statsListBuilder->plays($viewer, $countType, $objectType, $listenerId);
         self::warm($data);
 
-        return new self($mode, $data, $userId, $userOnly, AmpConfig::get_web_path());
+        return new self($mode, $data, $userId, $userOnly, AmpConfig::get_web_path('/client'));
     }
 
     /**
