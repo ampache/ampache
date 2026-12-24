@@ -252,6 +252,16 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
   * `getSongsByGenre` returns 10 songs when no `count` is given
   * Plain Subsonic `jukeboxControl` reports `gain` from 0.0 to 1.0 instead of the player's volume
+  * A `0` sent as a value is kept: `setRating` removes the rating, `updatePlaylist` removes the first song, a `search3` count of 0 returns nothing
+  * A `count` or `size` of 0 gives the default page size, `musicFolderId=0` every folder, and `createShare` with `expires=0` the default duration
+  * `search2` and `search3` give an admin full pages, without the disabled songs
+  * Token authentication for a user without a Subsonic password, or an unknown one, answers code 41, so the client retries with the password
+  * `savePlayQueue` and `savePlayQueueByIndex` keep the current item at its place, also after an unknown id or when saved twice within 2 seconds, and `getPlayQueueByIndex` returns that index
+  * `scrobble` records every song of a batch, at its own `time` or one after the other up to now
+  * Playlists are `readonly` only for users who cannot edit them, smartlists always, and `updatePlaylist` without `public`, or `createPlaylist` on an existing one, keeps the playlist public or private
+  * JSON marks an album listed as a folder entry as a directory (`isDir`)
+  * `getTranscodeDecision` reads and returns bitrates in bits per second, honors a client limit, and announces the source rate instead of 0 when nothing limits it
+  * `getIndexes` with `ifModifiedSince` returns the whole index once anything changed, and no index when nothing did
 * UPnP
   * Browsing a container works, and the artist, album and song lists are no longer empty
   * Songs stream when `use_auth` is on instead of being refused as a disabled user
