@@ -32,6 +32,8 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Module\Util\VaInfo;
 use Ampache\Module\Wanted\MissingArtistRetrieverInterface;
+use Ampache\Repository\ArtistRepositoryInterface;
+use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -42,13 +44,22 @@ final readonly class ShowMissingAction implements ApplicationActionInterface
     public function __construct(
         private UiInterface $ui,
         private MissingArtistRetrieverInterface $missingArtistRetriever,
+        private ArtistRepositoryInterface $artistRepository,
+        private ResponseFactoryInterface $responseFactory,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
-        $this->ui->showHeader();
-
         $musicBrainzId = VaInfo::parse_mbid($_REQUEST['mbid'] ?? '');
+
+        // an artist the library holds has a page of its own
+        $artistId = ($musicBrainzId !== null) ? $this->artistRepository->findIdByMbid($musicBrainzId) : null;
+        if ($artistId !== null) {
+            return $this->responseFactory->createResponse(302)
+                ->withHeader('Location', sprintf('%s/artists.php?action=show&artist=%d', AmpConfig::get_web_path(), $artistId));
+        }
+
+        $this->ui->showHeader();
 
         $wartist = $musicBrainzId === null ? [] : $this->missingArtistRetriever->retrieve($musicBrainzId);
 

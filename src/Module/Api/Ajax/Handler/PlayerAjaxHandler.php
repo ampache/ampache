@@ -44,10 +44,14 @@ use Ampache\Repository\Model\Broadcast;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Video;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
 
 final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
 {
+    public const string WEB_QUEUE_CLIENT = 'Ampache Web';
+
     public function __construct(
+        private UserPlaylistRepositoryInterface $userPlaylistRepository,
         private RequestParserInterface $requestParser,
         private AjaxUriRetrieverInterface $ajaxUriRetriever,
     ) {}
@@ -89,12 +93,16 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                             ? ($albumId > 0 ? $web_path . '/albums.php?action=show&album=' . $albumId : '')
                             : ($diskId > 0 ? $web_path . '/albums.php?action=show_disk&album_disk=' . $diskId : '');
 
-                        // per-song action row (album button + rating/flag placeholder) mirroring the regular
-                        // playlist flow in playback/web_player.phtml, which random/democratic streams skip
+                        // per-song action row (album, add to playlist, rating/flag) that random/democratic streams skip in web_player.phtml
                         $showAlbum = T_('Show Album');
                         $actions   = ($albumLink !== '')
                             ? '<a href="javascript:NavigateTo(\'' . $albumLink . '\')" title="' . $showAlbum . '">' . Ui::get_material_symbol('album', $showAlbum) . '</a> | '
                             : '';
+                        if ($user->has_access(AccessLevelEnum::USER)) {
+                            $addLabel = Ui::get_add_to_list_label();
+                            $actions .= '<a href="javascript:void(0);" onclick="showPlaylistDialog(event, \'song\', \'' . $media->id . '\')" title="' . $addLabel . '">' . Ui::get_material_symbol('playlist_add', $addLabel) . '</a> | ';
+                        }
+
                         $actions .= "<div id='action_buttons_" . $current['object_id'] . '_' . $current['object_type'] . "'></div>";
 
                         $media->fill_ext_info(Song::PARTIAL_FILTER);
@@ -157,6 +165,49 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                 echo json_encode(['scrobbled' => $scrobbled]);
 
                 return;
+            case 'save_queue':
+                if (check_http_referer() === false || $user->getId() < 1 || !AmpConfig::get_bool('webplayer_save_queue', true)) {
+                    return;
+                }
+
+                // the player is playing now, so there is no longer a saved queue waiting to be continued
+                unset($_SESSION['resume_queue']);
+
+                // tokens are `type:id`, `democratic:id` or `random:random_type:id`; anything else is dropped rather than stored
+                $items = [];
+                foreach (explode(',', (string) $this->requestParser->getFromRequest('items')) as $token) {
+                    $parts = explode(':', trim($token));
+                    $type  = $parts[0];
+                    if ($type === 'random' && count($parts) === 3 && preg_match('/^[a-z_]{1,32}$/', $parts[1]) === 1 && ctype_digit($parts[2])) {
+                        $items[] = ['object_type' => 'random', 'object_id' => (int) $parts[2], 'track' => count($items) + 1, 'random_type' => $parts[1]];
+                    } elseif (
+                        count($parts) === 2
+                        && ctype_digit($parts[1])
+                        && (int) $parts[1] > 0
+                        && in_array($type, [...UserPlaylistRepositoryInterface::VALID_TYPES, 'democratic'], true)
+                    ) {
+                        $items[] = ['object_type' => $type, 'object_id' => (int) $parts[1], 'track' => count($items) + 1];
+                    }
+                }
+
+                $client = self::WEB_QUEUE_CLIENT;
+                $name   = $this->userPlaylistRepository->getName($user->getId(), $client);
+                $this->userPlaylistRepository->clear($user->getId(), $client);
+                if ($items !== []) {
+                    $this->userPlaylistRepository->addItems($user->getId(), $client, time(), $items);
+                    $this->userPlaylistRepository->setName($user->getId(), $client, $name);
+
+                    $current = (int) $this->requestParser->getFromRequest('current');
+                    if ($current >= 1 && $current <= count($items)) {
+                        $position = max(0, min((int) $this->requestParser->getFromRequest('time'), 65535));
+                        $this->userPlaylistRepository->setCurrentByTrack($user->getId(), $client, $items[$current - 1]['object_type'], $current, $position);
+                    }
+                }
+
+                header('Content-Type: application/json');
+                echo json_encode(['saved' => count($items)]);
+
+                return;
             case 'pause':
             case 'play':
             case 'stop':
@@ -177,6 +228,8 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
                     if (!$media->isNew()) {
                         $sid      = (string) ($user->streamtoken ?: session_id());
                         $time     = time();
+                        // the stream already recorded this play under its own session, so report into that row
+                        $nowId    = Stream::find_now_playing_id($objectId, $type, $user->getId()) ?? $sid;
                         $position = max(0, (int) $this->requestParser->getFromRequest('time'));
 
                         if ($action === 'play') {
@@ -195,10 +248,10 @@ final readonly class PlayerAjaxHandler implements AjaxHandlerInterface
 
                             // resume is a fresh now_playing row, same as a first play: no partial-length math to get wrong
                             Stream::garbage_collection();
-                            Stream::insert_now_playing($objectId, $user->getId(), $media->time, $sid, $type, null, null, null, 'playing');
+                            Stream::insert_now_playing($objectId, $user->getId(), $media->time, $nowId, $type, null, null, null, 'playing');
                         } else {
                             // pause and stop are both "not playing": clear now_playing until play resumes
-                            Stream::delete_now_playing($sid, $objectId, $type, $user->getId());
+                            Stream::delete_now_playing($nowId, $objectId, $type, $user->getId());
                         }
 
                         $success = true;

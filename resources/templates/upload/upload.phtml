@@ -57,11 +57,11 @@ Ui::show_box_top(T_('Upload')); ?>
         <?php echo $this->e(T_('Cut')); ?>
     </button>
     <button onclick="UUTCopy()">
-        <?php echo $this->raw(Ui::get_material_symbol('folder_copy')); ?>
+        <?php echo $this->raw(Ui::get_material_symbol('folder_copy', T_('Copy'))); ?>
         <?php echo $this->e(T_('Copy')); ?>
     </button>
     <button onclick="UUTPaste()">
-        <?php echo $this->raw(Ui::get_material_symbol('content_paste')); ?>
+        <?php echo $this->raw(Ui::get_material_symbol('content_paste', T_('Paste'))); ?>
         <?php echo $this->e(T_('Paste')); ?>
     </button>
 </div>
@@ -73,7 +73,10 @@ Ui::show_box_top(T_('Upload')); ?>
 <script>
 (function() {
     const AJAXFS = <?php echo $this->raw($this->getTreeSourceJs()); ?>;
+    // the server only changes files for a request carrying this header
+    const FS_WRITE = {headers: {'X-Requested-With': 'XMLHttpRequest'}};
     const NEW_FOLDER = <?php echo $this->raw($this->getNewFolderLabelJs()); ?>;
+    const DELETE_CONFIRM = <?php echo $this->raw($this->getDeleteConfirmJs()); ?>;
 
     let nodeBeingCut;
     let nodeBeingCopied;
@@ -132,7 +135,7 @@ Ui::show_box_top(T_('Upload')); ?>
             select: true,
             trim: true,
             apply: function (e) {
-                fetch(`${AJAXFS}?operation=rename_node&id=${e.node.key}&text=${encodeURIComponent(e.newValue)}`)
+                fetch(`${AJAXFS}?operation=rename_node&id=${e.node.key}&text=${encodeURIComponent(e.newValue)}`, FS_WRITE)
                     .then(response => {
                         if (!response.ok) throw new Error('Network response was not ok');
                         return response.json();
@@ -157,13 +160,13 @@ Ui::show_box_top(T_('Upload')); ?>
     function createNode() {
         getActiveNode().setExpanded();
 
-        fetch(`${AJAXFS}?operation=create_node&id=${encodeURIComponent(getActiveNode().key)}&text=${encodeURIComponent(NEW_FOLDER)}`)
+        fetch(`${AJAXFS}?operation=create_node&id=${encodeURIComponent(getActiveNode().key)}&text=${encodeURIComponent(NEW_FOLDER)}`, FS_WRITE)
             .then(response => {
                 if (!response.ok) throw new Error('Network response was not ok');
                 return response.json();
             })
             .then(async (d) => {
-                const newNode = await tree.findKey(d.id) || await getActiveNode().addNode({ title: 'New folder', key: d.id, children: [] }, 'prependChild');
+                const newNode = await tree.findKey(d.id) || await getActiveNode().addNode({ title: NEW_FOLDER, key: d.id, children: [] }, 'prependChild');
                 setTimeout(function () {
                     newNode.startEditTitle();
                 }, 100);
@@ -178,11 +181,11 @@ Ui::show_box_top(T_('Upload')); ?>
     function deleteNode() {
         if (getActiveNode().key === "/") return;
 
-        window.ampacheConfirm("Do you want to proceed with this action?").then(function (confirmed) {
+        window.ampacheConfirm(DELETE_CONFIRM).then(function (confirmed) {
             if (!confirmed) {
                 return;
             }
-            fetch(`${AJAXFS}?operation=delete_node&id=${encodeURIComponent(getActiveNode().key)}`)
+            fetch(`${AJAXFS}?operation=delete_node&id=${encodeURIComponent(getActiveNode().key)}`, FS_WRITE)
                 .then(() => {
                     let parent = getActiveNode().parent;
                     getActiveNode().remove();
@@ -205,7 +208,7 @@ Ui::show_box_top(T_('Upload')); ?>
     function moveNode(itemNode, destinationNode) {
         let finalParent = destinationNode.key === "/" ? tree.root : destinationNode;
 
-        fetch(`${AJAXFS}?operation=move_node&id=${itemNode.key}&parent=${destinationNode.key}`)
+        fetch(`${AJAXFS}?operation=move_node&id=${itemNode.key}&parent=${destinationNode.key}`, FS_WRITE)
             .then(response => {
                 if (!response.ok) throw new Error('Network response was not ok');
                 return response.json();
@@ -237,7 +240,7 @@ Ui::show_box_top(T_('Upload')); ?>
     function copyNode(itemNode, destinationNode) {
         let finalParent = destinationNode.key === "/" ? tree.root : destinationNode;
 
-        fetch(`${AJAXFS}?operation=copy_node&id=${itemNode.key}&parent=${destinationNode.key}`)
+        fetch(`${AJAXFS}?operation=copy_node&id=${itemNode.key}&parent=${destinationNode.key}`, FS_WRITE)
             .then(response => {
                 if (!response.ok) throw new Error('Network response was not ok');
                 return response.json();
@@ -295,7 +298,7 @@ Ui::show_box_top(T_('Upload')); ?>
 <table class="tabledata">
 <tr class="upload_select_row">
     <small class="upload_select_row">
-        <?php echo $this->raw(Ui::get_material_symbol('info')); ?>
+        <?php echo $this->raw(Ui::get_material_symbol('info', T_('Information'))); ?>
         <?php echo $this->e(T_('Leave the artist and album fields blank to read file tags')); ?>
     </small>
 </tr>

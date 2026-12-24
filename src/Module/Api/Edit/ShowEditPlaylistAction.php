@@ -85,7 +85,7 @@ final class ShowEditPlaylistAction extends AbstractEditAction
             (string) preg_replace('/[^A-Za-z0-9,_-]/', '', (string) ($request->getQueryParams()['id'] ?? '')),
             // a multi-select spanning types sends every group; the access check above still runs
             // against `object_type`, which carries the first of them
-            (string) preg_replace('/[^A-Za-z0-9,_-]/', '', (string) ($request->getQueryParams()['groups'] ?? ''))
+            (string) preg_replace('/[^A-Za-z0-9,_:;-]/', '', (string) ($request->getQueryParams()['groups'] ?? ''))
         )->render();
 
         return $this->responseFactory->createResponse()

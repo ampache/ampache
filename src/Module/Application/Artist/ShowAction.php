@@ -73,7 +73,7 @@ final readonly class ShowAction implements ApplicationActionInterface
 
         $artist = $this->modelFactory->createArtist($artistId);
 
-        $shown = !$artist->isNew() && $artist->isVisible($gatekeeper->getUser());
+        $shown = !$artist->isNew() && $artist->isShownTo($gatekeeper->getUser());
         if ($shown) {
             $webPath = AmpConfig::get_web_path();
             $url     = $webPath . '/artists.php?action=show&artist=' . $artistId;
@@ -136,7 +136,7 @@ final readonly class ShowAction implements ApplicationActionInterface
                 $this->browseFactory,
                 $gatekeeper->getUser(),
                 AmpConfig::get_web_path(),
-                canEditArtist($artist, $gatekeeper->getUserId()),
+                $gatekeeper->mayEditUpload($artist->get_user_owner()),
                 $this->functionChecker->check(AccessFunctionEnum::FUNCTION_BATCH_DOWNLOAD) && $this->zipHandler->isZipable('artist'),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)

@@ -28,7 +28,15 @@ namespace Ampache\Module\Wanted;
 use function DI\autowire;
 
 return [
+    MissingAlbumFinderInterface::class => autowire(MissingAlbumFinder::class),
     MissingArtistFinderInterface::class => autowire(MissingArtistFinder::class),
     MissingArtistRetrieverInterface::class => autowire(MissingArtistFromMusicBrainzRetriever::class),
+    WantedArtistNameResolverInterface::class => autowire(WantedArtistNameResolver::class),
+    WantedDownloadNotifierInterface::class => autowire(WantedDownloadNotifier::class),
+    WantedTrackCountResolverInterface::class => autowire(WantedTrackCountResolver::class),
+    MusicBrainzLookupInterface::class => autowire(MusicBrainzLookup::class),
+    WantedCleanerInterface::class => autowire(WantedCleaner::class),
     WantedManagerInterface::class => autowire(WantedManager::class),
+    WantedScanNotifierInterface::class => autowire(WantedScanNotifier::class),
+    WantedScannerInterface::class => autowire(WantedScanner::class),
 ];

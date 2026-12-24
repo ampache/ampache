@@ -55,6 +55,10 @@ final readonly class SetTrackNumbersAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $user       = Core::get_global('user');
         $collection = $this->collectionRepository->findById(
             (int) $this->requestParser->getFromRequest('collection')

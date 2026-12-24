@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -65,7 +66,7 @@ final class CatalogAddMethod implements MethodInterface
      * file_pattern   = (string) Pattern used identify tags from the file name. Default '%T - %t' //optional
      * folder_pattern = (string) Pattern used identify tags from the folder name. Default '%a/%A' //optional
      * username       = (string) login to remote catalog ('remote', 'subsonic', 'seafile') //optional
-     * password       = (string) password to remote catalog ('remote', 'subsonic', 'seafile', 'beetsremote') //optional
+     * password       = (string) password to remote catalog ('remote', 'subsonic', 'seafile') //optional
      *
      * @param array{
      *     name?: string,
@@ -103,7 +104,7 @@ final class CatalogAddMethod implements MethodInterface
         }
 
         foreach (['name', 'path'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -112,7 +113,7 @@ final class CatalogAddMethod implements MethodInterface
 
         $path          = (string) $input['path'];
         $name          = (string) $input['name'];
-        $type          = (string) ($input['type'] ?? 'local');
+        $type          = strtolower((string) ($input['type'] ?? 'local'));
         $renamePattern = (string) ($input['file_pattern'] ?? '%T - %t');
         $sortPattern   = (string) ($input['folder_pattern'] ?? '%a/%A');
         $username      = (isset($input['username'])) ? (string) $input['username'] : null;
@@ -123,7 +124,8 @@ final class CatalogAddMethod implements MethodInterface
         }
 
         // confirm the correct data
-        if (!in_array(strtolower($type), ['local', 'beets', 'remote', 'subsonic', 'seafile'])) {
+        $types = ['local', 'beets', 'remote', 'subsonic', 'seafile', 'beetsremote'];
+        if (!in_array(strtolower($type), $types)) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
@@ -138,7 +140,8 @@ final class CatalogAddMethod implements MethodInterface
         }
 
         $isRemote = in_array($type, ['remote', 'subsonic', 'beetsremote', 'seafile']);
-        if ($isRemote) {
+        // a beets web server takes no login
+        if ($isRemote && $type !== 'beetsremote') {
             if (!$username) {
                 return $this->writeBadRequest($response, $output, $apiVersion, 'username');
             }
@@ -182,8 +185,8 @@ final class CatalogAddMethod implements MethodInterface
             $object['api_call_delay'] = 250;
         }
 
-        if ($type === 'beetsdb') {
-            $object['beetsdb'] = (string) ($input['beetsdb'] ?? '');
+        if ($type === 'beets') {
+            $object['beetsdb'] = (string) ($input['beetsdb'] ?? $path);
         }
 
         // create it then retrieve it

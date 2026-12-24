@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Keep the last.fm page url returned with cached artist info, for OpenSubsonic `lastFmUrl`
@@ -36,6 +37,15 @@ use Ampache\Module\System\Update\Migration\AbstractMigration;
 final class Migration800033 extends AbstractMigration
 {
     protected array $changelog = ['Add `artist`.`lastfm_url` to keep the last.fm page url with the cached artist info'];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800033) {
+            return;
+        }
+
+        yield 'column artist.lastfm_url' => "ALTER TABLE `artist` ADD COLUMN `lastfm_url` varchar(255) DEFAULT NULL;";
+    }
 
     public function migrate(): void
     {

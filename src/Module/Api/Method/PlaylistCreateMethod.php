@@ -25,10 +25,13 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
+use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -56,7 +59,7 @@ final class PlaylistCreateMethod implements MethodInterface
      *     api_format: string,
      *     auth: string,
      * } $input
-     * @throws RequestParamMissingException
+     * @throws AccessFailedException|RequestParamMissingException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -66,16 +69,31 @@ final class PlaylistCreateMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('name', $input)) {
+        // a guest cannot create a list, as in the web interface
+        if ($user->access < AccessLevelEnum::USER->value) {
+            throw new AccessFailedException(sprintf('Require: %s', AccessLevelEnum::USER->value));
+        }
+
+        if (!array_key_exists('name', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['name']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'name')
             );
         }
 
-        $name = (string) $input['name'];
+        $name = trim((string) $input['name']);
         $type = $input['type'] ?? 'private';
-        if ($type !== 'private') {
-            $type = 'public';
+        if ($name === '' || !in_array($type, ['private', 'public'], true)) {
+            $response->getBody()->write(
+                $output->error(
+                    $apiVersion,
+                    ErrorCodeEnum::BAD_REQUEST,
+                    sprintf('Bad Request: %s', ($name === '') ? 'name' : $type),
+                    self::ACTION,
+                    ($name === '') ? 'name' : 'type'
+                )
+            );
+
+            return $response;
         }
 
         $objectId = Playlist::create($name, $type, $user->getId(), false);

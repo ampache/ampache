@@ -28,6 +28,8 @@ namespace Ampache\Repository\Model;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Database\database_object;
+use Ampache\Module\System\Core;
+use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
 
 /**
@@ -38,6 +40,22 @@ use Ampache\Repository\CollectionRepositoryInterface;
  */
 class Collection extends playlist_object
 {
+    /**
+     * Types that hold other objects, so they can be added as themselves or as the media inside them.
+     *
+     * @var list<string>
+     */
+    public const array CONTAINER_TYPES = [
+        'album',
+        'album_disk',
+        'artist',
+        'folder',
+        'genre',
+        'label',
+        'playlist',
+        'podcast',
+        'smartlist',
+    ];
     /**
      * Object types a collection may hold; each is loadable, is a `container_item` and has an output builder.
      *
@@ -54,6 +72,7 @@ class Collection extends playlist_object
         'playlist',
         'podcast',
         'podcast_episode',
+        'smartlist',
         'song',
         'video',
     ];
@@ -114,7 +133,11 @@ class Collection extends playlist_object
      */
     public static function denormalizeType(string $objectType): string
     {
-        return ($objectType === 'tag') ? 'genre' : $objectType;
+        return match ($objectType) {
+            'tag' => 'genre',
+            'search' => 'smartlist',
+            default => $objectType,
+        };
     }
 
     public static function isValidType(string $objectType): bool
@@ -123,11 +146,23 @@ class Collection extends playlist_object
     }
 
     /**
-     * Normalize the API spelling of a type onto the one used for loading and storage (`genre` becomes `tag`).
+     * Normalize the API spelling of a type onto the one used for loading and tables (`genre` is `tag`, `smartlist` is `search`).
      */
     public static function normalizeType(string $objectType): string
     {
-        return ($objectType === 'genre') ? 'tag' : $objectType;
+        return match ($objectType) {
+            'genre' => 'tag',
+            'smartlist' => 'search',
+            default => $objectType,
+        };
+    }
+
+    /**
+     * Whether a collection pinned to $pin takes a member of $objectType; a list of playlists holds smartlists too.
+     */
+    public static function pinTakes(string $pin, string $objectType): bool
+    {
+        return $pin === $objectType || ($pin === 'playlist' && $objectType === 'smartlist');
     }
 
     /**
@@ -158,7 +193,7 @@ class Collection extends playlist_object
 
     /**
      * Whether this collection accepts a member of the given type: a mixed one takes anything valid, a pinned one
-     * takes only its own type.
+     * takes only its own type, and a playlist one also takes smartlists.
      */
     public function acceptsType(string $objectType): bool
     {
@@ -166,7 +201,7 @@ class Collection extends playlist_object
             return false;
         }
 
-        return ($this->object_type === null || $this->object_type === '' || $this->object_type === $objectType);
+        return ($this->object_type === null || $this->object_type === '' || self::pinTakes($this->object_type, $objectType));
     }
 
     /**
@@ -193,7 +228,7 @@ class Collection extends playlist_object
     public function conflictingType(string $objectType): ?string
     {
         foreach ($this->getCollectionRepository()->getItemTypes($this->getId()) as $type) {
-            if ($type !== $objectType) {
+            if (!self::pinTakes($objectType, $type)) {
                 return $type;
             }
         }
@@ -241,6 +276,57 @@ class Collection extends playlist_object
         }
     }
 
+    /**
+     * The members a container holds, added instead of the container: its media, an artist's albums, a label's artists or a folder's children.
+     *
+     * A private list the user cannot see gives nothing, or it would copy someone else's songs into this collection.
+     *
+     * @return list<array{object_id: int, object_type: string}>
+     */
+    public function expandContents(string $objectType, int $objectId, User $user): array
+    {
+        $type = LibraryItemEnum::tryFrom(self::normalizeType($objectType));
+        if ($type === null || !in_array($objectType, self::CONTAINER_TYPES, true)) {
+            return [];
+        }
+
+        $libitem = $this->getLibraryItemLoader()->load($type, $objectId);
+        if (!$libitem instanceof container_item || $libitem->isNew()) {
+            return [];
+        }
+
+        if ($libitem instanceof playlist_object && !$libitem->isVisible($user)) {
+            return [];
+        }
+
+        // an artist holds albums, or the disks of them when albums are not grouped, and a label holds artists
+        $members = [];
+        if ($libitem instanceof Artist) {
+            $childType = (AmpConfig::get_bool('album_group')) ? 'album' : 'album_disk';
+            foreach ($this->getAlbumRepository()->getByArtist($objectId) as $childId) {
+                $members[] = ['object_id' => (int) $childId, 'object_type' => $childType];
+            }
+
+            return $members;
+        }
+
+        if ($libitem instanceof Label) {
+            foreach ($libitem->get_artists() as $artistId) {
+                $members[] = ['object_id' => (int) $artistId, 'object_type' => 'artist'];
+            }
+
+            return $members;
+        }
+
+        // a folder holds its child folders and the media directly in it, not everything below
+        $children = ($libitem instanceof Folder) ? $libitem->get_objects() : $libitem->get_medias();
+        foreach ($children as $child) {
+            $members[] = ['object_id' => (int) $child['object_id'], 'object_type' => $child['object_type']->value];
+        }
+
+        return $members;
+    }
+
     public function get_item_count(): int
     {
         return $this->getCollectionRepository()->getItemCount($this->getId());
@@ -256,7 +342,7 @@ class Collection extends playlist_object
     public function get_items(): array
     {
         $items = [];
-        foreach ($this->getCollectionRepository()->getItems($this->getId()) as $item) {
+        foreach ($this->getCollectionRepository()->getItems($this->getId(), Core::get_global('user')?->getId() ?? -1) as $item) {
             $type = LibraryItemEnum::tryFrom(self::normalizeType($item['object_type']));
             if ($type === null || !self::_isEnabledType($item['object_type'])) {
                 continue;
@@ -282,7 +368,7 @@ class Collection extends playlist_object
     public function get_items_by_type(): array
     {
         $grouped = [];
-        foreach ($this->getCollectionRepository()->getItems($this->getId()) as $item) {
+        foreach ($this->getCollectionRepository()->getItems($this->getId(), Core::get_global('user')?->getId() ?? -1) as $item) {
             if (!self::_isEnabledType($item['object_type'])) {
                 continue;
             }
@@ -360,7 +446,7 @@ class Collection extends playlist_object
     public function get_ordered_items(): array
     {
         $items = [];
-        foreach ($this->getCollectionRepository()->getItems($this->getId()) as $item) {
+        foreach ($this->getCollectionRepository()->getItems($this->getId(), Core::get_global('user')?->getId() ?? -1) as $item) {
             if (!self::isValidType($item['object_type']) || !self::_isEnabledType($item['object_type'])) {
                 continue;
             }
@@ -499,6 +585,16 @@ class Collection extends playlist_object
     protected function get_art_items(): array
     {
         return $this->get_items();
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
+    private function getAlbumRepository(): AlbumRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(AlbumRepositoryInterface::class);
     }
 
     /**

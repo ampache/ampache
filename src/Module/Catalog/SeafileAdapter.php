@@ -28,23 +28,19 @@ namespace Ampache\Module\Catalog;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
 use Exception;
-use GuzzleHttp\Exception\ClientException;
-use Seafile\Client\Http\Client;
-use Seafile\Client\Resource\Directory;
-use Seafile\Client\Resource\File;
-use Seafile\Client\Resource\Library;
-use Seafile\Client\Type\DirectoryItem;
-use Seafile\Client\Type\Library as LibraryType;
+use stdClass;
+use WpOrg\Requests\Exception\Http as HttpException;
+use WpOrg\Requests\Hooks;
+use WpOrg\Requests\Requests;
+use WpOrg\Requests\Response;
 
 class SeafileAdapter
 {
-    /** @var array{Libraries: Library, Directories: Directory, Files: File, Client: Client}|null  */
-    private ?array $client = null;
-
-    /** @var array<string, DirectoryItem[]> */
+    /** @var array<string, stdClass[]> */
     private array $directory_cache = [];
 
-    private ?LibraryType $library = null;
+    /** the library as Seafile lists it: id, name... */
+    private ?stdClass $library = null;
 
     /**
      * SeafileAdapter constructor.
@@ -62,81 +58,82 @@ class SeafileAdapter
      */
     public static function request_api_key(string $server_uri, string $username, string $password): string
     {
-        $options = [
-            'http' => [
-                'header' => "Content-type: application/x-www-form-urlencoded\r\n",
-                'method' => 'POST',
-                'content' => http_build_query(['username' => $username, 'password' => $password])
-            ]
-        ];
-
-        $result = file_get_contents($server_uri . '/api2/auth-token/', false, stream_context_create($options));
-
-        if (!$result) {
+        $response = Requests::post(
+            rtrim($server_uri, '/') . '/api2/auth-token/',
+            [],
+            ['username' => $username, 'password' => $password],
+            Core::requests_options(['timeout' => 60])
+        );
+        if (!$response->success) {
             throw new Exception(T_("Could not authenticate with Seafile"));
         }
 
-        $token = json_decode($result);
-
-        return $token->token;
+        return json_decode($response->body)->token;
     }
 
-    // download a file, optionally limited to just enough to be able to read its metadata tags(currently 2MB)
-
-    public function download(DirectoryItem $file, bool $partial = false): string
+    /**
+     * The slash-separated path a stored virtual path stands for: library, then directory, then file name
+     */
+    public static function to_folder_path(string $file_path): string
     {
-        $dir  = (string) $file->dir;
-        $url  = ($this->client && $this->library instanceof \Seafile\Client\Type\Library) ? $this->throttle_check(fn() => $this->client['Files']->getDownloadUrl($this->library, $file, $dir)) : '';
-        $opts = $partial ? ['curl' => [CURLOPT_RANGE => '0-2097152']] : ['delay' => 0];
-
-        // grab a full 2 meg in case meta has image in it or something
-        $response = ($this->client) ? $this->throttle_check(fn() => $this->client['Client']->request('GET', $url, $opts)) : null;
-
-        $tempfilename = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . $file->name;
-
-        $tempfile = fopen($tempfilename, 'wb');
-
-        if ($tempfile && $response) {
-            fwrite($tempfile, (string) $response->getBody());
-            fclose($tempfile);
+        $split = explode('|', $file_path, 3);
+        if (count($split) < 3) {
+            return trim($file_path, '/');
         }
+
+        return implode('/', array_filter(
+            [trim($split[0], '/'), trim($split[1], '/'), trim($split[2], '/')],
+            static fn(string $part): bool => $part !== ''
+        ));
+    }
+
+    /**
+     * Downloads a file to the tmp dir; partial keeps its first 2 MB, enough for tags with embedded art
+     */
+    public function download(stdClass $file, bool $partial = false): string
+    {
+        $path    = implode('/', array_map(rawurlencode(...), explode('/', $file->dir . $file->name)));
+        $url     = json_decode($this->api('/api2/repos/' . $this->library?->id . '/file/?reuse=1&p=' . $path)->body);
+        $headers = [];
+        if ($partial) {
+            $headers['Range'] = 'bytes=0-2097152';
+        }
+
+        // a big file on a slow link takes what it takes, only a transfer stalled for a minute is dropped
+        $hooks = new Hooks();
+        $hooks->register('curl.before_send', static function ($handle): void {
+            curl_setopt_array($handle, [CURLOPT_TIMEOUT => 0, CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => 60]);
+        });
+
+        // a folder of its own keeps the file name, which tags fall back on, and two plays of one name apart
+        $folder = Core::get_tmp_dir() . DIRECTORY_SEPARATOR . uniqid('seafile-', true);
+        mkdir($folder);
+        $tempfilename = $folder . DIRECTORY_SEPARATOR . $file->name;
+        file_put_contents($tempfilename, $this->get((string) $url, $headers, ['hooks' => $hooks])->body);
 
         return $tempfilename;
     }
 
     /**
-     * run a function for all files in the Seafile library.
-     * the function receives a DirectoryItem and should return 1 if the file was added, 0 otherwise
-     * (https://github.com/rene-s/Seafile-PHP-SDK/blob/master/src/Type/DirectoryItem.php)
-     * Returns number added, or -1 on failure
-     * @param callable(DirectoryItem): int $func
+     * Runs $func on every file of the library and returns how many it added, -1 when prepare() has not run
+     * @param callable(stdClass): int $func
      */
-    public function for_all_files(callable $func, string $path = '/'): int
+    public function for_all_files(callable $func): int
     {
-        if ($this->client != null) {
-            $directoryItems = $this->get_cached_directory($path);
-
-            $count = 0;
-
-            if ($directoryItems !== null && $directoryItems !== []) {
-                foreach ($directoryItems as $item) {
-                    if ($item->type == 'dir') {
-                        $count += $this->for_all_files($func, $path . $item->name . '/');
-                    } elseif ($item->type == 'file') {
-                        $count += $func($item);
-                    }
-                }
-            }
-
-            return $count;
+        if (!$this->library instanceof stdClass) {
+            return -1;
         }
 
-        return -1;
+        $count = 0;
+        foreach ($this->list_directory('/', true) as $item) {
+            $count += $func($item);
+        }
+
+        return $count;
     }
 
-    // given a database-stored "virtual" path, return the path & filename
-
     /**
+     * Splits a virtual path stored in the database into the folder and the file name
      * @return array{
      *     path: string,
      *     filename: string
@@ -152,15 +149,11 @@ class SeafileAdapter
         ];
     }
 
-    public function get_file(string $path, string $name): ?DirectoryItem
+    public function get_file(string $path, string $name): ?stdClass
     {
-        $directory = $this->get_cached_directory($path);
-
-        if ($directory) {
-            foreach ($directory as $file) {
-                if ($file->name === $name) {
-                    return $file;
-                }
+        foreach ($this->get_cached_directory($path) ?? [] as $file) {
+            if ($file->name === $name) {
+                return $file;
             }
         }
 
@@ -175,66 +168,42 @@ class SeafileAdapter
         return 'Seafile server "' . $this->server . '", library "' . $this->library_name . '"';
     }
 
-    // create API client object & find library
-
     /**
-     * prepare
+     * Finds the library by name, once; false, with an error to show, when the server has no such library
      */
     public function prepare(): bool
     {
-        if ($this->client !== null) {
+        if ($this->library instanceof stdClass) {
             return true;
         }
 
         if (!$this->ready()) {
-            $this->client = null;
-
             return false;
         }
 
-        $client = new Client(
-            [
-                'base_uri' => $this->server,
-                'debug' => false,
-                'delay' => $this->call_delay,
-                'headers' => ['Authorization' => 'Token ' . $this->api_key]
-            ]
+        /** @var stdClass[] $libraries */
+        $libraries = json_decode($this->api('/api2/repos/')->body);
+        foreach ($libraries as $library) {
+            if ($library->name == $this->library_name) {
+                $this->library = $library;
+
+                return true;
+            }
+        }
+
+        AmpError::add(
+            'general',
+            sprintf(
+                T_('Could not find the Seafile library called "%s", no media was updated'),
+                $this->library_name
+            )
         );
 
-        $this->client = [
-            'Libraries' => new Library($client),
-            'Directories' => new Directory($client),
-            'Files' => new File($client),
-            'Client' => $client,
-        ];
-
-        // Get Library
-        /** @var LibraryType[] $libraries */
-        $libraries = $this->throttle_check(fn() => $this->client['Libraries']->getAll());
-
-        $matches = array_values(array_filter($libraries, fn($library) => $library->name == $this->library_name));
-
-        if ($matches === []) {
-            AmpError::add(
-                'general',
-                sprintf(
-                    T_('Could not find the Seafile library called "%s", no media was updated'),
-                    $this->library_name
-                )
-            );
-
-            return false;
-        }
-
-        $this->library = $matches[0];
-
-        return true;
+        return false;
     }
 
-    // do we have all the info we need?
-
     /**
-     * ready
+     * Whether the catalog has everything needed to reach the Seafile library
      */
     public function ready(): bool
     {
@@ -246,15 +215,49 @@ class SeafileAdapter
         );
     }
 
-    // given a given path & filename, return the "virtual" path string which will be stored in the database
-
-    public function to_virtual_path(DirectoryItem $file): string
+    /**
+     * The "library|/folder/|name" path stored in the database for a Seafile file
+     */
+    public function to_virtual_path(stdClass $file): string
     {
         return ($this->library->name ?? '') . '|' . $file->dir . '|' . $file->name;
     }
 
     /**
-     * @return DirectoryItem[]|null
+     * GETs a path of the Seafile api, waiting the configured delay first
+     */
+    private function api(string $path): Response
+    {
+        usleep((int) $this->call_delay * 1000);
+
+        return $this->get(rtrim((string) $this->server, '/') . $path, ['Authorization' => 'Token ' . $this->api_key]);
+    }
+
+    /**
+     * GETs a url; a throttled call waits the seconds Seafile asks and retries, any other error status throws
+     * @param array<string, string> $headers
+     * @param array<string, mixed> $options
+     */
+    private function get(string $url, array $headers = [], array $options = []): Response
+    {
+        while (true) {
+            $response = Requests::get($url, $headers, Core::requests_options($options + ['timeout' => 60]));
+            if ($response->status_code !== 429) {
+                $response->throw_for_status();
+
+                return $response;
+            }
+
+            preg_match('/(\d+) sec/', (string) (json_decode($response->body)->detail ?? ''), $matches);
+            $secs = (int) ($matches[1] ?? 0);
+
+            debug_event('SeafileAdapter', sprintf('Throttled by Seafile, waiting %d seconds.', $secs), 5);
+            sleep($secs + 1);
+        }
+    }
+
+    /**
+     * @return stdClass[]|null
      */
     private function get_cached_directory(string $path): ?array
     {
@@ -268,50 +271,42 @@ class SeafileAdapter
             return null;
         }
 
-        if (!$this->client || !$this->library instanceof \Seafile\Client\Type\Library) {
+        if (!$this->library instanceof stdClass) {
             return null;
         }
 
         try {
-            /** @var DirectoryItem[] $directory */
-            $directory                    = $this->throttle_check(fn() => $this->client['Directories']->getAll($this->library, $path));
-            $this->directory_cache[$path] = $directory;
-
-            return $directory;
-        } catch (ClientException $clientException) {
-            if ($clientException->getResponse()->getStatusCode() == 404) {
-                unset($this->directory_cache[$path]);
-
+            $directory = $this->list_directory($path);
+        } catch (HttpException $httpException) {
+            if ($httpException->getCode() === 404) {
                 return null;
             }
 
-            throw $clientException;
+            throw $httpException;
         }
+
+        $this->directory_cache[$path] = $directory;
+
+        return $directory;
     }
 
-    // run a function that hits the Seafile API, but catch throttling errors and retry
-
-    private function throttle_check(callable $func): mixed
+    /**
+     * The items of a folder, or every file under it when recursive, each with the folder it sits in as dir
+     * @return stdClass[]
+     */
+    private function list_directory(string $path, bool $recursive = false): array
     {
-        while (true) {
-            try {
-                return $func();
-            } catch (ClientException $error) {
-                if ($error->getResponse()->getStatusCode() !== 429) {
-                    throw $error;
-                }
-
-                $resp = $error->getResponse()->getBody();
-
-                $error = json_decode((string) $resp)->detail;
-
-                preg_match('/(\d+) sec/', (string) $error, $matches);
-
-                $secs = isset($matches[1]) ? (int) $matches[1] : 0;
-
-                debug_event('SeafileAdapter', sprintf('Throttled by Seafile, waiting %d seconds.', $secs), 5);
-                sleep($secs + 1);
-            }
+        $query = '?p=' . rawurlencode($path);
+        if ($recursive) {
+            $query .= '&recursive=1&t=f';
         }
+
+        $items = json_decode($this->api('/api/v2.1/repos/' . $this->library?->id . '/dir/' . $query)->body)->dirent_list;
+        foreach ($items as $item) {
+            // a recursive listing drops the trailing slash the stored virtual paths keep
+            $item->dir = rtrim((string) $item->parent_dir, '/') . '/';
+        }
+
+        return $items;
     }
 }

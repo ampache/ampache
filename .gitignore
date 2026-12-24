@@ -41,6 +41,7 @@ public/newclient
 public/jellyfin/.htaccess
 public/play/.htaccess
 public/rest/.htaccess
+public/rss/.htaccess
 public/templates/custom.css
 resources/images/material-symbols
 storage/

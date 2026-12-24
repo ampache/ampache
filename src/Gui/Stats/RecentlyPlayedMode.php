@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace Ampache\Gui\Stats;
 
+use Ampache\Config\AmpConfig;
+
 /**
  * Which of the three recently-played lists is being rendered.
  */
@@ -38,4 +40,16 @@ enum RecentlyPlayedMode
 
     /** songs only, with an rss link and a "More" link */
     case SONGS;
+
+    /**
+     * The played list `home_recently_played_all` asks for
+     */
+    public static function played(): self
+    {
+        if (AmpConfig::get('home_recently_played_all')) {
+            return self::ALL_TYPES;
+        }
+
+        return self::SONGS;
+    }
 }

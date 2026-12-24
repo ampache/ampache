@@ -26,6 +26,8 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Ajax;
 
 use Ampache\Module\Api\Ajax\Handler\AjaxHandlerInterface;
+use Ampache\Module\Api\Ajax\Handler\AlbumAjaxHandler;
+use Ampache\Module\Api\Ajax\Handler\ArtistAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\BrowseAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\CatalogAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\CollectionAjaxHandler;
@@ -35,6 +37,7 @@ use Ampache\Module\Api\Ajax\Handler\IndexAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\LocalPlayAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\PlayerAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\PlaylistAjaxHandler;
+use Ampache\Module\Api\Ajax\Handler\PlayQueueAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\PodcastAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\RandomAjaxHandler;
 use Ampache\Module\Api\Ajax\Handler\SearchAjaxHandler;
@@ -52,12 +55,15 @@ final readonly class AjaxApplication implements ApiApplicationInterface
 {
     /** @var array<string, class-string> */
     private const array HANDLER_LIST = [
+        'album' => AlbumAjaxHandler::class,
+        'artist' => ArtistAjaxHandler::class,
         'browse' => BrowseAjaxHandler::class,
         'catalog' => CatalogAjaxHandler::class,
         'collection' => CollectionAjaxHandler::class,
         'democratic' => DemocraticPlaybackAjaxHandler::class,
         'index' => IndexAjaxHandler::class,
         'localplay' => LocalPlayAjaxHandler::class,
+        'play_queue' => PlayQueueAjaxHandler::class,
         'player' => PlayerAjaxHandler::class,
         'playlist' => PlaylistAjaxHandler::class,
         'podcast' => PodcastAjaxHandler::class,
@@ -68,6 +74,29 @@ final readonly class AjaxApplication implements ApiApplicationInterface
         'stream' => StreamAjaxHandler::class,
         'tag' => TagAjaxHandler::class,
         'user' => UserAjaxHandler::class,
+    ];
+
+    /** @var array<string, list<string>> actions that change state on a plain GET */
+    private const array MUTATING_ACTIONS = [
+        '' => [
+            'current_playlist', 'basket', 'browse_set_random', 'album_random', 'album_disk_random', 'folder_random',
+            'tag_random', 'artist_random', 'playlist_random', 'clear_all', 'set_rating', 'set_userflag',
+        ],
+        'album' => ['flip_state'],
+        'artist' => ['flip_state'],
+        'catalog' => ['flip_state'],
+        'collection' => ['delete_track', 'append_item'],
+        'democratic' => ['delete', 'delete_vote', 'add_vote', 'send_playlist', 'clear_playlist'],
+        'index' => ['add_wanted', 'remove_wanted', 'accept_wanted', 'ignore_wanted', 'restore_wanted', 'delete_play', 'ignore_update'],
+        'localplay' => ['set_instance', 'delete_instance', 'delete_track', 'command', 'repeat', 'random'],
+        'play_queue' => ['rename', 'delete', 'remove_item'],
+        'player' => ['save_queue', 'broadcast', 'unbroadcast'],
+        'playlist' => ['delete_track', 'append_item'],
+        'random' => ['song', 'album', 'artist', 'playlist'],
+        'song' => ['flip_state'],
+        'stats' => ['geolocation', 'delete_play', 'delete_skip'],
+        'tag' => ['delete'],
+        'user' => ['flip_follow'],
     ];
 
     public function __construct(
@@ -85,6 +114,14 @@ final readonly class AjaxApplication implements ApiApplicationInterface
 
         $user = Core::get_global('user');
         if ($user === null) {
+            throw new AccessDeniedException();
+        }
+
+        $action = (string) ($_REQUEST['action'] ?? '');
+        if (
+            in_array($action, self::MUTATING_ACTIONS[(string) $page] ?? [], true)
+            && !check_http_referer()
+        ) {
             throw new AccessDeniedException();
         }
 

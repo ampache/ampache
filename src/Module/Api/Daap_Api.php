@@ -28,6 +28,7 @@ namespace Ampache\Module\Api;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Search;
+use Ampache\Module\Playback\StreamProxyInterface;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Dba;
@@ -35,7 +36,6 @@ use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\Tag;
-use CurlHandle;
 
 /**
  * DAAP Class
@@ -350,7 +350,7 @@ class Daap_Api
 
                     $params  = '';
                     $headers = apache_request_headers();
-                    $client  = $headers['User-Agent'];
+                    $client  = $headers['User-Agent'] ?? '';
                     if (!empty($client)) {
                         $client = urlencode(preg_replace('/[\s\/]/', '_', $client));
                         $params .= '&client=' . $client;
@@ -358,9 +358,15 @@ class Daap_Api
                     $params .= '&transcode_to=' . $type;
                     $className = ObjectTypeToClassNameMapper::map('song');
                     /** @var Song $media */
-                    $media = new $className($object_id);
-                    $url   = $media->play_url($params, 'api', true, -1);
-                    self::follow_stream($url);
+                    $media      = new $className($object_id);
+                    $url        = $media->play_url($params, 'api', true, -1);
+                    $reqheaders = ['User-Agent: ' . urlencode((string) preg_replace('/[\s\/]+/', '_', $headers['User-Agent'] ?? ''))];
+                    if (array_key_exists('Range', $headers)) {
+                        $reqheaders[] = 'Range: ' . $headers['Range'];
+                    }
+
+                    global $dic; // @todo remove after refactoring
+                    $dic->get(StreamProxyInterface::class)->relay($url, $reqheaders);
 
                     return false;
                 }
@@ -418,47 +424,6 @@ class Daap_Api
     }
 
     /**
-     * follow_stream
-     */
-    public static function follow_stream(string $url): void
-    {
-        set_time_limit(0);
-        ob_end_clean();
-        if (function_exists('curl_version')) {
-            $headers      = apache_request_headers();
-            $reqheaders   = [];
-            $reqheaders[] = "User-Agent: " . urlencode(preg_replace('/[\s\/]+/', '_', $headers['User-Agent']));
-            if (array_key_exists('Range', $headers)) {
-                $reqheaders[] = "Range: " . $headers['Range'];
-            }
-            // Curl support, we stream transparently to avoid redirect. Redirect can fail on few clients
-            $curl = curl_init($url);
-            if ($curl) {
-                curl_setopt_array(
-                    $curl,
-                    [
-                        CURLOPT_HTTPHEADER => $reqheaders,
-                        CURLOPT_HEADER => false,
-                        CURLOPT_RETURNTRANSFER => false,
-                        CURLOPT_FOLLOWLOCATION => true,
-                        CURLOPT_WRITEFUNCTION => self::output_body(...),
-                        CURLOPT_HEADERFUNCTION => self::output_header(...),
-                        // Ignore invalid certificate
-                        // Default trusted chain is crap anyway and currently no custom CA option
-                        CURLOPT_SSL_VERIFYPEER => false,
-                        CURLOPT_SSL_VERIFYHOST => 0,
-                        CURLOPT_TIMEOUT => 0
-                    ]
-                );
-                curl_exec($curl);
-            }
-        } else {
-            // Stream media using http redirect if no curl support
-            header("Location: " . $url);
-        }
-    }
-
-    /**
      * login
      * @param array<mixed> $input
      */
@@ -471,7 +436,7 @@ class Daap_Api
         // Create a new daap session
         $sql = "INSERT INTO `daap_session` (`creationdate`) VALUES (?)";
         Dba::write($sql, [time()]);
-        $sid = Dba::insert_id();
+        $sid = (int) Dba::insert_id();
 
         $output = self::_tlv('dmap.status', 200);
         $output .= self::_tlv('dmap.sessionid', $sid);
@@ -491,35 +456,10 @@ class Daap_Api
         }
 
         $sql = "DELETE FROM `daap_session` WHERE `id` = ?;";
-        Dba::write($sql, [$input['session-id']]);
+        Dba::write($sql, [Core::get_get('session-id')]);
 
         self::_setHeaders();
         header("HTTP/1.0 204 Logout Successful", true, 204);
-    }
-
-    public static function output_body(CurlHandle $curl, string $data): int
-    {
-        unset($curl);
-
-        echo $data;
-        ob_flush();
-
-        return strlen($data);
-    }
-
-    public static function output_header(CurlHandle $curl, string $header): int
-    {
-        unset($curl);
-
-        $rheader = trim($header);
-        $rhpart  = explode(':', $rheader);
-        if (!empty($rheader) && count($rhpart) > 1) {
-            if ($rhpart[0] != "Transfer-Encoding") {
-                header($rheader);
-            }
-        }
-
-        return strlen($header);
     }
 
     /**
@@ -633,13 +573,15 @@ class Daap_Api
         $pass          = AmpConfig::get('daap_pass');
         // DAAP password specified, need to authenticate the client
         if (!empty($pass)) {
-            $headers = apache_request_headers();
-            $auth    = $headers['Authorization'] ?? '';
+            $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+            if ($auth === '' && function_exists('apache_request_headers')) {
+                $auth = apache_request_headers()['Authorization'] ?? '';
+            }
             if (str_starts_with(strtolower((string) $auth), 'basic')) {
                 $decauth  = base64_decode(substr($auth, 6));
                 $userpass = explode(':', (string) $decauth);
                 if (count($userpass) == 2) {
-                    if ($userpass[1] == $pass) {
+                    if (hash_equals((string) $pass, $userpass[1])) {
                         $authenticated = true;
                     }
                 }
@@ -793,10 +735,8 @@ class Daap_Api
     {
         // Really?! PHP...
         // Need to split value into two 32-bit integer because php pack function doesn't support 64-bit integer...
-        $highMap = 0xffffffff00000000;
-        $lowMap  = 0x00000000ffffffff;
-        $higher  = ($value & $highMap) >> 32;
-        $lower   = $value & $lowMap;
+        $higher = ($value >> 32) & 0xffffffff;
+        $lower  = $value & 0xffffffff;
 
         return $tag . "\x00\x00\x00\x08" . pack("NN", $higher, $lower);
     }

@@ -1,4 +1,4 @@
-/* global jsAjaxServer, jsSaveTitle, jsWebPath, jsCancelTitle, jsAjaxUrl, dialog_buttons */
+/* global jsAjaxServer, jsSaveTitle, jsWebPath, jsCancelTitle, jsAjaxUrl, jsDialogFailed, dialog_buttons */
 
 /* vim:set softtabstop=4 shiftwidth=4 expandtab:
  *
@@ -426,7 +426,7 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
     $.when($.ajax(jsAjaxServer + "/ajax.server.php?page=tag&action=get_tag_map&type=" + edit_type), $.ajax(jsAjaxServer + "/ajax.server.php?page=tag&action=get_labels&type=" + edit_type), $.ajax(jsAjaxServer + "/ajax.server.php?page=tag&action=get_moods&type=" + edit_type)).then(function( a1, a2, a3 ) {
 
         if(a1[2].status !== 200 || a2[2].status !== 200 || a3[2].status !== 200){
-            displayNotification("Failed to open dialog", 5000);
+            displayNotification(jsDialogFailed, 5000);
         }
 
         var tag_choices;
@@ -448,6 +448,13 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
 
         parent.dialog_buttons = {};
         parent.dialog_buttons[jsSaveTitle] = function () {
+            var saveButton = $("#editdialog").dialog("widget").find(".ui-dialog-buttonpane button").first();
+            // a double click or a second Enter would save twice, so a save waits for the one already sent
+            if (saveButton.button("option", "disabled")) {
+                return;
+            }
+
+            saveButton.button("disable");
             $.ajax({
                 url: parent.saveUrl,
                 type: "POST",
@@ -483,6 +490,14 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
                     }
                 },
                 error(resp) {
+                    saveButton.button("enable");
+                    // a refused save says why, and the dialog stays open for the name to be changed
+                    if (resp.status === 409 && resp.responseText) {
+                        displayNotification(resp.responseText, 5000);
+
+                        return;
+                    }
+
                     $("#editdialog").dialog("close");
                 }
             });
@@ -504,6 +519,11 @@ export function showEditDialog(edit_type, edit_id, edit_form_id, edit_title, ref
             show: { effect: "fade", duration: 400 },
             open() {
                 loadDialogContent(this, parent.contentUrl, function() {
+                    // a form with several fields and no submit button ignores Enter (#1296)
+                    $("<button type=\"submit\" tabindex=\"-1\" aria-hidden=\"true\"></button>").css({
+                        position: "absolute", width: "1px", height: "1px",
+                        overflow: "hidden", clipPath: "inset(50%)"
+                    }).appendTo(parent.editFormId);
                     // pressing Enter in a field saves, instead of reloading the page and losing the edit
                     $(parent.editFormId).on("submit", function(e) {
                         e.preventDefault();
@@ -705,14 +725,9 @@ export function geolocate_user() {
 export function show_selected_license_link(license_select) {
     var license = $("#" + license_select + " option:selected");
     var link = license.attr("data-link");
-    if (typeof(link) !== "undefined") {
+    if (typeof(link) !== "undefined" && /^https?:\/\//i.test(link)) {
         window.open(link);
     }
-}
-
-// The ajax search escapes its labels for html, so an entity would otherwise be typed back into the field verbatim.
-function decodeSearchText(value) {
-    return $("<textarea>").html(value).text();
 }
 
 /**
@@ -747,9 +762,7 @@ export function parentSearch(key) {
                 xoutput: "json"
             }, function (data) {
                 response($.map(data || [], function (item) {
-                    var name = decodeSearchText(item.label);
-
-                    return { label: name, value: name, id: item.id };
+                    return { label: item.label, value: item.label, id: item.id };
                 }));
             });
         },
@@ -762,6 +775,13 @@ export function parentSearch(key) {
         },
         focus: function () {
             return false;
+        }
+    });
+
+    // Enter picks the highlighted suggestion but never saves, or a half-typed name becomes a new parent
+    search.on("keydown", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
         }
     });
 }

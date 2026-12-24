@@ -56,7 +56,7 @@ final class AdminAddUserCommand extends Command
 
     public function execute(
         string $username,
-    ): void {
+    ): int {
         $values     = $this->values();
         $interactor = $this->io();
 
@@ -89,7 +89,11 @@ final class AdminAddUserCommand extends Command
                 T_('User creation failed'),
                 true
             );
+
+            return 1;
         }
+
+        return 0;
     }
 
     #[Override]

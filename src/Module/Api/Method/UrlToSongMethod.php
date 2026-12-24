@@ -30,8 +30,11 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Playback\Stream_Url;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -42,13 +45,10 @@ final class UrlToSongMethod implements MethodInterface
 {
     public const string ACTION = 'url_to_song';
 
-    private ConfigContainerInterface $configContainer;
-
     public function __construct(
-        ConfigContainerInterface $configContainer,
-    ) {
-        $this->configContainer = $configContainer;
-    }
+        private readonly ConfigContainerInterface $configContainer,
+        private readonly ModelFactoryInterface $modelFactory,
+    ) {}
 
     /**
      * MINIMUM_API_VERSION=380001
@@ -75,7 +75,7 @@ final class UrlToSongMethod implements MethodInterface
     ): ResponseInterface {
         // the filter alias takes precedence over the documented url parameter
         $url = $input['filter'] ?? $input['url'] ?? null;
-        if ($url === null) {
+        if ($url === null || ($apiVersion < 8 && $url === '')) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'url')
             );
@@ -97,6 +97,12 @@ final class UrlToSongMethod implements MethodInterface
             );
 
             return $response;
+        }
+
+        // a disabled or catalog-filtered song is refused like an id that was never there
+        $song = $this->modelFactory->createSong((int) $urlData['id']);
+        if ($song->isNew() || !$song->isVisible($user) || !Catalog::has_access($song->getCatalogId(), $user->getId())) {
+            throw new ResultEmptyException((string) $urlData['id']);
         }
 
         $response->getBody()->write(

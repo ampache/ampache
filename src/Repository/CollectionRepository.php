@@ -25,8 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Repository;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\User;
@@ -35,6 +37,8 @@ use Psr\Log\LoggerInterface;
 
 final readonly class CollectionRepository implements CollectionRepositoryInterface
 {
+    use CatalogFilterSqlTrait;
+
     public function __construct(
         private DatabaseConnectionInterface $connection,
         private LoggerInterface $logger,
@@ -65,7 +69,7 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
 
         // A member whose object was deleted is dropped; the collection itself survives
         foreach (Collection::VALID_TYPES as $objectType) {
-            $table        = ($objectType === 'genre') ? 'tag' : $objectType;
+            $table        = Collection::normalizeType($objectType);
             $statements[] = [
                 sprintf(
                     'DELETE FROM `collection_map` WHERE `object_type` = ? AND `object_id` NOT IN (SELECT `id` FROM `%s`);',
@@ -83,7 +87,7 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
             try {
                 $this->connection->query($statement[0], $statement[1]);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement[0],
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -111,6 +115,7 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
     {
         $this->connection->query('DELETE FROM `collection_map` WHERE `collection` = ?;', [$collectionId]);
         $this->connection->query('DELETE FROM `collection` WHERE `id` = ?;', [$collectionId]);
+        $this->connection->query("DELETE FROM `playlist_folder_map` WHERE `object_type` = 'collection' AND `object_id` = ?;", [$collectionId]);
 
         $this->invalidate($collectionId);
     }
@@ -161,12 +166,34 @@ final readonly class CollectionRepository implements CollectionRepositoryInterfa
     /**
      * @return list<array{'id': int, 'object_id': int, 'object_type': string, 'track': int}>
      */
-    public function getItems(int $collectionId): array
+    public function getItems(int $collectionId, ?int $userId = null): array
     {
-        $result = $this->connection->query(
-            'SELECT `id`, `object_id`, `object_type`, `track` FROM `collection_map` WHERE `collection` = ? ORDER BY `track`, `id`;',
-            [$collectionId]
-        );
+        $sql    = 'SELECT `id`, `object_id`, `object_type`, `track` FROM `collection_map` WHERE `collection` = ?';
+        $params = [$collectionId];
+
+        // only a read on someone's behalf is filtered, renumbering has to see every member
+        if ($userId !== null && AmpConfig::get_bool('catalog_filter')) {
+            [$allowed, $allowedParams] = $this->allowedCatalogs($userId);
+
+            foreach (['album', 'album_disk', 'folder', 'live_stream', 'podcast', 'podcast_episode', 'song', 'video'] as $type) {
+                $sql .= sprintf(" AND (`object_type` != '%s' OR EXISTS (SELECT 1 FROM `%s` WHERE `%s`.`id` = `collection_map`.`object_id` AND `%s`.`catalog` IN (%s)))", $type, $type, $type, $type, $allowed);
+                $params = [...$params, ...$allowedParams];
+            }
+
+            $sql .= sprintf(" AND (`object_type` != 'artist' OR EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = 'artist' AND `catalog_map`.`object_id` = `collection_map`.`object_id` AND `catalog_map`.`catalog_id` IN (%s)))", $allowed);
+            $params = [...$params, ...$allowedParams];
+        }
+
+        if ($userId !== null) {
+            foreach (['album', 'album_disk', 'artist', 'song', 'video', 'podcast_episode'] as $type) {
+                $condition = WithdrawnFilter::conditionFor($type, '`collection_map`.`object_id`', $userId);
+                if ($condition !== '') {
+                    $sql .= sprintf(" AND (`object_type` != '%s' OR %s)", $type, $condition);
+                }
+            }
+        }
+
+        $result = $this->connection->query($sql . ' ORDER BY `track`, `id`;', $params);
 
         $items = [];
         while ($row = $result->fetch(PDO::FETCH_ASSOC)) {

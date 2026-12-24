@@ -46,10 +46,24 @@ final class AlbumDiskQuery implements QueryInterface
         'genre',
         'id',
         'like',
+        'mood',
         'no_genre',
         'no_tag',
         'not_like',
         'not_starts_with',
+        'flagged',
+        'flagged_by',
+        'flagged_gt',
+        'flagged_lt',
+        'rated_by',
+        'rated_gt',
+        'rated_lt',
+        'rated',
+        'played_by',
+        'played_days',
+        'played_gt',
+        'played_lt',
+        'played',
         'regex_match',
         'regex_not_match',
         'song_artist',
@@ -87,6 +101,10 @@ final class AlbumDiskQuery implements QueryInterface
         'name_year',
         'name',
         'original_year',
+        'play_count',
+        'play_date',
+        'flag_date',
+        'rating_avg',
         'rand',
         'rating',
         'release_status',
@@ -96,6 +114,7 @@ final class AlbumDiskQuery implements QueryInterface
         'time',
         'title',
         'total_count',
+        'total_skip',
         'user_flag_rating',
         'user_flag',
         'userflag',
@@ -144,6 +163,24 @@ final class AlbumDiskQuery implements QueryInterface
         $filter_sql = '';
         $query->set_join('LEFT', '`album`', '`album_disk`.`album_id`', '`album`.`id`', 10);
         switch ($filter) {
+            case 'flagged':
+            case 'flagged_by':
+            case 'flagged_gt':
+            case 'flagged_lt':
+            case 'rated':
+            case 'rated_by':
+            case 'rated_gt':
+            case 'rated_lt':
+                $filter_sql = ObjectActivityFilter::filter($query, $filter, $value, 'album_disk', 'album_disk');
+                break;
+            case 'played':
+            case 'played_by':
+            case 'played_days':
+            case 'played_gt':
+            case 'played_lt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'album_disk', 'album', '`album_disk`.`album_id`');
+                break;
             case 'enabled':
                 $filter_sql = " `album`.`enabled` = " . (int) $value . " AND ";
                 break;
@@ -159,16 +196,12 @@ final class AlbumDiskQuery implements QueryInterface
             case 'no_tag':
                 $filter_sql = " (`album`.`id` NOT IN (SELECT `object_id` FROM `tag_map` WHERE `object_type`='album')) AND ";
                 break;
+            case 'mood':
+                $filter_sql = TagMapFilter::all('mood_map', 'album', '`album`.`id`', $value);
+                break;
             case 'genre':
             case 'tag':
-                $query->set_join('LEFT', '`tag_map`', '`tag_map`.`object_id`', '`album`.`id`', 100);
-                $filter_sql = " `tag_map`.`object_type`='album' AND (";
-
-                foreach ($value as $tag_id) {
-                    $filter_sql .= "`tag_map`.`tag_id`='" . Dba::escape($tag_id) . "' AND ";
-                }
-
-                $filter_sql = rtrim($filter_sql, 'AND ') . ") AND ";
+                $filter_sql = TagMapFilter::all('tag_map', 'album', '`album`.`id`', $value);
                 break;
             case 'equal':
             case 'exact_match':
@@ -194,18 +227,16 @@ final class AlbumDiskQuery implements QueryInterface
 
                 break;
             case 'starts_with':
-                $query->set_join('LEFT', '`song`', '`album`.`id`', '`song`.`album`', 100);
                 $filter_sql = " `album`.`name` LIKE '" . Dba::escape($value) . "%' AND ";
                 if ($query->catalog !== 0) {
-                    $filter_sql .= "`song`.`catalog` = '" . $query->catalog . "' AND ";
+                    $filter_sql .= " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`catalog` = '" . $query->catalog . "') AND ";
                 }
 
                 break;
             case 'not_starts_with':
-                $query->set_join('LEFT', '`song`', '`album`.`id`', '`song`.`album`', 100);
                 $filter_sql = " `album`.`name` NOT LIKE '" . Dba::escape($value) . "%' AND ";
                 if ($query->catalog !== 0) {
-                    $filter_sql .= "`song`.`catalog` = '" . $query->catalog . "' AND ";
+                    $filter_sql .= " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`catalog` = '" . $query->catalog . "') AND ";
                 }
 
                 break;
@@ -217,29 +248,25 @@ final class AlbumDiskQuery implements QueryInterface
                 break;
             case 'album_artist':
                 $filter_sql = ($value == 0)
-                    ? " `album`.`id` NOT IN (SELECT `album_id` FROM `album_map` WHERE `album_map`.`object_id` = '" . Dba::escape($value) . "' AND `artist_map`.`object_type` = 'album') AND "
-                    : " `album`.`id` IN (SELECT `album_id` FROM `album_map` WHERE `album_map`.`object_id` = '" . Dba::escape($value) . "' AND `artist_map`.`object_type` = 'album') AND ";
+                    ? " `album`.`id` NOT IN (SELECT `album_id` FROM `album_map` WHERE `album_map`.`object_id` = '" . Dba::escape($value) . "' AND `album_map`.`object_type` = 'album') AND "
+                    : " `album`.`id` IN (SELECT `album_id` FROM `album_map` WHERE `album_map`.`object_id` = '" . Dba::escape($value) . "' AND `album_map`.`object_type` = 'album') AND ";
                 break;
             case 'song_artist':
                 $filter_sql = ($value == 0)
-                    ? " `album`.`id` NOT IN (SELECT `album_id` FROM `album_map` WHERE `album_map`.`object_id` = '" . Dba::escape($value) . "' AND `artist_map`.`object_type` = 'song') AND "
-                    : " `album`.`id` IN (SELECT `album_id` FROM `album_map` WHERE `album_map`.`object_id` = '" . Dba::escape($value) . "' AND `artist_map`.`object_type` = 'song') AND ";
+                    ? " `album`.`id` NOT IN (SELECT `album_id` FROM `album_map` WHERE `album_map`.`object_id` = '" . Dba::escape($value) . "' AND `album_map`.`object_type` = 'song') AND "
+                    : " `album`.`id` IN (SELECT `album_id` FROM `album_map` WHERE `album_map`.`object_id` = '" . Dba::escape($value) . "' AND `album_map`.`object_type` = 'song') AND ";
                 break;
             case 'add_lt':
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $filter_sql = " `song`.`addition_time` <= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`addition_time` <= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'add_gt':
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $filter_sql = " `song`.`addition_time` >= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`addition_time` >= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'update_lt':
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $filter_sql = " `song`.`update_time` <= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`update_time` <= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'update_gt':
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $filter_sql = " `song`.`update_time` >= '" . Dba::escape($value) . "' AND ";
+                $filter_sql = " `album`.`id` IN (SELECT `song`.`album` FROM `song` WHERE `song`.`update_time` >= '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog':
                 if ($value != 0) {
@@ -261,14 +288,7 @@ final class AlbumDiskQuery implements QueryInterface
                     : " `album_disk`.`id` IN (SELECT `object_id` FROM `rating` WHERE `object_type` = 'album_disk' AND `user` = " . (int) $query->user_id . " AND `rating` = '" . Dba::escape($value) . "') AND ";
                 break;
             case 'catalog_enabled':
-                $query->set_join('LEFT', '`catalog`', '`catalog`.`id`', '`album_disk`.`catalog`', 100);
-                $filter_sql = " `catalog`.`enabled` = '1' AND ";
-                break;
-            case 'unplayed':
-                if ((int) $value === 1) {
-                    $filter_sql = " `album_disk`.`total_count`='0' AND ";
-                }
-
+                $filter_sql = Catalog::id_list_filter('`album_disk`.`catalog`', Catalog::get_enabled_catalog_ids()) . ' AND ';
                 break;
         }
 
@@ -284,6 +304,15 @@ final class AlbumDiskQuery implements QueryInterface
     {
         $query->set_join('LEFT', '`album`', '`album_disk`.`album_id`', '`album`.`id`', 10);
         switch ($field) {
+            case 'flag_date':
+            case 'rating_avg':
+                $sql   = ObjectActivityFilter::sort($query, $field, 'album_disk', 'album_disk', $order);
+                $order = '';
+                break;
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'album_disk', 'album', '`album_disk`.`album_id`');
+                break;
             case 'name':
             case 'title':
                 $sql   = sprintf('`album`.`name` %s, `album_disk`.`disk`', $order);
@@ -297,15 +326,9 @@ final class AlbumDiskQuery implements QueryInterface
                 $order = '';
                 break;
             case 'generic_artist':
-                $sql = "`artist`.`name`";
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 100);
-                $query->set_join(
-                    'LEFT',
-                    '`artist`',
-                    'COALESCE(`album`.`album_artist`, `song`.`artist`)',
-                    '`artist`.`id`',
-                    100
-                );
+                // the album artist, or the first song artist by name, without joining every song of the disk
+                $sql = "COALESCE(`artist`.`name`, (SELECT MIN(`song_artist_sort`.`name`) FROM `song` AS `song_sort` INNER JOIN `artist` AS `song_artist_sort` ON `song_artist_sort`.`id` = `song_sort`.`artist` WHERE `song_sort`.`album` = `album`.`id`))";
+                $query->set_join('LEFT', '`artist`', '`album`.`album_artist`', '`artist`.`id`', 100);
                 break;
             case 'album_artist_album_sort':
                 $sql = sprintf('`artist`.`name` %s, ', $order);
@@ -345,9 +368,8 @@ final class AlbumDiskQuery implements QueryInterface
                 $query->set_join('LEFT', '`artist`', '`album`.`album_artist`', '`artist`.`id`', 100);
                 break;
             case 'artist':
-                $sql = "`artist`.`name`";
-                $query->set_join('LEFT', '`song`', '`song`.`album`', '`album`.`id`', 50);
-                $query->set_join('LEFT', '`artist`', '`song`.`artist`', '`artist`.`id`', 100);
+                // the first artist by name among the album's songs, without joining every song of the library
+                $sql = "(SELECT MIN(`song_artist_sort`.`name`) FROM `song` AS `song_sort` INNER JOIN `artist` AS `song_artist_sort` ON `song_artist_sort`.`id` = `song_sort`.`artist` WHERE `song_sort`.`album` = `album`.`id`)";
                 break;
             case 'rating':
                 $sql = sprintf('`rating`.`rating` %s, `rating`.`date`', $order);
@@ -380,6 +402,7 @@ final class AlbumDiskQuery implements QueryInterface
             case 'song_count':
             case 'time':
             case 'total_count':
+            case 'total_skip':
                 $sql   = sprintf('`album_disk`.`%s` %s, `album`.`name`, `album_disk`.`disk`', $field, $order);
                 $order = '';
                 break;

@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api5;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -94,7 +95,7 @@ final class PlaylistEdit5Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || Api::parameter_exists($input, ['filter']) !== true) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -124,6 +125,20 @@ final class PlaylistEdit5Method implements MethodInterface
             throw new AccessFailedException(
                 'Require: 100'
             );
+        }
+
+        // the type is a column enum, so anything else would reach the database
+        if (isset($input['type']) && !in_array($input['type'], ['private', 'public'], true)) {
+            throw new RequestParamMissingException(
+                sprintf('Bad Request: %s', 'type')
+            );
+        }
+
+        // every song must exist before a track is replaced, so a bad id cannot cost the list a track
+        foreach ($playlist_edit as $track => $song) {
+            if ($song > 0 && $track > 0 && $this->modelFactory->createSong((int) $song)->isNew()) {
+                throw new ResultEmptyException((string) $song, 'items');
+            }
         }
 
         $name  = $input['name'] ?? $playlist->name;

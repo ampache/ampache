@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 // edit_catalog.phtml -- rendered by Ampache\Gui\Admin\EditCatalogView
 
+use Ampache\Module\Util\ObjectTypeLabel;
 use Ampache\Module\Util\Ui;
 
 /** @var Ampache\Gui\Admin\EditCatalogView $this */
@@ -50,16 +51,26 @@ Ui::show_box_top($this->getTitle(), 'box box_edit_catalog'); ?>
         </tr>
         <tr>
             <td><?php echo T_('Catalog Media Type'); ?></td>
-            <td><?php echo $this->e(ucfirst((string) $catalog->gather_types)); ?></td>
+            <td><?php echo $this->e(ObjectTypeLabel::get((string) $catalog->gather_types)); ?></td>
         </tr>
         <tr>
             <td><?php echo T_('Filename Pattern'); ?></td>
-            <td><input type="text" name="rename_pattern" value="<?php echo $this->e($catalog->rename_pattern); ?>" /></td>
+            <td><input type="text" name="rename_pattern" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($catalog->rename_pattern); ?>" /></td>
         </tr>
         <tr>
             <td><?php echo T_('Folder Pattern'); ?>:<br /><?php echo T_("(no leading or ending '/')"); ?></td>
-            <td><input type="text" name="sort_pattern" value="<?php echo $this->e($catalog->sort_pattern); ?>" /></td>
+            <td><input type="text" name="sort_pattern" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($catalog->sort_pattern); ?>" /></td>
         </tr>
+        <?php if ($this->isRemote()) { ?>
+        <tr>
+            <td><?php echo T_('Username'); ?></td>
+            <td><input type="text" name="username" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getRemoteUsername()); ?>" /></td>
+        </tr>
+        <tr>
+            <td><?php echo T_('Password'); ?></td>
+            <td><input type="password" name="password" autocomplete="new-password" value="" /></td>
+        </tr>
+        <?php } ?>
     </table>
     <div class="formValidation">
         <input type="hidden" name="catalog_id" value="<?php echo $this->e($catalog->id); ?>" />

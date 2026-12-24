@@ -204,7 +204,8 @@ class WebPlayer
 
         //debug_event(self::class, "get_media_js_param: " . print_r($json, true), 3);
 
-        return json_encode($json) ?: '';
+        // the object sits inside a script block, where a `<` in a title would be read as html
+        return json_encode($json, JSON_HEX_TAG) ?: '';
     }
 
     /**
@@ -246,10 +247,10 @@ class WebPlayer
             ? Stream::get_transcode_format($file_type, null, 'webplayer', $urlinfo['type']) ?? $file_type
             : $file_type;
 
-        if ($urlinfo['type'] == 'song' || $urlinfo['type'] == 'podcast_episode') {
-            if (in_array($types['real'], ["ogg", "opus", "opus_rg", "opus_car"], true)) {
+        if (in_array($urlinfo['type'], ['song', 'podcast_episode', 'live_stream'], true)) {
+            if (in_array($types['real'], ["ogg", "vorbis", "opus", "opus_rg", "opus_car"], true)) {
                 $types['player'] = "oga";
-            } elseif ($types['real'] == "mp4") {
+            } elseif (in_array($types['real'], ["mp4", "aac"], true)) {
                 $types['player'] = "m4a";
             } elseif ($types['real'] == "mp3_rg" || $types['real'] == "mp3_car") {
                 $types['player'] = "mp3";

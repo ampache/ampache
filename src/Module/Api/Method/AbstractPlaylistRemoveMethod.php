@@ -25,10 +25,12 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -104,13 +106,20 @@ abstract class AbstractPlaylistRemoveMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
         }
 
         $playlist = $this->modelFactory->createPlaylist((int) $input['filter']);
+        // API5 and API6 answer a missing playlist as an access failure
+        if ($playlist->isNew()) {
+            throw ($apiVersion < 8)
+                ? new AccessFailedException(sprintf('Require: %s', AccessLevelEnum::ADMIN->value))
+                : new ResultEmptyException((string) $input['filter']);
+        }
+
         if (!$playlist->has_collaborate($user)) {
             throw new AccessFailedException(
                 sprintf('Require: %s', AccessLevelEnum::ADMIN->value)
@@ -128,12 +137,13 @@ abstract class AbstractPlaylistRemoveMethod implements MethodInterface
         }
 
         if (array_key_exists(static::ITEM_KEY, $input)) {
-            $track = (int) scrub_in((string) $input[static::ITEM_KEY]);
-            if (!$this->hasItem($playlist, $track, $input)) {
+            $track      = (int) scrub_in((string) $input[static::ITEM_KEY]);
+            $objectType = $this->objectType($input);
+            if (!$playlist->has_item($track, null, $objectType)) {
                 return $this->writeNotFound($response, $output, $apiVersion, 'song');
             }
 
-            $playlist->delete_song($track);
+            $playlist->delete_song($track, $objectType);
 
             return $this->writeRemoved($response, $output, $apiVersion, $playlist);
         }
@@ -149,17 +159,19 @@ abstract class AbstractPlaylistRemoveMethod implements MethodInterface
             return $this->writeRemoved($response, $output, $apiVersion, $playlist);
         }
 
-        return $response;
+        throw new RequestParamMissingException(
+            sprintf('Bad Request: %s', static::ITEM_KEY)
+        );
     }
 
     /**
-     * Whether the playlist holds the item; the newer method also matches on the object type
+     * The type of the item to remove; only the newer method lets the caller name it
      *
      * @param array<string, mixed> $input
      */
-    protected function hasItem(Playlist $playlist, int $track, array $input): bool
+    protected function objectType(array $input): string
     {
-        return $playlist->has_item($track);
+        return 'song';
     }
 
     private function writeNotFound(

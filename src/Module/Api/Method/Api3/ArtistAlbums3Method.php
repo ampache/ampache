@@ -69,7 +69,7 @@ final class ArtistAlbums3Method implements MethodInterface
     ): ResponseInterface {
         $artist  = new Artist((int) $input['filter']);
         $results = [];
-        if ($artist->isNew() === false) {
+        if ($artist->isNew() === false && $artist->isShownTo($user)) {
             $results = $this->albumRepository->getAlbumByArtist($artist->id);
         }
 

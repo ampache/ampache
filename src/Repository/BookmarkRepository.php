@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Repository;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
 use Ampache\Module\System\LegacyLogger;
@@ -36,6 +37,8 @@ use Psr\Log\LoggerInterface;
 
 final readonly class BookmarkRepository implements BookmarkRepositoryInterface
 {
+    use CatalogFilterSqlTrait;
+
     public function __construct(
         private DatabaseConnectionInterface $connection,
         private LoggerInterface $logger,
@@ -63,7 +66,7 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
                     )
                 );
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -82,7 +85,7 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
         int $objectId,
         int $updateDate,
         bool $latestOnly,
-    ): void {
+    ): int {
         if ($latestOnly) {
             $this->connection->query(
                 'DELETE FROM `bookmark` WHERE `user` = ? AND `comment` = ? AND `object_type` = ? AND `object_id` = ?;',
@@ -94,6 +97,8 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
             'INSERT INTO `bookmark` (`user`, `position`, `comment`, `object_type`, `object_id`, `creation_date`, `update_date`) VALUES (?, ?, ?, ?, ?, ?, ?)',
             [$userId, $position, $comment, $objectType, $objectId, $updateDate, $updateDate]
         );
+
+        return $this->connection->getLastInsertedId();
     }
 
     public function delete(int $bookmarkId): void
@@ -125,9 +130,11 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
      */
     public function findIdsByBookmarkId(int $userId, int $bookmarkId): array
     {
+        [$filter, $filterParams] = $this->catalogFilter($userId);
+
         $result = $this->connection->query(
-            'SELECT `id` FROM `bookmark` WHERE `user` = ? AND `id` = ?;',
-            [$userId, $bookmarkId]
+            'SELECT `id` FROM `bookmark` WHERE `user` = ? AND `id` = ?' . $filter . ';',
+            [$userId, $bookmarkId, ...$filterParams]
         );
 
         $bookmarkIds = [];
@@ -152,6 +159,12 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
             $params[] = $comment;
         }
 
+        [$filter, $filterParams] = $this->catalogFilter($userId);
+        if ($filter !== '') {
+            $sql .= ltrim($filter) . ' ';
+            $params = [...$params, ...$filterParams];
+        }
+
         $result = $this->connection->query($sql . 'ORDER BY `update_date` DESC;', $params);
 
         $bookmarkIds = [];
@@ -167,11 +180,14 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
      */
     public function getByUser(User $user): array
     {
-        $ids = [];
+        $ids    = [];
+        $userId = $user->getId();
+
+        [$filter, $filterParams] = $this->catalogFilter($userId);
 
         $result = $this->connection->query(
-            'SELECT `id` FROM `bookmark` WHERE `user` = ?',
-            [$user->getId()]
+            'SELECT `id` FROM `bookmark` WHERE `user` = ?' . $filter,
+            [$userId, ...$filterParams]
         );
 
         while ($rowId = $result->fetchColumn()) {
@@ -186,13 +202,17 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
      */
     public function getByUserAndComment(User $user, string $comment): array
     {
-        $ids = [];
+        $ids    = [];
+        $userId = $user->getId();
+
+        [$filter, $filterParams] = $this->catalogFilter($userId);
 
         $result = $this->connection->query(
-            'SELECT `id` FROM `bookmark` WHERE `user` = ? AND `comment` = ?',
+            'SELECT `id` FROM `bookmark` WHERE `user` = ? AND `comment` = ?' . $filter,
             [
-                $user->getId(),
-                $comment
+                $userId,
+                $comment,
+                ...$filterParams
             ]
         );
 
@@ -276,5 +296,28 @@ final readonly class BookmarkRepository implements BookmarkRepositoryInterface
             'UPDATE `bookmark` SET `position` = ?, `comment` = ?, `update_date` = ? WHERE `id` = ?',
             [$position, $comment, $updateDate, $bookmarkId]
         );
+    }
+
+    /**
+     * A bookmark on media outside the user's catalogs is left out of what is read back.
+     *
+     * @return array{0: string, 1: list<int>} sql and its parameters
+     */
+    private function catalogFilter(int $userId): array
+    {
+        if (!AmpConfig::get_bool('catalog_filter')) {
+            return ['', []];
+        }
+
+        [$allowed, $allowedParams] = $this->allowedCatalogs($userId);
+
+        $clauses = [];
+        $params  = [];
+        foreach (['song', 'video', 'podcast_episode'] as $type) {
+            $clauses[] = sprintf("(`object_type` = '%s' AND EXISTS (SELECT 1 FROM `%s` WHERE `%s`.`id` = `bookmark`.`object_id` AND `%s`.`catalog` IN (%s)))", $type, $type, $type, $type, $allowed);
+            $params    = [...$params, ...$allowedParams];
+        }
+
+        return [' AND (' . implode(' OR ', $clauses) . ')', $params];
     }
 }

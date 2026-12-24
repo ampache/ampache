@@ -53,6 +53,17 @@ class AbstractFlagMethodTest extends MockeryTestCase
     private ConfigContainerInterface|MockInterface|null $configContainer;
 
     /**
+     * @return array<string, array{0: class-string<AbstractFlagMethod>, 1: int, 2: int, 3: string}>
+     */
+    public static function unreadableFlagProvider(): array
+    {
+        return [
+            'api6 reads it as true' => [Flag6Method::class, 6, ErrorCodeEnum::BAD_REQUEST, 'type'],
+            'api8 refuses it' => [Flag8Method::class, 8, ErrorCodeEnum::BAD_REQUEST, 'flag'],
+        ];
+    }
+
+    /**
      * Each version, with the name it reports the object id under and the alias it also accepts
      *
      * @return array<string, array{0: class-string<AbstractFlagMethod>, 1: int, 2: string, 3: string}>
@@ -125,6 +136,75 @@ class AbstractFlagMethodTest extends MockeryTestCase
     }
 
     /**
+     * `stream` is a flag type with no class behind it, so it answers like any other bad type
+     *
+     * @param class-string<AbstractFlagMethod> $className
+     */
+    #[DataProvider(methodName: 'versionProvider')]
+    public function testHandleRefusesATypeWithoutAClass(
+        string $className,
+        int $apiVersion,
+        string $filterKey,
+        string $alias,
+    ): void {
+        $response = $this->mock(ResponseInterface::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+
+        $this->mockRatingsEnabled();
+
+        $output->shouldReceive('error')
+            ->with($apiVersion, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: stream', AbstractFlagMethod::ACTION, 'type')
+            ->once()
+            ->andReturn('error-result');
+        $response->shouldReceive('getBody')->withNoArgs()->once()->andReturn($stream);
+        $stream->shouldReceive('write')->with('error-result')->once();
+
+        $this->createSubject($className)->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            [$filterKey => '1', 'type' => 'stream', 'flag' => 1, 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
+            $apiVersion
+        );
+    }
+
+    public function testHandleReportsTheFilterFirstInApi8(): void
+    {
+        $this->mockRatingsEnabled();
+
+        $this->expectException(RequestParamMissingException::class);
+        $this->expectExceptionMessage('Bad Request: filter');
+
+        $this->createSubject(Flag8Method::class)->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['flag' => 1, 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
+            8
+        );
+    }
+
+    public function testHandleReportsTheFirstMissingParameterInTheOriginalOrderBelowApi8(): void
+    {
+        $this->mockRatingsEnabled();
+
+        $this->expectException(RequestParamMissingException::class);
+        $this->expectExceptionMessage('Bad Request: type');
+
+        $this->createSubject(Flag6Method::class)->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['flag' => 1, 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
+            6
+        );
+    }
+
+    /**
      * @param class-string<AbstractFlagMethod> $className
      */
     #[DataProvider(methodName: 'versionProvider')]
@@ -185,6 +265,40 @@ class AbstractFlagMethodTest extends MockeryTestCase
             $output,
             ['type' => 'song', 'flag' => 1, 'api_format' => 'json', 'auth' => 'some-auth'],
             $user,
+            $apiVersion
+        );
+    }
+
+    /**
+     * @param class-string<AbstractFlagMethod> $className
+     */
+    #[DataProvider(methodName: 'unreadableFlagProvider')]
+    public function testHandleTreatsAnUnreadableFlagPerVersion(
+        string $className,
+        int $apiVersion,
+        int $code,
+        string $errorType,
+    ): void {
+        $response = $this->mock(ResponseInterface::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+
+        $this->mockRatingsEnabled();
+
+        // an unsupported type is only reached when the flag value was accepted
+        $output->shouldReceive('error')
+            ->with($apiVersion, $code, \Mockery::type('string'), AbstractFlagMethod::ACTION, $errorType)
+            ->once()
+            ->andReturn('error-result');
+        $response->shouldReceive('getBody')->withNoArgs()->once()->andReturn($stream);
+        $stream->shouldReceive('write')->with('error-result')->once();
+
+        $this->createSubject($className)->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['id' => '1', 'filter' => '1', 'type' => 'bogus', 'flag' => 'maybe', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
             $apiVersion
         );
     }

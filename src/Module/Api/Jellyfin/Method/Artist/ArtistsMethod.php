@@ -31,7 +31,7 @@ use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Statistics\Rating;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Statistics\Userflag;
 use Ampache\Repository\ArtistRepositoryInterface;
 use Ampache\Repository\Model\Artist;
@@ -47,6 +47,7 @@ final class ArtistsMethod implements JellyfinMethodInterface
     public function __construct(
         private readonly ArtistRepositoryInterface $artistRepository,
         private readonly JellyfinItemMapper $mapper,
+        private readonly StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     public function handle(ServerRequestInterface $request, ?User $user): JellyfinResponse
@@ -125,7 +126,7 @@ final class ArtistsMethod implements JellyfinMethodInterface
             'random' => ($fetchSize > 0)
                 ? $this->artistRepository->getRandom($user->getId(), $fetchSize)
                 : $this->shuffleArray(array_map(static fn(Artist $artist): int => $artist->id, Catalog::get_artists($catalogs))),
-            'newest' => Stats::get_newest('artist', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
+            'newest' => $this->statsListBuilder->newest('artist', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
         };
         $artistIds = $this->applyOrder($artistIds, $sort, $descending);
 
@@ -168,7 +169,7 @@ final class ArtistsMethod implements JellyfinMethodInterface
      */
     private function favoriteIds(string $type, User $user, int $fetchSize, ?string $sort, bool $descending): array
     {
-        $ids = Userflag::get_latest($type, $user, ($fetchSize > 0) ? $fetchSize : -1, 0, 0, 0, true);
+        $ids = $this->statsListBuilder->flagged($type, $user, ($fetchSize > 0) ? $fetchSize : -1, 0, 0, 0, true);
 
         return ($sort === 'random') ? $this->shuffleArray($ids) : $this->applyOrder($ids, 'newest', $descending);
     }

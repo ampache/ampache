@@ -25,18 +25,23 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api5;
 
+use Ampache\Gui\Preferences\PreferenceChoiceProviderInterface;
+use Ampache\Gui\Preferences\PreferenceSubject;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
+use Ampache\Module\Api\Method\PreferenceChoiceTrait;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 
@@ -48,11 +53,15 @@ use Psr\Http\Message\StreamFactoryInterface;
  */
 final class PreferenceEdit5Method implements MethodInterface
 {
+    use PreferenceChoiceTrait;
+
     public const string ACTION = 'preference_edit';
 
     public function __construct(
         private PrivilegeCheckerInterface $privilegeChecker,
         private StreamFactoryInterface $streamFactory,
+        private PreferenceChoiceProviderInterface $choiceProvider,
+        private UserRepositoryInterface $userRepository,
     ) {}
 
     /**
@@ -100,11 +109,38 @@ final class PreferenceEdit5Method implements MethodInterface
         }
 
         foreach (['filter', 'value'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || Api::parameter_exists($input, [$parameter]) !== true) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
             }
+        }
+
+        $pref_name = (string) $input['filter'];
+        $subject   = PreferenceSubject::ownPreferences($user);
+        if ($all) {
+            $subject = PreferenceSubject::serverPreferences($user);
+        }
+
+        [$value, $refused] = $this->listedValue(
+            $this->choiceProvider,
+            $this->userRepository,
+            $subject,
+            $pref_name,
+            (string) $input['value']
+        );
+        if ($refused !== null) {
+            return $response->withBody(
+                $this->streamFactory->createStream(
+                    $output->error(
+                        $apiVersion,
+                        ErrorCodeEnum::BAD_REQUEST,
+                        sprintf('Bad Request: %s', $refused),
+                        self::ACTION,
+                        'value'
+                    )
+                )
+            );
         }
 
         // fix preferences that are missing for user
@@ -115,7 +151,6 @@ final class PreferenceEdit5Method implements MethodInterface
             ? User::INTERNAL_SYSTEM_USER_ID
             : $user->id;
 
-        $pref_name  = (string) $input['filter'];
         $preference = Preference::get($pref_name, $user_id);
         if ($preference === []) {
             throw new ResultEmptyException(
@@ -123,7 +158,6 @@ final class PreferenceEdit5Method implements MethodInterface
             );
         }
 
-        $value = $input['value'];
         if (!Preference::update($pref_name, $user->id, $value, $all)) {
             return $response->withBody(
                 $this->streamFactory->createStream(

@@ -27,6 +27,7 @@ use Ampache\Module\System\Plugin\PluginRetrieverInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Playlist;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -47,6 +48,12 @@ class ShareCreatorTest extends TestCase
         $user->method('getId')
             ->willReturn($userId);
 
+        $song = $this->createMock(Song::class);
+        $song->method('isShownTo')
+            ->willReturn(true);
+        $this->modelFactory->method('createSong')
+            ->willReturn($song);
+
         $this->pluginRetriever->expects(static::once())
             ->method('retrieveByType')
             ->willReturnCallback(static function (): iterable {
@@ -60,12 +67,41 @@ class ShareCreatorTest extends TestCase
             true,
             true,
             7,
-            'some-secret',
+            'aB3xY9zQ',
             0,
             'Some description',
         );
 
         self::assertSame(0, $result);
+    }
+
+    public function testCreateRefusesASecretThatIsNotAlphanumeric(): void
+    {
+        $this->pluginRetriever->expects(static::never())
+            ->method('retrieveByType');
+
+        foreach (['"><script>', "'onfocus=x", 'a&b', 'a\\b', "a\nb"] as $secret) {
+            self::assertNull(
+                $this->subject->create($this->createMock(User::class), LibraryItemEnum::SONG, 42, true, true, 7, $secret),
+                $secret
+            );
+        }
+    }
+
+    public function testCreateRefusesASongTheSharerCannotSee(): void
+    {
+        $song = $this->createMock(Song::class);
+        $song->method('isShownTo')
+            ->willReturn(false);
+        $this->modelFactory->method('createSong')
+            ->willReturn($song);
+
+        $this->pluginRetriever->expects(static::never())
+            ->method('retrieveByType');
+
+        self::assertNull(
+            $this->subject->create($this->createMock(User::class), LibraryItemEnum::SONG, 42, true, true, 7, 'aB3xY9zQ')
+        );
     }
 
     public function testCreateReturnsNullForInvalidObjectType(): void

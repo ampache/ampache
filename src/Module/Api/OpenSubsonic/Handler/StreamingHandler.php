@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\OpenSubsonic\Handler;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Api\OpenSubsonic\OpenSubsonicResponseHandlerInterface;
 use Ampache\Module\Api\OpenSubsonic_Api;
 use Ampache\Module\Api\OpenSubsonic_Json_Data;
@@ -40,21 +41,25 @@ use Ampache\Module\System\Core;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\Folder;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Video;
-use CurlHandle;
 use WpOrg\Requests\Requests;
 
 final class StreamingHandler implements StreamingHandlerInterface
 {
+    use ArtVisibilityTrait;
+
     public function __construct(
         private readonly OpenSubsonicResponseHandlerInterface $responseHandler,
         private readonly OpenSubsonic_Json_Data $openSubsonicJsonData,
         private readonly OpenSubsonic_Xml_Data $openSubsonicXmlData,
         private readonly StreamProxyInterface $streamProxy,
+        private readonly ModelFactoryInterface $modelFactory,
     ) {}
 
     /**
@@ -81,7 +86,7 @@ final class StreamingHandler implements StreamingHandlerInterface
         $client = scrub_in((string) ($input['c'] ?? 'Subsonic'));
         $params = '&client=' . rawurlencode($client) . '&cache=1';
 
-        $this->follow_stream($object->play_url($params, 'api', function_exists('curl_version'), $user->id, $user->streamtoken));
+        $this->streamProxy->relay($object->play_url($params, 'api', function_exists('curl_version'), $user->id, $user->streamtoken));
     }
 
     /**
@@ -203,6 +208,20 @@ final class StreamingHandler implements StreamingHandlerInterface
             || empty($object_type)
         ) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+            return;
+        }
+
+        // a private list is answered like a missing one, its art would show what it holds
+        if (
+            in_array($object_type, ['playlist', 'search'], true)
+            && !$this->isListVisible($this->modelFactory, $object_type, $object_id, $user)
+        ) {
+            $this->responseHandler->errorOutput(
+                $input,
+                OpenSubsonic_Api::SSERROR_DATA_NOTFOUND,
+                __FUNCTION__
+            );
 
             return;
         }
@@ -498,7 +517,7 @@ final class StreamingHandler implements StreamingHandlerInterface
             $params .= '&frame=' . $offset;
         }
 
-        $this->follow_stream($media->play_url($params, 'api', function_exists('curl_version'), $user->id, $user->streamtoken));
+        $this->streamProxy->relay($media->play_url($params, 'api', function_exists('curl_version'), $user->id, $user->streamtoken));
     }
 
     /**
@@ -510,7 +529,6 @@ final class StreamingHandler implements StreamingHandlerInterface
      */
     public function hls(array $input, User $user): void
     {
-        unset($user);
         $sub_id = $this->responseHandler->checkParameter($input, 'id', __FUNCTION__);
         if ($sub_id === false) {
             return;
@@ -531,6 +549,13 @@ final class StreamingHandler implements StreamingHandlerInterface
         } elseif ($type === 'video') {
             $media['object_type'] = LibraryItemEnum::VIDEO;
         } else {
+            $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+            return;
+        }
+
+        $object = OpenSubsonic_Api::getAmpacheObject($sub_id);
+        if (!$object instanceof ShownItemInterface || !$object->isShownTo($user)) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;
@@ -598,78 +623,7 @@ final class StreamingHandler implements StreamingHandlerInterface
         // No scrobble for streams using open subsonic https://opensubsonic.github.io/docs/endpoints/stream/
         $params .= '&cache=1';
 
-        $this->follow_stream($object->play_url($params, 'api', function_exists('curl_version'), $user->id, $user->streamtoken));
-    }
-
-    private function follow_stream(string $url): void
-    {
-        set_time_limit(0);
-        ob_end_clean();
-        header("Access-Control-Allow-Origin: *");
-        if (function_exists('curl_version')) {
-            // Here, we use curl from the Ampache server to download data from
-            // the Ampache server, which can be a bit counter-intuitive.
-            // We use the curl `writefunction` and `headerfunction` callbacks
-            // to write the fetched data back to the open stream from the
-            // client.
-            // Curl support, we stream transparently to avoid redirect. Redirect can fail on few clients
-            debug_event(self::class, 'Stream proxy: ' . $url, 5);
-            $curl = curl_init($url);
-            if ($curl) {
-                curl_setopt_array(
-                    $curl,
-                    [
-                        CURLOPT_FAILONERROR => true,
-                        CURLOPT_HTTPHEADER => $this->streamProxy->getRequestHeaders(),
-                        CURLOPT_HEADER => false,
-                        CURLOPT_RETURNTRANSFER => false,
-                        CURLOPT_FOLLOWLOCATION => true,
-                        CURLOPT_WRITEFUNCTION => $this->output_body(...),
-                        CURLOPT_HEADERFUNCTION => $this->output_header(...),
-                        // Ignore invalid certificate
-                        // Default trusted chain is crap anyway and currently no custom CA option
-                        CURLOPT_SSL_VERIFYPEER => false,
-                        CURLOPT_SSL_VERIFYHOST => 0,
-                        CURLOPT_TIMEOUT => 0
-                    ]
-                );
-                if (curl_exec($curl) === false) {
-                    debug_event(self::class, 'Stream error: ' . curl_error($curl), 1);
-                }
-            }
-        } else {
-            // Stream media using http redirect if no curl support
-            // Bug fix for android clients looking for /rest/ in destination url
-            // Warning: external catalogs will not work!
-            $url = str_replace('/play/', '/rest/fake/', $url);
-            header("Location: " . $url);
-        }
-    }
-
-    private function output_body(CurlHandle $curl, string $data): int
-    {
-        unset($curl);
-
-        echo $data;
-        ob_flush();
-
-        return strlen($data);
-    }
-
-    private function output_header(CurlHandle $curl, string $header): int
-    {
-        $rheader = trim($header);
-        $rhpart  = explode(':', $rheader);
-        if (!empty($rheader) && count($rhpart) > 1) {
-            if ($rhpart[0] != "Transfer-Encoding") {
-                header($rheader);
-            }
-        } elseif (str_starts_with($header, "HTTP/")) {
-            // if $header starts with HTTP/ assume it's the status line
-            http_response_code(curl_getinfo($curl, CURLINFO_HTTP_CODE));
-        }
-
-        return strlen($header);
+        $this->streamProxy->relay($object->play_url($params, 'api', function_exists('curl_version'), $user->id, $user->streamtoken));
     }
 
     /**

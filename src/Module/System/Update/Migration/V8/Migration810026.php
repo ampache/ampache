@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Let the similar artists/songs lookup find its rows instead of scanning the whole table.
@@ -36,6 +37,15 @@ final class Migration810026 extends AbstractMigration
     protected array $changelog = [
         'Add an index on `recommendation_item`.`recommendation` for the similar artists/songs lookup',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 810026) {
+            return;
+        }
+
+        yield 'index recommendation_item.recommendation_item_recommendation_IDX' => 'ALTER TABLE `recommendation_item` ADD KEY `recommendation_item_recommendation_IDX` (`recommendation`);';
+    }
 
     public function migrate(): void
     {

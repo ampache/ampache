@@ -11,6 +11,9 @@ import * as Slideshow from './slideshow.js';
 import * as Symbols from './symbols.js';
 import * as Tools from './tools.js';
 
+// without this, every jQuery UI dialog titles its close button "Close" whatever the user's language
+$.ui.dialog.prototype.options.closeText = jsCloseTitle;
+
 Object.assign(window, Ajax);
 Object.assign(window, Base);
 Object.assign(window, Lyrics);

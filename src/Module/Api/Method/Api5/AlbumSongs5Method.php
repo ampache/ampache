@@ -25,11 +25,13 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api5;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\SongRepositoryInterface;
@@ -83,7 +85,7 @@ final class AlbumSongs5Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || Api::parameter_exists($input, ['filter']) !== true) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -92,7 +94,12 @@ final class AlbumSongs5Method implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $album = $this->modelFactory->createAlbum($objectId);
-        if ($album->isNew()) {
+        // a withdrawn or catalog-filtered album is refused like an id that was never there
+        if (
+            $album->isNew()
+            || !$album->isVisible($user)
+            || !Catalog::has_access($album->getCatalogId(), $user->getId())
+        ) {
             throw new ResultEmptyException((string) $objectId);
         }
 

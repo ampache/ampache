@@ -29,6 +29,7 @@ use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
@@ -83,7 +84,7 @@ final class AlbumSongs4Method implements MethodInterface
         }
 
         $album   = $this->modelFactory->createAlbum((int) ($input['filter'] ?? 0));
-        $results = ($album->isNew())
+        $results = ($album->isNew() || !$album->isVisible($user) || !Catalog::has_access($album->getCatalogId(), $user->getId()))
             ? []
             : $this->albumRepository->getSongs($album->id);
 

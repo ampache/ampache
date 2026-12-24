@@ -27,10 +27,7 @@ namespace Ampache\Module\Cli;
 
 use Ahc\Cli\Application;
 use Ahc\Cli\Input\Command;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\System\Core;
 use Ampache\Repository\Model\Song;
-use Ampache\Repository\Model\User;
 use Ampache\Repository\SongRepositoryInterface;
 use Override;
 
@@ -52,12 +49,6 @@ final class CleanupEnableDisabledCommand extends Command
         }
 
         $interactor = $this->io();
-
-        // The shared model setter gates on MANAGER access; the CLI runs as the privileged system user so elevate it
-        $user = Core::get_global('user');
-        if ($user instanceof User) {
-            $user->access = AccessLevelEnum::ADMIN->value;
-        }
 
         $count = 0;
         foreach ($this->songRepository->getDisabled() as $song) {

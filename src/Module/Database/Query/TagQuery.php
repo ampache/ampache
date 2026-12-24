@@ -39,6 +39,12 @@ final class TagQuery implements QueryInterface
         'like',
         'not_like',
         'not_starts_with',
+        'played_by',
+        'played_days',
+        'played_gt',
+        'played_lt',
+        'played',
+        'unplayed',
         'object_type',
         'regex_match',
         'regex_not_match',
@@ -51,6 +57,9 @@ final class TagQuery implements QueryInterface
 
     /** @var string[] $sorts */
     protected array $sorts = [
+        'play_count',
+        'play_date',
+        'addition_time',
         'genre',
         'id',
         'name',
@@ -107,6 +116,14 @@ final class TagQuery implements QueryInterface
     {
         $filter_sql = '';
         switch ($filter) {
+            case 'played':
+            case 'played_by':
+            case 'played_days':
+            case 'played_gt':
+            case 'played_lt':
+            case 'unplayed':
+                $filter_sql = PlayHistoryFilter::filter($query, $filter, $value, 'tag', 'tag');
+                break;
             case 'id':
                 $filter_sql = " `tag`.`id` IN (";
                 foreach ($value as $uid) {
@@ -168,6 +185,13 @@ final class TagQuery implements QueryInterface
     public function get_sql_sort(Query $query, ?string $field = null, ?string $order = null): string
     {
         switch ($field) {
+            case 'play_count':
+            case 'play_date':
+                $sql = PlayHistoryFilter::sort($query, $field, 'tag', 'tag');
+                break;
+            case 'addition_time':
+                $sql = "(SELECT MAX(`song`.`addition_time`) FROM `tag_map` INNER JOIN `song` ON `song`.`id` = `tag_map`.`object_id` WHERE `tag_map`.`tag_id` = `tag`.`id` AND `tag_map`.`object_type` = 'song')";
+                break;
             case 'id':
             case 'genre':
             case 'tag':

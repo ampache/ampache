@@ -73,7 +73,6 @@ class Catalog_remote extends Catalog
     public string $uri = '';
     public string $username;
     private int $count                 = 0;
-    private string $description        = 'Ampache Remote Catalog';
     private ?AmpacheApi $remote_handle = null;
 
     // new servers support pulling tags from VaInfo
@@ -131,9 +130,9 @@ class Catalog_remote extends Catalog
             return false;
         }
 
-        // refuses a uri naming the loopback interface, a private network or another address the server must not
-        // be made to request on an administrator's behalf; the same check runs again before every connection
-        if (!self::getUrlValidator()->isPublicHttpUrl($uri)) {
+        // refuses a uri naming the loopback interface, a metadata address or another reserved range; a lan host is allowed
+        // because the remote server is chosen by an administrator, and the same check runs again before every connection
+        if (!self::getUrlValidator()->isPublicHttpUrl($uri, true)) {
             AmpError::add('general', T_('Failed to connect to the remote server'));
 
             return false;
@@ -254,7 +253,7 @@ class Catalog_remote extends Catalog
                 ? Catalog::get_cache_path($row['id'], $this->getId(), $cache_path, $cache_target)
                 : null;
             if (in_array($file_target, [null, '', '0'], true)) {
-                debug_event('remote.catalog', 'Cache error: no target for ' . $row['id'], 5);
+                debug_event('remote.catalog', 'Cache error: no target for ' . $row['id'], 2);
                 continue;
             }
 
@@ -274,15 +273,15 @@ class Catalog_remote extends Catalog
                     ) {
                         debug_event('remote.catalog', 'Saved: ' . $row['id'] . ' to: {' . $file_target . '}', 5);
                     } else {
-                        debug_event('remote.catalog', 'Cache error: ' . $row['id'], 5);
+                        debug_event('remote.catalog', 'Cache error: ' . $row['id'], 2);
                     }
                 }
 
                 try {
                     // keep alive just in case
-                    $this->remote_handle->send_command(self::CMD_PING);
+                    $this->remote_handle?->send_command(self::CMD_PING);
                 } catch (Exception $error) {
-                    debug_event(self::class, 'PING error: ' . $error->getMessage(), 5);
+                    debug_event(self::class, 'PING error: ' . $error->getMessage(), 2);
 
                     return false;
                 }
@@ -472,7 +471,7 @@ class Catalog_remote extends Catalog
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Ampache Remote Catalog');
     }
 
     /**
@@ -649,7 +648,7 @@ class Catalog_remote extends Catalog
             'Scan starting on ' . $this->name,
             true
         );
-        debug_event('remote.catalog', 'Scan starting on ' . $this->name . ' (' . time() . ')', 5);
+        debug_event('remote.catalog', 'Scan starting on ' . $this->name . ' (' . time() . ')', 4);
 
         $this->count = self::getFolderRepository()->mapObjectsUnderCatalogRoot(
             'song',
@@ -666,7 +665,7 @@ class Catalog_remote extends Catalog
             sprintf('Scan finished, %d updated in ', $this->count) . $this->name,
             true
         );
-        debug_event('remote.catalog', sprintf('Scan finished, %d updated in ', $this->count) . $this->name, 5);
+        debug_event('remote.catalog', sprintf('Scan finished, %d updated in ', $this->count) . $this->name, 4);
 
         return $this->count;
     }
@@ -705,7 +704,7 @@ class Catalog_remote extends Catalog
 
         // the remote client below has no address policy of its own, so the check that ran at catalog creation
         // runs again here: the uri's dns answer isn't guaranteed to still be a public address at connect time
-        if (!self::getUrlValidator()->isPublicHttpUrl($this->uri)) {
+        if (!self::getUrlValidator()->isPublicHttpUrl($this->uri, true)) {
             debug_event('remote.catalog', 'Refusing to connect to ' . $this->uri, 1);
             if (defined('CLI')) {
                 echo T_('Failed to connect to the remote server') . "\n";
@@ -713,7 +712,7 @@ class Catalog_remote extends Catalog
 
             if (defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                 AmpError::add('general', T_('Failed to connect to the remote server'));
-                Ui::update_text(T_('There Was a Problem'), T_('Failed to connect to the remote server'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Failed to connect to the remote server'), 0);
             }
 
             $this->remote_handle = null;
@@ -733,7 +732,7 @@ class Catalog_remote extends Catalog
                     'api_format' => 'xml',
                     // the remote server may be older than this one and ApiHandler only rolls a version up, so 6 is the highest all of them answer
                     'server_version' => 6,
-                    'url_validator' => static fn(string $url): bool => self::getUrlValidator()->isPublicHttpUrl($url),
+                    'url_validator' => static fn(string $url): bool => self::getUrlValidator()->isPublicHttpUrl($url, true),
                 ]
             );
         } catch (Exception $exception) {
@@ -744,7 +743,7 @@ class Catalog_remote extends Catalog
 
             if (defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                 AmpError::add('general', $exception->getMessage());
-                Ui::update_text(T_('There Was a Problem'), $exception->getMessage(), 10000);
+                Ui::update_text(T_('There Was a Problem'), $exception->getMessage(), 0);
             }
 
             $this->remote_handle = null;
@@ -761,7 +760,7 @@ class Catalog_remote extends Catalog
 
             if (defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                 AmpError::add('general', T_('Failed to connect to the remote server'));
-                Ui::update_text(T_('There Was a Problem'), T_('Failed to connect to the remote server'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Failed to connect to the remote server'), 0);
             }
 
             $this->remote_handle = null;
@@ -1128,7 +1127,7 @@ class Catalog_remote extends Catalog
 
                         //debug_event('remote.catalog', 'DATA ' . print_r($data, true), 1);
                         if (empty($data['title']) || empty($data['artist']) || empty($data['album'])) {
-                            debug_event('remote.catalog', 'Skipping song with no title, artist or album: ' . $db_file, 5);
+                            debug_event('remote.catalog', 'Skipping song with no title, artist or album: ' . $db_file, 3);
 
                             continue;
                         }
@@ -1140,7 +1139,7 @@ class Catalog_remote extends Catalog
                                 debug_event('remote.catalog', 'Insert failed for ' . $old_url, 1);
                                 if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                                     /* HINT: Song Title */
-                                    AmpError::add('general', T_(sprintf('Unable to insert song - %s', $old_url)));
+                                    AmpError::add('general', sprintf(T_('Unable to insert song - %s'), $old_url));
                                     echo AmpError::display('general');
                                     flush();
                                 }
@@ -1176,7 +1175,7 @@ class Catalog_remote extends Catalog
                                 $current_song = new Song($song_id);
                                 $art          = new Art($current_song->album, 'album');
                                 if (!$art->has_db_info()) {
-                                    $art->insert_url((string) $song->art);
+                                    $art->insert_url((string) $song->art, false);
                                 }
                             }
                         }
@@ -1228,7 +1227,7 @@ class Catalog_remote extends Catalog
                         ) {
                             $art = new Art($artist_id, 'artist');
                             if (!$art->has_db_info()) {
-                                $art->insert_url((string) $artist->art);
+                                $art->insert_url((string) $artist->art, false);
                             }
                         }
                     }
@@ -1240,7 +1239,7 @@ class Catalog_remote extends Catalog
             }
         }
 
-        Ui::update_text(T_("Updated"), T_("Completed updating remote Catalog(s)."), 10000);
+        Ui::update_text(T_("Updated"), T_("Completed updating remote Catalog(s)."), 0);
 
         // Update the last update value based on the action
         if ($action === 'verify') {

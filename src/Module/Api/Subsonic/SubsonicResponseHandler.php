@@ -86,10 +86,7 @@ final class SubsonicResponseHandler implements SubsonicResponseHandlerInterface
      */
     public function jsonOutput(array $json): void
     {
-        $output = json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-        if (!$output) {
-            $output = json_encode($this->subsonicJsonData->addError(Subsonic_Api::SSERROR_GENERIC, 'system'), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '';
-        }
+        $output = $this->encode($json);
 
         header("Content-type: application/json; charset=" . AmpConfig::get('site_charset', 'UTF-8'));
         header("Access-Control-Allow-Origin: *");
@@ -98,10 +95,7 @@ final class SubsonicResponseHandler implements SubsonicResponseHandlerInterface
 
     public function jsonpOutput(array $json, string $callback): void
     {
-        $output = json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-        if ($output === false) {
-            $output = json_encode($this->subsonicJsonData->addError(Subsonic_Api::SSERROR_GENERIC, 'system'), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '';
-        }
+        $output = $this->encode($json);
 
         // the callback is echoed as javascript, so anything but a name lets a crafted link run script
         if (preg_match('/^[A-Za-z0-9_.]+$/', $callback) !== 1) {
@@ -169,5 +163,23 @@ final class SubsonicResponseHandler implements SubsonicResponseHandlerInterface
         header("Content-type: text/xml; charset=" . AmpConfig::get('site_charset', 'UTF-8'));
         header("Access-Control-Allow-Origin: *");
         echo $output;
+    }
+
+    /**
+     * A tag with broken UTF-8 becomes a replacement character instead of failing the whole response; anything else
+     * json_encode() refuses is logged, the client only ever sees a generic error.
+     *
+     * @param array<string, mixed> $json
+     */
+    private function encode(array $json): string
+    {
+        $output = json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($output !== false) {
+            return $output;
+        }
+
+        debug_event(self::class, 'json_encode failed: ' . json_last_error_msg(), 1);
+
+        return json_encode($this->subsonicJsonData->addError(Subsonic_Api::SSERROR_GENERIC, 'system'), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '';
     }
 }

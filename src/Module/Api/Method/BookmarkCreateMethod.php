@@ -27,12 +27,14 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\Bookmark;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -92,7 +94,7 @@ final class BookmarkCreateMethod implements MethodInterface
         int $apiVersion,
     ): ResponseInterface {
         foreach (['filter', 'type', 'position'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -100,7 +102,7 @@ final class BookmarkCreateMethod implements MethodInterface
         }
 
         $objectId = (int) $input['filter'];
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $position = (int) $input['position'];
         $comment  = (isset($input['client'])) ? scrub_in((string) $input['client']) : null;
         $time     = (isset($input['date'])) ? (int) $input['date'] : time();
@@ -136,6 +138,7 @@ final class BookmarkCreateMethod implements MethodInterface
         if (
             $item === null
             || $item->isNew()
+            || !Catalog::has_access($item->getCatalogId(), $user->getId())
         ) {
             throw new ResultEmptyException(
                 (string) $objectId
@@ -150,21 +153,11 @@ final class BookmarkCreateMethod implements MethodInterface
             'position' => $position,
         ];
 
-        // create it then retrieve it
-        Bookmark::create($object, $user->getId(), $time);
+        // return the bookmark that was just stored, not the newest one that matches
+        $bookmarkId = Bookmark::create($object, $user->getId(), $time);
 
-        $results = Bookmark::getBookmarks($object);
-        if ($results === []) {
-            $response->getBody()->write(
-                $output->writeEmpty($apiVersion, null)
-            );
-
-            return $response;
-        }
-
-        // only return the most recent bookmark
         $response->getBody()->write(
-            $output->bookmarks($apiVersion, array_slice($results, 0, 1), $input['auth'], $include, false)
+            $output->bookmarks($apiVersion, [$bookmarkId], $input['auth'], $include, false)
         );
 
         return $response;

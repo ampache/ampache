@@ -88,8 +88,8 @@ final class GetIndexes4Method implements MethodInterface
             return $response;
         }
 
-        $album_artist = ((string) $input['type'] == 'album_artist');
-        $type         = ($album_artist) ? 'artist' : (string) $input['type'];
+        $album_artist = (strtolower((string) $input['type']) == 'album_artist');
+        $type         = ($album_artist) ? 'artist' : strtolower((string) $input['type']);
 
         if (!AmpConfig::get('allow_video') && $type == 'video') {
             Api4::message('error', 'Access Denied: allow_video is not enabled.', '400', $input['api_format']);
@@ -128,6 +128,10 @@ final class GetIndexes4Method implements MethodInterface
             $browse->set_type('album_artist');
         } else {
             $browse->set_type($type);
+        }
+
+        if ($type === 'catalog') {
+            $browse->set_filter('user', $user->getId());
         }
 
         $browse->set_sort('name', 'ASC', false);

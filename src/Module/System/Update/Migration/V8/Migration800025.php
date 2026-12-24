@@ -26,6 +26,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Add a `subsonic_secret` column to the user table so Subsonic clients can use real token authentication. A Subsonic
@@ -44,6 +45,15 @@ final class Migration800025 extends AbstractMigration
     protected array $changelog = [
         'Add `subsonic_secret` to the `user` table to allow Subsonic token authentication without the api key',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800025) {
+            return;
+        }
+
+        yield 'column user.subsonic_secret' => "ALTER TABLE `user` ADD COLUMN `subsonic_secret` varchar(255) DEFAULT NULL;";
+    }
 
     public function migrate(): void
     {

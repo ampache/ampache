@@ -82,9 +82,9 @@ class CatalogRepositoryTest extends TestCase
 
         $this->connection->expects(static::once())
             ->method('query')
-            ->with('CREATE TABLE `catalog_dropbox` (`id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `apikey` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL, `getchunk` TINYINT(1) NOT NULL, `catalog_id` INT(11) NOT NULL) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            ->with('CREATE TABLE `catalog_dropbox` (`id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `apikey` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL, `secret` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL, `catalog_id` INT(11) NOT NULL) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
 
-        $this->subject->createSubTypeTable(CatalogTypeEnum::DROPBOX, ['apikey' => 'VARCHAR(255)', 'getchunk' => 'TINYINT(1)']);
+        $this->subject->createSubTypeTable(CatalogTypeEnum::DROPBOX, ['apikey' => 'VARCHAR(255)', 'secret' => 'VARCHAR(255)']);
     }
 
     public function testDeleteSubTypeRowNamesTheBackendsOwnTable(): void
@@ -381,6 +381,23 @@ class CatalogRepositoryTest extends TestCase
             );
 
         $this->subject->updateSettings(7, 'renamed', '%T', '%a');
+    }
+
+    public function testUpdateSubTypeValueRefusesAnUnknownColumn(): void
+    {
+        $this->connection->expects(static::never())->method('query');
+
+        $this->expectException(ValueError::class);
+        $this->subject->updateSubTypeValue(CatalogTypeEnum::DROPBOX, 7, 'id` = 1, `apikey', 'x');
+    }
+
+    public function testUpdateSubTypeValueWritesOneKnownColumn(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with('UPDATE `catalog_dropbox` SET `authtoken` = ? WHERE `catalog_id` = ?', ['token', 7]);
+
+        $this->subject->updateSubTypeValue(CatalogTypeEnum::DROPBOX, 7, 'authtoken', 'token');
     }
 
     protected function setUp(): void

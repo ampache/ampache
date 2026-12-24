@@ -46,6 +46,11 @@ interface TmpPlaylistRepositoryInterface
     public function addItems(int $playlistId, array $objectIds, string $objectType): void;
 
     /**
+     * Appends a random pick, which names what it picks from and is resolved to a song when it plays
+     */
+    public function addRandomItem(int $playlistId, string $randomType, int $objectId): void;
+
+    /**
      * Drops the queues whose session is gone, and any data rows left without a queue
      */
     public function collectGarbage(): void;
@@ -88,7 +93,7 @@ interface TmpPlaylistRepositoryInterface
     /**
      * Reads the items of a queue in order, optionally cut to the first `$limit` of them
      *
-     * @return list<array{object_type: string, id: int, object_id: int}>
+     * @return list<array{object_type: string, id: int, object_id: int, random_type: ?string}>
      */
     public function getItems(int $playlistId, int $limit = 0): array;
 

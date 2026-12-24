@@ -101,7 +101,10 @@ class AmpError
     public static function getErrorsFormatted(string $name): string
     {
         if (isset(self::$errors[$name])) {
-            return '<p class="alert alert-danger">' . T_(self::$errors[$name]) . '</p>';
+            // a message can name a file or a url, so only the breaks add() joins them with stay markup
+            $messages = array_map(scrub_out(...), explode("<br />\n", T_(self::$errors[$name])));
+
+            return '<p class="alert alert-danger">' . implode("<br />\n", $messages) . '</p>';
         }
 
         return '';

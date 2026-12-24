@@ -100,11 +100,12 @@ final class PageMeta
         }
 
         if ($meta->image !== '') {
-            // Both the direct route and its beautified `stream_beautiful_url` rewrite reach the same art
-            // handler, and only that handler can generate an svg placeholder a scraper cannot render.
-            $imagePath   = (string) parse_url($meta->image, PHP_URL_PATH);
-            $servedByArt = str_ends_with($imagePath, '/image.php') || str_contains($imagePath, '/play/art/');
-            $image       = ($servedByArt) ? $meta->image . '&nosvg=1' : $meta->image;
+            // only image.php can answer with an svg placeholder a scraper cannot render; a beautified
+            // /play/art/ url is handed out for stored art alone, and its rewrite drops any query anyway
+            $image = $meta->image;
+            if (str_ends_with((string) parse_url($image, PHP_URL_PATH), '/image.php')) {
+                $image .= '&nosvg=1';
+            }
 
             $out[] = '<meta property="og:image" content="' . $e($image) . '">';
             $out[] = '<meta name="twitter:card" content="' . (($meta->player !== null) ? 'player' : 'summary') . '">';

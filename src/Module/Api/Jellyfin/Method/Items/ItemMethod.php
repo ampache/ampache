@@ -30,7 +30,6 @@ use Ampache\Module\Api\Jellyfin\JellyfinItemMapper;
 use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\JellyfinUserView;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\Playlist;
@@ -86,7 +85,7 @@ final class ItemMethod implements JellyfinMethodInterface
     {
         $album = new Album($id);
 
-        return ($album->isNew() || !Catalog::has_access($album->getCatalogId(), $user->getId()))
+        return ($album->isNew() || !$album->isShownTo($user))
             ? null
             : $this->mapper->mapAlbum($album, $user);
     }
@@ -96,7 +95,7 @@ final class ItemMethod implements JellyfinMethodInterface
     {
         $artist = new Artist($id);
 
-        return ($artist->isNew() || !Catalog::has_access_to_artist($artist->getId(), $user->getId()))
+        return ($artist->isNew() || !$artist->isShownTo($user))
             ? null
             : $this->mapper->mapArtist($artist, $user, ['Overview']);
     }
@@ -137,7 +136,7 @@ final class ItemMethod implements JellyfinMethodInterface
     {
         $song = new Song($id);
 
-        return ($song->isNew() || !Catalog::has_access($song->getCatalogId(), $user->getId()))
+        return ($song->isNew() || !$song->isShownTo($user))
             ? null
             : $this->mapper->mapSong($song, $user, ['MediaSources']);
     }

@@ -106,12 +106,12 @@ final class Search5Method implements MethodInterface
     ): ResponseInterface {
         $this->advancedSearchMethod->checkRules($input);
 
-        $type = (isset($input['type'])) ? (string) $input['type'] : 'song';
+        $type = (isset($input['type'])) ? strtolower((string) $input['type']) : 'song';
 
         $this->advancedSearchMethod->checkType($type);
 
         // confirm the correct data
-        if (!in_array(strtolower($type), Search::VALID_TYPES)) {
+        if (!in_array(strtolower($type), Search::VALID_TYPES) || $type === 'folder') {
             return $response->withBody(
                 $this->streamFactory->createStream(
                     $output->error(

@@ -55,12 +55,10 @@ class User_Playlist extends database_object
             return;
         }
 
+        $this->user = $user_id;
         $client ??= $this->get_latest();
-        if (empty($client)) {
-            return;
-        }
 
-        $this->user   = $user_id;
+        // a user with no saved queue has an empty client, which matches no rows
         $this->client = substr($client, 0, 254);
     }
 
@@ -109,7 +107,7 @@ class User_Playlist extends database_object
     public function get_current_object(): array
     {
         $items   = [];
-        $results = $this->getUserPlaylistRepository()->getCurrentRow($this->user);
+        $results = $this->getUserPlaylistRepository()->getCurrentRow($this->user, $this->client);
         if ($results !== []) {
             return [
                 'object_type' => $results['object_type'],
@@ -177,7 +175,7 @@ class User_Playlist extends database_object
      */
     public function set_current_id(string $object_type, int $track, int $position): void
     {
-        $this->getUserPlaylistRepository()->setCurrentByTrack($this->user, $object_type, $track, $position);
+        $this->getUserPlaylistRepository()->setCurrentByTrack($this->user, $this->client, $object_type, $track, $position);
     }
 
     /**
@@ -186,7 +184,7 @@ class User_Playlist extends database_object
      */
     public function set_current_object(string $object_type, int $object_id, int $position): void
     {
-        $this->getUserPlaylistRepository()->setCurrentByObject($this->user, $object_type, $object_id, $position);
+        $this->getUserPlaylistRepository()->setCurrentByObject($this->user, $this->client, $object_type, $object_id, $position);
     }
 
     /**

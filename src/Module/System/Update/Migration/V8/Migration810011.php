@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Add `album`.`enabled` and `artist`.`enabled` so a release can be taken off the shelves without deleting it
@@ -40,6 +41,17 @@ final class Migration810011 extends AbstractMigration
     protected array $changelog = [
         'Add `album`.`enabled` and `artist`.`enabled`, so an album or artist can be withdrawn without deleting it',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 810011) {
+            return;
+        }
+
+        foreach (['album', 'artist'] as $table) {
+            yield 'column ' . $table . '.enabled' => sprintf('ALTER TABLE `%s` ADD COLUMN `enabled` tinyint(1) unsigned NOT NULL DEFAULT 1;', $table);
+        }
+    }
 
     public function migrate(): void
     {

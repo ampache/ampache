@@ -35,6 +35,16 @@ class RequestParserTest extends TestCase
     private LoggerInterface $logger;
     private RequestParser $subject;
 
+    // `x[]=` sends a list where a single value is expected
+    public function testAFieldSentAsAListReadsAsEmpty(): void
+    {
+        $_POST['snafu']    = ['a'];
+        $_REQUEST['snafu'] = ['a'];
+
+        self::assertSame('', $this->subject->getFromPost('snafu'));
+        self::assertSame('', $this->subject->getFromRequest('snafu'));
+    }
+
     /**
      * A token that survives its own use can be replayed, which is the whole point of having one.
      */
@@ -49,6 +59,37 @@ class RequestParserTest extends TestCase
         self::assertTrue($this->subject->verifyForm($formName));
         self::assertFalse($this->subject->verifyForm($formName), 'the second submit must be refused');
         self::assertArrayNotHasKey($sid, $_SESSION['forms']);
+    }
+
+    public function testAPeekedQueryTokenIsRefusedForTheWrongFormOrWhenExpiredOrMissing(): void
+    {
+        $sid = 'some-sid';
+
+        $_GET['form_validation'] = $sid;
+        $_SESSION['forms'][$sid] = ['name' => 'grant', 'expire' => time() + 3600];
+        self::assertFalse($this->subject->peekFormFromQuery('catalog_worker'), 'a token for another form is no use');
+
+        $_SESSION['forms'][$sid] = ['name' => 'catalog_worker', 'expire' => time() - 1];
+        self::assertFalse($this->subject->peekFormFromQuery('catalog_worker'));
+
+        unset($_GET['form_validation']);
+        self::assertFalse($this->subject->peekFormFromQuery('catalog_worker'));
+    }
+
+    /**
+     * A stream the browser reconnects resends the same url, so its token has to outlive being checked.
+     */
+    public function testAPeekedQueryTokenStaysValid(): void
+    {
+        $formName = 'catalog_worker';
+        $sid      = 'some-sid';
+
+        $_GET['form_validation'] = $sid;
+        $_SESSION['forms'][$sid] = ['name' => $formName, 'expire' => time() + 3600];
+
+        self::assertTrue($this->subject->peekFormFromQuery($formName));
+        self::assertTrue($this->subject->peekFormFromQuery($formName), 'a reconnect must still pass');
+        self::assertArrayHasKey($sid, $_SESSION['forms']);
     }
 
     /**
@@ -183,5 +224,10 @@ class RequestParserTest extends TestCase
         $this->subject = new RequestParser(
             $this->logger
         );
+    }
+
+    protected function tearDown(): void
+    {
+        unset($_POST['snafu'], $_REQUEST['snafu']);
     }
 }

@@ -41,12 +41,7 @@ final readonly class RequestParser implements RequestParserInterface
      */
     public function getFromPost(string $variable): string
     {
-        $variable = (string) ($_POST[$variable] ?? '');
-        if ($variable === '') {
-            return '';
-        }
-
-        return scrub_in($variable);
+        return $this->scrubValue($_POST[$variable] ?? '');
     }
 
     /**
@@ -54,12 +49,13 @@ final readonly class RequestParser implements RequestParserInterface
      */
     public function getFromRequest(string $variable): string
     {
-        $variable = (string) ($_REQUEST[$variable] ?? '');
-        if ($variable === '') {
-            return '';
-        }
+        return $this->scrubValue($_REQUEST[$variable] ?? '');
+    }
 
-        return scrub_in($variable);
+    #[Override]
+    public function peekFormFromQuery(string $formName): bool
+    {
+        return $this->consumeFormToken($formName, (string) ($_GET['form_validation'] ?? ''), false);
     }
 
     #[Override]
@@ -75,9 +71,9 @@ final readonly class RequestParser implements RequestParserInterface
     }
 
     /**
-     * Reads the token once, whatever carried it: a second read must never succeed
+     * Reads the token once unless told to keep it: a consumed token must never succeed a second time
      */
-    private function consumeFormToken(string $formName, string $sid): bool
+    private function consumeFormToken(string $formName, string $sid, bool $consume = true): bool
     {
         if (!isset($_SESSION['forms'][$sid])) {
             $this->logger->error(
@@ -95,7 +91,9 @@ final readonly class RequestParser implements RequestParserInterface
          * } $form
          */
         $form = $_SESSION['forms'][$sid];
-        unset($_SESSION['forms'][$sid]);
+        if ($consume) {
+            unset($_SESSION['forms'][$sid]);
+        }
 
         if ($form['name'] === $formName) {
             $this->logger->debug(
@@ -122,5 +120,22 @@ final readonly class RequestParser implements RequestParserInterface
         );
 
         return false;
+    }
+
+    /**
+     * A field sent as a list (`x[]=`) is not the single value asked for, so it reads as empty
+     */
+    private function scrubValue(mixed $value): string
+    {
+        if (is_array($value)) {
+            return '';
+        }
+
+        $value = (string) $value;
+        if ($value === '') {
+            return '';
+        }
+
+        return scrub_in($value);
     }
 }

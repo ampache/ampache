@@ -459,6 +459,38 @@
           },
           "catalog": {
             "type": "string"
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "last_played": {
+            "type": "string",
+            "nullable": true
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
+          "original_year": {
+            "type": "integer"
+          },
+          "release_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "catalog_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -480,7 +512,16 @@
           "averagerating",
           "mbid",
           "mbid_group",
-          "catalog"
+          "catalog",
+          "addition_time",
+          "last_played",
+          "playcount",
+          "skipcount",
+          "original_year",
+          "release_status",
+          "barcode",
+          "catalog_number",
+          "version"
         ],
         "additionalProperties": true
       },
@@ -686,6 +727,15 @@
             "type": "number",
             "nullable": true
           },
+          "addition_time": {
+            "type": "integer"
+          },
+          "update_time": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
           "metadata": {
             "type": "object",
             "additionalProperties": {
@@ -741,7 +791,10 @@
           "replaygain_track_gain",
           "replaygain_track_peak",
           "r128_album_gain",
-          "r128_track_gain"
+          "r128_track_gain",
+          "addition_time",
+          "update_time",
+          "skipcount"
         ],
         "additionalProperties": true
       },
@@ -868,6 +921,18 @@
           "placeformed": {
             "type": "string",
             "nullable": true
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "last_update": {
+            "type": "integer"
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
           }
         },
         "required": [
@@ -889,7 +954,11 @@
           "summary",
           "time",
           "yearformed",
-          "placeformed"
+          "placeformed",
+          "addition_time",
+          "last_update",
+          "playcount",
+          "skipcount"
         ],
         "additionalProperties": true
       },
@@ -983,6 +1052,27 @@
           },
           "user": {
             "type": "string"
+          },
+          "creation_date": {
+            "type": "integer"
+          },
+          "mbid": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "art": {
+            "type": "string",
+            "nullable": true
+          },
+          "has_art": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -995,7 +1085,13 @@
           "category",
           "email",
           "website",
-          "user"
+          "user",
+          "creation_date",
+          "mbid",
+          "country",
+          "active",
+          "art",
+          "has_art"
         ],
         "additionalProperties": true
       },
@@ -1023,6 +1119,13 @@
           "site_url": {
             "type": "string",
             "nullable": true
+          },
+          "art": {
+            "type": "string",
+            "nullable": true
+          },
+          "has_art": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1031,7 +1134,9 @@
           "url",
           "codec",
           "catalog",
-          "site_url"
+          "site_url",
+          "art",
+          "has_art"
         ],
         "additionalProperties": true
       },
@@ -1111,6 +1216,9 @@
             "type": "string",
             "nullable": true
           },
+          "creation_date": {
+            "type": "integer"
+          },
           "last_update": {
             "type": "integer",
             "nullable": true
@@ -1140,6 +1248,7 @@
           "rating",
           "averagerating",
           "md5",
+          "creation_date",
           "last_update",
           "time"
         ],
@@ -1272,6 +1381,19 @@
           },
           "played": {
             "type": "string"
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "update_time": {
+            "type": "integer"
+          },
+          "guid": {
+            "type": "string",
+            "nullable": true
+          },
+          "skipcount": {
+            "type": "integer"
           }
         },
         "required": [
@@ -1307,7 +1429,11 @@
           "averagerating",
           "playcount",
           "last_played",
-          "played"
+          "played",
+          "addition_time",
+          "update_time",
+          "guid",
+          "skipcount"
         ],
         "additionalProperties": true
       },
@@ -1369,6 +1495,15 @@
           "catalog": {
             "type": "string"
           },
+          "episodecount": {
+            "type": "integer"
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
           "podcast_episode": {
             "type": "array",
             "items": {
@@ -1394,6 +1529,9 @@
           "rating",
           "averagerating",
           "catalog",
+          "episodecount",
+          "playcount",
+          "skipcount",
           "podcast_episode"
         ],
         "additionalProperties": true
@@ -1452,6 +1590,18 @@
           "playcount": {
             "type": "integer"
           },
+          "addition_time": {
+            "type": "integer"
+          },
+          "update_time": {
+            "type": "integer"
+          },
+          "release_date": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
           "last_played": {
             "type": "string",
             "nullable": true
@@ -1475,6 +1625,10 @@
           "rating",
           "averagerating",
           "playcount",
+          "addition_time",
+          "update_time",
+          "release_date",
+          "skipcount",
           "last_played",
           "catalog"
         ],
@@ -2075,6 +2229,12 @@
       "UsersResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "user": {
             "type": "array",
             "items": {
@@ -2083,6 +2243,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "user"
         ],
         "additionalProperties": true
@@ -2660,6 +2822,12 @@
       "NowPlayingResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "now_playing": {
             "type": "array",
             "items": {
@@ -2668,6 +2836,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "now_playing"
         ],
         "additionalProperties": true
@@ -2675,6 +2845,12 @@
       "TimelineResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "activity": {
             "type": "array",
             "items": {
@@ -2683,6 +2859,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "activity"
         ],
         "additionalProperties": true
@@ -2690,6 +2868,12 @@
       "ShoutsResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "shout": {
             "type": "array",
             "items": {
@@ -2698,6 +2882,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "shout"
         ],
         "additionalProperties": true
@@ -2929,6 +3115,18 @@
       "IndexResponse": {
         "type": "object",
         "description": "Keyed by the requested `type` (e.g. `album`, `artist`, `song`). Without `include` the value is an array of object ids; with `include` it is an array of `{id, type}` references, or a map of parent id -> reference array for parent types such as playlists.",
+        "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "total_count",
+          "md5"
+        ],
         "additionalProperties": {
           "oneOf": [
             {
@@ -3048,6 +3246,12 @@
       "DemocraticSongsResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "song": {
             "type": "array",
             "items": {
@@ -3056,6 +3260,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "song"
         ],
         "additionalProperties": true
@@ -3182,6 +3388,12 @@
       "PreferencesResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "preference": {
             "type": "array",
             "items": {
@@ -3190,6 +3402,8 @@
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "preference"
         ],
         "additionalProperties": true
@@ -3906,6 +4120,34 @@
           },
           "catalog": {
             "type": "string"
+          },
+          "addition_time": {
+            "type": "integer"
+          },
+          "playcount": {
+            "type": "integer"
+          },
+          "skipcount": {
+            "type": "integer"
+          },
+          "original_year": {
+            "type": "integer"
+          },
+          "release_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "catalog_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -3929,7 +4171,15 @@
           "averagerating",
           "mbid",
           "mbid_group",
-          "catalog"
+          "catalog",
+          "addition_time",
+          "playcount",
+          "skipcount",
+          "original_year",
+          "release_status",
+          "barcode",
+          "catalog_number",
+          "version"
         ],
         "additionalProperties": true
       },
@@ -4170,11 +4420,12 @@
             "type": "string"
           },
           "username": {
-            "type": "string"
+            "type": "string",
+            "description": "Login to remote catalog ('remote', 'subsonic', 'seafile')"
           },
           "password": {
             "type": "string",
-            "description": "Deprecated: for privacy, send this in a form or JSON request body instead of the query string (query values land in server/proxy logs and browser history). Query-string support is retained for backward compatibility."
+            "description": "Password to remote catalog ('remote', 'subsonic', 'seafile'). Deprecated: for privacy, send this in a form or JSON request body instead of the query string (query values land in server/proxy logs and browser history). Query-string support is retained for backward compatibility."
           }
         },
         "required": [
@@ -5096,8 +5347,18 @@
           "items": {
             "type": "integer"
           },
+          "art": {
+            "type": "string",
+            "nullable": true
+          },
           "has_art": {
             "type": "boolean"
+          },
+          "creation_date": {
+            "type": "integer"
+          },
+          "last_update": {
+            "type": "integer"
           },
           "playlist_folder_id": {
             "type": "string"
@@ -5113,7 +5374,10 @@
           "type",
           "object_type",
           "items",
-          "has_art"
+          "art",
+          "has_art",
+          "creation_date",
+          "last_update"
         ],
         "additionalProperties": true
       },
@@ -5193,8 +5457,18 @@
               "items": {
                 "type": "integer"
               },
+              "art": {
+                "type": "string",
+                "nullable": true
+              },
               "has_art": {
                 "type": "boolean"
+              },
+              "creation_date": {
+                "type": "integer"
+              },
+              "last_update": {
+                "type": "integer"
               },
               "playlist_folder_id": {
                 "type": "string"
@@ -5216,7 +5490,10 @@
               "type",
               "object_type",
               "items",
+              "art",
               "has_art",
+              "creation_date",
+              "last_update",
               "contents"
             ],
             "additionalProperties": true
@@ -5305,6 +5582,14 @@
           "object_type": {
             "type": "string",
             "description": "Type of the object"
+          },
+          "contents": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Add the items inside an album, album disk, artist, folder, genre, label, podcast, playlist or smartlist instead of the container"
           }
         },
         "required": [
@@ -5363,6 +5648,12 @@
           },
           "items": {
             "type": "integer"
+          },
+          "creation_date": {
+            "type": "integer"
+          },
+          "last_update": {
+            "type": "integer"
           }
         },
         "required": [
@@ -5372,7 +5663,9 @@
           "sort_order",
           "type",
           "hidden",
-          "items"
+          "items",
+          "creation_date",
+          "last_update"
         ],
         "additionalProperties": true
       },
@@ -5423,6 +5716,12 @@
       "PlaylistFolderItemsResponse": {
         "type": "object",
         "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
           "playlist_folder": {
             "type": "object",
             "properties": {
@@ -5447,6 +5746,12 @@
               "items": {
                 "type": "integer"
               },
+              "creation_date": {
+                "type": "integer"
+              },
+              "last_update": {
+                "type": "integer"
+              },
               "contents": {
                 "type": "array",
                 "items": {
@@ -5462,12 +5767,16 @@
               "type",
               "hidden",
               "items",
+              "creation_date",
+              "last_update",
               "contents"
             ],
             "additionalProperties": true
           }
         },
         "required": [
+          "total_count",
+          "md5",
           "playlist_folder"
         ],
         "additionalProperties": true
@@ -5730,9 +6039,13 @@
             "type": "string",
             "description": "Client/agent name recorded with the request."
           },
-          "version": {
+          "app_version": {
             "type": "string",
             "description": "The app version, shown to the approving user."
+          },
+          "version": {
+            "type": "string",
+            "description": "Selects the API version; it is not the app version, use app_version."
           }
         },
         "additionalProperties": true
@@ -5857,37 +6170,385 @@
         ],
         "additionalProperties": true
       },
-      "CollectionResponse": {
+      "SmartlistsRequest": {
         "type": "object",
         "properties": {
-          "collection": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CollectionObject"
-            }
+          "name": {
+            "type": "string",
+            "description": "Smartlist name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ],
+            "description": "Visibility; default private"
+          },
+          "operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (whether to match one rule or all)"
+          },
+          "random": {
+            "type": "integer",
+            "description": "0, 1 (random order of results)"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of results to return"
+          },
+          "rule_1": {
+            "type": "string",
+            "description": "Rule field/key for rule 1"
+          },
+          "rule_1_operator": {
+            "type": "string",
+            "description": "Operator for rule 1"
+          },
+          "rule_1_input": {
+            "type": "string",
+            "description": "Input value for rule 1"
+          },
+          "rule_1_group": {
+            "type": "integer",
+            "description": "Group id for rule 1, to combine it under a group_<id>_operator"
+          },
+          "group_1_operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (operator joining the rules assigned to group 1)"
           }
         },
         "required": [
-          "collection"
+          "operator",
+          "rule_1",
+          "rule_1_input",
+          "rule_1_operator"
         ],
-        "additionalProperties": true,
-        "description": "A single item, as a one-element list under `collection`. Other types return a single object; this becomes one in API9."
+        "additionalProperties": true
       },
-      "PlaylistFolderResponse": {
+      "SmartlistCreateRequest": {
         "type": "object",
         "properties": {
-          "playlist_folder": {
+          "name": {
+            "type": "string",
+            "description": "Smartlist name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ],
+            "description": "Visibility; default private"
+          },
+          "operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (whether to match one rule or all)"
+          },
+          "random": {
+            "type": "integer",
+            "description": "0, 1 (random order of results)"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of results to return"
+          },
+          "rule_1": {
+            "type": "string",
+            "description": "Rule field/key for rule 1"
+          },
+          "rule_1_operator": {
+            "type": "string",
+            "description": "Operator for rule 1"
+          },
+          "rule_1_input": {
+            "type": "string",
+            "description": "Input value for rule 1"
+          },
+          "rule_1_group": {
+            "type": "integer",
+            "description": "Group id for rule 1, to combine it under a group_<id>_operator"
+          },
+          "group_1_operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (operator joining the rules assigned to group 1)"
+          }
+        },
+        "required": [
+          "operator",
+          "rule_1",
+          "rule_1_input",
+          "rule_1_operator"
+        ],
+        "additionalProperties": true
+      },
+      "SmartlistEditRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Smartlist name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ],
+            "description": "Visibility; default private"
+          },
+          "operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (whether to match one rule or all)"
+          },
+          "random": {
+            "type": "integer",
+            "description": "0, 1 (random order of results)"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of results to return"
+          },
+          "rule_1": {
+            "type": "string",
+            "description": "Rule field/key for rule 1"
+          },
+          "rule_1_operator": {
+            "type": "string",
+            "description": "Operator for rule 1"
+          },
+          "rule_1_input": {
+            "type": "string",
+            "description": "Input value for rule 1"
+          },
+          "rule_1_group": {
+            "type": "integer",
+            "description": "Group id for rule 1, to combine it under a group_<id>_operator"
+          },
+          "group_1_operator": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string",
+            "description": "and, or (operator joining the rules assigned to group 1)"
+          }
+        },
+        "required": [
+          "operator",
+          "rule_1",
+          "rule_1_input",
+          "rule_1_operator"
+        ],
+        "additionalProperties": true
+      },
+      "UpdatePodcastRequest": {
+        "type": "object",
+        "properties": {
+          "download": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "Omitted keeps the configured download limit. 0 refreshes the feed only. 1 also downloads every pending episode, ignoring the limit."
+          }
+        },
+        "additionalProperties": true
+      },
+      "PlayQueueObject": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "time": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "integer"
+          },
+          "current_track": {
+            "type": "integer"
+          },
+          "current_time": {
+            "type": "integer"
+          },
+          "contents": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PlaylistFolderObject"
+              "type": "object",
+              "properties": {
+                "track": {
+                  "type": "integer"
+                },
+                "object_type": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "current": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "track",
+                "object_type",
+                "id",
+                "current"
+              ],
+              "additionalProperties": true
             }
           }
         },
         "required": [
-          "playlist_folder"
+          "id",
+          "client",
+          "name",
+          "time",
+          "items"
         ],
-        "additionalProperties": true,
-        "description": "A single item, as a one-element list under `playlist_folder`. Other types return a single object; this becomes one in API9."
+        "additionalProperties": true
+      },
+      "PlayQueuesResponse": {
+        "type": "object",
+        "properties": {
+          "total_count": {
+            "type": "integer"
+          },
+          "md5": {
+            "type": "string"
+          },
+          "play_queue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayQueueObject"
+            }
+          }
+        },
+        "required": [
+          "total_count",
+          "md5",
+          "play_queue"
+        ],
+        "additionalProperties": true
+      },
+      "PlayQueuesRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "display name of the queue"
+          },
+          "current": {
+            "type": "integer",
+            "description": "1-based position of the item to resume"
+          },
+          "position": {
+            "type": "integer",
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        },
+        "additionalProperties": true
+      },
+      "PlayQueuesItemsRequest": {
+        "type": "object",
+        "properties": {
+          "track": {
+            "type": "integer",
+            "description": "1-based position of the item to remove"
+          }
+        },
+        "required": [
+          "track"
+        ],
+        "additionalProperties": true
+      },
+      "PlayQueueSaveRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "comma separated object ids, or `object_type:object_id` pairs; empty clears the queue"
+          },
+          "type": {
+            "type": "string",
+            "description": "object type of ids written without one (song, podcast_episode, video, live_stream); default song"
+          },
+          "client": {
+            "type": "string",
+            "description": "Client/agent name recorded with the request."
+          },
+          "name": {
+            "type": "string",
+            "description": "display name of the queue"
+          },
+          "current": {
+            "type": "integer",
+            "description": "1-based position of the item being played"
+          },
+          "position": {
+            "type": "integer",
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        },
+        "additionalProperties": true
+      },
+      "PlayQueueEditRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "display name of the queue"
+          },
+          "current": {
+            "type": "integer",
+            "description": "1-based position of the item to resume"
+          },
+          "position": {
+            "type": "integer",
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        },
+        "additionalProperties": true
+      },
+      "PlayQueueRemoveRequest": {
+        "type": "object",
+        "properties": {
+          "track": {
+            "type": "integer",
+            "description": "1-based position of the item to remove"
+          }
+        },
+        "additionalProperties": true
       }
     },
     "responses": {
@@ -6521,6 +7182,12 @@
     "DELETE /collections/{collection_id}": "action=collection_delete&filter={collection_id}",
     "DELETE /collections/{collection_id}/items": "action=collection_remove&filter={collection_id}",
     "DELETE /live-streams/{live_stream_id}": "action=live_stream_delete&filter={live_stream_id}",
+    "DELETE /play-queues/{play_queue_id}": "action=play_queue_delete&filter={play_queue_id}",
+    "DELETE /play-queues/{play_queue_id}/items": "action=play_queue_remove&filter={play_queue_id}",
+    "GET /play-queues": "action=play_queues",
+    "GET /play-queues/{play_queue_id}": "action=play_queue&filter={play_queue_id}",
+    "PATCH /play-queues/{play_queue_id}": "action=play_queue_edit&filter={play_queue_id}",
+    "PUT /play-queues": "action=play_queue_save",
     "DELETE /playlist-folders/{playlist_folder_id}": "action=playlist_folder_delete&filter={playlist_folder_id}",
     "DELETE /playlist-folders/{playlist_folder_id}/items": "action=playlist_folder_remove&filter={playlist_folder_id}",
     "DELETE /playlists/{playlist_id}": "action=playlist_delete&filter={playlist_id}",
@@ -6679,6 +7346,7 @@
     "PATCH /live-streams/{live_stream_id}": "action=live_stream_edit&filter={live_stream_id}",
     "PATCH /playlist-folders/{playlist_folder_id}": "action=playlist_folder_edit&filter={playlist_folder_id}",
     "PATCH /playlists/{playlist_id}": "action=playlist_edit&filter={playlist_id}",
+    "PATCH /smartlists/{smartlist_id}": "action=smartlist_edit&filter={smartlist_id}",
     "PATCH /podcast-episodes/{episode_id}/bookmark": "action=bookmark_edit&filter={episode_id}&type=podcast_episode",
     "PATCH /podcasts/{podcast_id}": "action=podcast_edit&filter={podcast_id}",
     "PATCH /preferences/{preference_name}": "action=preference_edit&filter={preference_name}",
@@ -6765,6 +7433,7 @@
     "PUT /playlist-folders": "action=playlist_folder_create",
     "PUT /playlist-folders/{playlist_folder_id}/items": "action=playlist_folder_add&filter={playlist_folder_id}",
     "PUT /playlists": "action=playlist_create",
+    "PUT /smartlists": "action=smartlist_create",
     "PUT /podcast-episodes/{episode_id}/bookmark": "action=bookmark_create&filter={episode_id}&type=podcast_episode",
     "PUT /podcasts": "action=podcast_create",
     "PUT /preferences": "action=preference_create",
@@ -6773,7 +7442,15 @@
     "PUT /users": "action=user_create",
     "PUT /videos/{video_id}/bookmark": "action=bookmark_create&filter={video_id}&type=video",
     "POST /quickconnect/initiate": "action=quickconnect_initiate",
-    "POST /quickconnect/status": "action=quickconnect_status"
+    "POST /quickconnect/status": "action=quickconnect_status",
+    "POST /podcast-episodes/{episode_id}/sync": "action=podcast_episode_update&filter={episode_id}",
+    "POST /albums/{album_id}/art": "action=upload_art&filter={album_id}&type=album",
+    "POST /artists/{artist_id}/art": "action=upload_art&filter={artist_id}&type=artist",
+    "POST /album-disks/{album_disk_id}/art": "action=upload_art&filter={album_disk_id}&type=album_disk",
+    "POST /playlists/{playlist_id}/art": "action=upload_art&filter={playlist_id}&type=playlist",
+    "POST /podcasts/{podcast_id}/art": "action=upload_art&filter={podcast_id}&type=podcast",
+    "POST /smartlists/{smartlist_id}/art": "action=upload_art&filter={smartlist_id}&type=smartlist",
+    "POST /songs/{song_id}/art": "action=upload_art&filter={song_id}&type=song"
   },
   "paths": {
     "/album-disks/search": {
@@ -7094,6 +7771,78 @@
         },
         "operationId": "getArtAlbumDisks",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AlbumDiskId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtAlbumDisks"
       }
     },
     "/album-disks/{album_disk_id}/browse": {
@@ -7488,7 +8237,16 @@
                           "averagerating": null,
                           "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                           "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                          "catalog": "4"
+                          "catalog": "4",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -7646,7 +8404,16 @@
                           "averagerating": null,
                           "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                           "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                          "catalog": "4"
+                          "catalog": "4",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -7787,7 +8554,16 @@
                           "averagerating": null,
                           "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                           "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                          "catalog": "4"
+                          "catalog": "4",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         },
                         {
                           "id": "12",
@@ -7883,7 +8659,16 @@
                           "averagerating": null,
                           "mbid": null,
                           "mbid_group": null,
-                          "catalog": "1"
+                          "catalog": "1",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -7988,7 +8773,16 @@
                       "averagerating": 3.67,
                       "mbid": null,
                       "mbid_group": null,
-                      "catalog": "1"
+                      "catalog": "1",
+                      "addition_time": 1766102000,
+                      "last_played": null,
+                      "playcount": 0,
+                      "skipcount": 0,
+                      "original_year": 0,
+                      "release_status": null,
+                      "barcode": null,
+                      "catalog_number": null,
+                      "version": null
                     }
                   }
                 }
@@ -8103,6 +8897,78 @@
         ],
         "operationId": "getArtAlbums",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AlbumId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtAlbums"
       }
     },
     "/albums/{album_id}/browse": {
@@ -8670,7 +9536,10 @@
                           "replaygain_track_gain": 0,
                           "replaygain_track_peak": 0,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "77",
@@ -8745,7 +9614,10 @@
                           "replaygain_track_gain": 0,
                           "replaygain_track_peak": 0,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "74",
@@ -8820,7 +9692,10 @@
                           "replaygain_track_gain": 0,
                           "replaygain_track_peak": 0,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "76",
@@ -8895,7 +9770,10 @@
                           "replaygain_track_gain": 0,
                           "replaygain_track_peak": 0,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -9155,7 +10033,11 @@
                           "summary": "Formerly called DEFY CHRIST. CARNÚN were formed in 1995. Incorporating a mix of Black, Doom and Death Metal, and influenced by bands like BURZUM, DARKTHRONE, BATHORY, THOU ART LORD, IN THE WOODS…, early KATATONIA and PRIMORDIAL, who Mick would eventually go on to join full-time.\n\nThey released one demo, ‘Malkuth’, which was recorded in Connolly’s Of Leap, 4th January 1996 by Paddy McNicholl. The line-up for this recording was Marc (Bard Nocturnus) on Vocals, Damien on keyboards and Mick playing guitars, bass and drums. ",
                           "time": 3873,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "27",
@@ -9176,7 +10058,11 @@
                           "summary": null,
                           "time": 433,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "34",
@@ -9197,7 +10083,11 @@
                           "summary": null,
                           "time": 116,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "36",
@@ -9223,7 +10113,11 @@
                           "summary": "Comfort Fit’s(Boris Mezga) versatile influences range from early detroit techno and minimal electronica to jazz, broken beats and hip-hop. This makes it easy for him to invisibly switch between musical styles within a fingersnap, taking the listener onto long and exciting journies.\n\nWisely using music codes of genres such as hip-hop, dubstep and techno as a mere comic template, Comfort Fit has inspired hip-hop and techno artists around the world with his heavy beat techniques. ",
                           "time": 4248,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -9367,7 +10261,11 @@
                           "summary": "Formerly called DEFY CHRIST. CARNÚN were formed in 1995. Incorporating a mix of Black, Doom and Death Metal, and influenced by bands like BURZUM, DARKTHRONE, BATHORY, THOU ART LORD, IN THE WOODS…, early KATATONIA and PRIMORDIAL, who Mick would eventually go on to join full-time.\n\nThey released one demo, ‘Malkuth’, which was recorded in Connolly’s Of Leap, 4th January 1996 by Paddy McNicholl. The line-up for this recording was Marc (Bard Nocturnus) on Vocals, Damien on keyboards and Mick playing guitars, bass and drums. ",
                           "time": 3873,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "27",
@@ -9388,7 +10286,11 @@
                           "summary": null,
                           "time": 433,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "34",
@@ -9409,7 +10311,11 @@
                           "summary": null,
                           "time": 116,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "36",
@@ -9435,7 +10341,11 @@
                           "summary": "Comfort Fit’s(Boris Mezga) versatile influences range from early detroit techno and minimal electronica to jazz, broken beats and hip-hop. This makes it easy for him to invisibly switch between musical styles within a fingersnap, taking the listener onto long and exciting journies.\n\nWisely using music codes of genres such as hip-hop, dubstep and techno as a mere comic template, Comfort Fit has inspired hip-hop and techno artists around the world with his heavy beat techniques. ",
                           "time": 4248,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -9554,7 +10464,11 @@
                           "summary": "Comfort Fit’s(Boris Mezga) versatile influences range from early detroit techno and minimal electronica to jazz, broken beats and hip-hop. This makes it easy for him to invisibly switch between musical styles within a fingersnap, taking the listener onto long and exciting journies.\n\nWisely using music codes of genres such as hip-hop, dubstep and techno as a mere comic template, Comfort Fit has inspired hip-hop and techno artists around the world with his heavy beat techniques. ",
                           "time": 4248,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "21",
@@ -9575,7 +10489,11 @@
                           "summary": null,
                           "time": 252,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -9663,7 +10581,11 @@
                       "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                       "time": 4423,
                       "yearformed": 0,
-                      "placeformed": null
+                      "placeformed": null,
+                      "addition_time": 1766102000,
+                      "last_update": 1766102000,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -9790,7 +10712,16 @@
                           "averagerating": null,
                           "mbid": null,
                           "mbid_group": null,
-                          "catalog": "1"
+                          "catalog": "1",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -9908,6 +10839,78 @@
         ],
         "operationId": "getArtArtists",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ArtistId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtArtists"
       }
     },
     "/artists/{artist_id}/browse": {
@@ -10387,7 +11390,11 @@
                           "summary": "Formerly called DEFY CHRIST. CARNÚN were formed in 1995. Incorporating a mix of Black, Doom and Death Metal, and influenced by bands like BURZUM, DARKTHRONE, BATHORY, THOU ART LORD, IN THE WOODS…, early KATATONIA and PRIMORDIAL, who Mick would eventually go on to join full-time.\n\nThey released one demo, ‘Malkuth’, which was recorded in Connolly’s Of Leap, 4th January 1996 by Paddy McNicholl. The line-up for this recording was Marc (Bard Nocturnus) on Vocals, Damien on keyboards and Mick playing guitars, bass and drums. ",
                           "time": 3873,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "27",
@@ -10408,7 +11415,11 @@
                           "summary": null,
                           "time": 433,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "34",
@@ -10429,7 +11440,11 @@
                           "summary": null,
                           "time": 116,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "36",
@@ -10455,7 +11470,11 @@
                           "summary": "Comfort Fit’s(Boris Mezga) versatile influences range from early detroit techno and minimal electronica to jazz, broken beats and hip-hop. This makes it easy for him to invisibly switch between musical styles within a fingersnap, taking the listener onto long and exciting journies.\n\nWisely using music codes of genres such as hip-hop, dubstep and techno as a mere comic template, Comfort Fit has inspired hip-hop and techno artists around the world with his heavy beat techniques. ",
                           "time": 4248,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -10602,7 +11621,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -10783,6 +11805,12 @@
               ],
               "type": "integer"
             }
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
           }
         ],
         "responses": {
@@ -11122,7 +12150,10 @@
                           "replaygain_track_gain": -4.32,
                           "replaygain_track_peak": 0.977,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -11290,7 +12321,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -11461,7 +12495,10 @@
                           "replaygain_track_gain": -4.32,
                           "replaygain_track_peak": 0.977,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -12080,7 +13117,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Login to remote catalog ('remote', 'subsonic', 'seafile')"
           },
           {
             "in": "query",
@@ -12090,7 +13128,7 @@
               "type": "string"
             },
             "deprecated": true,
-            "description": "Deprecated: for privacy, send this in a form or JSON request body instead of the query string (query values land in server/proxy logs and browser history). Query-string support is retained for backward compatibility."
+            "description": "Password to remote catalog ('remote', 'subsonic', 'seafile'). Deprecated: for privacy, send this in a form or JSON request body instead of the query string (query values land in server/proxy logs and browser history). Query-string support is retained for backward compatibility."
           }
         ],
         "responses": {
@@ -13314,7 +14352,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionResponse"
+                  "$ref": "#/components/schemas/CollectionObject"
                 }
               }
             },
@@ -13419,7 +14457,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionResponse"
+                  "$ref": "#/components/schemas/CollectionObject"
                 }
               }
             },
@@ -13518,7 +14556,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CollectionResponse"
+                  "$ref": "#/components/schemas/CollectionObject"
                 }
               }
             },
@@ -13729,6 +14767,19 @@
               "type": "string"
             },
             "description": "Type of the object"
+          },
+          {
+            "in": "query",
+            "name": "contents",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            },
+            "description": "Add the items inside an album, album disk, artist, folder, genre, label, podcast, playlist or smartlist instead of the container"
           }
         ],
         "responses": {
@@ -13827,6 +14878,8 @@
                   "democratic_playlist": {
                     "summary": "democratic (playlist)",
                     "value": {
+                      "total_count": 16,
+                      "md5": "fe919659c779ae6bac3cf6c3d5061def",
                       "song": [
                         {
                           "id": "110",
@@ -15257,7 +16310,16 @@
                           "averagerating": null,
                           "mbid": null,
                           "mbid_group": null,
-                          "catalog": "1"
+                          "catalog": "1",
+                          "addition_time": 1766102000,
+                          "last_played": null,
+                          "playcount": 0,
+                          "skipcount": 0,
+                          "original_year": 0,
+                          "release_status": null,
+                          "barcode": null,
+                          "catalog_number": null,
+                          "version": null
                         }
                       ]
                     }
@@ -15353,7 +16415,11 @@
                           "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                           "time": 4423,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -15498,7 +16564,10 @@
                           "replaygain_track_gain": 0.94,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -15735,7 +16804,22 @@
             "name": "type",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "album",
+                "album_artist",
+                "album_disk",
+                "artist",
+                "catalog",
+                "live_stream",
+                "playlist",
+                "podcast",
+                "podcast_episode",
+                "share",
+                "song",
+                "song_artist",
+                "video"
+              ]
             }
           },
           {
@@ -15812,6 +16896,8 @@
                   "index_album_with_include": {
                     "summary": "index (album with include)",
                     "value": {
+                      "total_count": 9,
+                      "md5": "41dfb94ae0828d5ad0bb9932a0623b41",
                       "album": {
                         "12": [
                           {
@@ -16137,6 +17223,8 @@
                   "index_album": {
                     "summary": "index (album)",
                     "value": {
+                      "total_count": 9,
+                      "md5": "b80a35db6f42610dda49a8f4b5d160cb",
                       "album": [
                         "12",
                         "10",
@@ -16153,6 +17241,8 @@
                   "index_album_artist_with_include": {
                     "summary": "index (album artist with include)",
                     "value": {
+                      "total_count": 9,
+                      "md5": "63da0362d50827ee61f6f91d30284fe8",
                       "album_artist": {
                         "16": [
                           {
@@ -16214,6 +17304,8 @@
                   "index_album_artist": {
                     "summary": "index (album artist)",
                     "value": {
+                      "total_count": 9,
+                      "md5": "eba3aa3300742d68a6d6b3e35a674e0c",
                       "album_artist": [
                         "16",
                         "36",
@@ -16230,6 +17322,8 @@
                   "index_artist_with_include": {
                     "summary": "index (artist with include)",
                     "value": {
+                      "total_count": 18,
+                      "md5": "922452a771c6b8998ce8443168294779",
                       "artist": {
                         "16": [
                           {
@@ -16345,6 +17439,8 @@
                   "index_artist": {
                     "summary": "index (artist)",
                     "value": {
+                      "total_count": 18,
+                      "md5": "55b09a9ac33fbe2e50b83805c9165252",
                       "artist": [
                         "16",
                         "27",
@@ -16370,6 +17466,8 @@
                   "index_catalog_with_include": {
                     "summary": "index (catalog with include)",
                     "value": {
+                      "total_count": 4,
+                      "md5": "2231d91e7043ce21c6ac1d673388b005",
                       "catalog": [
                         "1",
                         "3",
@@ -16381,6 +17479,8 @@
                   "index_catalog": {
                     "summary": "index (catalog)",
                     "value": {
+                      "total_count": 4,
+                      "md5": "2231d91e7043ce21c6ac1d673388b005",
                       "catalog": [
                         "1",
                         "3",
@@ -16392,6 +17492,8 @@
                   "index_live_stream": {
                     "summary": "index (live stream)",
                     "value": {
+                      "total_count": 2,
+                      "md5": "b2fef6eb8f397e89eb908acc61ef3c1a",
                       "live_stream": [
                         "1",
                         "2"
@@ -16401,6 +17503,8 @@
                   "index_playlist_with_include": {
                     "summary": "index (playlist with include)",
                     "value": {
+                      "total_count": 22,
+                      "md5": "8938f6813c8e53cecfb4a7ab7b820e47",
                       "playlist": {
                         "smart_21": [
                           {
@@ -17818,6 +18922,8 @@
                   "index_playlist": {
                     "summary": "index (playlist)",
                     "value": {
+                      "total_count": 22,
+                      "md5": "fb43437d0f3df799f88d43fc118b069c",
                       "playlist": [
                         "smart_21",
                         "smart_14",
@@ -17847,6 +18953,8 @@
                   "index_podcast_with_include": {
                     "summary": "index (podcast with include)",
                     "value": {
+                      "total_count": 2,
+                      "md5": "cf6664d0e397deca25c3e8e71423bc67",
                       "podcast": {
                         "1": [
                           {
@@ -17910,6 +19018,8 @@
                   "index_podcast": {
                     "summary": "index (podcast)",
                     "value": {
+                      "total_count": 2,
+                      "md5": "b2fef6eb8f397e89eb908acc61ef3c1a",
                       "podcast": [
                         "1",
                         "2"
@@ -17919,6 +19029,8 @@
                   "index_podcast_episode": {
                     "summary": "index (podcast episode)",
                     "value": {
+                      "total_count": 13,
+                      "md5": "7a71e98d419ccb424131244768762a58",
                       "podcast_episode": [
                         "24",
                         "82861",
@@ -17939,6 +19051,8 @@
                   "index_share_with_include": {
                     "summary": "index (share with include)",
                     "value": {
+                      "total_count": 3,
+                      "md5": "a4f516793607c6ec7c1b7d628b06019d",
                       "share": [
                         "1",
                         "2",
@@ -17949,6 +19063,8 @@
                   "index_share": {
                     "summary": "index (share)",
                     "value": {
+                      "total_count": 3,
+                      "md5": "a4f516793607c6ec7c1b7d628b06019d",
                       "share": [
                         "1",
                         "2",
@@ -17959,6 +19075,8 @@
                   "index_song": {
                     "summary": "index (song)",
                     "value": {
+                      "total_count": 75,
+                      "md5": "756bd44f879582c9f6983226e21fc6d6",
                       "song": [
                         "115",
                         "107",
@@ -18041,6 +19159,8 @@
                   "index_song_artist_with_include": {
                     "summary": "index (song artist with include)",
                     "value": {
+                      "total_count": 17,
+                      "md5": "1355cb121f6fa437e883912f2b30cb26",
                       "song_artist": {
                         "16": [
                           {
@@ -18150,6 +19270,8 @@
                   "index_song_artist": {
                     "summary": "index (song artist)",
                     "value": {
+                      "total_count": 17,
+                      "md5": "c89425ce460eb4b8df6f4afc960e609b",
                       "song_artist": [
                         "16",
                         "27",
@@ -18174,6 +19296,8 @@
                   "index_video": {
                     "summary": "index (video)",
                     "value": {
+                      "total_count": 3,
+                      "md5": "31ba2db1c77b01d78ad6d3729bb7c581",
                       "video": [
                         "5",
                         "2",
@@ -18276,7 +19400,13 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=2&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "1",
@@ -18288,7 +19418,13 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=1&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "3",
@@ -18300,7 +19436,13 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=3&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "4",
@@ -18312,7 +19454,13 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": ""
+                          "user": "",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=4&object_type=label&name=art.jpg",
+                          "has_art": false
                         }
                       ]
                     }
@@ -18434,7 +19582,13 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=2&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "1",
@@ -18446,7 +19600,13 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=1&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "3",
@@ -18458,7 +19618,13 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": "4"
+                          "user": "4",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=3&object_type=label&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "4",
@@ -18470,7 +19636,13 @@
                           "category": "tag_generated",
                           "email": null,
                           "website": null,
-                          "user": ""
+                          "user": "",
+                          "creation_date": 1766102000,
+                          "mbid": null,
+                          "country": null,
+                          "active": true,
+                          "art": "https://music.com.au/image.php?object_id=4&object_type=label&name=art.jpg",
+                          "has_art": false
                         }
                       ]
                     }
@@ -18527,7 +19699,13 @@
                       "category": "tag_generated",
                       "email": null,
                       "website": null,
-                      "user": "4"
+                      "user": "4",
+                      "creation_date": 1766102000,
+                      "mbid": null,
+                      "country": null,
+                      "active": true,
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=label&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -18628,7 +19806,11 @@
                           "summary": "Synthetic was formed in the late 90's by Steve Engler (formerly of Primitive Modern, Twitch Revolt & Domestic Violence), Synthetic is an eclectic act. Influences range from Aphex Twin to Frank Zappa and everything in between. Currently has 3 remixes on Bush-of-ghosts.com under artist names: AAASYNTHETIC and STEVEEDENVER. Has several remixes on RealWorldRemixed.com (Peter Gabriel's Label). Also is he represented on mp3unsigned.com as Synthetic. Synthetic has completed 5 LPs and 8-10 EPs. ",
                           "time": 4568,
                           "yearformed": 0,
-                          "placeformed": null
+                          "placeformed": null,
+                          "addition_time": 1766102000,
+                          "last_update": 1766102000,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -19556,7 +20738,9 @@
                           "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                           "codec": "mp4",
                           "catalog": "1",
-                          "site_url": "http://www.hbr1.com/"
+                          "site_url": "http://www.hbr1.com/",
+                          "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                          "has_art": false
                         },
                         {
                           "id": "2",
@@ -19564,7 +20748,9 @@
                           "url": "http://ubuntu.hbr1.com:19800/trance.ogg",
                           "codec": "ogg",
                           "catalog": "1",
-                          "site_url": "http://www.hbr1.com/"
+                          "site_url": "http://www.hbr1.com/",
+                          "art": "https://music.com.au/image.php?object_id=2&object_type=live_stream&name=art.jpg",
+                          "has_art": false
                         }
                       ]
                     }
@@ -19656,7 +20842,9 @@
                       "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                       "codec": "mp4",
                       "catalog": "1",
-                      "site_url": "http://www.hbr1.com/"
+                      "site_url": "http://www.hbr1.com/",
+                      "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -19724,7 +20912,9 @@
                       "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                       "codec": "mp4",
                       "catalog": "1",
-                      "site_url": "http://www.hbr1.com/"
+                      "site_url": "http://www.hbr1.com/",
+                      "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -19777,7 +20967,9 @@
                       "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                       "codec": "mp4",
                       "catalog": "1",
-                      "site_url": "http://www.hbr1.com/"
+                      "site_url": "http://www.hbr1.com/",
+                      "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -19870,7 +21062,9 @@
                       "url": "http://ubuntu.hbr1.com:19800/ambient.aac",
                       "codec": "mp4",
                       "catalog": "1",
-                      "site_url": "http://www.hbr1.com/"
+                      "site_url": "http://www.hbr1.com/",
+                      "art": "https://music.com.au/image.php?object_id=1&object_type=live_stream&name=art.jpg",
+                      "has_art": false
                     }
                   }
                 }
@@ -21026,10 +22220,11 @@
           {
             "in": "query",
             "name": "since",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "description": "Only activity at or before this UNIXTIME; omit for the latest"
           }
         ],
         "responses": {
@@ -21043,6 +22238,8 @@
                   "friends_timeline": {
                     "summary": "friends timeline",
                     "value": {
+                      "total_count": 4,
+                      "md5": "1469de2b17c5d4d447b2bd0fa31daebf",
                       "activity": [
                         {
                           "id": "364",
@@ -21154,6 +22351,8 @@
                   "last_shouts": {
                     "summary": "last shouts",
                     "value": {
+                      "total_count": 1,
+                      "md5": "ea4011cbb799c6a1d3863fcc3462adeb",
                       "shout": [
                         {
                           "id": "1",
@@ -21264,6 +22463,8 @@
                   "now_playing": {
                     "summary": "now playing",
                     "value": {
+                      "total_count": 0,
+                      "md5": "d751713988987e9331980363e24189ce",
                       "now_playing": []
                     }
                   }
@@ -21388,7 +22589,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1751265759,
-                          "time": 4423
+                          "time": 4423,
+                          "creation_date": 1766102000
                         },
                         {
                           "id": "4",
@@ -21409,7 +22611,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1614054938,
-                          "time": 19721
+                          "time": 19721,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -21530,7 +22733,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 0
+                          "time": 0,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -21753,7 +22957,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFolderResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderObject"
                 }
               }
             },
@@ -21860,7 +23064,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFolderResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderObject"
                 }
               }
             },
@@ -21953,7 +23157,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlaylistFolderResponse"
+                  "$ref": "#/components/schemas/PlaylistFolderObject"
                 }
               }
             },
@@ -22327,7 +23531,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1614054938,
-                          "time": 19721
+                          "time": 19721,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -22412,7 +23617,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 1614054938,
-                      "time": 19721
+                      "time": 19721,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -22554,7 +23760,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1614054938,
-                          "time": 19721
+                          "time": 19721,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -22668,7 +23875,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 1614054938,
-                          "time": 19721
+                          "time": 19721,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -22738,7 +23946,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 1784539940,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -22804,7 +24013,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 1784539940,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -22920,7 +24130,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 1784539940,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -23157,6 +24368,78 @@
         ],
         "operationId": "getArtPlaylists",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PlaylistId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtPlaylists"
       }
     },
     "/playlists/{playlist_id}/download": {
@@ -23920,7 +25203,10 @@
                           "replaygain_track_gain": -2.97,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "101",
@@ -23990,7 +25276,10 @@
                           "replaygain_track_gain": -9.56,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "62",
@@ -24065,7 +25354,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "89",
@@ -24144,7 +25436,10 @@
                           "replaygain_track_gain": 2.66,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -24355,7 +25650,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82858",
@@ -24392,7 +25691,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82859",
@@ -24429,7 +25732,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82860",
@@ -24466,7 +25773,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -79666,7 +80977,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82858",
@@ -79703,7 +81018,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82859",
@@ -79740,7 +81059,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82860",
@@ -79777,7 +81100,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -79907,7 +81234,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82858",
@@ -79944,7 +81275,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82859",
@@ -79981,7 +81316,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82860",
@@ -80018,7 +81357,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -80104,7 +81447,11 @@
                       "rating": null,
                       "averagerating": null,
                       "playcount": 0,
-                      "played": ""
+                      "played": "",
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "guid": null,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -80187,7 +81534,11 @@
                       "averagerating": null,
                       "playcount": 0,
                       "last_played": "2026-07-27T08:19:12+00:00",
-                      "played": ""
+                      "played": "",
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "guid": null,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -80949,6 +82300,8 @@
                   "success": {
                     "summary": "success",
                     "value": {
+                      "total_count": 0,
+                      "md5": "d751713988987e9331980363e24189ce",
                       "now_playing": []
                     }
                   }
@@ -81271,6 +82624,48 @@
         "description": "Streams a given media file. Takes the file id in parameter with optional max bit rate, file format, time offset, size and estimate content length option."
       }
     },
+    "/podcast-episodes/{episode_id}/sync": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EpisodeId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PodcastEpisodeObject"
+                }
+              }
+            },
+            "description": "The podcast episode, with its file downloaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Download a podcast episode",
+        "tags": [
+          "Podcasts"
+        ],
+        "operationId": "podcastEpisodeUpdateSync",
+        "description": "Download the file of a pending or skipped podcast episode, ignoring the configured download limit. An episode that already has its file is returned unchanged."
+      }
+    },
     "/podcasts": {
       "get": {
         "parameters": [
@@ -81346,7 +82741,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -81366,7 +82764,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -81448,7 +82849,10 @@
                       "rating": null,
                       "averagerating": null,
                       "catalog": "3",
-                      "podcast_episode": []
+                      "podcast_episode": [],
+                      "episodecount": 0,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -81589,7 +82993,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -81609,7 +83016,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -81722,7 +83132,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -81742,7 +83155,10 @@
                           "rating": null,
                           "averagerating": null,
                           "catalog": "3",
-                          "podcast_episode": []
+                          "podcast_episode": [],
+                          "episodecount": 0,
+                          "playcount": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -81811,7 +83227,10 @@
                       "rating": null,
                       "averagerating": null,
                       "catalog": "3",
-                      "podcast_episode": []
+                      "podcast_episode": [],
+                      "episodecount": 0,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -81887,7 +83306,10 @@
                       "rating": null,
                       "averagerating": null,
                       "catalog": "3",
-                      "podcast_episode": []
+                      "podcast_episode": [],
+                      "episodecount": 0,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -82000,7 +83422,10 @@
                       "rating": null,
                       "averagerating": null,
                       "catalog": "3",
-                      "podcast_episode": []
+                      "podcast_episode": [],
+                      "episodecount": 0,
+                      "playcount": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -82045,7 +83470,7 @@
           }
         },
         "operationId": "podcastEdit",
-        "description": "Update the description and/or expiration date for an existing podcast. Takes the podcast id to update with optional description and expires parameters."
+        "description": "Update the details of an existing podcast. Takes the podcast id in filter; feed, title, website, description, generator and copyright are optional and keep their current value when omitted."
       }
     },
     "/podcasts/{podcast_id}/art": {
@@ -82131,6 +83556,78 @@
         ],
         "operationId": "getArtPodcasts",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PodcastId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtPodcasts"
       }
     },
     "/podcasts/{podcast_id}/browse": {
@@ -82358,7 +83855,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82858",
@@ -82395,7 +83896,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82859",
@@ -82432,7 +83937,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         },
                         {
                           "id": "82860",
@@ -82469,7 +83978,11 @@
                           "rating": null,
                           "averagerating": null,
                           "playcount": 0,
-                          "played": ""
+                          "played": "",
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "guid": null,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -82679,6 +84192,19 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/PodcastId"
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "description": "Omitted keeps the configured download limit. 0 refreshes the feed only. 1 also downloads every pending episode, ignoring the limit.",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
           }
         ],
         "responses": {
@@ -82718,7 +84244,23 @@
           "Podcasts"
         ],
         "operationId": "updatePodcastSync",
-        "description": "Sync and download new podcast episodes"
+        "description": "Sync and download new podcast episodes",
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePodcastRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePodcastRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/preferences": {
@@ -82735,6 +84277,8 @@
                   "user_preferences": {
                     "summary": "user preferences",
                     "value": {
+                      "total_count": 116,
+                      "md5": "b9eb455b931f41c6b007ce813c82774b",
                       "preference": [
                         {
                           "id": "123",
@@ -84486,7 +86030,7 @@
           }
         },
         "operationId": "preferenceEdit",
-        "description": "Edit a preference value and apply to all users if allowed"
+        "description": "Edit a preference value and apply to all users if allowed. A preference with a fixed list of values, such as `theme_color`, only accepts one of them (several, comma separated, for `disabled_custom_metadata_fields`, `personalfav_playlist` and `personalfav_smartlist`); any other value answers error `4710` with errorType `value`."
       }
     },
     "/random": {
@@ -84920,7 +86464,11 @@
                             "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                             "time": 4423,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "album": [
@@ -85018,7 +86566,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "10",
@@ -85061,7 +86618,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "21",
@@ -85109,7 +86675,16 @@
                             "averagerating": null,
                             "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                             "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                            "catalog": "4"
+                            "catalog": "4",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "8",
@@ -85161,7 +86736,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           }
                         ],
                         "artist": [
@@ -85184,7 +86768,11 @@
                             "summary": null,
                             "time": 116,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "14",
@@ -85214,7 +86802,11 @@
                             "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                             "time": 4423,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "26",
@@ -85235,7 +86827,11 @@
                             "summary": "There are 2 artists with this name:\n1) A crust band\n2) A hardcore band from Toronto\n\n1) Started as \"Hands That Mold\" later changed to \"Stress Builds Character\". We play grindy, sludgy, crusty, melodic, apocalyptic punk with a twist of power violence. We had a few practices, got a new 2nd vocalist (after Teagan left) and recorded our original demo. Joe was one of the lead vocalists for the first 4 shows and original demo until right after the 4th show when he left the band. ",
                             "time": 233,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "genre": [
@@ -85275,7 +86871,13 @@
                             "category": "tag_generated",
                             "email": null,
                             "website": null,
-                            "user": "4"
+                            "user": "4",
+                            "creation_date": 1766102000,
+                            "mbid": null,
+                            "country": null,
+                            "active": true,
+                            "art": "https://music.com.au/image.php?object_id=3&object_type=label&name=art.jpg",
+                            "has_art": false
                           },
                           {
                             "id": "4",
@@ -85287,7 +86889,13 @@
                             "category": "tag_generated",
                             "email": null,
                             "website": null,
-                            "user": ""
+                            "user": "",
+                            "creation_date": 1766102000,
+                            "mbid": null,
+                            "country": null,
+                            "active": true,
+                            "art": "https://music.com.au/image.php?object_id=4&object_type=label&name=art.jpg",
+                            "has_art": false
                           }
                         ],
                         "playlist": [
@@ -85310,7 +86918,8 @@
                             "averagerating": null,
                             "md5": null,
                             "last_update": 1751265759,
-                            "time": 4423
+                            "time": 4423,
+                            "creation_date": 1766102000
                           },
                           {
                             "id": "3",
@@ -85331,7 +86940,8 @@
                             "averagerating": null,
                             "md5": null,
                             "last_update": 1614054938,
-                            "time": 19721
+                            "time": 19721,
+                            "creation_date": 1766102000
                           },
                           {
                             "id": "2",
@@ -85352,7 +86962,8 @@
                             "averagerating": null,
                             "md5": null,
                             "last_update": 1614054896,
-                            "time": 19632
+                            "time": 19632,
+                            "creation_date": 1766102000
                           },
                           {
                             "id": "4",
@@ -85373,7 +86984,8 @@
                             "averagerating": null,
                             "md5": null,
                             "last_update": 1614054938,
-                            "time": 19721
+                            "time": 19721,
+                            "creation_date": 1766102000
                           }
                         ],
                         "podcast_episode": [
@@ -85412,7 +87024,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82858",
@@ -85449,7 +87065,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82859",
@@ -85486,7 +87106,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82861",
@@ -85523,7 +87147,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           }
                         ],
                         "podcast": [
@@ -85545,7 +87173,10 @@
                             "rating": null,
                             "averagerating": null,
                             "catalog": "3",
-                            "podcast_episode": []
+                            "podcast_episode": [],
+                            "episodecount": 0,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "song_artist": [
@@ -85568,7 +87199,11 @@
                             "summary": null,
                             "time": 116,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "14",
@@ -85598,7 +87233,11 @@
                             "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                             "time": 4423,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "26",
@@ -85619,7 +87258,11 @@
                             "summary": "There are 2 artists with this name:\n1) A crust band\n2) A hardcore band from Toronto\n\n1) Started as \"Hands That Mold\" later changed to \"Stress Builds Character\". We play grindy, sludgy, crusty, melodic, apocalyptic punk with a twist of power violence. We had a few practices, got a new 2nd vocalist (after Teagan left) and recorded our original demo. Joe was one of the lead vocalists for the first 4 shows and original demo until right after the 4th show when he left the band. ",
                             "time": 233,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "song": [
@@ -85691,7 +87334,10 @@
                             "replaygain_track_gain": -10.51,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "98",
@@ -85761,7 +87407,10 @@
                             "replaygain_track_gain": -9.7,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "99",
@@ -85831,7 +87480,10 @@
                             "replaygain_track_gain": -12.66,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "103",
@@ -85901,7 +87553,10 @@
                             "replaygain_track_gain": -12.21,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           }
                         ],
                         "user": [
@@ -86020,7 +87675,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "10",
@@ -86063,7 +87727,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "21",
@@ -86111,7 +87784,16 @@
                             "averagerating": null,
                             "mbid": "6e1d48f7-717c-416e-af35-5d2454a13af2",
                             "mbid_group": "1501fe8a-f060-3b6f-8cb0-7babfc65192a",
-                            "catalog": "4"
+                            "catalog": "4",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           },
                           {
                             "id": "8",
@@ -86163,7 +87845,16 @@
                             "averagerating": null,
                             "mbid": null,
                             "mbid_group": null,
-                            "catalog": "1"
+                            "catalog": "1",
+                            "addition_time": 1766102000,
+                            "last_played": null,
+                            "playcount": 0,
+                            "skipcount": 0,
+                            "original_year": 0,
+                            "release_status": null,
+                            "barcode": null,
+                            "catalog_number": null,
+                            "version": null
                           }
                         ],
                         "artist": [
@@ -86186,7 +87877,11 @@
                             "summary": null,
                             "time": 116,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "14",
@@ -86216,7 +87911,11 @@
                             "summary": "Nofi/found. is the work of Jeffrey Melton released prior to 2005. From the website:\nNofi is neither hi-fi nor lo-fi, but a state of being-without-boundaries (i.e. ’stateless’). ",
                             "time": 4423,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           },
                           {
                             "id": "26",
@@ -86237,7 +87936,11 @@
                             "summary": "There are 2 artists with this name:\n1) A crust band\n2) A hardcore band from Toronto\n\n1) Started as \"Hands That Mold\" later changed to \"Stress Builds Character\". We play grindy, sludgy, crusty, melodic, apocalyptic punk with a twist of power violence. We had a few practices, got a new 2nd vocalist (after Teagan left) and recorded our original demo. Joe was one of the lead vocalists for the first 4 shows and original demo until right after the 4th show when he left the band. ",
                             "time": 233,
                             "yearformed": 0,
-                            "placeformed": null
+                            "placeformed": null,
+                            "addition_time": 1766102000,
+                            "last_update": 1766102000,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "song": [
@@ -86309,7 +88012,10 @@
                             "replaygain_track_gain": -10.51,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "98",
@@ -86379,7 +88085,10 @@
                             "replaygain_track_gain": -9.7,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "99",
@@ -86449,7 +88158,10 @@
                             "replaygain_track_gain": -12.66,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           },
                           {
                             "id": "103",
@@ -86519,7 +88231,10 @@
                             "replaygain_track_gain": -12.21,
                             "replaygain_track_peak": 1,
                             "r128_album_gain": null,
-                            "r128_track_gain": null
+                            "r128_track_gain": null,
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "skipcount": 0
                           }
                         ]
                       }
@@ -86548,7 +88263,10 @@
                             "rating": null,
                             "averagerating": null,
                             "catalog": "3",
-                            "podcast_episode": []
+                            "podcast_episode": [],
+                            "episodecount": 0,
+                            "playcount": 0,
+                            "skipcount": 0
                           }
                         ],
                         "podcast_episode": [
@@ -86587,7 +88305,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82858",
@@ -86624,7 +88346,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82859",
@@ -86661,7 +88387,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           },
                           {
                             "id": "82861",
@@ -86698,7 +88428,11 @@
                             "rating": null,
                             "averagerating": null,
                             "playcount": 0,
-                            "played": ""
+                            "played": "",
+                            "addition_time": 1766102000,
+                            "update_time": 1766102000,
+                            "guid": null,
+                            "skipcount": 0
                           }
                         ]
                       }
@@ -90371,7 +92105,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 317
+                          "time": 317,
+                          "creation_date": 1766102000
                         },
                         {
                           "id": "smart_14",
@@ -90392,7 +92127,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 600
+                          "time": 600,
+                          "creation_date": 1766102000
                         },
                         {
                           "id": "smart_13",
@@ -90413,7 +92149,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 4423
+                          "time": 4423,
+                          "creation_date": 1766102000
                         },
                         {
                           "id": "smart_12",
@@ -90434,7 +92171,8 @@
                           "averagerating": null,
                           "md5": null,
                           "last_update": 0,
-                          "time": 592
+                          "time": 592,
+                          "creation_date": 1766102000
                         }
                       ]
                     }
@@ -90466,6 +92204,108 @@
         ],
         "operationId": "smartlists",
         "description": "This returns smartlists based on the specified filter"
+      },
+      "put": {
+        "summary": "Create a smartlist",
+        "description": "Saves song search rules as a smartlist and returns it. A name you already use, or any invalid rule, is a Bad Request and nothing is saved.",
+        "operationId": "smartlistCreate",
+        "tags": [
+          "Playlists"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Smartlist name"
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            },
+            "description": "Visibility; default private"
+          },
+          {
+            "$ref": "#/components/parameters/Operator"
+          },
+          {
+            "in": "query",
+            "name": "random",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "0, 1 (random order of results)"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Operator"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Input"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Group"
+          },
+          {
+            "$ref": "#/components/parameters/Group1Operator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistObject"
+                }
+              }
+            },
+            "description": "Smartlist created"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartlistCreateRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartlistCreateRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/smartlists/{smartlist_id}": {
@@ -90504,7 +92344,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 0,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -90570,7 +92411,8 @@
                       "averagerating": null,
                       "md5": null,
                       "last_update": 0,
-                      "time": 0
+                      "time": 0,
+                      "creation_date": 1766102000
                     }
                   }
                 }
@@ -90600,6 +92442,114 @@
         ],
         "operationId": "smartlist",
         "description": "This returns a single smartlist"
+      },
+      "patch": {
+        "summary": "Edit a smartlist",
+        "description": "Changes a smartlist's details and returns it. Sending any rule_N replaces every rule, so send the whole set. Nothing is changed when any value is invalid.",
+        "operationId": "smartlistEdit",
+        "tags": [
+          "Playlists"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SmartlistId"
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Smartlist name"
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            },
+            "description": "Visibility; default private"
+          },
+          {
+            "$ref": "#/components/parameters/Operator"
+          },
+          {
+            "in": "query",
+            "name": "random",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "0, 1 (random order of results)"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Operator"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Input"
+          },
+          {
+            "$ref": "#/components/parameters/Rule1Group"
+          },
+          {
+            "$ref": "#/components/parameters/Group1Operator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistObject"
+                }
+              }
+            },
+            "description": "Smartlist changed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartlistEditRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartlistEditRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/smartlists/{smartlist_id}/art": {
@@ -90685,6 +92635,78 @@
         ],
         "operationId": "getArtSmartlists",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SmartlistId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtSmartlists"
       }
     },
     "/smartlists/{smartlist_id}/download": {
@@ -91178,7 +93200,10 @@
                           "replaygain_track_gain": -11.26,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "99",
@@ -91248,7 +93273,10 @@
                           "replaygain_track_gain": -12.66,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "101",
@@ -91318,7 +93346,10 @@
                           "replaygain_track_gain": -9.56,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "82",
@@ -91393,7 +93424,10 @@
                           "replaygain_track_gain": -2.57,
                           "replaygain_track_peak": 0.977,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -91651,7 +93685,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "107",
@@ -91726,7 +93763,10 @@
                           "replaygain_track_gain": -1.35,
                           "replaygain_track_peak": 0.881,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "118",
@@ -91801,7 +93841,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "85",
@@ -91880,7 +93923,10 @@
                           "replaygain_track_gain": 0.94,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -92059,7 +94105,10 @@
                       "replaygain_track_gain": -11.26,
                       "replaygain_track_peak": 1,
                       "r128_album_gain": null,
-                      "r128_track_gain": null
+                      "r128_track_gain": null,
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -92247,7 +94296,10 @@
                           "replaygain_track_gain": -7.48,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "103",
@@ -92317,7 +94369,10 @@
                           "replaygain_track_gain": -12.21,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "90",
@@ -92396,7 +94451,10 @@
                           "replaygain_track_gain": -3.05,
                           "replaygain_track_peak": 0.933,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "91",
@@ -92475,7 +94533,10 @@
                           "replaygain_track_gain": -2.97,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -92559,7 +94620,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "64",
@@ -92634,7 +94698,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "104",
@@ -92704,7 +94771,10 @@
                           "replaygain_track_gain": -11.26,
                           "replaygain_track_peak": 1,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "96",
@@ -92774,7 +94844,10 @@
                           "replaygain_track_gain": -4.31,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -93034,7 +95107,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "107",
@@ -93109,7 +95185,10 @@
                           "replaygain_track_gain": -1.35,
                           "replaygain_track_peak": 0.881,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "118",
@@ -93184,7 +95263,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "85",
@@ -93263,7 +95345,10 @@
                           "replaygain_track_gain": 0.94,
                           "replaygain_track_peak": 0.989,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -93431,7 +95516,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         },
                         {
                           "id": "126",
@@ -93506,7 +95594,10 @@
                           "replaygain_track_gain": null,
                           "replaygain_track_peak": null,
                           "r128_album_gain": null,
-                          "r128_track_gain": null
+                          "r128_track_gain": null,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -93625,7 +95716,10 @@
                       "replaygain_track_gain": -4.32,
                       "replaygain_track_peak": 0.977,
                       "r128_album_gain": null,
-                      "r128_track_gain": null
+                      "r128_track_gain": null,
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -93743,7 +95837,10 @@
                       "replaygain_track_gain": -4.32,
                       "replaygain_track_peak": 0.977,
                       "r128_album_gain": null,
-                      "r128_track_gain": null
+                      "r128_track_gain": null,
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -93858,6 +95955,78 @@
         ],
         "operationId": "getArtSongs",
         "description": "Get an art image."
+      },
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SongId"
+          }
+        ],
+        "summary": "Upload art for an object",
+        "tags": [
+          "Artwork"
+        ],
+        "description": "Replace the art of an object with an image you send. Content managers may change any object, other users only the objects they own.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateArtResponse"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "upload_art",
+                    "value": {
+                      "success": "Art uploaded for: 2 (album)",
+                      "art": "https://music.com.au/image.php?object_id=2&object_type=album&id=84&name=art.png"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Art uploaded"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The media file, either as the raw request body or as a multipart field named `upl`.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "upl": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "uploadArtSongs"
       }
     },
     "/songs/{song_id}/bookmark": {
@@ -94722,6 +96891,8 @@
                   "success": {
                     "summary": "success",
                     "value": {
+                      "total_count": 0,
+                      "md5": "d751713988987e9331980363e24189ce",
                       "now_playing": []
                     }
                   }
@@ -95413,6 +97584,8 @@
                   "system_preferences": {
                     "summary": "system preferences",
                     "value": {
+                      "total_count": 145,
+                      "md5": "1c851ff4b66eff820cfe485380adcd7d",
                       "preference": [
                         {
                           "id": "123",
@@ -97223,7 +99396,7 @@
             "$ref": "#/components/responses/InternalServerErrorResponse"
           }
         },
-        "summary": "Get information about your own user account",
+        "summary": "Check for and run a server update",
         "tags": [
           "Maintenance"
         ],
@@ -97377,6 +99550,8 @@
                   "users": {
                     "summary": "users",
                     "value": {
+                      "total_count": 3,
+                      "md5": "d6e5c8c0d51ed0a5ea9bf592399b8f6d",
                       "user": [
                         {
                           "id": "2",
@@ -97480,26 +99655,30 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessResponse"
+                  "$ref": "#/components/schemas/UserObject"
                 },
                 "examples": {
-                  "users": {
-                    "summary": "users",
+                  "user": {
+                    "summary": "user",
                     "value": {
-                      "user": [
-                        {
-                          "id": "2",
-                          "username": "admin"
-                        },
-                        {
-                          "id": "3",
-                          "username": "demo"
-                        },
-                        {
-                          "id": "4",
-                          "username": "user"
-                        }
-                      ]
+                      "id": "4",
+                      "username": "user",
+                      "auth": "demodemo",
+                      "email": "generic@gmail.com",
+                      "access": 100,
+                      "streamtoken": null,
+                      "fullname_public": false,
+                      "validation": null,
+                      "disabled": false,
+                      "create_date": 1670202701,
+                      "last_seen": 1783644401,
+                      "link": "https://music.com.au/stats.php?action=show_user&user_id=4",
+                      "website": null,
+                      "state": null,
+                      "city": null,
+                      "art": "https://music.com.au/image.php?action=show_user_avatar&object_id=4&object_type=user&name=art.jpg",
+                      "has_art": false,
+                      "fullname": "Some Guy"
                     }
                   }
                 }
@@ -97619,6 +99798,8 @@
                   "users": {
                     "summary": "users (search results)",
                     "value": {
+                      "total_count": 3,
+                      "md5": "d6e5c8c0d51ed0a5ea9bf592399b8f6d",
                       "user": [
                         {
                           "id": "2",
@@ -98080,6 +100261,8 @@
                   "followers": {
                     "summary": "followers",
                     "value": {
+                      "total_count": 1,
+                      "md5": "9197d9ee72485577e48d9ec7c1c4d8c9",
                       "user": [
                         {
                           "id": "3",
@@ -98122,6 +100305,18 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/UserId"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cond"
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
           }
         ],
         "responses": {
@@ -98135,6 +100330,8 @@
                   "following": {
                     "summary": "following",
                     "value": {
+                      "total_count": 2,
+                      "md5": "a6bb0fe5d17f26f1b5e3d664ed0061e4",
                       "user": [
                         {
                           "id": "2",
@@ -98205,6 +100402,8 @@
                   "timeline": {
                     "summary": "timeline",
                     "value": {
+                      "total_count": 10,
+                      "md5": "4ae62727fced7a3b56f153671fa1703e",
                       "activity": [
                         {
                           "id": "365",
@@ -98412,7 +100611,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 0
+                          "playcount": 0,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -98428,7 +100631,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 1
+                          "playcount": 1,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "1",
@@ -98444,7 +100651,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 3
+                          "playcount": 3,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -98633,7 +100844,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 0
+                          "playcount": 0,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -98649,7 +100864,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 1
+                          "playcount": 1,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "1",
@@ -98665,7 +100884,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 3
+                          "playcount": 3,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -98774,7 +100997,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 0
+                          "playcount": 0,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "2",
@@ -98790,7 +101017,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 1
+                          "playcount": 1,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         },
                         {
                           "id": "1",
@@ -98806,7 +101037,11 @@
                           "flag": false,
                           "rating": null,
                           "averagerating": null,
-                          "playcount": 3
+                          "playcount": 3,
+                          "addition_time": 1766102000,
+                          "update_time": 1766102000,
+                          "release_date": 0,
+                          "skipcount": 0
                         }
                       ]
                     }
@@ -98873,7 +101108,11 @@
                       "averagerating": null,
                       "playcount": 0,
                       "last_played": "2026-07-27T08:19:12+00:00",
-                      "catalog": "2"
+                      "catalog": "2",
+                      "addition_time": 1766102000,
+                      "update_time": 1766102000,
+                      "release_date": 0,
+                      "skipcount": 0
                     }
                   }
                 }
@@ -99522,6 +101761,8 @@
                   "localplay": {
                     "summary": "localplay",
                     "value": {
+                      "total_count": 0,
+                      "md5": "d751713988987e9331980363e24189ce",
                       "now_playing": []
                     }
                   }
@@ -99775,9 +102016,18 @@
           },
           {
             "in": "query",
-            "name": "version",
+            "name": "app_version",
             "required": false,
             "description": "The app version, shown to the approving user.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "description": "Selects the API version; it is not the app version, use app_version.",
             "schema": {
               "type": "string"
             }
@@ -99898,6 +102148,402 @@
           }
         },
         "operationId": "quickconnectStatus"
+      }
+    },
+    "/play-queues": {
+      "get": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Play queues list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueuesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "List saved play queues",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Every play queue the user has saved, newest first, without their contents. A client saves a queue with `play_queue_save` and any client can read it back to continue where it stopped.",
+        "operationId": "playQueues"
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "comma separated object ids, or `object_type:object_id` pairs; empty clears the queue"
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "object type of ids written without one (song, podcast_episode, video, live_stream); default song"
+          },
+          {
+            "$ref": "#/components/parameters/Client"
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "display name of the queue"
+          },
+          {
+            "in": "query",
+            "name": "current",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-based position of the item being played"
+          },
+          {
+            "in": "query",
+            "name": "position",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The queue that was saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueueObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Save a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Saves the queue a client is playing, replacing the queue that client saved before; an empty `id` clears it. A queue keeps its name unless `name` is sent.",
+        "operationId": "playQueueSave",
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueSaveRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/play-queues/{play_queue_id}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play_queue_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "id of the queue; the name of the client that saved it also works"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A single play queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueueObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Get a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "One saved queue in play order, with the item and second to resume from.",
+        "operationId": "playQueue"
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play_queue_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "id of the queue; the name of the client that saved it also works"
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "display name of the queue"
+          },
+          {
+            "in": "query",
+            "name": "current",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-based position of the item to resume"
+          },
+          {
+            "in": "query",
+            "name": "position",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "seconds played of the current item, 65535 at most"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The queue that was edited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueueObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Edit a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Rename a saved queue, or change the item and second it resumes from. An empty `name` removes the name.",
+        "operationId": "playQueueEdit",
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueEditRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueEditRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play_queue_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "id of the queue; the name of the client that saved it also works"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletion confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Delete a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Deletes a saved queue. The objects in it are untouched.",
+        "operationId": "playQueueDelete"
+      }
+    },
+    "/play-queues/{play_queue_id}/items": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play_queue_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "id of the queue; the name of the client that saved it also works"
+          },
+          {
+            "in": "query",
+            "name": "track",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1-based position of the item to remove"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The queue after the removal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayQueueObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedErrorResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenErrorResponse"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerErrorResponse"
+          }
+        },
+        "summary": "Remove an item from a play queue",
+        "tags": [
+          "Play Queues"
+        ],
+        "description": "Removes the item at a position and the items after it move up by one. Removing the last item deletes the queue and answers with a success message.",
+        "operationId": "playQueueRemoveItems",
+        "requestBody": {
+          "required": false,
+          "description": "Parameters may be sent here instead of in the query string; body values win on conflict. Values listed as required must be supplied by one transport or the other.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueRemoveRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayQueueRemoveRequest"
+              }
+            }
+          }
+        }
       }
     }
   }

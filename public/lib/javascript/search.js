@@ -23,6 +23,12 @@
 var rowIter = 1;
 var rowCount = 0;
 var groupIter = 0;
+
+// the last rule cannot be removed, so it shows no bin
+function updateRemovable() {
+    $(".search-rules").toggleClass("single-rule", rowCount <= 1);
+}
+
 // A search row is the js selection menu created for the search pages
 var SearchRow = {
     add(ruleType, operator, input, subtype, groupId) {
@@ -35,6 +41,10 @@ var SearchRow = {
                     return false;
                 }
             });
+            // a rule this kind of item does not have (an old or hand-written link) is left out instead of breaking the form
+            if (typeof(ruleType) == "string") {
+                return;
+            }
         }
 
         if (typeof(operator) != "string") {
@@ -67,26 +77,22 @@ var SearchRow = {
         cells[2].appendChild(SearchRow.constructInput(ruleType, rowIter, input));
         cells[3].innerHTML = removeIcon;
 
-        // a group id targets this row's hidden field and its tbody; omitted it behaves exactly as before
-        var hasGroup = (typeof groupId !== "undefined" && groupId !== null);
-        if (hasGroup) {
-            var groupField = document.createElement("input");
-            groupField.type = "hidden";
-            groupField.name = "rule_" + rowIter + "_group";
-            groupField.value = groupId;
-            cells[4].appendChild(groupField);
-        }
+        var groupField = document.createElement("input");
+        groupField.type = "hidden";
+        groupField.name = "rule_" + rowIter + "_group";
+        groupField.value = groupId;
+        cells[4].appendChild(groupField);
 
         jQuery.each(cells, function(i) {
             row.appendChild(cells[i]);
         });
 
-        // group 0 is the primary group, rendered statically as #searchtable rather than a group tbody
-        var target = (hasGroup && groupId !== 0) ? $("#searchtable_group_" + groupId) : $("#searchtable");
-        target.append(row);
+        // above the group's "add another rule" line, which stays last
+        $("#searchtable_group_" + groupId).children(".search-add-rule-row").before(row);
         rowCount++;
+        updateRemovable();
 
-        $(cells[3]).on("click", function(){if(rowCount > 1) { $(this).parent().remove(); rowCount--; }});
+        $(cells[3]).children("a").on("click", function(){if(rowCount > 1) { $(this).closest("tr").remove(); rowCount--; updateRemovable(); }});
 
         rowIter++;
     },
@@ -118,18 +124,16 @@ var SearchRow = {
         });
         headerCells[1].appendChild(operatorSelect);
 
-        var removeSpan = document.createElement("span");
-        removeSpan.innerHTML = removeIcon;
-        headerCells[3].appendChild(removeSpan);
-
         jQuery.each(headerCells, function (i) {
             headerRow.appendChild(headerCells[i]);
         });
 
         var addRuleRow = document.createElement("tr");
+        addRuleRow.className = "search-add-rule-row";
         var addRuleCell = document.createElement("td");
         addRuleCell.colSpan = 5;
-        addRuleCell.innerHTML = addRuleIcon;
+        // the group's foot: add a rule on the left, remove the whole group on the right
+        addRuleCell.innerHTML = '<div class="search-group-foot">' + addRuleIcon + removeGroupIcon + '</div>';
         addRuleRow.appendChild(addRuleCell);
 
         tbody.appendChild(headerRow);
@@ -139,7 +143,7 @@ var SearchRow = {
         table.className = "tabledata search-rules-table";
         // matches rules.phtml's <colgroup> so this group's columns line up with the rest of the form
         var colgroup = document.createElement("colgroup");
-        [32, 24, 32, 6, 6].forEach(function (pct) {
+        [32, 24, 38, 6, 0].forEach(function (pct) {
             var col = document.createElement("col");
             col.style.width = pct + "%";
             colgroup.appendChild(col);
@@ -154,13 +158,11 @@ var SearchRow = {
 
         $("#searchgroups").append(container);
 
-        $(addRuleCell).on("click", function () { SearchRow.add(undefined, undefined, undefined, undefined, groupId); });
-        $(removeSpan).on("click", function () {
-            var ruleRows = tbody.children.length - 2;
-            if (rowCount - ruleRows > 0) {
-                rowCount -= ruleRows;
-                $(container).remove();
-            }
+        $(addRuleCell).find("a").first().on("click", function () { SearchRow.add(undefined, undefined, undefined, undefined, groupId); });
+        $(addRuleCell).find(".search-remove").on("click", function () {
+            rowCount -= tbody.children.length - 2;
+            $(container).remove();
+            updateRemovable();
         });
 
         return groupId;
@@ -178,8 +180,17 @@ var SearchRow = {
 
         switch(widget["0"]) {
             case "input":
+                var value = SearchRow.decodeEntities(input);
+                // searches saved with a time keep a "YYYY-MM-DDTHH:MM" value a date field shows as empty
+                if (widget["1"] === "date") {
+                    value = value.slice(0, 10);
+                }
                 inputNode.setAttribute("type", widget["1"]);
-                inputNode.setAttribute("value", SearchRow.decodeEntities(input));
+                inputNode.setAttribute("value", value);
+                var listId = SearchRow.suggestionList(types[ruleType].name);
+                if (listId) {
+                    inputNode.setAttribute("list", listId);
+                }
                 break;
             case "select":
                 // search->_add_type_select()
@@ -239,6 +250,25 @@ var SearchRow = {
         }
 
         return inputNode;
+    },
+    // genre and mood inputs offer the names already in the library: one datalist per kind, shared by all rows
+    suggestionList(ruleName) {
+        var kind = suggestionRules[ruleName];
+        if (!kind) {
+            return null;
+        }
+        var listId = "search_suggest_" + kind;
+        if (!document.getElementById(listId)) {
+            var datalist = document.createElement("datalist");
+            datalist.id = listId;
+            suggestionLists[kind].forEach(function (name) {
+                var option = document.createElement("option");
+                option.value = name;
+                datalist.appendChild(option);
+            });
+            document.body.appendChild(datalist);
+        }
+        return listId;
     },
     constructOptions(ruleType, ruleNumber) {
         var optionsNode = document.createElement("select");
@@ -390,3 +420,42 @@ var SearchRow = {
         return tempElement.textContent || tempElement.innerText;
     }
 };
+
+// search results page: on a narrow screen the form folds into "Genre contains Rock" until asked for
+$(function () {
+    var panel = $(".search-panel");
+    if (!panel.length) {
+        return;
+    }
+    var parts = [];
+    $("select[id^='rule_']").filter(function () {
+        return /^rule_\d+$/.test(this.id);
+    }).each(function () {
+        var number = this.id.substring(5);
+        var operator = $("#rule_" + number + "_operator option:selected").text();
+        var input = $("#rule_" + number + "_input");
+        var value = input.is("select") ? input.find("option:selected").text() : input.val();
+        // typed text is quoted so it reads apart from the operator: Genre contains "country"
+        if (input.is("input") && value !== "") {
+            value = "\u201C" + value + "\u201D";
+        }
+        parts.push([$(this).find("option:selected").text(), operator, value].join(" ").trim());
+    });
+    panel.find(".search-summary").text(parts.join(" · "));
+    var body = panel.find(".search-panel-body");
+    var toggle = panel.find(".search-panel-toggle");
+    toggle.on("click", function () {
+        var open = panel.toggleClass("open").hasClass("open");
+        $(this).attr("aria-expanded", open ? "true" : "false");
+        body.stop(true);
+        if (open) {
+            body.slideDown(400);
+        } else {
+            body.slideUp(400);
+        }
+    });
+    // shown first, then folded slowly, so it is clear where the form went
+    if (toggle.is(":visible")) {
+        body.delay(800).slideUp(1000);
+    }
+});

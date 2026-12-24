@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Database\Search;
 
 use Ampache\Module\Database\Query\Search;
+use Ampache\Module\Database\Query\UserQuery;
 
 final class UserSearch implements SearchInterface
 {
@@ -81,7 +82,8 @@ final class UserSearch implements SearchInterface
      */
     private function evaluateRules(array $rules, Search $search, array &$parameters): array
     {
-        $where = [];
+        $where   = [];
+        $isAdmin = UserQuery::isAdmin($search->search_user->getId());
 
         foreach ($rules as $rule) {
             $type     = $search->get_rule_type_by_name($rule[0]);
@@ -103,36 +105,40 @@ final class UserSearch implements SearchInterface
             switch ($rule[0]) {
                 case 'name':
                 case 'title':
-                    // 'name' searches the same three columns as the user browse; 'title' is what a generic search sends
-                    $negative = in_array($operator_sql, ['!=', 'NOT LIKE', 'NOT SOUNDS LIKE', 'NOT REGEXP'], true);
-                    $positive = match ($operator_sql) {
-                        '!=' => '=',
-                        'NOT LIKE' => 'LIKE',
-                        'NOT SOUNDS LIKE' => 'SOUNDS LIKE',
-                        'NOT REGEXP' => 'REGEXP',
-                        default => $operator_sql,
-                    };
-                    $columns = sprintf("`user`.`username` %s ? OR COALESCE(`user`.`fullname`, '') %s ? OR COALESCE(`user`.`email`, '') %s ?", $positive, $positive, $positive);
+                    // 'name' reads the user browse's name fields; 'title' is what a generic search sends
+                    [$negative, $positive] = TagFilter::split($operator_sql);
+                    $matches               = [];
+                    foreach (UserQuery::nameFields($isAdmin) as $field) {
+                        $matches[]    = sprintf("COALESCE(%s, '') %s ?", $field, $positive);
+                        $parameters[] = $input;
+                    }
+
+                    $columns = implode(' OR ', $matches);
 
                     $where[] = ($negative)
                         ? sprintf('NOT (%s)', $columns)
                         : sprintf('(%s)', $columns);
-
-                    $parameters = array_merge($parameters, [$input, $input, $input]);
                     break;
                 case 'username':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`user`.`username` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`user`.`username` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`user`.`username`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'fullname':
                 case 'email':
+                    // a non-admin finds no account by email, where skipping the rule kept them all
+                    if ($rule[0] === 'email' && !$isAdmin) {
+                        $where[] = 'FALSE';
+                        break;
+                    }
+
+                    $field = UserQuery::fullname($isAdmin);
+                    if ($rule[0] === 'email') {
+                        $field = '`user`.`email`';
+                    }
+
                     // both columns are nullable, so a negative operator would drop a NULL row instead of matching it
-                    $column = sprintf("COALESCE(`user`.`%s`, '')", $rule[0]);
+                    $column = sprintf("COALESCE(%s, '')", $field);
 
                     $where[] = ($operator_sql === 'NOT SOUNDS LIKE')
                         ? sprintf('NOT (%s SOUNDS LIKE ?)', $column)

@@ -30,7 +30,7 @@ use Ampache\Gui\Browse\DashboardFormView;
 use Ampache\Gui\Stats\RecentlyPlayedMode;
 use Ampache\Gui\Stats\RecentlyPlayedView;
 use Ampache\Gui\View\AbstractView;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Plugin\Plugin;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Plugin\PluginDisplayHomeInterface;
@@ -47,6 +47,7 @@ final class HomeView extends AbstractView
         private readonly ?User $user,
         private readonly string $browseForm,
         private readonly VideoRepositoryInterface $videoRepository,
+        private readonly StatsListBuilderInterface $statsListBuilder,
         private readonly string $webPath,
         private readonly bool $mayUse,
     ) {}
@@ -104,20 +105,14 @@ final class HomeView extends AbstractView
 
     public function getRecentlyPlayed(): string
     {
-        $userId   = $this->user?->getId() ?? -1;
-        $allTypes = (bool) AmpConfig::get('home_recently_played_all');
-        $data     = ($allTypes)
-            ? Stats::get_recently_played($userId)
-            : Stats::get_recently_played($userId, 'stream', 'song');
-        RecentlyPlayedView::warm($data);
+        $userId = $this->user?->getId() ?? -1;
 
-        return new RecentlyPlayedView(
-            ($allTypes) ? RecentlyPlayedMode::ALL_TYPES : RecentlyPlayedMode::SONGS,
-            $data,
+        return RecentlyPlayedView::load(
+            $this->statsListBuilder,
             $this->user,
+            RecentlyPlayedMode::played(),
             $userId,
-            false,
-            $this->webPath
+            false
         )->render();
     }
 

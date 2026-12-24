@@ -27,11 +27,13 @@ namespace Ampache\Module\Api\Method\Api4;
 
 use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Module\System\Session;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
@@ -39,7 +41,13 @@ use Psr\Http\Message\ResponseInterface;
 
 final class GetArt4Method implements MethodInterface
 {
+    use ArtVisibilityTrait;
+
     public const string ACTION = 'get_art';
+
+    public function __construct(
+        private ModelFactoryInterface $modelFactory,
+    ) {}
 
     /**
      * get_art
@@ -74,7 +82,7 @@ final class GetArt4Method implements MethodInterface
             return $response;
         }
         $object_id = (int) $input['id'];
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $size      = (string) ($input['size'] ?? 'original');
 
         // confirm the correct data
@@ -82,6 +90,11 @@ final class GetArt4Method implements MethodInterface
             Api4::message('error', 'Incorrect object type' . ' ' . $type, '401', $input['api_format']);
 
             return $response;
+        }
+
+        // a hidden object answers like one with no art
+        if (!$this->isArtVisible($this->modelFactory, $type, $object_id, $user)) {
+            return $response->withStatus(404);
         }
 
         $art = new Art($object_id, $type);
@@ -95,18 +108,22 @@ final class GetArt4Method implements MethodInterface
         } elseif ($type == 'search') {
             $smartlist = new Search($object_id, 'song', $user);
             $listitems = $smartlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $art       = new Art($item['object_id'], $item['object_type']->value);
-            if (!Art::has_db($item['object_id'], 'song')) {
-                $song = new Song($item['object_id']);
-                $art  = new Art($song->album, 'album');
+            if ($listitems !== []) {
+                $item      = $listitems[array_rand($listitems)];
+                $art       = new Art($item['object_id'], $item['object_type']->value);
+                if (!Art::has_db($item['object_id'], 'song')) {
+                    $song = new Song($item['object_id']);
+                    $art  = new Art($song->album, 'album');
+                }
             }
         } elseif ($type == 'playlist' && !Art::has_db($object_id, $type)) {
             $playlist  = new Playlist($object_id);
             $listitems = $playlist->get_items();
-            $item      = $listitems[array_rand($listitems)];
-            $song      = new Song($item['object_id']);
-            $art       = new Art($song->album, 'album');
+            if ($listitems !== []) {
+                $item      = $listitems[array_rand($listitems)];
+                $song      = new Song($item['object_id']);
+                $art       = new Art($song->album, 'album');
+            }
         }
 
         Session::extend($input['auth'], 'api');

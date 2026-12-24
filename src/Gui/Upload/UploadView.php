@@ -59,6 +59,14 @@ final class UploadView extends AbstractView
     }
 
     /**
+     * @throws JsonException
+     */
+    public function getDeleteConfirmJs(): string
+    {
+        return $this->toJs(T_('Do you want to proceed with this action?'));
+    }
+
+    /**
      * FilePond's labels as a json literal, so a translation carrying a quote cannot break the script.
      *
      * @throws JsonException

@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Let a per-user upload list find its rows instead of walking the whole title index.
@@ -36,6 +37,15 @@ final class Migration810003 extends AbstractMigration
     protected array $changelog = [
         'Add an index on `song`.`user_upload` for the upload browses',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 810003) {
+            return;
+        }
+
+        yield 'index song.user_upload' => 'ALTER TABLE `song` ADD KEY `user_upload` (`user_upload`);';
+    }
 
     public function migrate(): void
     {

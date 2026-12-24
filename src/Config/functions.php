@@ -26,9 +26,6 @@ declare(strict_types=1);
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\NowPlaying\NowPlayingView;
 use Ampache\Module\Api\Api;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
-use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Core;
@@ -444,39 +441,11 @@ function check_config_writable(): bool
 }
 
 /**
- * check_htaccess_rest_writable
+ * An htaccess can be written when the file is writable, or when it does not exist yet and its folder is.
  */
-function check_htaccess_rest_writable(): bool
+function check_htaccess_writable(string $file): bool
 {
-    return ((file_exists(__DIR__ . '/../../public/rest/.htaccess') && is_writeable(__DIR__ . '/../../public/rest/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/rest/.htaccess') && is_writeable(__DIR__ . '/../../public/rest/')));
-}
-
-/**
- * check_htaccess_play_writable
- */
-function check_htaccess_play_writable(): bool
-{
-    return ((file_exists(__DIR__ . '/../../public/play/.htaccess') && is_writeable(__DIR__ . '/../../public/play/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/play/.htaccess') && is_writeable(__DIR__ . '/../../public/play/')));
-}
-
-/**
- * check_htaccess_jellyfin_writable
- */
-function check_htaccess_jellyfin_writable(): bool
-{
-    return ((file_exists(__DIR__ . '/../../public/jellyfin/.htaccess') && is_writeable(__DIR__ . '/../../public/jellyfin/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/jellyfin/.htaccess') && is_writeable(__DIR__ . '/../../public/jellyfin/')));
-}
-
-/**
- * check_htaccess_public_writable
- */
-function check_htaccess_public_writable(): bool
-{
-    return ((file_exists(__DIR__ . '/../../public/.htaccess') && is_writeable(__DIR__ . '/../../public/.htaccess'))
-        || (!file_exists(__DIR__ . '/../../public/.htaccess') && is_writeable(__DIR__ . '/../../public/')));
+    return (file_exists($file) && is_writeable($file)) || (!file_exists($file) && is_writeable(dirname($file)));
 }
 
 /**
@@ -630,6 +599,7 @@ function debug_event(string $type, string $message, int $level, string $username
 function catalog_worker(string $action, ?array $catalogs = null, ?array $options = null): void
 {
     $sse_url = AmpConfig::get_web_path() . "/server/sse.server.php?worker=catalog&action=" . $action . "&catalogs=" . urlencode(json_encode($catalogs) ?: '');
+    $sse_url .= "&form_validation=" . Core::form_register('catalog_worker', 'get');
     if ($options) {
         $sse_url .= "&options=" . urlencode(json_encode($options) ?: '');
     }
@@ -925,16 +895,16 @@ function show_license_select(string $name, ?int $license_id = 0, ?int $song_id =
 
         echo "\t<option value=\"" . $row['id'] . "\" $selected";
         if (!empty($row['description'])) {
-            echo " title=\"" . addslashes($row['description']) . "\"";
+            echo " title=\"" . scrub_out($row['description']) . "\"";
         }
         if (!empty($row['external_link'])) {
-            echo " data-link=\"" . $row['external_link'] . "\"";
+            echo " data-link=\"" . scrub_out($row['external_link']) . "\"";
         }
         echo ">" . scrub_out($row['name']) . "</option>\n";
     }
 
     echo "</select>\n";
-    echo "<a href=\"javascript:show_selected_license_link('" . $key . "');\"><br>" . T_('View License') . " " . Ui::get_material_symbol('exit_to_app') . "</a>";
+    echo "<a href=\"javascript:show_selected_license_link('" . $key . "');\"><br>" . T_('View License') . " " . Ui::get_material_symbol('exit_to_app', T_('View License')) . "</a>";
 }
 
 /**
@@ -1258,30 +1228,4 @@ function get_theme(string $name): ?array
     $_mapcache[$name] = $results;
 
     return $results;
-}
-
-/**
- * @deprecated Will be removed
- */
-function canEditArtist(
-    Artist $artist,
-    int $userId,
-): bool {
-    if (
-        AmpConfig::get('upload_allow_edit')
-        && $artist->user !== null
-        && $userId == $artist->user
-    ) {
-        return true;
-    }
-
-    global $dic;
-    if (!$dic) {
-        return false;
-    }
-
-    return $dic->get(PrivilegeCheckerInterface::class)->check(
-        AccessTypeEnum::INTERFACE,
-        AccessLevelEnum::CONTENT_MANAGER
-    );
 }

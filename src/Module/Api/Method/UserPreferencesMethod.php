@@ -82,9 +82,13 @@ final class UserPreferencesMethod implements MethodInterface
         $response->getBody()->write(
             $output->objectArray(
                 $apiVersion,
-                ['preference' => $preferences],
+                ($apiVersion >= 8)
+                    ? ['total_count' => count($preferences), 'md5' => md5(serialize($preferences)), 'preference' => $preferences]
+                    : ['preference' => $preferences],
                 $preferences,
-                'preference'
+                'preference',
+                '',
+                $apiVersion >= 8
             )
         );
 

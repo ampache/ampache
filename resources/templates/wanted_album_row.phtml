@@ -30,8 +30,11 @@ declare(strict_types=1);
 $item = $this->getItem(); ?>
 <td class="cel_album"><?php echo $this->raw($item->get_f_link()); ?></td>
 <td class="cel_artist"><?php echo $this->raw($item->get_f_parent_link() ?? ''); ?></td>
-<td class="cel_year"><?php echo $this->e($item->year); ?></td>
-<td class="cel_user"><?php echo $this->raw($item->get_f_user()); ?></td>
+<td class="cel_type"><?php echo $this->e($item->release_type ?: '-'); ?></td>
+<td class="cel_year"><?php echo $this->e($item->year ?: '-'); ?></td>
+<td class="cel_user" id="wanted_user_<?php echo $this->e($item->mbid); ?>"><?php echo $this->raw($item->get_f_user()); ?></td>
+<td class="cel_status" id="wanted_status_<?php echo $this->e($item->mbid); ?>"><?php echo $this->e($item->get_f_status()); ?></td>
+<td class="cel_date"><?php echo $this->e($this->getDateAdded()); ?></td>
 <td class="cel_action">
     <div id="wanted_action_<?php echo $this->e($item->mbid); ?>">
     <?php echo $this->raw($item->show_action_buttons()); ?>

@@ -40,6 +40,7 @@ use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
+use Mockery;
 use Mockery\MockInterface;
 use Override;
 use Psr\Http\Message\ResponseInterface;
@@ -59,6 +60,9 @@ class Download8MethodTest extends MockeryTestCase
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
         $song       = $this->mock(Song::class);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('isVisible')->andReturnTrue();
+        $song->shouldReceive('getCatalogId')->andReturn(1);
 
         $userId = 666;
         $songId = 42;
@@ -79,7 +83,7 @@ class Download8MethodTest extends MockeryTestCase
             ->andReturn($song);
 
         $song->shouldReceive('play_url')
-            ->with('&client=api&action=download', 'api', false, $userId, $user->streamtoken)
+            ->with(Mockery::pattern('/^&client=api&action=download&ssid=/'), 'api', false, $userId, $user->streamtoken)
             ->once()
             ->andReturn($url);
 
@@ -113,6 +117,9 @@ class Download8MethodTest extends MockeryTestCase
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
         $episode    = $this->mock(Podcast_Episode::class);
+        $episode->shouldReceive('isNew')->andReturnFalse();
+        $episode->shouldReceive('getCatalogId')->andReturn(1);
+        $episode->shouldReceive('isVisible')->andReturnTrue();
 
         $userId    = 666;
         $episodeId = 42;
@@ -128,7 +135,7 @@ class Download8MethodTest extends MockeryTestCase
             ->andReturn($episode);
 
         $episode->shouldReceive('play_url')
-            ->with('&client=api&action=download', 'api', false, $userId, $user->streamtoken)
+            ->with(Mockery::pattern('/^&client=api&action=download&ssid=/'), 'api', false, $userId, $user->streamtoken)
             ->once()
             ->andReturn($url);
 
@@ -162,6 +169,9 @@ class Download8MethodTest extends MockeryTestCase
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
         $song       = $this->mock(Song::class);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('isVisible')->andReturnTrue();
+        $song->shouldReceive('getCatalogId')->andReturn(1);
 
         $userId = 666;
         $songId = 42;
@@ -177,7 +187,7 @@ class Download8MethodTest extends MockeryTestCase
             ->andReturn($song);
 
         $song->shouldReceive('play_url')
-            ->with('&client=api&action=download', 'api', false, $userId, $user->streamtoken)
+            ->with(Mockery::pattern('/^&client=api&action=download&ssid=/'), 'api', false, $userId, $user->streamtoken)
             ->once()
             ->andReturn($url);
 
@@ -201,6 +211,29 @@ class Download8MethodTest extends MockeryTestCase
                 $user,
                 8
             )
+        );
+    }
+
+    public function testHandleRefusesASongTheCallerCannotSee(): void
+    {
+        $user = $this->mock(User::class);
+        $song = $this->mock(Song::class);
+
+        $user->shouldReceive('getId')->andReturn(666);
+        $this->modelFactory->shouldReceive('createSong')->with(42)->once()->andReturn($song);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('isVisible')->with($user)->once()->andReturnFalse();
+        $song->shouldNotReceive('play_url');
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '42', 'type' => 'song'],
+            $user,
+            8
         );
     }
 
@@ -231,6 +264,9 @@ class Download8MethodTest extends MockeryTestCase
         $output     = $this->mock(ApiOutputInterface::class);
         $user       = $this->mock(User::class);
         $song       = $this->mock(Song::class);
+        $song->shouldReceive('isNew')->andReturnFalse();
+        $song->shouldReceive('isVisible')->andReturnTrue();
+        $song->shouldReceive('getCatalogId')->andReturn(1);
 
         $userId = 666;
         $songId = 42;
@@ -245,7 +281,7 @@ class Download8MethodTest extends MockeryTestCase
             ->andReturn($song);
 
         $song->shouldReceive('play_url')
-            ->with('&client=api&action=download', 'api', false, $userId, $user->streamtoken)
+            ->with(Mockery::pattern('/^&client=api&action=download&ssid=/'), 'api', false, $userId, $user->streamtoken)
             ->once()
             ->andReturn('');
 

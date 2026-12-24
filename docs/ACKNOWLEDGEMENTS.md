@@ -1,5 +1,7 @@
 # Acknowledgments
 
+This file will be replaced with [./ACKNOWLEDGMENTS.md] at a later date to keep English US spelling in the repo.
+
 * Scott Kveton: Original creator of Ampache
 * Robert Hopson
 * Andy Morgan

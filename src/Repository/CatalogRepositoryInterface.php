@@ -104,6 +104,20 @@ interface CatalogRepositoryInterface
     ): array;
 
     /**
+     * The newest update, add and clean time across every catalog, 0 when none has run
+     *
+     * @return array{update: int, add: int, clean: int}
+     */
+    public function getLastActivity(): array;
+
+    /**
+     * The highest id of each media table, 0 when the table is empty
+     *
+     * @return array{song: int, album: int, artist: int, video: int, podcast: int, podcast_episode: int}
+     */
+    public function getMaxIds(): array;
+
+    /**
      * Reads the names of the given catalogs, keyed by id and ordered by name
      *
      * @param array<int> $catalogIds
@@ -186,7 +200,7 @@ interface CatalogRepositoryInterface
     public function updateSettings(int $catalogId, string $name, string $renamePattern, string $sortPattern): void;
 
     /**
-     * Points a catalog at another path on disk
+     * Changes one setting a catalog backend keeps in its own table
      */
-    public function updateSubTypePath(CatalogTypeEnum $type, int $catalogId, string $path): void;
+    public function updateSubTypeValue(CatalogTypeEnum $type, int $catalogId, string $column, string $value): void;
 }

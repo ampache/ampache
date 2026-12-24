@@ -1,5 +1,297 @@
 # API CHANGELOG
 
+## API 8.6.0
+
+### Added (860000)
+
+* `index` (API8)
+  * The JSON response carries `total_count` and `md5` beside the ids, as the XML already did
+* `user_create` (API8)
+  * Returns the new user object, with the full account details, instead of a success message
+* `search_group` (API8)
+  * XML adds `album_artist`, `song_artist`, `genre`, `label` and `user`, and returns full objects, as JSON does
+* Lists (API8)
+  * `users`, `following`, `timeline`, `friends_timeline`, `last_shouts` and `now_playing` carry `total_count` and `md5`
+  * `democratic`, `user_preferences` and `system_preferences` carry them too, and an empty list does as well
+* `followers`, `following` (API8)
+  * `following` accepts `offset`, `limit`, `cond` and `sort`, as `followers` does
+  * Both take every user filter and sort, plus `follow_date`; `user` browse gains `follower_of` and `followed_by`
+  * Non-admins no longer see disabled accounts, and their `access` and `disabled` conditions are ignored
+* `api_force_version` preference (ALL)
+  * `Block API access` refuses every API request from an account, for users who don't need the API
+* `play_queue_save`, `play_queue`, `play_queues`, `play_queue_edit`, `play_queue_remove`, `play_queue_delete` (API8)
+  * Save the queue a client is playing with its item and second, and restore it from any client, as Subsonic does
+  * A queue can be named and held per client, with no limit on its size
+  * REST: `/play-queues`, `/play-queues/{play_queue_id}` and `/play-queues/{play_queue_id}/items`
+  * Every queue has a numeric `id`; `filter` takes it, or the name of the client that saved the queue
+* `smartlist_create`, `smartlist_edit` (API8)
+  * Save song search rules as a smartlist, or change one; an invalid rule or a name you already use is refused
+  * REST: `PUT /smartlists` and `PATCH /smartlists/{smartlist_id}`
+* `upload_art` (API8)
+  * Replace the art of an object with an image you send, as a multipart `upl` field or the raw request body
+  * Content managers may change any object, other users the ones they own
+  * REST: `POST /{type}/{id}/art` for albums, album disks, artists, playlists, podcasts, smartlists and songs
+* `podcast_episode_update` (API8)
+  * Download one podcast episode, whatever its state; the episode is returned once its file exists
+  * REST: `POST /podcast-episodes/{episode_id}/sync`
+* `update_podcast` (API8)
+  * Optional `download`: `0` refreshes the feed only, `1` also downloads every pending episode
+* `label`, `live_stream` objects (API6 and API8)
+  * Return `art` and `has_art`, as albums and artists do
+* `collection` objects (API8)
+  * Return `art` beside `has_art`
+* `collection_add`, `collection_items` (API8)
+  * A collection can hold a `smartlist`, added as `smart_<id>` or `<id>`, and returned under `contents`
+  * `collection_add` takes optional `contents`: `1` adds what is inside a container, such as an artist's albums or a folder's media
+* Existing objects return more of their own properties (API6 and API8)
+  * `playlist`: `creation_date`
+  * `song`: `addition_time`, `update_time`, `skipcount`
+  * `album`: `addition_time`, `playcount`, `skipcount`, `original_year`, `release_status`, `barcode`, `catalog_number`, `version`
+  * `artist`: `addition_time`, `last_update`, `playcount`, `skipcount`
+  * `podcast_episode`: `addition_time`, `update_time`, `guid`, `skipcount`
+  * `video`: `addition_time`, `update_time`, `release_date`, `skipcount`
+  * `label`: `creation_date`, `mbid`, `country`, `active`
+  * `podcast`: `episodecount`, `playcount`, `skipcount`
+* Existing objects return more of their own properties (API8)
+  * `album`: `last_played`
+  * `album_disk`: `addition_time`, `playcount`, `skipcount`, `original_year`, `release_status`, `barcode`, `catalog_number`, `version`
+  * `collection`, `playlist_folder`: `creation_date`, `last_update`
+* Browse sorts (API6 and API8)
+  * `playlist`: `creation_date` (alias of `date`)
+  * `album`, `artist`: `total_skip`
+  * `podcast`: `total_skip`
+  * `artist`: `last_update`
+* Browse sorts (API8)
+  * `album_disk`: `total_skip`
+  * `collection`: `creation_date` (alias of `date`)
+
+### Changed (860000)
+
+* ALL
+  * XML responses keep a value holding `]]>` as text
+  * With `catalog_filter`, media outside your catalogs is left out of lists and refused like a missing id
+  * Disabled media is left out of lists, collections, folders and podcasts, or refused, below manager level
+  * `catalog`, `list`, `get_indexes`, `podcast` and `live_stream` hide what is outside your catalogs
+* `song` (API3, API4), `get_art` (API4, API5), `license_songs` (API4, API5)
+  * A disabled or catalog-filtered song, and art you cannot see, is left out or refused
+* `stream`, `download` (API4, API5, API6 and API8)
+  * A disabled or catalog-filtered item answers not found
+* `get_external_metadata` (API6 and API8)
+  * An object you cannot see answers like a missing id
+* Genre lists and playlist contents (ALL)
+  * Catalog-filtered genre items and disabled playlist songs are left out
+* `playlist_remove_song`, `podcast_update` and `catalog_create` (API8)
+  * Deprecated and still working; each is removed in **API9**
+* `collection`, `collection_create`, `collection_edit`, `playlist_folder`, `playlist_folder_create`, `playlist_folder_edit` (API8)
+  * A single item is now one object, as for the other types, not a one-element list under `collection` or `playlist_folder`
+* XML (API8)
+  * `total_count` is the size of the result, as in JSON, not the size of the whole library
+  * `bookmarks`, `deleted_songs`, `deleted_videos` and `deleted_podcast_episodes` lists include `total_count` and `md5`
+  * An empty list answers with `total_count` 0 and `md5`, as JSON does
+* `bookmarks` (API6 and API8)
+  * Accepts `limit` and `offset`
+* `playlist_folder_items` (API8)
+  * JSON includes `total_count` and `md5`, as XML does
+* `user_edit`, `user_delete` (API8)
+  * A missing user answers 4704 and a protected one 4742, with `errorType` naming the parameter that named them
+  * A refused admin password change answers 4742 against `password`; a refused email or website names that parameter
+* `preference_edit` (API5, API6 and API8)
+  * A value outside the preference's list is refused with 4710 and `errorType` `value`
+* `users`, `advanced_search` type `user` (ALL)
+  * Only an admin finds accounts by email or by a private full name; for others an email filter or rule finds nothing
+* `user`, `user_edit`, `get_lyrics` (API8): a missing object answers 4704 `Not Found` against the parameter that named it
+
+### Fixed (860000)
+
+* `stats` (ALL)
+  * Another user's lists, and the server-wide `recent`, leave out what is outside your catalogs
+* `stats` (API4)
+  * An unknown `user_id` reads your own stats instead of the whole server's
+* `podcast_episodes` (API4)
+  * `sort` and `cond` are applied again
+* `catalogs` (API6, API8)
+  * `sort` is applied, as the docs already said
+* `ping`, `handshake` (API5, API6)
+  * `version` and `api` report the version of the API requested, numeric when the client sent a numeric `version`
+* `stream` (API4, API5, API6)
+  * The redirect carries the user session, as `download` does
+* `stream`, `download`, `get_art` (API5, API6)
+  * A missing parameter answers HTTP 400
+  * A missing object answers HTTP 404 in `stream` and `download`
+* Errors (API3, API4)
+  * A missing object is 404, a missing parameter 401 (API4) or 400 (API3), a disabled feature 400
+  * A missing playlist is 401 in the playlist add, remove and delete methods
+* Errors (API5, API6)
+  * An empty required parameter answers 4710
+  * A missing playlist is 4742 in the playlist add, remove and delete methods
+  * `index`, `list` and `get_indexes` answer 4710 for a disabled `label` type
+  * `last_shouts` answers 4710 without a username
+  * `podcast_delete` and `podcast_episodes` answer their earlier codes
+  * `flag` and `localplay` check their parameters in the earlier order
+* `advanced_search`, `search`, `search_rules`, `share_create`, `catalog_action` (API5, API6)
+  * The `folder` and `album_disk` types and the `scan_catalog_folders` task are refused
+* `toggle_follow`, `user_edit`, `user_delete` (API6)
+  * `filter` is read before `username`
+* `catalog_file` (API4, API5, API6, API8), `catalog_folder` (API6, API8)
+  * `file` and `folder` must be inside the catalog's path; any other path answers not found
+  * `verify`, `clean` and `remove` only change items of the catalog you name
+* `bookmark` (API8), `share` (API8), `get_art` (API8)
+  * A missing or foreign bookmark, a share you may not see and missing art answer 404 with an error body
+* REST
+  * A value in the path wins over the same name in the query string, such as `albums/{id}?filter=other`
+  * `PATCH` and `DELETE` on `preferences/{name}` edit and delete the preference instead of failing
+  * `quickconnect/initiate` and `quickconnect/status` reach their methods
+  * `GET songs/{id}/bookmark` (and videos and podcast episodes) returns the bookmark of that media
+  * `playlists/{id}/add` and `/remove` no longer read the item `id` as a playlist
+  * `folders/search` searches folders
+* `user`, `followers`, `following`, `user_edit`, `user_delete`, `toggle_follow` (API8)
+  * `filter` is an id when numeric; `username` is always a name, so an account named `22` can be reached
+  * `filter` is read before `username`, so `DELETE users/{id}?username=other` no longer targets `other`
+* Errors (API8)
+  * A missing object is 4704 in `get_lyrics`, `get_external_metadata`, `user_edit` and `user_delete`, not 4710
+  * A refused right is 4742, not 4703 or 4710, in `user_edit`, `user_delete`, `collection_delete`, `upload` and `download`
+  * A missing parameter is reported by its name as `errorType`, not `system`
+  * An error a method writes sets its HTTP status, as an exception does; API6 and older still answer 200
+* `quickconnect_initiate` (API8)
+  * `app_version` carries the app version; `version` selects the API version and is no longer read as the app version
+* `playlist_create` (API6 and API8), `collection_create` (API8)
+  * A guest cannot create a list, as in the web interface
+* `cond=flagged_by`, `rated_by` and `played_by` (ALL)
+  * Another user's activity is only listed to an admin or when that user allows `allow_personal_info_recent`
+* `users` (API6 and API8)
+  * Only an admin can list by `access` or `disabled`
+* `goodbye` (API4, API5, API6 and API8)
+  * With header auth it ends the session the token names, not only its hashed copy
+* `democratic` (API5, API6 and API8)
+  * The song can be sent as `filter`, as the REST path `democratic/{object_id}` does
+* `genre_songs` (API6 and API8)
+  * Disabled songs are left out
+* `albums` (API6 and API8)
+  * `include` accepts a comma separated list, as `artists` does
+* `list` (API8)
+  * `type=album_disk` returns the album disks instead of nothing
+* `playlist_edit` (API6 and API8)
+  * An `owner` that is not an account is refused instead of being ignored
+* `smartlist_songs` (API6 and API8)
+  * `random=1` keeps the smartlist's own limit
+* `playlists` (API4, API6 and API8), `smartlists` (API6 and API8), `collections` (API8)
+  * `sort=name,DESC` sorts descending instead of being ignored
+* `smartlist` (API6 and API8)
+  * A bare number names the smartlist, not the playlist with that id
+* `folders` (API8)
+  * `exact=0` finds a partial name
+* `ping` (API5, API6 and API8)
+  * A ping without `version` leaves the session's API version alone
+* `now_playing` (API6 and API8)
+  * `offset` and `limit` apply, and entries past their expiry are left out
+* `stats` (API4, API5, API6 and API8)
+  * `filter=flagged` lists the flags of the user asked about, not everyone's
+  * `type=artist` with `filter=random` is faster
+* `last_shouts` (ALL)
+  * Pinned shouts follow the user filter
+* `last_shouts` (API6 and API8)
+  * `filter` is optional, as documented
+* `playlist_generate` (API5, API6 and API8)
+  * An unknown `album` or `artist` returns nothing instead of the whole library
+  * `album` and `artist` match by id, so albums sharing a name are not merged
+  * `offset` is applied before `limit`
+* `playlist_songs`, `smartlist_songs` (API8)
+  * `playlisttrack` continues across pages instead of restarting at 1
+* `collection_items` (API8)
+  * JSON no longer applies `offset` twice, so a later page is not empty
+* `handshake`, `ping` (ALL)
+  * Counts for a user the garbage collection has not reached are the server counts, not 0
+* `timeline` (API6 and API8)
+  * An unknown or private user gets an empty timeline instead of an empty body
+* `handshake` (ALL)
+  * A `version` that is not a number in JSON gets an error instead of an empty body
+  * A password login with a stale timestamp is refused the same way for an unknown and an existing account
+* `playlist_edit` (API4, API5, API6 and API8)
+  * A `type` other than private or public is refused instead of a server error
+  * A song in `items` that does not exist is refused before any track is replaced
+* `playlist_remove`, `playlist_remove_song` (API5, API6 and API8)
+  * A request naming no item, track or clear is refused instead of an empty body
+* `rate`, `flag`, `get_bookmark`, `playlist_add`, `search_group`, `stats` and other methods taking `type` (ALL)
+  * A type in another case such as `Song` works instead of saving nothing or answering empty
+* `get_art` (API6 and API8)
+  * A smartlist, an empty playlist or an unknown id answers 404 instead of a server error
+* `live_stream_create` (API6 and API8)
+  * An invalid `site_url` is refused instead of a server error
+* `list`, `browse` (API6 and API8)
+  * A sort by `rating` or `user_flag` no longer gives a server error
+* `collection_edit`, `playlist_folder_add` (API8)
+  * An object that does not exist is refused instead of stored
+* `flag` (API4, API5, API6 and API8)
+  * A `flag` that is not a boolean is refused, and `flag=false` removes the flag in API4
+* `playlist_create` (API6 and API8)
+  * An unknown `type` or an empty `name` is refused instead of creating a public or nameless playlist
+* `share_edit` (API4, API5, API6 and API8)
+  * `stream=true` and `download=true` are read as true, and the description is stored as typed
+* `live_stream_edit` (API6 and API8)
+  * The name is stored as typed instead of as html entities
+* `preference_edit` (API5, API6 and API8)
+  * A value that does not fit the preference type is refused
+* `bookmark_create` (API6 and API8)
+  * Returns the bookmark it created, not the newest one that matches
+* `bookmark_edit` (ALL)
+  * Without `client` the stored client is kept instead of emptied
+* `playlist_delete`, `smartlist_delete`, `playlist_add`, `playlist_remove`, `playlist_add_song`, `playlist_remove_song` (ALL)
+  * A playlist that does not exist is reported as not found instead of a success for an admin
+* `user_edit` (API6 and API8)
+  * `disable=0` re-enables the edited account, not the caller's
+  * An invalid `email` or `website` is refused instead of reported as updated
+  * An empty `fullname`, `email`, `website`, `state` or `city` clears the field
+* `search_group` (API6 and API8), `random` (API8)
+  * Labels, and any other type whose feature is disabled, are left out or refused instead of returned
+* `playlists`, `index`, `list` (ALL)
+  * `cond=playlist_open,<id>` cannot list the playlists another user can see
+* `user_playlists` (ALL)
+  * `cond=playlist_user,<id>` cannot list the playlists of another user, and the total and md5 only count your own
+* `rate`, `flag` (API3, API4, API5, API6 and API8)
+  * A private playlist or smartlist you cannot see answers like an id that does not exist
+* `collection_add` (API8)
+  * A private playlist you cannot see answers like an id that does not exist
+* `shares`, `index` and `list` with `type=share` (API4, API5, API6 and API8)
+  * Anyone below manager only lists their own shares, with the total and the pages matching
+* `album_disk`, `album_disk_songs` (API8)
+  * A disk of an album hidden from you, or in a catalog you cannot access, answers like an id that does not exist
+* `album_disks`, `album_disk` with `include=songs` (API8)
+  * Disabled songs are left out
+* `song_tags` (API6 and API8)
+  * A disabled song, or one in a catalog you cannot access, answers like an id that does not exist
+* `url_to_song` (API3, API4, API5, API6 and API8)
+  * A disabled song, or one in a catalog you cannot access, is left out of the answer
+* `download` (API4, API5, API6 and API8)
+  * The url identifies its user, so a manager can download a disabled song
+* `download` with `zip=1` (API8)
+  * Songs from catalogs you cannot access are left out, and a zip with nothing in it answers an error
+* `index` (API8)
+  * `include` lists only playable songs in track order, playlist songs, and albums of enabled catalogs
+* `collection_delete`, `playlist_delete`, `smartlist_delete` (API8)
+  * A deleted item no longer stays counted in its playlist folder, which stopped the folder being deleted
+* `songs`, `song` and the other song lists (API8)
+  * JSON `art` follows the `show_song_art` setting, as XML does
+* XML (API4, API5, API6 and API8)
+  * Custom song metadata with a field name that is not a valid XML name, like `~length`, no longer breaks the response
+* `toggle_follow` (API4, API5, API6 and API8)
+  * The success message gives the id of the user followed or unfollowed, not your own
+* `stats` (ALL): `type=playlist` no longer lists another user's private playlists, and `total_count` matches
+* `get_art`, Subsonic `getCoverArt`, Jellyfin images: the art of another user's private playlist or smartlist is refused
+* `artist_albums`, `artist_songs`, `album_songs` (ALL): a hidden artist or album answers like a missing one
+* Subsonic and OpenSubsonic `getAlbumList`, `getAlbumList2`, `getStarred`, `getStarred2`: only the caller's catalogs
+* Jellyfin: disabled songs and albums are not played, marked played or suggested as similar
+* `rate`, `flag` (ALL): `type=stream` answers as a bad type instead of failing
+* `album`, `albums`, `album_disk`, `album_disks`, `artist` (API6 and API8): `include` listing more than `songs` returns the songs
+* `catalog_add` (API8): creates `beets` and `beetsremote` catalogs, `beetsremote` without a username and password
+* `playlist_remove` (API8): removes only the item of the requested type
+* `now_playing` (API8): `total_count` counts the whole list, not the page
+* `smartlist` (API8): reading its items keeps its creation date
+* `play_queue` (API8): reading it no longer writes to the database
+* `bookmark_delete` (API8): names the deleted bookmark by its own id
+* XML answers are shown in the browser instead of downloaded
+* `playlist_folder_add`, `playlist_folder_create`, `playlist_folder_edit` (API8): a huge `sort_order` no longer fails the request
+* Docs: error codes, optional parameters, `user_create`, every type `rate`, `flag`, `stats`, `index` and `advanced_search` accept, and `total_count`/`md5` on every API8 list
+
 ## API 8.5.0
 
 ### Added (850000)

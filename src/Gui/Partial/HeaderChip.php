@@ -45,23 +45,6 @@ final readonly class HeaderChip
     }
 
     /**
-     * @param array<array{id: int|string, name: ?string}> $tags as the models' get_tags() returns them
-     * @return list<self>
-     */
-    public static function genres(array $tags, string $urlPrefix): array
-    {
-        $chips = [];
-        foreach ($tags as $tag) {
-            $name = trim((string) ($tag['name'] ?? ''));
-            if ($name !== '') {
-                $chips[] = new self($name, url: $urlPrefix . (int) $tag['id'], genre: true);
-            }
-        }
-
-        return $chips;
-    }
-
-    /**
      * @param HeaderChip|string|int|float|list<self>|null ...$values
      * @return list<self>
      */
@@ -79,6 +62,25 @@ final readonly class HeaderChip
                 }
             } elseif (trim((string) $value) !== '') {
                 $chips[] = new self(trim((string) $value));
+            }
+        }
+
+        return $chips;
+    }
+
+    /**
+     * A chip per genre or mood, each linking to its browse
+     *
+     * @param array<array{id: int|string, name: ?string}> $tags as get_tags() or get_moods() return them
+     * @return list<self>
+     */
+    public static function tags(array $tags, string $urlPrefix): array
+    {
+        $chips = [];
+        foreach ($tags as $tag) {
+            $name = trim((string) ($tag['name'] ?? ''));
+            if ($name !== '') {
+                $chips[] = new self($name, url: $urlPrefix . (int) $tag['id'], genre: true);
             }
         }
 

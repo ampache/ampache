@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -62,6 +63,7 @@ final class DemocraticMethod implements MethodInterface
      * @param array{
      *     method?: string,
      *     oid?: int,
+     *     filter?: int|string,
      *     api_format: string,
      *     auth: string,
      * } $input
@@ -75,7 +77,7 @@ final class DemocraticMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('method', $input)) {
+        if (!array_key_exists('method', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['method']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'method')
             );
@@ -89,7 +91,7 @@ final class DemocraticMethod implements MethodInterface
 
         switch ($method) {
             case 'vote':
-                $media = $this->resolveSong($input);
+                $media = $this->resolveSong($input, $user);
 
                 $democratic->add_vote([['song', $media->getId()]]);
 
@@ -99,7 +101,7 @@ final class DemocraticMethod implements MethodInterface
 
                 return $response;
             case 'devote':
-                $media = $this->resolveSong($input);
+                $media = $this->resolveSong($input, $user);
 
                 $objectId = $democratic->get_uid_from_object_id($media->getId());
                 if ($objectId) {
@@ -147,12 +149,13 @@ final class DemocraticMethod implements MethodInterface
      * @param array<string, mixed> $input
      * @throws ResultEmptyException
      */
-    private function resolveSong(array $input): Song
+    private function resolveSong(array $input, User $user): Song
     {
-        $objectId = (int) ($input['oid'] ?? 0);
+        // the REST path `democratic/{object_id}` carries the song as the filter
+        $objectId = (int) ($input['oid'] ?? $input['filter'] ?? 0);
         $media    = $this->modelFactory->createSong($objectId);
 
-        if ($media->isNew()) {
+        if ($media->isNew() || !$media->isShownTo($user)) {
             throw new ResultEmptyException(
                 (string) $objectId,
                 'oid'

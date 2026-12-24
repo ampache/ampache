@@ -31,7 +31,7 @@ use Ampache\Module\Util\Ui;
 /** @var Ampache\Gui\Wanted\MissingAlbumsView $this */
 
 $albums  = $this->getAlbums();
-$columns = [T_('Album'), T_('Artist'), T_('Year'), T_('User'), T_('Actions')];
+$columns = [T_('Album'), T_('Artist'), T_('Type'), T_('Year'), T_('User'), T_('Status'), T_('Date Added'), T_('Actions')];
 
 Ui::show_box_top(T_('Missing Albums'), 'info-box'); ?>
 <table class="tabledata striped-rows">
@@ -39,9 +39,12 @@ Ui::show_box_top(T_('Missing Albums'), 'info-box'); ?>
         <tr class="th-top">
             <th class="cel_album"><?php echo $this->e($columns[0]); ?></th>
             <th class="cel_artist"><?php echo $this->e($columns[1]); ?></th>
-            <th class="cel_year"><?php echo $this->e($columns[2]); ?></th>
-            <th class="cel_user"><?php echo $this->e($columns[3]); ?></th>
-            <th class="cel_action"><?php echo $this->e($columns[4]); ?></th>
+            <th class="cel_type"><?php echo $this->e($columns[2]); ?></th>
+            <th class="cel_year"><?php echo $this->e($columns[3]); ?></th>
+            <th class="cel_user"><?php echo $this->e($columns[4]); ?></th>
+            <th class="cel_status"><?php echo $this->e($columns[5]); ?></th>
+            <th class="cel_date"><?php echo $this->e($columns[6]); ?></th>
+            <th class="cel_action"><?php echo $this->e($columns[7]); ?></th>
         </tr>
     </thead>
     <tbody>

@@ -39,5 +39,14 @@
     "averagerating": null,
     "mbid": null,
     "mbid_group": null,
-    "catalog": "32"
+    "catalog": "32",
+    "addition_time": 1766102000,
+    "last_played": null,
+    "playcount": 0,
+    "skipcount": 0,
+    "original_year": 0,
+    "release_status": null,
+    "barcode": null,
+    "catalog_number": null,
+    "version": null
 }

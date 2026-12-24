@@ -536,6 +536,24 @@ class Random
             $limit_sql = "";
         }
 
+        $plain = $limit > 0
+            && in_array($type, ['album', 'artist', 'song', 'video'], true)
+            && ($data['size_limit'] ?? 0) <= 0
+            && ($data['length'] ?? 0) <= 0
+            && array_filter(array_keys($data), static fn(string|int $key): bool => str_starts_with((string) $key, 'rule_')) === [];
+        if ($plain) {
+            // a pick with no rules and no size or time target takes random ids instead of sorting every row by RAND()
+            $enabled = (AmpConfig::get('catalog_disable'))
+                ? (($type === 'artist')
+                    ? Catalog::artist_catalog_filter("'artist'", Catalog::get_enabled_catalog_ids())
+                    : Catalog::id_list_filter(sprintf('`%s`.`catalog`', $type), Catalog::get_enabled_catalog_ids()))
+                : '1 = 1';
+
+            $where = (in_array($type, ['song', 'video'], true)) ? sprintf('WHERE `enabled` = 1 AND %s', $enabled) : 'WHERE ' . $enabled;
+
+            return $this->get_songs($type, self::getRandomIdSampler()->sample($type, 'id', $where, [], $limit));
+        }
+
         $search  = $this->_advanced_sql($data, $type, $limit_sql);
         $results = $this->_advanced_results($search['sql'], $search['parameters'], $data);
         //debug_event(self::class, 'advanced ' . print_r($search, true), 5);

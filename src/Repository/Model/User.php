@@ -30,6 +30,7 @@ use Ampache\Module\Application\Image\ShowUserAvatarAction;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Catalog\CatalogCounterInterface;
 use Ampache\Module\Catalog\CountableTableEnum;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Playback\Tmp_Playlist;
@@ -158,6 +159,14 @@ class User extends database_object
         ?bool $disabled = false,
         ?bool $encrypted = false,
     ): int {
+        // a stray space makes a second account of the same name, or an address no mail reaches
+        $username = trim($username);
+        $fullname = trim($fullname);
+        $email    = trim($email);
+        $website  = trim($website);
+        $state    = trim((string) $state);
+        $city     = trim((string) $city);
+
         // the name is used as a filesystem path for uploads, so it must not carry a path segment
         if (str_contains($username, '/') || str_contains($username, '\\') || in_array($username, ['.', '..'], true)) {
             return 0;
@@ -195,6 +204,11 @@ class User extends database_object
             debug_event(self::class, 'Checking for spambot: matched regex (' . $site_filter . '). Won\'t create user. ' . json_encode(['website' => $website, 'ip' => Core::get_user_ip() ]), 1);
 
             return 0;
+        }
+
+        // what update_website() would keep: an address, or nothing
+        if (filter_var($website, FILTER_VALIDATE_URL) === false) {
+            $website = '';
         }
 
         $website = rtrim($website, "/");
@@ -457,103 +471,17 @@ class User extends database_object
      */
     public static function update_counts(): void
     {
-        $catalog_disable = AmpConfig::get('catalog_disable');
-        $catalog_filter  = AmpConfig::get('catalog_filter');
-        $userRepository  = self::getUserRepository();
-        $user_list       = $userRepository->getAllIds();
+        self::getCatalogCounter()->refreshUserCounts();
+    }
 
-        // TODO $user_list[] = -1; // make sure the System / Guest user gets a count as well
-        if (!$catalog_filter) {
-            // no filter means no need for filtering or counting per user
-            $count_array = [
-                'album_disk',
-                'album',
-                'artist',
-                'catalog',
-                'items',
-                'label',
-                'license',
-                'live_stream',
-                'playlist',
-                'podcast_episode',
-                'podcast',
-                'search',
-                'share',
-                'size',
-                'song',
-                'tag',
-                'time',
-                'user',
-                'video',
-            ];
-            $server_counts = Catalog::get_server_counts(0);
-            debug_event(self::class, 'Update counts for all users', 5);
-            foreach ($server_counts as $table => $count) {
-                if (in_array($table, $count_array)) {
-                    $userRepository->setUserDataForAll($table, $count);
-                }
-            }
+    /**
+     * @deprecated inject dependency
+     */
+    private static function getCatalogCounter(): CatalogCounterInterface
+    {
+        global $dic;
 
-            return;
-        }
-
-        $count_array = [
-            'album',
-            'artist',
-            'catalog',
-            'label',
-            'license',
-            'live_stream',
-            'playlist',
-            'podcast_episode',
-            'podcast',
-            'search',
-            'share',
-            'song',
-            'tag',
-            'user',
-            'video',
-        ];
-        foreach ($user_list as $user_id) {
-            $catalog_array = self::get_user_catalogs($user_id);
-            debug_event(self::class, 'Update counts for ' . $user_id, 5);
-            // get counts per user (filtered catalogs aren't counted)
-            foreach ($count_array as $table) {
-                // `search`, `user` and `license` carry no catalog, so the filter cannot narrow them
-                $filtered = !in_array($table, ['search', 'user', 'license']);
-
-                self::set_user_data($user_id, $table, $userRepository->countForUser($table, $user_id, $filtered));
-            }
-
-            // tables with media items to count, song-related tables and the rest
-            $media_tables = [
-                'song',
-                'video',
-                'podcast_episode'
-            ];
-            $items = 0;
-            $time  = 0;
-            $size  = 0;
-            foreach ($media_tables as $table) {
-                if ($catalog_array === []) {
-                    continue;
-                }
-
-                $totals = $userRepository->getMediaTotals($table, $catalog_array, (bool) $catalog_disable);
-                // save the object and add to the current size
-                $items += $totals['count'];
-                $time += $totals['time'];
-                $size += $totals['size'];
-                self::set_user_data($user_id, $table, $totals['count']);
-            }
-
-            self::set_user_data($user_id, 'items', $items);
-            self::set_user_data($user_id, 'time', $time);
-            self::set_user_data($user_id, 'size', $size);
-            // album_disk counts
-            $album_disks = $userRepository->countAlbumDisksForCatalogs(Catalog::get_catalogs('', $user_id, true));
-            self::set_user_data($user_id, 'album_disk', $album_disks);
-        }
+        return $dic->get(CatalogCounterInterface::class);
     }
 
     /**
@@ -666,7 +594,7 @@ class User extends database_object
         if ($this->has_art()) {
             $avatar['url'] = sprintf(
                 '%s/image.php?action=%s&object_id=%d',
-                ($local) ? AmpConfig::get('local_web_path') : AmpConfig::get_web_path(),
+                ($local) ? AmpConfig::get_local_web_path() : AmpConfig::get_web_path(),
                 ShowUserAvatarAction::REQUEST_ACTION,
                 $this->id
             );
@@ -702,7 +630,7 @@ class User extends database_object
         }
 
         if (!array_key_exists('url', $avatar)) {
-            $avatar['url']        = (($local) ? AmpConfig::get('local_web_path') : AmpConfig::get_web_path()) . '/images/blankuser.png';
+            $avatar['url']        = (($local) ? AmpConfig::get_local_web_path() : AmpConfig::get_web_path()) . '/images/blankuser.png';
             $avatar['url_mini']   = $avatar['url'];
             $avatar['url_medium'] = $avatar['url'];
         }
@@ -1084,6 +1012,7 @@ class User extends database_object
 
     public function update_city(string $new_city): void
     {
+        $new_city = trim($new_city);
         debug_event(self::class, 'Updating city', 4);
 
         $this->city = $new_city;
@@ -1092,6 +1021,7 @@ class User extends database_object
 
     public function update_email(string $new_email): void
     {
+        $new_email = trim($new_email);
         debug_event(self::class, 'Updating email', 4);
 
         $this->email = $new_email;
@@ -1100,6 +1030,7 @@ class User extends database_object
 
     public function update_fullname(string $new_fullname): void
     {
+        $new_fullname = trim($new_fullname);
         debug_event(self::class, 'Updating fullname', 4);
 
         $this->fullname = $new_fullname;
@@ -1140,6 +1071,7 @@ class User extends database_object
 
     public function update_state(string $new_state): void
     {
+        $new_state = trim($new_state);
         debug_event(self::class, 'Updating state', 4);
 
         $this->state = $new_state;
@@ -1148,6 +1080,7 @@ class User extends database_object
 
     public function update_username(string $new_username): void
     {
+        $new_username   = trim($new_username);
         $this->username = $new_username;
 
         debug_event(self::class, 'Updating username', 4);
@@ -1173,7 +1106,7 @@ class User extends database_object
 
     public function update_website(string $new_website): void
     {
-        $new_website = filter_var(urldecode($new_website), FILTER_VALIDATE_URL) ?: null;
+        $new_website = filter_var(trim(urldecode($new_website)), FILTER_VALIDATE_URL) ?: null;
         $new_website = (is_string($new_website))
             ? rtrim($new_website, "/")
             : null;

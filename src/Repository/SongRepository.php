@@ -68,7 +68,7 @@ final readonly class SongRepository implements SongRepositoryInterface
             try {
                 $this->connection->query($statement[0], $statement[1]);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement[0],
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -87,7 +87,7 @@ final readonly class SongRepository implements SongRepositoryInterface
         try {
             $this->connection->query("DELETE FROM `artist_map` WHERE `artist_map`.`object_type` = 'song' AND `artist_map`.`object_id` IN ($idList);");
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbageForSongs error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
@@ -123,7 +123,7 @@ final readonly class SongRepository implements SongRepositoryInterface
             try {
                 $this->connection->query($statement[0], $statement[1]);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement[0],
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -553,8 +553,13 @@ final readonly class SongRepository implements SongRepositoryInterface
      */
     public function getByLicense(int $licenseId): array
     {
+        $user_id = Core::get_global('user')?->getId();
+        $sql     = (AmpConfig::get('catalog_disable') || AmpConfig::get('catalog_filter'))
+            ? "SELECT `song`.`id` FROM `song` WHERE `song`.`license` = ? AND `song`.`catalog` IN (" . implode(',', Catalog::get_catalogs('', $user_id, true)) . ")"
+            : 'SELECT `song`.`id` FROM `song` WHERE `song`.`license` = ?';
+
         $dbResults = $this->connection->query(
-            'SELECT `id` FROM `song` WHERE `song`.`license` = ?',
+            WithdrawnFilter::appendCondition($sql, 'song', null, $user_id),
             [$licenseId]
         );
 
@@ -1189,7 +1194,9 @@ final readonly class SongRepository implements SongRepositoryInterface
      */
     public function migrateAlbum(int $newAlbumId, int $oldAlbumId, int $songId): bool
     {
+        // a disk number the new album already has is dropped below, so every song on it moves to the surviving disk first
         $statements = [
+            ['UPDATE `song` JOIN `album_disk` AS `old_disk` ON `song`.`album_disk` = `old_disk`.`id` AND `old_disk`.`album_id` = ? JOIN `album_disk` AS `new_disk` ON `new_disk`.`album_id` = ? AND `new_disk`.`disk` = `old_disk`.`disk` SET `song`.`album_disk` = `new_disk`.`id`', [$oldAlbumId, $newAlbumId]],
             ['UPDATE IGNORE `album_disk` SET `album_id` = ? WHERE `album_id` = ?', [$newAlbumId, $oldAlbumId]],
         ];
 

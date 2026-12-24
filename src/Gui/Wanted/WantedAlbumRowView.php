@@ -38,6 +38,11 @@ final class WantedAlbumRowView extends AbstractView
         private readonly Wanted $item,
     ) {}
 
+    public function getDateAdded(): string
+    {
+        return (!$this->item->isNew() && $this->item->date > 0) ? date('Y-m-d', $this->item->date) : '-';
+    }
+
     public function getItem(): Wanted
     {
         return $this->item;

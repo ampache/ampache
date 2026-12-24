@@ -30,8 +30,6 @@ use Ampache\Gui\Form\UpdateItemsView;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Exception\ObjectNotFoundException;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Catalog\SingleItemUpdaterInterface;
 use Ampache\Module\Util\UiInterface;
@@ -52,17 +50,18 @@ final readonly class UpdateFromTagsAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $songId = (int) ($request->getQueryParams()['song_id'] ?? 0);
         $song   = $this->modelFactory->createSong($songId);
         if ($song->isNew()) {
             throw new ObjectNotFoundException($songId);
         }
 
-        // Make sure they are a 'power' user or the object owner
-        if (
-            $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER) === false
-            && $gatekeeper->getUserId() !== $song->get_user_owner()
-        ) {
+        // the owner of an upload may only rewrite it from its tags while upload_allow_edit lets them edit it
+        if ($gatekeeper->mayEditUpload($song->get_user_owner()) === false) {
             throw new AccessDeniedException();
         }
 

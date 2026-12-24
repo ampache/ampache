@@ -35,14 +35,11 @@ use Ampache\Plugin\PluginProcessWantedInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Wanted;
 use Ampache\Repository\WantedRepositoryInterface;
-use MusicBrainz\Exception;
-use MusicBrainz\MusicBrainz;
 
 final readonly class WantedManager implements WantedManagerInterface
 {
     public function __construct(
         private WantedRepositoryInterface $wantedRepository,
-        private MusicBrainz $musicBrainz,
         private PluginRetrieverInterface $pluginRetriever,
     ) {}
 
@@ -78,10 +75,12 @@ final readonly class WantedManager implements WantedManagerInterface
         ?string $artist_mbid,
         string $name,
         int $year,
+        ?string $artistName = null,
+        ?string $releaseType = null,
     ): void {
         Dba::write(
-            "INSERT INTO `wanted` (`user`, `artist`, `artist_mbid`, `mbid`, `name`, `year`, `date`, `accepted`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            [$user->getId(), $artist, $artist_mbid, $mbid, $name, $year, time(), '0']
+            "INSERT INTO `wanted` (`user`, `artist`, `artist_mbid`, `artist_name`, `mbid`, `name`, `year`, `release_type`, `date`, `accepted`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [$user->getId(), $artist, $artist_mbid, (($artistName ?? '') !== '' ? $artistName : null), $mbid, $name, $year, (($releaseType ?? '') !== '' ? $releaseType : null), time(), '0']
         );
 
         if (AmpConfig::get('wanted_auto_accept', false)) {
@@ -95,22 +94,41 @@ final readonly class WantedManager implements WantedManagerInterface
     }
 
     /**
-     * Delete a wanted release by mbid.
-     * @throws Exception
+     * Delete a wanted release by its release group mbid.
      */
     public function delete(
-        string $mbid,
+        string $releaseGroupMbid,
         ?User $user = null,
     ): void {
         if ($this->wantedRepository->getAcceptedCount() > 0) {
-            /** @var object{error?: string, release-group?: string} $album */
-            $album = $this->musicBrainz->lookup('release', $mbid, ['release-groups']);
+            $this->wantedRepository->deleteByMusicbrainzId($releaseGroupMbid, $user);
+        }
+    }
 
-            if (isset($album->{'release-group'})) {
-                $this->wantedRepository->deleteByMusicbrainzId(
-                    print_r($album->{'release-group'}, true),
-                    $user
-                );
+    /**
+     * Mark a wanted release as skipped: it stays on the list but is no longer fetched.
+     */
+    public function ignore(
+        Wanted $wanted,
+        User $user,
+    ): void {
+        if ($user->has_access(AccessLevelEnum::MANAGER)) {
+            $this->wantedRepository->ignore((string) $wanted->getMusicBrainzId());
+            $wanted->accepted = Wanted::IGNORED;
+        }
+    }
+
+    /**
+     * Put a skipped wanted release back to pending.
+     */
+    public function restore(
+        Wanted $wanted,
+        User $user,
+    ): void {
+        if ($user->has_access(AccessLevelEnum::MANAGER)) {
+            $this->wantedRepository->restore((string) $wanted->getMusicBrainzId());
+            if ($wanted->accepted === Wanted::IGNORED) {
+                $wanted->accepted = 0;
             }
         }
     }

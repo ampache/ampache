@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Gui\Art\BigArtView;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Art\Generated\GeneratedArtServiceInterface;
@@ -40,6 +41,8 @@ use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\System\Session;
 use Ampache\Module\Util\Horde_Browser;
 use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -48,6 +51,8 @@ use Psr\Log\LoggerInterface;
 
 abstract readonly class AbstractShowAction implements ApplicationActionInterface
 {
+    use ArtVisibilityTrait;
+
     public function __construct(
         private RequestParserInterface $requestParser,
         private AuthenticationManagerInterface $authenticationManager,
@@ -57,48 +62,28 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
         private StreamFactoryInterface $streamFactory,
         private LoggerInterface $logger,
         private GeneratedArtServiceInterface $generatedArt,
+        private ModelFactoryInterface $modelFactory,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
         $response = $this->responseFactory->createResponse();
 
-        if (
-            $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::PUBLIC_IMAGES) === false
-            && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::USE_AUTH)
-            && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::REQUIRE_SESSION)
-        ) {
-            // regular auth
-            $auth = $this->requestParser->getFromRequest('auth');
-            // subsonic apiKey auth
-            $apiKey = $this->requestParser->getFromRequest('apiKey');
-            // subsonic token and salt auth
-            $token_check = $this->authenticationManager->tokenLogin(
-                $this->requestParser->getFromRequest('u'),
-                $this->requestParser->getFromRequest('t'),
-                $this->requestParser->getFromRequest('s')
+        // a private list's art is only for who may open it, so those urls are checked even when images are public
+        $usesSessions  = $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::USE_AUTH)
+            && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::REQUIRE_SESSION);
+        $privateImages = $usesSessions && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::PUBLIC_IMAGES) === false;
+        $viewerName    = ($privateImages) ? $this->findViewerName() : null;
+        if ($privateImages && $viewerName === null) {
+            $this->logger->warning(
+                'Access denied: No valid session found',
+                [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 
-            $cookie = $_COOKIE[$this->configContainer->get('session_name') ?? 'ampache'] ?? null;
-
-            // Check to see if they've got an interface session or a valid API session
-            if (
-                Session::exists(AccessTypeEnum::INTERFACE->value, $cookie ?? $auth)
-                || Session::exists(AccessTypeEnum::API->value, ($auth === '' || $auth === '0') ? $apiKey : $auth)
-                || (isset($token_check['success']) && $token_check['success'])
-            ) {
-                // authentication succeeded
-            } else {
-                $this->logger->warning(
-                    'Access denied: No valid session found',
-                    [LegacyLogger::CONTEXT_TYPE => self::class]
-                );
-
-                return $response->withStatus(
-                    403,
-                    'Access denied: No valid session found'
-                );
-            }
+            return $response->withStatus(
+                403,
+                'Access denied: No valid session found'
+            );
         }
 
         // If we aren't resizing just trash thumb
@@ -111,7 +96,9 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
         $size  = ($thumb === 0)
             ? filter_input(INPUT_GET, 'size', FILTER_SANITIZE_SPECIAL_CHARS, FILTER_NULL_ON_FAILURE) ?? 'original'
             : 'original';
-        $kind = (array_key_exists('kind', $_GET) && $_GET['kind'] == 'preview')
+        // the image row an Art::url() or Art::display() url was built for; a new image gets a new row
+        $requestedId = (int) filter_input(INPUT_GET, 'id', FILTER_SANITIZE_NUMBER_INT);
+        $kind        = (array_key_exists('kind', $_GET) && $_GET['kind'] == 'preview')
             ? 'preview'
             : 'default';
 
@@ -142,6 +129,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
         $mime        = '';
         $filename    = '';
         $etag        = '';
+        $cacheHeader = 'private';
         $typeManaged = false;
         if (array_key_exists('type', $_GET)) {
             switch ($_GET['type']) {
@@ -163,7 +151,9 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
                         // a stale/expired session, or an image_index outside the candidate list, leaves no data to draw
                         $imageData   = $_SESSION['form']['images'][$filename] ?? [];
                         $image       = Art::get_from_source($imageData, $object_type);
+                        // the type can come from a tag inside the file, so anything a browser would run is served as bytes
                         $mime        = (string) ($imageData['mime'] ?? '');
+                        $mime        = (preg_match('#^image/(?!svg)[a-z0-9.+-]+$#i', $mime) === 1) ? $mime : 'application/octet-stream';
                         $typeManaged = true;
                     }
 
@@ -182,6 +172,14 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
             }
 
             [$filename, $objectId, $type] = $itemConfig;
+
+            if ($usesSessions && in_array($type, ['playlist', 'search'], true)) {
+                $viewerName ??= $this->findViewerName();
+                $viewer = ($viewerName === null) ? null : User::get_from_username($viewerName);
+                if (!$this->isListVisible($this->modelFactory, $type, $objectId, $viewer)) {
+                    return $response->withStatus(403, 'Access denied');
+                }
+            }
 
             $art      = new Art($objectId, $type, $kind);
             $has_info = $art->has_db_info($size ?: 'original');
@@ -239,6 +237,11 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
             } else {
                 // show the original image or thumbnail
                 $etag       = $type . '_' . $art->id . '_' . $size;
+                // a url naming the row it gets changes along with the image, so the browser never has to ask again
+                if ($requestedId === $art->id) {
+                    $cacheHeader = 'private, max-age=31536000, immutable';
+                }
+
                 $thumb_data = [];
                 if ($has_size) {
                     if ($art->thumb && $art->thumb_mime) {
@@ -264,10 +267,11 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
 
         if (!empty($image)) {
             $extension = Art::extension((string) $mime);
-            $filename  = scrub_out($filename . '.' . $extension);
+            // a header, not html: getDownloadHeaders() already strips what could break out of it
+            $filename  = $filename . '.' . $extension;
 
             // Send the headers and output the image
-            if ($etag !== '' && $etag !== '0') {
+            if ($etag !== '') {
                 $response = $response->withHeader(
                     'ETag',
                     '"' . $etag . '"'
@@ -276,7 +280,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
                     gmdate('D, d M Y H:i:s \G\M\T', time() + (60 * 60 * 24 * 7)) // 7 day
                 )->withHeader(
                     'Cache-Control',
-                    'private'
+                    $cacheHeader
                 )->withHeader(
                     'Last-Modified',
                     gmdate('D, d M Y H:i:s \G\M\T', time())
@@ -329,6 +333,47 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
     ): ?array;
 
     /**
+     * The user behind the request's cookie, api key or subsonic token, or null when it carries no valid one
+     */
+    private function findViewerName(): ?string
+    {
+        // regular auth
+        $auth = $this->requestParser->getFromRequest('auth');
+        // subsonic apiKey auth
+        $apiKey = $this->requestParser->getFromRequest('apiKey');
+        // subsonic token and salt auth
+        $token_check = $this->authenticationManager->tokenLogin(
+            $this->requestParser->getFromRequest('u'),
+            $this->requestParser->getFromRequest('t'),
+            $this->requestParser->getFromRequest('s')
+        );
+
+        $cookie = $_COOKIE[$this->configContainer->get('session_name') ?? 'ampache'] ?? null;
+
+        $apiSession = $auth;
+        if ($auth === '' || $auth === '0') {
+            $apiSession = $apiKey;
+        }
+
+        // Check to see if they've got an interface session or a valid API session
+        $interfaceSession = (string) ($cookie ?? $auth);
+        if (Session::exists(AccessTypeEnum::INTERFACE->value, $interfaceSession)) {
+            // image.php loads no session, so the name comes from the session row rather than the global user
+            return Session::username($interfaceSession);
+        }
+
+        if (Session::exists(AccessTypeEnum::API->value, $apiSession)) {
+            return Session::username($apiSession);
+        }
+
+        if (isset($token_check['success']) && $token_check['success']) {
+            return (string) ($token_check['username'] ?? '');
+        }
+
+        return null;
+    }
+
+    /**
      * @param array{svg: string, etag: string} $generated
      */
     private function svgResponse(ResponseInterface $response, array $generated): ResponseInterface
@@ -342,7 +387,7 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
             ->withHeader('Content-Type', 'image/svg+xml')
             ->withHeader('Content-Length', (string) strlen($generated['svg']))
             ->withHeader('ETag', $generated['etag'])
-            ->withHeader('Cache-Control', 'private, max-age=3600')
+            ->withHeader('Cache-Control', 'private, max-age=86400')
             ->withHeader('Access-Control-Allow-Origin', '*')
             ->withBody($this->streamFactory->createStream($generated['svg']));
     }

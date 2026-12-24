@@ -31,6 +31,14 @@ use PHPUnit\Framework\TestCase;
 
 class OpenSubsonicResponseHandlerTest extends TestCase
 {
+    // a latin-1 byte in one tag used to turn the whole response into "Error creating response." (#4605)
+    public function testJsonOutputSubstitutesBrokenUtf8InsteadOfFailing(): void
+    {
+        $this->expectOutputRegex('/"title": "Caf\\\\ufffd"/');
+
+        $this->createSubject()->jsonOutput(['subsonic-response' => ['title' => "Caf\xE9"]]);
+    }
+
     public function testJsonpOutputDropsACallbackThatIsNotAnIdentifier(): void
     {
         $body = json_encode(['ok' => true], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);

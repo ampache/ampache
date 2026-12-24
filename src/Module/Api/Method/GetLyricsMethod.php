@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -76,7 +77,7 @@ final class GetLyricsMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -87,11 +88,18 @@ final class GetLyricsMethod implements MethodInterface
 
         // a song outside the caller's catalogs or withdrawn is refused like an id that was never there
         if ($libitem->isNew() || !$libitem->isShownTo($user)) {
+            $code    = ErrorCodeEnum::BAD_REQUEST;
+            $message = sprintf('Bad Request: %s', $objectId);
+            if ($apiVersion === 8) {
+                $code    = ErrorCodeEnum::NOT_FOUND;
+                $message = sprintf('Not Found: %s', $objectId);
+            }
+
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
-                    ErrorCodeEnum::BAD_REQUEST,
-                    sprintf('Bad Request: %s', $objectId),
+                    $code,
+                    $message,
                     self::ACTION,
                     'filter'
                 )
@@ -121,7 +129,7 @@ final class GetLyricsMethod implements MethodInterface
 
             // cache the first hit so the same song isn't searched externally again; a forced search never replaces stored lyrics
             $first = current($found);
-            if (empty($databaseLyrics) && $first !== false) {
+            if (empty($databaseLyrics) && $first !== false && $libitem->maySaveLyrics($user)) {
                 Song::update_lyrics((string) $first['text'], $libitem->getId(), LyricsSourceEnum::PLUGIN);
             }
         }

@@ -36,9 +36,9 @@ final readonly class PlaylistLoader implements PlaylistLoaderInterface
         private PlaylistRepositoryInterface $playlistRepository,
     ) {}
 
-    public function loadByUserId(int $userId): array
+    public function loadByUserId(int $userId, bool $isAdmin = false): array
     {
-        $playlistIds = $this->playlistRepository->findEditableIds($userId);
+        $playlistIds = $this->playlistRepository->findEditableIds($userId, $isAdmin);
         Playlist::build_cache($playlistIds);
 
         $result = [];

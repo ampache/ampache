@@ -99,7 +99,7 @@ final class PlaylistFolderEdit8Method implements MethodInterface
 
         $name      = (isset($input['name'])) ? (string) $input['name'] : null;
         $parentId  = (array_key_exists('parent', $input)) ? $this->resolveParentId($input, $user) : null;
-        $sortOrder = (isset($input['sort_order'])) ? (int) $input['sort_order'] : null;
+        $sortOrder = $this->readSortOrder($input);
         $type      = (isset($input['type'])) ? (((string) $input['type'] === 'public') ? 'public' : 'private') : null;
         $hidden    = (array_key_exists('hidden', $input)) ? make_bool($input['hidden']) : null;
 
@@ -109,7 +109,7 @@ final class PlaylistFolderEdit8Method implements MethodInterface
 
         if ($type === 'public' && $user->access < AccessLevelEnum::CONTENT_MANAGER->value) {
             $response->getBody()->write(
-                $output->error($apiVersion, ErrorCodeEnum::ACCESS_DENIED, 'Access Denied', self::ACTION, 'type')
+                $output->error($apiVersion, ErrorCodeEnum::FAILED_ACCESS_CHECK, 'Access Denied', self::ACTION, 'type')
             );
 
             return $response;

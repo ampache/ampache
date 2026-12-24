@@ -44,9 +44,9 @@ final class AdminUninstallLocalplayCommand extends Command
 
     public function execute(
         string $type,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -55,7 +55,11 @@ final class AdminUninstallLocalplayCommand extends Command
             $interactor->ok(sprintf(T_('%s has been disabled'), $type), true);
         } else {
             $interactor->error(sprintf('%s: %s', T_('Failed'), $type), true);
+
+            return 1;
         }
+
+        return 0;
     }
 
     #[Override]

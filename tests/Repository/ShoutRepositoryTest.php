@@ -64,10 +64,19 @@ class ShoutRepositoryTest extends TestCase
     public function testCollectGarbageDeletesDefaults(): void
     {
         $types = [
+            'album_disk',
             'album',
             'artist',
+            'folder',
             'label',
+            'live_stream',
+            'playlist',
+            'podcast_episode',
+            'podcast',
+            'search',
             'song',
+            'tag',
+            'video',
         ];
 
         $query = <<<SQL
@@ -229,6 +238,33 @@ class ShoutRepositoryTest extends TestCase
         );
     }
 
+    public function testGetTopByIdOnlyPinsTheShoutsOfThatUser(): void
+    {
+        $shout   = $this->createMock(Shoutbox::class);
+        $result1 = $this->createMock(PDOStatement::class);
+        $result2 = $this->createMock(PDOStatement::class);
+
+        $this->connection->expects(static::exactly(2))
+            ->method('query')
+            ->willReturnCallback(
+                static function (string $sql, array $params) use ($result1, $result2) {
+                    if (str_contains($sql, '`sticky` = 1')) {
+                        self::assertSame('SELECT * FROM `user_shout` WHERE `sticky` = 1 AND `user` = ? ORDER BY `date` DESC', $sql);
+                        self::assertSame([42], $params);
+
+                        return $result1;
+                    }
+
+                    return $result2;
+                }
+            );
+
+        $result1->method('fetch')->willReturn($shout, false);
+        $result2->method('fetch')->willReturn(false);
+
+        self::assertSame([$shout], iterator_to_array($this->subject->getTopById(5, 42)));
+    }
+
     public function testGetTopReturnsData(): void
     {
         $limit    = 1;
@@ -244,7 +280,7 @@ class ShoutRepositoryTest extends TestCase
             ->method('query')
             ->with(
                 ...self::withConsecutive(
-                    ['SELECT * FROM `user_shout` WHERE `sticky` = 1 ORDER BY `date` DESC', []],
+                    ['SELECT `user_shout`.* FROM `user_shout` JOIN `user` ON `user`.`id` = `user_shout`.`user` WHERE `user_shout`.`sticky` = 1 AND `user`.`username` = ? ORDER BY `user_shout`.`date` DESC', [$userName]],
                     [
                         <<<SQL
                         SELECT

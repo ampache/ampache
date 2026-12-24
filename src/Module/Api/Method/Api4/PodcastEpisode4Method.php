@@ -70,7 +70,7 @@ final class PodcastEpisode4Method implements MethodInterface
 
         $object_id = (int) ($input['filter'] ?? 0);
         $episode   = new Podcast_Episode($object_id);
-        if ($episode->isNew()) {
+        if ($episode->isNew() || !$episode->isShownTo($user)) {
             Api4::message('error', 'podcast_episode ' . $object_id . ' was not found', '404', $input['api_format']);
 
             return $response;

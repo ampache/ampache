@@ -28,9 +28,11 @@ namespace Ampache\Module\Api\Method\Api5;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
+use Ampache\Module\Api\Method\MediaVisibilityTrait;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
@@ -44,6 +46,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class Stream5Method implements MethodInterface
 {
+    use MediaVisibilityTrait;
+
     public const string ACTION = 'stream';
 
     public function __construct(
@@ -60,7 +64,7 @@ final class Stream5Method implements MethodInterface
      *
      * id = (string) $song_id|$podcast_episode_id
      * type = (string) 'song', 'podcast_episode', 'search', 'playlist', 'podcast'
-     * bitrate = (integer) max bitrate for transcoding in bytes (e.g 192000=192Kb) // Song only
+     * bitrate = (integer) max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps) // Song only
      * format = (string) 'mp3', 'ogg', etc use 'raw' to skip transcoding // Song only
      * offset = (integer) time offset in seconds
      * length = (integer) 0,1 // ask for an estimated Content-Length; unreliable unless the transcode is cached
@@ -121,21 +125,23 @@ final class Stream5Method implements MethodInterface
             $params .= '&frame=' . $timeOffset;
         }
 
+        $params .= Stream::get_user_session_param($user);
+
         $url = '';
         if ($type == 'song') {
             $media = $this->modelFactory->createSong($object_id);
-            $url   = $media->play_url($params, 'api', false, $user->id, $user->streamtoken);
+            $url   = $this->isMediaVisible($media, $user) ? $media->play_url($params, 'api', false, $user->id, $user->streamtoken) : '';
         }
 
         if ($type == 'podcast_episode' || $type == 'podcast') {
             $media = $this->modelFactory->createPodcastEpisode($object_id);
-            $url   = $media->play_url($params, 'api', false, $user->id, $user->streamtoken);
+            $url   = $this->isMediaVisible($media, $user) ? $media->play_url($params, 'api', false, $user->id, $user->streamtoken) : '';
         }
 
         if ($type == 'search' || $type == 'playlist') {
             $song_id = Random::get_single_song($type, $user, $object_id);
             $media   = $this->modelFactory->createSong($song_id);
-            $url     = $media->play_url($params, 'api', false, $user->id, $user->streamtoken);
+            $url     = $this->isMediaVisible($media, $user) ? $media->play_url($params, 'api', false, $user->id, $user->streamtoken) : '';
         }
 
         if (!empty($url)) {

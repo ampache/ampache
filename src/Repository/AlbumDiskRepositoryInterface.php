@@ -54,6 +54,11 @@ interface AlbumDiskRepositoryInterface
     public function findById(int $objectId): ?AlbumDisk;
 
     /**
+     * The disk holding that number on the album, whatever its subtitle, or null when there is none
+     */
+    public function findIdByNumber(int $albumId, int $disk, int $catalogId): ?int;
+
+    /**
      * Returns the number of distinct artists mapped to the disk's album
      */
     public function getArtistCount(AlbumDisk $albumDisk): int;

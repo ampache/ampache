@@ -46,6 +46,26 @@ final class PrivateMessageView extends AbstractFormView
         return $this->message;
     }
 
+    /**
+     * The message as escaped html with line breaks and http(s) urls turned into links
+     */
+    public function getMessageHtml(): string
+    {
+        $html = nl2br($this->e($this->message->getMessage()));
+
+        return (string) preg_replace_callback(
+            '#https?://[^\s<]+#i',
+            function (array $match): string {
+                // sentence punctuation after a url belongs to the sentence
+                $url  = rtrim($match[0], '.,;:!?)');
+                $tail = substr($match[0], strlen($url));
+
+                return '<a href="' . $url . '" target="_blank" rel="noopener noreferrer">' . $url . '</a>' . $tail;
+            },
+            $html
+        );
+    }
+
     #[Override]
     protected function templateFile(): string
     {

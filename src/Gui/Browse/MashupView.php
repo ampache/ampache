@@ -29,7 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Gui\View\AbstractView;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\VideoRepositoryInterface;
 use Override;
@@ -52,6 +52,7 @@ final class MashupView extends AbstractView
         private readonly User $user,
         private readonly BrowseFactoryInterface $browseFactory,
         private readonly VideoRepositoryInterface $videoRepository,
+        private readonly StatsListBuilderInterface $statsListBuilder,
         private readonly string $webPath,
         private readonly bool $mayUse,
     ) {}
@@ -109,18 +110,18 @@ final class MashupView extends AbstractView
         $threshold = AmpConfig::get_int('stats_threshold');
         $held      = null;
         if ($this->user->getId() < 1) {
-            $held     = Stats::get_top($this->objectType, 100, $threshold);
+            $held     = $this->statsListBuilder->top($this->objectType, 100, $threshold);
             $trending = array_slice($held, 0, $limit);
         } else {
-            $trending = Stats::get_top($this->objectType, $limit, $threshold);
+            $trending = $this->statsListBuilder->top($this->objectType, $limit, $threshold);
         }
 
-        $popular = $held ?? Stats::get_top($this->objectType, 100, $threshold, 0, $this->user);
+        $popular = $held ?? $this->statsListBuilder->top($this->objectType, 100, $threshold, 0, $this->user);
         shuffle($popular);
 
         return $this->sections = [
-            'newest' => Stats::get_newest($this->objectType, $limit, 0, 0, $this->user),
-            'recent' => Stats::get_recent($this->objectType, $limit),
+            'newest' => $this->statsListBuilder->newest($this->objectType, $limit, 0, 0, $this->user),
+            'recent' => $this->statsListBuilder->recent($this->objectType, $limit),
             'trending' => $trending,
             'popular' => array_slice($popular, 0, $limit),
         ];

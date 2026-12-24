@@ -50,8 +50,10 @@ interface PodcastSyncerInterface
 
     /**
      * Syncs a single episode
+     *
+     * @return bool true when the episode file is available locally
      */
-    public function syncEpisode(Podcast_Episode $episode): void;
+    public function syncEpisode(Podcast_Episode $episode): bool;
 
     /**
      * Sync all podcast-items within the given catalogs
@@ -62,4 +64,11 @@ interface PodcastSyncerInterface
     public function syncForCatalogs(
         iterable $catalogs,
     ): int;
+
+    /**
+     * Downloads every pending episode of the podcast, ignoring the new-download limit
+     *
+     * @return int Amount of episodes downloaded
+     */
+    public function syncPending(Podcast $podcast): int;
 }

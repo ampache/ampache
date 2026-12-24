@@ -48,9 +48,9 @@ final class AdminDisableUserCommand extends Command
 
     public function execute(
         ?string $username,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -66,7 +66,7 @@ final class AdminDisableUserCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         if ($this->userStateToggler->disable($user)) {
@@ -79,7 +79,11 @@ final class AdminDisableUserCommand extends Command
                 T_('You need at least one active Administrator account'),
                 true
             );
+
+            return 1;
         }
+
+        return 0;
     }
 
     #[Override]

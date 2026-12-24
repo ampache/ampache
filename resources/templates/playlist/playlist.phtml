@@ -97,7 +97,7 @@ Ui::show_box_top('', 'info-box'); ?>
             if ($searchId > 0) { ?>
         <li>
             <a href="<?php echo $this->e($webPath); ?>/playlist.php?action=refresh_playlist&type=playlist&user_id=<?php echo $this->e($this->getOwnerId()); ?>&playlist_id=<?php echo $playlistId; ?>&search_id=<?php echo $this->e($searchId); ?>">
-                <?php echo $this->raw(Ui::get_material_symbol('sync_alt')); ?>
+                <?php echo $this->raw(Ui::get_material_symbol('sync_alt', T_('Refresh from Smartlist'))); ?>
                 <?php echo T_('Refresh from Smartlist'); ?>
             </a>
         </li>

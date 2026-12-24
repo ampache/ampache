@@ -35,6 +35,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
+use Ampache\Module\System\Preference;
 use Ampache\Module\System\Session;
 use Ampache\Module\User\Tracking\UserTrackerInterface;
 use Ampache\Repository\Model\User;
@@ -115,9 +116,7 @@ abstract class AbstractHandshakeMethod implements MethodInterface
         $username = trim((string) ($input['user'] ?? Session::username($passphrase)));
         $userIp   = Core::get_user_ip();
 
-        // set the version to the old string for old api clients
-        $version      = (isset($input['version'])) ? $input['version'] : Api::$version;
-        Api::$version = ((int) $version >= 350001) ? Api::$version_numeric : Api::$version;
+        $version      = (($input['version'] ?? '') !== '') ? $input['version'] : Api::getVersion($apiVersion);
         $dataVersion  = $this->normalizeDataVersion((int) substr((string) $version, 0, 1));
 
         if (!$this->isSupportedVersion((string) $version, $dataVersion)) {
@@ -129,6 +128,24 @@ abstract class AbstractHandshakeMethod implements MethodInterface
                 $apiVersion,
                 'Received Invalid Handshake',
                 'version'
+            );
+        }
+
+        // a password login with a stale timestamp is refused before the account is looked up, so it says nothing about who exists
+        if (
+            $username
+            && !Session::exists('api', (string) ($input['auth'] ?? ''))
+            && (($timestamp < ($nowTime - 1800)) || ($timestamp > ($nowTime + 1800)))
+        ) {
+            debug_event(static::class, 'Login Failed: timestamp out of range ' . $timestamp . '/' . $nowTime, 1);
+            AmpError::add('api', 'Login failed, timestamp is out of range');
+
+            return $this->writeInvalidHandshake(
+                $response,
+                $output,
+                $apiVersion,
+                'Received Invalid Handshake - Login failed, timestamp is out of range (timestamp: ' . $timestamp . ' Server: ' . $nowTime . ')',
+                'account'
             );
         }
 
@@ -169,23 +186,6 @@ abstract class AbstractHandshakeMethod implements MethodInterface
         ) {
             // Authentication with user/password, we still need to check the password
             if ($username) {
-                // If the timestamp isn't within 30 minutes sucks to be them
-                if (
-                    ($timestamp < ($nowTime - 1800))
-                    || ($timestamp > ($nowTime + 1800))
-                ) {
-                    debug_event(static::class, 'Login Failed: timestamp out of range ' . $timestamp . '/' . $nowTime, 1);
-                    AmpError::add('api', 'Login failed, timestamp is out of range');
-
-                    return $this->writeInvalidHandshake(
-                        $response,
-                        $output,
-                        $apiVersion,
-                        'Received Invalid Handshake - Login failed, timestamp is out of range (timestamp: ' . $timestamp . ' Server: ' . $nowTime . ')',
-                        'account'
-                    );
-                }
-
                 // Now we're sure there is an ACL line matching this user, pull their password
                 $realpwd = $this->userRepository->retrievePasswordFromUser($client->getId());
                 if (!$realpwd) {
@@ -196,7 +196,7 @@ abstract class AbstractHandshakeMethod implements MethodInterface
                         $response,
                         $output,
                         $apiVersion,
-                        'Received Invalid Handshake - Login failed, timestamp is out of range',
+                        'Received Invalid Handshake - Incorrect username or password',
                         'account'
                     );
                 }
@@ -204,6 +204,19 @@ abstract class AbstractHandshakeMethod implements MethodInterface
                 if (!hash_equals(hash('sha256', $timestamp . $realpwd), $passphrase)) {
                     $client = null;
                 }
+            }
+
+            // the password has matched, so saying the account is closed to the API tells nothing a stranger could use
+            if ($client instanceof User && (int) Preference::get_by_user($userId, 'api_force_version') === Api::FORCE_VERSION_BLOCKED) {
+                debug_event(static::class, 'Login Failed: API access is disabled', 1);
+
+                return $this->writeInvalidHandshake(
+                    $response,
+                    $output,
+                    $apiVersion,
+                    'Received Invalid Handshake - API access is disabled for this account',
+                    'account'
+                );
             }
 
             if ($client instanceof User) {
@@ -219,7 +232,7 @@ abstract class AbstractHandshakeMethod implements MethodInterface
                 debug_event(static::class, 'Login Success, passphrase matched', 1);
 
                 $response->getBody()->write(
-                    $output->keyedArray($apiVersion, Api::server_details($token))
+                    $output->keyedArray($apiVersion, Api::server_details($token, $apiVersion, (int) $version >= 350001))
                 );
 
                 return $response;

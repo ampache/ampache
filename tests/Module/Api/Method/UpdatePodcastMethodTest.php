@@ -70,6 +70,17 @@ class UpdatePodcastMethodTest extends MockeryTestCase
     }
 
     /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function downloadZeroProvider(): array
+    {
+        return [
+            'api6 ignores download and still downloads' => [6, true],
+            'api8 download=0 refreshes the feed only' => [8, false],
+        ];
+    }
+
+    /**
      * The rest route passes the podcast as `id`, the rpc route as `filter`
      *
      * @return array<string, array{0: string}>
@@ -80,6 +91,36 @@ class UpdatePodcastMethodTest extends MockeryTestCase
             'filter' => ['filter'],
             'id' => ['id'],
         ];
+    }
+
+    #[DataProvider(methodName: 'downloadZeroProvider')]
+    public function testDownloadZeroOnlyAppliesToApi8(int $apiVersion, bool $gather): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+        $podcast    = $this->mock(Podcast::class);
+        $stream     = $this->mock(StreamInterface::class);
+
+        $this->mockAccess($user, true);
+
+        $this->podcastRepository->shouldReceive('findById')->with(666)->once()->andReturn($podcast);
+        $this->podcastSyncer->shouldReceive('sync')->with($podcast, $gather)->once()->andReturnFalse();
+        $this->podcastSyncer->shouldReceive('syncPending')->never();
+
+        $output->shouldReceive('error')->once()->andReturn('error-result');
+        $response->shouldReceive('getBody')->once()->andReturn($stream);
+        $stream->shouldReceive('write')->once();
+
+        $this->subject->handle(
+            $gatekeeper,
+            $response,
+            $output,
+            ['filter' => '666', 'download' => '0', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
+        );
     }
 
     #[DataProvider(methodName: 'filterKeyProvider')]

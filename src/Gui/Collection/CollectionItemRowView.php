@@ -26,6 +26,8 @@ declare(strict_types=1);
 namespace Ampache\Gui\Collection;
 
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\Util\ObjectTypeLabel;
+use Ampache\Repository\Model\Collection;
 use Ampache\Repository\Model\container_item;
 use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\library_item;
@@ -45,7 +47,6 @@ final class CollectionItemRowView extends AbstractView
         private readonly int $track,
         private readonly int $browseId,
         private readonly bool $showRatings,
-        private readonly bool $canMultiselect,
         private readonly bool $showMultiselect,
         private readonly bool $directPlay,
         private readonly bool $autoplayNext,
@@ -55,11 +56,6 @@ final class CollectionItemRowView extends AbstractView
         private readonly bool $mayShare,
         private readonly bool $canRemove,
     ) {}
-
-    public function canMultiselect(): bool
-    {
-        return $this->canMultiselect;
-    }
 
     public function canRemove(): bool
     {
@@ -120,11 +116,11 @@ final class CollectionItemRowView extends AbstractView
     }
 
     /**
-     * `tag` is the table; `genre` is what the API and the rest of the ui call it.
+     * `tag` and `search` are the tables; `genre` and `smartlist` are what the API and the rest of the ui call them.
      */
     public function getTypeLabel(): string
     {
-        return ($this->objectType === 'tag') ? 'genre' : $this->objectType;
+        return ObjectTypeLabel::get(Collection::denormalizeType($this->objectType));
     }
 
     public function getWebPath(): string

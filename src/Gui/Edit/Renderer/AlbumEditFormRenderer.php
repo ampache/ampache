@@ -179,13 +179,6 @@ final class AlbumEditFormRenderer extends AbstractEditFormRenderer
         return $this->getItem()->isEnabled();
     }
 
-    public function mayEditMbid(): bool
-    {
-        $user = Core::get_global('user');
-
-        return $this->mayManage() || ($user instanceof User && $user->getId() === $this->getItem()->get_user_owner());
-    }
-
     public function mayManage(): bool
     {
         $user = Core::get_global('user');

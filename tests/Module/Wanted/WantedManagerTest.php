@@ -30,13 +30,11 @@ use Ampache\Module\System\Plugin\PluginRetrieverInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Wanted;
 use Ampache\Repository\WantedRepositoryInterface;
-use MusicBrainz\MusicBrainz;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 class WantedManagerTest extends TestCase
 {
-    private MusicBrainz&MockObject $musicBrainz;
     private PluginRetrieverInterface&MockObject $pluginRetriever;
     private WantedManager $subject;
     private WantedRepositoryInterface&MockObject $wantedRepository;
@@ -81,33 +79,16 @@ class WantedManagerTest extends TestCase
         self::assertSame(1, $wanted->accepted);
     }
 
-    public function testDeleteDoesNothingWhenReleaseGroupIsMissing(): void
-    {
-        $this->wantedRepository->expects(static::once())
-            ->method('getAcceptedCount')
-            ->willReturn(1);
-
-        $this->musicBrainz->expects(static::once())
-            ->method('lookup')
-            ->with('release', 'some-mbid', ['release-groups'])
-            ->willReturn((object) ['release-group' => null]);
-
-        $this->wantedRepository->expects(static::never())
-            ->method('deleteByMusicbrainzId');
-
-        $this->subject->delete('some-mbid');
-    }
-
     public function testDeleteDoesNothingWithoutAnyAcceptedItems(): void
     {
         $this->wantedRepository->expects(static::once())
             ->method('getAcceptedCount')
             ->willReturn(0);
 
-        $this->musicBrainz->expects(static::never())
-            ->method('lookup');
+        $this->wantedRepository->expects(static::never())
+            ->method('deleteByMusicbrainzId');
 
-        $this->subject->delete('some-mbid');
+        $this->subject->delete('some-release-group');
     }
 
     public function testDeleteRemovesByReleaseGroupId(): void
@@ -118,27 +99,20 @@ class WantedManagerTest extends TestCase
             ->method('getAcceptedCount')
             ->willReturn(1);
 
-        $this->musicBrainz->expects(static::once())
-            ->method('lookup')
-            ->with('release', 'some-mbid', ['release-groups'])
-            ->willReturn((object) ['release-group' => 'some-release-group']);
-
         $this->wantedRepository->expects(static::once())
             ->method('deleteByMusicbrainzId')
             ->with('some-release-group', $user);
 
-        $this->subject->delete('some-mbid', $user);
+        $this->subject->delete('some-release-group', $user);
     }
 
     protected function setUp(): void
     {
         $this->wantedRepository = $this->createMock(WantedRepositoryInterface::class);
-        $this->musicBrainz      = $this->createMock(MusicBrainz::class);
         $this->pluginRetriever  = $this->createMock(PluginRetrieverInterface::class);
 
         $this->subject = new WantedManager(
             $this->wantedRepository,
-            $this->musicBrainz,
             $this->pluginRetriever,
         );
     }

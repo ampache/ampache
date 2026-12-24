@@ -38,6 +38,13 @@ interface MigrationInterface
     public function getChangelog(): array;
 
     /**
+     * Returns the sql-statements that restore the columns and indexes this migration adds when they are missing
+     *
+     * @return Traversable<string, string> Dictionary with the key being `column table.name` or `index table.name` and value the sql-statement
+     */
+    public function getSchemaMigrations(int $build): Traversable;
+
+    /**
      * Returns the sql-statements used for create/migration the database tables
      *
      * @return Traversable<string, string> Dictionary with the key being the table name and value the sql-statements

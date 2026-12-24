@@ -28,18 +28,18 @@ namespace Ampache\Module\Api\Method\Api8;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
+use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
+use Ampache\Module\Api\Method\MediaVisibilityTrait;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessFunctionEnum;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
 use Ampache\Module\Database\Query\Random;
-use Ampache\Module\System\Core;
-use Ampache\Module\Util\ObjectTypeToClassNameMapper;
+use Ampache\Module\Playback\Stream;
 use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\Model\container_item;
-use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -52,6 +52,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class Download8Method implements MethodInterface
 {
+    use MediaVisibilityTrait;
+
     public const string ACTION = 'download';
 
     public function __construct(
@@ -69,7 +71,7 @@ final class Download8Method implements MethodInterface
      *
      * id = (string) $song_id|$podcast_episode_id|$search_id|$playlist_id
      * type = (string) 'song', 'podcast_episode', 'search', 'playlist'
-     * bitrate = (integer) max bitrate for transcoding in bytes (e.g 192000=192Kb) //optional SONG ONLY
+     * bitrate = (integer) max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps) //optional SONG ONLY
      * format = (string) 'mp3', 'ogg', etc use 'raw' to skip transcoding //optional SONG ONLY
      * stats = (integer) 0,1, if false disable stat recording when playing the object (default: 1) //optional
      * zip = (integer) 0,1, download as a zip if the type/id is a container object and zipping is enabled //optional, API8 only
@@ -85,7 +87,7 @@ final class Download8Method implements MethodInterface
      *     api_format: string,
      *     auth: string,
      * } $input
-     * @throws AccessDeniedException|RequestParamMissingException|ResultEmptyException
+     * @throws AccessDeniedException|AccessFailedException|RequestParamMissingException|ResultEmptyException
      */
     public function handle(
         GatekeeperInterface $gatekeeper,
@@ -151,7 +153,10 @@ final class Download8Method implements MethodInterface
             $media  = $this->modelFactory->createSong($songId);
         }
 
-        $url = $media?->play_url($params, 'api', false, $user->getId(), $user->streamtoken) ?? '';
+        $params .= Stream::get_user_session_param($user);
+        $url = ($media !== null && $this->isMediaVisible($media, $user))
+            ? $media->play_url($params, 'api', false, $user->getId(), $user->streamtoken)
+            : '';
         if ($url === '') {
             throw new ResultEmptyException((string) $objectId);
         }
@@ -164,7 +169,7 @@ final class Download8Method implements MethodInterface
     /**
      * Builds a zip response for a whole container object (album, artist, playlist, podcast, ...)
      *
-     * @throws AccessDeniedException|ResultEmptyException
+     * @throws AccessDeniedException|AccessFailedException|ResultEmptyException
      */
     private function downloadZip(
         ResponseInterface $response,
@@ -186,74 +191,25 @@ final class Download8Method implements MethodInterface
         }
 
         if ($libItem instanceof playlist_object && !$libItem->isVisible($user)) {
-            throw new AccessDeniedException();
+            throw new AccessFailedException();
         }
 
         $mediaIds = $libItem->get_medias();
 
         if (!User::stream_control($mediaIds, $user)) {
-            throw new AccessDeniedException();
+            throw new AccessFailedException();
+        }
+
+        $files = $this->zipHandler->getMediaFiles($mediaIds, $user->getId());
+        if ($files['files'] === []) {
+            throw new ResultEmptyException((string) $objectId);
         }
 
         return $this->zipHandler->zip(
             $response,
             (string) $libItem->get_fullname(),
-            $this->getMediaFiles($mediaIds),
+            $files,
             $type === LibraryItemEnum::PLAYLIST->value,
         );
-    }
-
-    /**
-     * Takes an array of media ids (as returned by container_item::get_medias()) and returns
-     * the actual filenames, grouped by their parent's name
-     *
-     * @param array<int, array{object_type: LibraryItemEnum, object_id: int}> $medias
-     * @return array{
-     *     files: array<string, list<string>>,
-     *     total_size: int
-     * }
-     */
-    private function getMediaFiles(array $medias): array
-    {
-        $mediaFiles = [];
-        $totalSize  = 0;
-        foreach ($medias as $element) {
-            $media = $this->libraryItemLoader->load(
-                $element['object_type'],
-                $element['object_id'],
-            );
-
-            if ($media === null) {
-                continue;
-            }
-
-            if (
-                $media instanceof container_item
-                && property_exists($media, 'enabled')
-                && $media->enabled
-                && !empty($media->file)
-            ) {
-                $totalSize += $media->size ?? 0;
-                $dirname = '';
-                $parent  = $media->get_parent();
-                if ($parent !== null) {
-                    $className = ObjectTypeToClassNameMapper::map($parent['object_type']->value);
-                    /** @var class-string<library_item> $className */
-                    $pobj    = new $className($parent['object_id']);
-                    $dirname = (string) $pobj->get_fullname();
-                }
-
-                if ($dirname !== '' && $dirname !== '0' && !array_key_exists($dirname, $mediaFiles)) {
-                    $mediaFiles[$dirname] = [];
-                }
-
-                $mediaFiles[$dirname][] = Core::conv_lc_file($media->file);
-            }
-        }
-
-        return [
-            'files' => $mediaFiles,
-            'total_size' => $totalSize,
-        ];
     }
 }

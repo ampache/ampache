@@ -37,6 +37,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Playlist;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Mockery\MockInterface;
 use Override;
@@ -85,6 +86,10 @@ class PlaylistEditMethodTest extends MockeryTestCase
             ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, 7)
             ->once()
             ->andReturnTrue();
+
+        $newOwner = $this->mock(User::class);
+        $newOwner->shouldReceive('isNew')->andReturnFalse();
+        $this->modelFactory->shouldReceive('createUser')->with(1)->andReturn($newOwner);
 
         $playlist->shouldReceive('update')
             ->with([
@@ -147,6 +152,82 @@ class PlaylistEditMethodTest extends MockeryTestCase
                 'auth' => 'some-auth',
             ],
             $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesAnOwnerThatDoesNotExist(int $apiVersion): void
+    {
+        $user     = $this->mock(User::class);
+        $playlist = $this->mock(Playlist::class);
+
+        $this->mockPlaylist($playlist, $user, 666, true, false);
+        $playlist->name = 'some-name';
+        $playlist->type = 'private';
+        $playlist->user = 42;
+        $playlist->shouldNotReceive('update');
+
+        $user->shouldReceive('getId')->andReturn(7);
+        $this->privilegeChecker->shouldReceive('check')->andReturnTrue();
+
+        $nobody = $this->mock(User::class);
+        $nobody->shouldReceive('isNew')->andReturnTrue();
+        $this->modelFactory->shouldReceive('createUser')->with(9999)->andReturn($nobody);
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'owner' => '9999', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesASongThatDoesNotExistBeforeReplacingAnyTrack(int $apiVersion): void
+    {
+        $playlist = $this->mock(Playlist::class);
+        $user     = $this->mock(User::class);
+
+        $this->mockPlaylist($playlist, $user, 666, true, true);
+        $this->mockSong(8, false);
+        $this->mockSong(9, true);
+        $playlist->shouldNotReceive('set_by_track_number');
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'items' => '8,9', 'tracks' => '1,2', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleRefusesATypeThatIsNotPrivateOrPublic(int $apiVersion): void
+    {
+        $playlist = $this->mock(Playlist::class);
+        $playlist->shouldReceive('isNew')->andReturnFalse();
+        $playlist->shouldNotReceive('update');
+        $playlist->shouldNotReceive('set_by_track_number');
+        $this->modelFactory->shouldReceive('createPlaylist')->with(666)->andReturn($playlist);
+
+        $this->expectException(RequestParamMissingException::class);
+        $this->expectExceptionMessage('Bad Request: type');
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'type' => 'bogus', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
             $apiVersion
         );
     }
@@ -257,6 +338,7 @@ class PlaylistEditMethodTest extends MockeryTestCase
         $result   = 'track-result';
 
         $this->mockPlaylist($playlist, $user, $objectId, false, true);
+        $this->mockSong(9, false);
 
         $playlist->shouldReceive('set_by_track_number')
             ->with(9, 1)
@@ -471,5 +553,12 @@ class PlaylistEditMethodTest extends MockeryTestCase
             ->with($user)
             ->once()
             ->andReturn($hasCollab);
+    }
+
+    private function mockSong(int $songId, bool $isNew): void
+    {
+        $song = $this->mock(Song::class);
+        $song->shouldReceive('isNew')->andReturn($isNew);
+        $this->modelFactory->shouldReceive('createSong')->with($songId)->andReturn($song);
     }
 }

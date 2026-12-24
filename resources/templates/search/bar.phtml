@@ -29,7 +29,7 @@ declare(strict_types=1);
 ?>
 <div id="sb_Subsearch">
     <form name="search" method="post" action="<?php echo $this->e($this->getFormAction()); ?>" enctype="multipart/form-data">
-        <input type="text" name="rule_1_input" id="searchString" placeholder="<?php echo $this->e(T_('Search')); ?>" />
+        <input type="text" name="rule_1_input" id="searchString" enterkeyhint="search" placeholder="<?php echo $this->e(T_('Search')); ?>" />
         <input type="hidden" name="action" value="search" />
         <input type="hidden" name="rule_1_operator" value="0" />
         <input type="hidden" name="object_type" value="song" />

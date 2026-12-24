@@ -148,7 +148,7 @@ final readonly class LegacyLogger implements LoggerInterface
             'DATE_RFC850' => date(DATE_RFC850, time()),
             'DATE_RFC1036' => date(DATE_RFC1036, time()),
             'DATE_RFC1123' => date(DATE_RFC1123, time()),
-            'DATE_RFC7231' => date(DATE_RFC7231, time()),
+            'DATE_RFC7231' => gmdate('D, d M Y H:i:s \\G\\M\\T', time()),
             'DATE_RFC2822' => date(DATE_RFC2822, time()),
             'DATE_RFC3339' => date(DATE_RFC3339, time()),
             'DATE_RFC3339_EXTENDED' => date(DATE_RFC3339_EXTENDED, time()),
@@ -187,7 +187,7 @@ final readonly class LegacyLogger implements LoggerInterface
             && !defined('API')
             && !defined('AJAX_INCLUDE')
         ) {
-            echo sprintf('Warning: Unable to write to log (%s) Please check your log_path variable in ampache.cfg.php', $log_filename);
+            echo sprintf(T_('Warning: Unable to write to log (%s). Please check your log_path variable in ampache.cfg.php'), $log_filename);
         }
     }
 

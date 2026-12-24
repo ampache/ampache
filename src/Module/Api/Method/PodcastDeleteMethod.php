@@ -96,9 +96,10 @@ final class PodcastDeleteMethod implements MethodInterface
         }
 
         if (!$this->privilegeChecker->check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $user->getId())) {
-            throw new AccessFailedException(
-                sprintf('Require: %s', AccessLevelEnum::MANAGER->value)
-            );
+            // API6 answers access denied, API5 and API8 answer a failed access check
+            throw ($apiVersion === 6)
+                ? new AccessDeniedException('Access denied')
+                : new AccessFailedException(sprintf('Require: %s', AccessLevelEnum::MANAGER->value));
         }
 
         $podcastId = (int) ($input['filter'] ?? 0);

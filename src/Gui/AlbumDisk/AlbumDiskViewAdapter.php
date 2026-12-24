@@ -95,11 +95,6 @@ final readonly class AlbumDiskViewAdapter implements AlbumDiskViewAdapterInterfa
             && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::SHARE);
     }
 
-    public function canShowYear(): bool
-    {
-        return $this->getDisplayYear() > 0;
-    }
-
     public function getAddToPlaylistIcon(): string
     {
         return Ui::get_material_symbol('playlist_add', Ui::get_add_to_list_label());
@@ -263,11 +258,6 @@ final readonly class AlbumDiskViewAdapter implements AlbumDiskViewAdapterInterfa
         return $this->albumDisk->get_f_tags();
     }
 
-    public function getGlobalRating(): string
-    {
-        return Rating::show_global_rating($this->albumDisk->getId(), 'album_disk');
-    }
-
     public function getId(): int
     {
         return $this->albumDisk->getId();
@@ -281,6 +271,11 @@ final readonly class AlbumDiskViewAdapter implements AlbumDiskViewAdapterInterfa
     public function getPlayedTimes(): int
     {
         return $this->albumDisk->total_count;
+    }
+
+    public function getPlayHistoryUrl(): string
+    {
+        return $this->configContainer->getWebPath() . '/stats.php?action=play_history&album_disk_id=' . $this->albumDisk->getId();
     }
 
     public function getPostShoutIcon(): string
@@ -336,6 +331,6 @@ final readonly class AlbumDiskViewAdapter implements AlbumDiskViewAdapterInterfa
 
     public function isEditable(): bool
     {
-        return ($this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER) || $this->gatekeeper->getUserId() == $this->albumDisk->get_user_owner());
+        return $this->gatekeeper->mayEditUpload($this->albumDisk->get_user_owner());
     }
 }

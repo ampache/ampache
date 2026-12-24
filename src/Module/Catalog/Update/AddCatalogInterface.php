@@ -29,6 +29,9 @@ use Ahc\Cli\IO\Interactor;
 
 interface AddCatalogInterface
 {
+    /**
+     * Creates the catalog, false when it could not be created
+     */
     public function add(
         Interactor $interactor,
         string $catalogName,
@@ -37,5 +40,5 @@ interface AddCatalogInterface
         string $mediaType,
         string $filePattern,
         string $folderPattern,
-    ): void;
+    ): bool;
 }

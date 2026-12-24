@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -86,7 +87,7 @@ final class VideoMethod implements MethodInterface
             return $response;
         }
 
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -95,7 +96,7 @@ final class VideoMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $video = $this->modelFactory->createVideo($objectId);
-        if ($video->isNew()) {
+        if ($video->isNew() || !$video->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 

@@ -26,7 +26,6 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method;
 
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
-use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Repository\Model\User;
@@ -41,6 +40,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class UserMethod implements MethodInterface
 {
+    use UserParameterTrait;
+
     public const string ACTION = 'user';
 
     public function __construct(
@@ -71,14 +72,15 @@ final class UserMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        $username = $input['filter'] ?? $input['username'] ?? null;
+        $parameter = $this->userParameter($input, $apiVersion);
 
         // if the username is omitted, use the current users context to retrieve its own data
-        if ($username === null) {
+        if ($parameter === null) {
             $checkUser = $user;
             $fullInfo  = true;
         } else {
-            $checkUser = (is_numeric($username))
+            $username  = $parameter['value'];
+            $checkUser = (!$parameter['byName'] && is_numeric($username))
                 ? $this->userRepository->findById((int) $username)
                 : $this->userRepository->findByUsername((string) $username);
 
@@ -86,17 +88,7 @@ final class UserMethod implements MethodInterface
                 $checkUser === null
                 || !in_array($checkUser->getId(), $this->userRepository->getValid(true))
             ) {
-                $response->getBody()->write(
-                    $output->error(
-                        $apiVersion,
-                        ErrorCodeEnum::NOT_FOUND,
-                        sprintf('Not Found: %s', $username),
-                        self::ACTION,
-                        'username'
-                    )
-                );
-
-                return $response;
+                return $this->writeUserNotFound($response, $output, $apiVersion, $parameter);
             }
 
             // get full info when you're an admin or searching for yourself

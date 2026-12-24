@@ -538,6 +538,15 @@ class SongViewAdapterTest extends MockeryTestCase
         );
     }
 
+    // the edit button of a song follows the rule the edit action applies, upload_allow_edit included
+    public function testIsEditableAsksWhetherTheUploadMayBeEdited(): void
+    {
+        $this->song->shouldReceive('get_user_owner')->withNoArgs()->once()->andReturn(42);
+        $this->gatekeeper->shouldReceive('mayEditUpload')->with(42)->once()->andReturnTrue();
+
+        self::assertTrue($this->subject->isEditable());
+    }
+
     public function testPlayDurationReturnsValue(): void
     {
         $value = '4:24';

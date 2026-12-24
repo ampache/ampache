@@ -74,7 +74,7 @@ final class GetSimilar4Method implements MethodInterface
         if (!Api4::check_parameter($input, ['type', 'filter'], self::ACTION)) {
             return $response;
         }
-        $type   = (string) $input['type'];
+        $type   = strtolower((string) $input['type']);
         $filter = (int) $input['filter'];
         // confirm the correct data
         if (!in_array(strtolower($type), ['song', 'artist'])) {

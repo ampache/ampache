@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Util\Rss;
 
 use Ampache\Module\Shout\ShoutObjectLoaderInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Util\Rss\Type\LatestAlbumFeed;
 use Ampache\Module\Util\Rss\Type\LatestArtistFeed;
 use Ampache\Module\Util\Rss\Type\LatestShoutFeed;
@@ -52,6 +53,8 @@ class RssFeedTypeFactoryTest extends TestCase
 
     public function testCreateLatestAlbumFeedReturnsInstance(): void
     {
+        $this->dic->method('get')->with(StatsListBuilderInterface::class)->willReturn($this->createStub(StatsListBuilderInterface::class));
+
         self::assertInstanceOf(
             LatestAlbumFeed::class,
             $this->subject->createLatestAlbumFeed(
@@ -63,6 +66,8 @@ class RssFeedTypeFactoryTest extends TestCase
 
     public function testCreateLatestArtistsFeedReturnsInstance(): void
     {
+        $this->dic->method('get')->with(StatsListBuilderInterface::class)->willReturn($this->createStub(StatsListBuilderInterface::class));
+
         self::assertInstanceOf(
             LatestArtistFeed::class,
             $this->subject->createLatestArtistFeed(
@@ -122,6 +127,8 @@ class RssFeedTypeFactoryTest extends TestCase
 
     public function testCreateRecentlyPlayedFeedReturnsItem(): void
     {
+        $this->dic->method('get')->with(StatsListBuilderInterface::class)->willReturn($this->createStub(StatsListBuilderInterface::class));
+
         self::assertInstanceOf(
             RecentlyPlayedFeed::class,
             $this->subject->createRecentlyPlayedFeed(

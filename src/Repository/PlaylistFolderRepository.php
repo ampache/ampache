@@ -94,7 +94,7 @@ final readonly class PlaylistFolderRepository implements PlaylistFolderRepositor
             try {
                 $this->connection->query($statement[0], $statement[1]);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement[0],
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -434,6 +434,11 @@ final readonly class PlaylistFolderRepository implements PlaylistFolderRepositor
     ): bool {
         $objectType = PlaylistFolder::normalizeType($objectType);
         if (!PlaylistFolder::isValidType($objectType) || $objectId <= 0) {
+            return false;
+        }
+
+        // the type names its own table
+        if (!$this->connection->fetchOne(sprintf('SELECT `id` FROM `%s` WHERE `id` = ?;', $objectType), [$objectId])) {
             return false;
         }
 

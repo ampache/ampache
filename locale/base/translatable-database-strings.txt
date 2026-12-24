@@ -95,6 +95,10 @@ msgid "Hide smartlists that match playlist names in Subsonic and API clients"
 msgstr ""
 
 #: Ampache preference description
+msgid "AudioMuse-AI server URL"
+msgstr ""
+
+#: Ampache preference description
 msgid "AutoUpdate last check time"
 msgstr ""
 
@@ -112,6 +116,14 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Bit.ly API key"
+msgstr ""
+
+#: Ampache preference description
+msgid "Bit.ly Group GUID"
+msgstr ""
+
+#: Ampache preference description
+msgid "Bit.ly Token"
 msgstr ""
 
 #: Ampache preference description
@@ -180,6 +192,22 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Check library item at import time and disable duplicates"
+msgstr ""
+
+#: Ampache preference description
+msgid "Catalog favorites grid view display"
+msgstr ""
+
+#: Ampache preference description
+msgid "Catalog favorites max items"
+msgstr ""
+
+#: Ampache preference description
+msgid "Catalog favorites media row display"
+msgstr ""
+
+#: Ampache preference description
+msgid "Plugin CSS order"
 msgstr ""
 
 #: Ampache preference description
@@ -263,6 +291,14 @@ msgid "Custom metadata - Disable these fields"
 msgstr ""
 
 #: Ampache preference description
+msgid "Discogs consumer key"
+msgstr ""
+
+#: Ampache preference description
+msgid "Discogs secret"
+msgstr ""
+
+#: Ampache preference description
 msgid "Allow Downloads"
 msgstr ""
 
@@ -319,7 +355,15 @@ msgid "Show MusicBrainz search icon on library items"
 msgstr ""
 
 #: Ampache preference description
+msgid "Flickr API key"
+msgstr ""
+
+#: Ampache preference description
 msgid "Force HTTP playback regardless of port"
+msgstr ""
+
+#: Ampache preference description
+msgid "Friends timeline max items"
 msgstr ""
 
 #: Ampache preference description
@@ -332,6 +376,22 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Allow Geolocation"
+msgstr ""
+
+#: Ampache preference description
+msgid "Google Maps API key"
+msgstr ""
+
+#: Ampache preference description
+msgid "Google Analytics Tracking ID"
+msgstr ""
+
+#: Ampache preference description
+msgid "Headphones API key"
+msgstr ""
+
+#: Ampache preference description
+msgid "Headphones URL"
 msgstr ""
 
 #: Ampache preference description
@@ -363,6 +423,14 @@ msgid "Show all media types in Recently Played"
 msgstr ""
 
 #: Ampache preference description
+msgid "Home Dashboard max items"
+msgstr ""
+
+#: Ampache preference description
+msgid "HTTPQ Active Instance"
+msgstr ""
+
+#: Ampache preference description
 msgid "Use Dashboard links for the index page header"
 msgstr ""
 
@@ -375,6 +443,14 @@ msgid "Default webplayer volume"
 msgstr ""
 
 #: Ampache preference description
+msgid "Last.FM Submit Challenge"
+msgstr ""
+
+#: Ampache preference description
+msgid "Last.FM Grant URL"
+msgstr ""
+
+#: Ampache preference description
 msgid "Alphabet browsing by default for following library items (album,artist,...)"
 msgstr ""
 
@@ -383,11 +459,43 @@ msgid "Library item context menu"
 msgstr ""
 
 #: Ampache preference description
+msgid "Libre.FM Submit Challenge"
+msgstr ""
+
+#: Ampache preference description
+msgid "Libre.FM Grant URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "ListenBrainz API URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "ListenBrainz User Token"
+msgstr ""
+
+#: Ampache preference description
 msgid "Localplay Access"
 msgstr ""
 
 #: Ampache preference description
 msgid "Lock Songs"
+msgstr ""
+
+#: Ampache preference description
+msgid "LrcLib site URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "Lyrist API URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "Matomo Site ID"
+msgstr ""
+
+#: Ampache preference description
+msgid "Matomo URL"
 msgstr ""
 
 #: Ampache preference description
@@ -403,6 +511,10 @@ msgid "Lock this user into the mini player interface"
 msgstr ""
 
 #: Ampache preference description
+msgid "MPD Active Instance"
+msgstr ""
+
+#: Ampache preference description
 msgid "MusicBrainz server URL, empty for musicbrainz.org"
 msgstr ""
 
@@ -412,6 +524,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Allow E-mail notifications"
+msgstr ""
+
+#: Ampache preference description
+msgid "Notification Method"
 msgstr ""
 
 #: Ampache preference description
@@ -431,7 +547,35 @@ msgid "Show an icon for the page type in the browser tab title"
 msgstr ""
 
 #: Ampache preference description
+msgid "PayPal ID"
+msgstr ""
+
+#: Ampache preference description
+msgid "PayPal Currency Code"
+msgstr ""
+
+#: Ampache preference description
 msgid "API sessions do not expire"
+msgstr ""
+
+#: Ampache preference description
+msgid "Personal favorites on the homepage"
+msgstr ""
+
+#: Ampache preference description
+msgid "Favorite Playlists"
+msgstr ""
+
+#: Ampache preference description
+msgid "Favorite Smartlists"
+msgstr ""
+
+#: Ampache preference description
+msgid "Piwik Site ID"
+msgstr ""
+
+#: Ampache preference description
+msgid "Piwik URL"
 msgstr ""
 
 #: Ampache preference description
@@ -459,6 +603,10 @@ msgid "Popular Threshold"
 msgstr ""
 
 #: Ampache preference description
+msgid "Popular variety max items"
+msgstr ""
+
+#: Ampache preference description
 msgid "Enable QuickConnect service"
 msgstr ""
 
@@ -475,11 +623,55 @@ msgid "Hide albums and artists rated this many stars or fewer"
 msgstr ""
 
 #: Ampache preference description
+msgid "Match rule for Flags"
+msgstr ""
+
+#: Ampache preference description
+msgid "When you love a track, flag the album and artist"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 1 Star ($play,$skip)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 2 Stars"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 3 Stars"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 4 Stars"
+msgstr ""
+
+#: Ampache preference description
+msgid "Match rule for 5 Stars"
+msgstr ""
+
+#: Ampache preference description
+msgid "Minimum star rating to match"
+msgstr ""
+
+#: Ampache preference description
+msgid "Save ratings to file tags when changed"
+msgstr ""
+
+#: Ampache preference description
 msgid "Always show the rightbar"
 msgstr ""
 
 #: Ampache preference description
 msgid "Rotate the api key and stream token when the account password changes"
+msgstr ""
+
+#: Ampache preference description
+msgid "RSS Feed URL"
+msgstr ""
+
+#: Ampache preference description
+msgid "RSS Feed max items"
 msgstr ""
 
 #: Ampache preference description
@@ -496,6 +688,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Allow Share"
+msgstr ""
+
+#: Ampache preference description
+msgid "Shoutbox on homepage max items"
 msgstr ""
 
 #: Ampache preference description
@@ -631,6 +827,18 @@ msgid "Artist slideshow inactivity time"
 msgstr ""
 
 #: Ampache preference description
+msgid "slskd API Key"
+msgstr ""
+
+#: Ampache preference description
+msgid "slskd Prefer FLAC"
+msgstr ""
+
+#: Ampache preference description
+msgid "slskd URL"
+msgstr ""
+
+#: Ampache preference description
 msgid "Show current song in Web player page title"
 msgstr ""
 
@@ -640,6 +848,42 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Enable URL Rewriting"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control bandwidth history (days)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal bandwidth per IP (month)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal bandwidth (month)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control hits history (days)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal hits per IP"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal hits"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control time history (days)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal time per IP (minutes)"
+msgstr ""
+
+#: Ampache preference description
+msgid "Stream control maximal time (minutes)"
 msgstr ""
 
 #: Ampache preference description
@@ -660,6 +904,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Use single user data for Subsonic API responses"
+msgstr ""
+
+#: Ampache preference description
+msgid "TheAudioDb API key"
 msgstr ""
 
 #: Ampache preference description
@@ -727,11 +975,19 @@ msgid "Consider the user sender as the track's artist"
 msgstr ""
 
 #: Ampache preference description
+msgid "UPnP Active Instance"
+msgstr ""
+
+#: Ampache preference description
 msgid "Use UPnP backend"
 msgstr ""
 
 #: Ampache preference description
 msgid "Browse by Original Year for albums (falls back to Year)"
+msgstr ""
+
+#: Ampache preference description
+msgid "VLC Active Instance"
 msgstr ""
 
 #: Ampache preference description
@@ -747,7 +1003,27 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Save the play queue so it can be resumed later"
+msgstr ""
+
+#: Ampache preference description
 msgid "Remove tracks before the current playlist item in the webplayer when played"
+msgstr ""
+
+#: Ampache preference description
+msgid "XBMC Active Instance"
+msgstr ""
+
+#: Ampache preference description
+msgid "YOURLS API key"
+msgstr ""
+
+#: Ampache preference description
+msgid "YOURLS domain name"
+msgstr ""
+
+#: Ampache preference description
+msgid "YOURLS use IDN"
 msgstr ""
 
 #: Ampache preference subcategory
@@ -779,10 +1055,6 @@ msgid "Httpq"
 msgstr ""
 
 #: Ampache preference subcategory
-msgid "Interface"
-msgstr ""
-
-#: Ampache preference subcategory
 msgid "Last.fm"
 msgstr ""
 
@@ -792,6 +1064,10 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Metadata"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Mpd"
 msgstr ""
 
 #: Ampache preference subcategory
@@ -820,4 +1096,12 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Transcoding"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Vlc"
+msgstr ""
+
+#: Ampache preference subcategory
+msgid "Xbmc"
 msgstr ""

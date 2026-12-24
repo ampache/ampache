@@ -70,6 +70,10 @@ class Stream_Playlist
     ];
 
     public ?string $id    = null;
+
+    /** @var ?string `index:seconds` the web player starts at, set when a saved queue is resumed */
+    public ?string $resume = null;
+
     public ?string $title = null;
 
     /** @var list<Stream_Url> */
@@ -164,6 +168,7 @@ class Stream_Playlist
         string $additional_params = '',
         string $urltype = 'web',
         ?User $user = null,
+        bool $withWithdrawn = false,
     ): ?Stream_Url {
         // @todo use LibraryItemLoader
         $type      = $media['object_type']->value ?? null;
@@ -212,7 +217,7 @@ class Stream_Playlist
         }
 
         if ($object instanceof Media) {
-            return self::_media_object_to_url($object, $additional_params, $urltype, $user);
+            return self::_media_object_to_url($object, $additional_params, $urltype, $user, $withWithdrawn);
         }
 
         if ($object instanceof Broadcast) {
@@ -238,11 +243,11 @@ class Stream_Playlist
      * }> $media
      * @return list<Stream_Url>
      */
-    public static function media_to_urlarray(array $media, string $additional_params = '', ?User $user = null): array
+    public static function media_to_urlarray(array $media, string $additional_params = '', ?User $user = null, bool $withWithdrawn = false): array
     {
         $urls = [];
         foreach ($media as $medium) {
-            $surl = self::media_to_url($medium, $additional_params, 'web', $user);
+            $surl = self::media_to_url($medium, $additional_params, 'web', $user, $withWithdrawn);
             if ($surl != null) {
                 $urls[] = $surl;
             }
@@ -270,7 +275,7 @@ class Stream_Playlist
         return new Stream_Url($url);
     }
 
-    private static function _media_object_to_url(Media $object, string $additional_params = '', string $urltype = 'web', ?User $user = null): ?Stream_Url
+    private static function _media_object_to_url(Media $object, string $additional_params = '', string $urltype = 'web', ?User $user = null, bool $withWithdrawn = false): ?Stream_Url
     {
         $url = self::STREAM_PLAYLIST_ROW;
         if (!$user instanceof User) {
@@ -283,7 +288,13 @@ class Stream_Playlist
 
         // Don't add disabled media objects to the stream playlist
         // Playing a disabled media return a 404 error that could make failed the player (mpd ...)
-        if (property_exists($object, 'enabled') && $object->enabled !== null && make_bool($object->enabled) === false) {
+        // a withdrawn one is kept when asked, as its play url judges who gets it, which a video's does not
+        if (
+            property_exists($object, 'enabled')
+            && $object->enabled !== null
+            && make_bool($object->enabled) === false
+            && (!$withWithdrawn || !$object instanceof Song)
+        ) {
             debug_event(self::class, 'media_object_to_url: SKIP {' . $object->getId() . '} of type {' . $type->value . '} is disabled', 5);
 
             return null;
@@ -332,7 +343,8 @@ class Stream_Playlist
                 $url['image_url'] = Art::url($art_object, $art_type, $api_session, 3);
                 //$url['album'] = $object->get_album_fullname();
                 $url['codec']     = $object->type;
-                $url['track_num'] = (string) $object->track;
+                // strict mode refuses '' as a smallint: a song with no track number never got played
+                $url['track_num'] = $object->track;
                 break;
             case LibraryItemEnum::VIDEO:
                 /** @var Video $object */
@@ -391,9 +403,9 @@ class Stream_Playlist
      *     custom_play_action?: string
      * }> $media
      */
-    public function add(array $media = [], string $additional_params = '', ?User $user = null): void
+    public function add(array $media = [], string $additional_params = '', ?User $user = null, bool $withWithdrawn = false): void
     {
-        $urls = self::media_to_urlarray($media, $additional_params, $user);
+        $urls = self::media_to_urlarray($media, $additional_params, $user, $withWithdrawn);
         $this->_add_urls($urls);
     }
 
@@ -427,7 +439,7 @@ class Stream_Playlist
     public function create_asx(): void
     {
         $ret = '<ASX VERSION="3.0" BANNERBAR="auto">' . "\n";
-        $ret .= "<TITLE>" . ($this->title ?? T_("Ampache ASX Playlist")) . "</TITLE>\n";
+        $ret .= "<TITLE>" . scrub_out($this->title ?? T_("Ampache ASX Playlist")) . "</TITLE>\n";
         $ret .= '<PARAM NAME="Encoding" VALUE="utf-8"' . "></PARAM>\n";
 
         foreach ($this->urls as $url) {
@@ -439,7 +451,7 @@ class Stream_Playlist
             $ret .= '		<PARAM NAME="Album" Value="' . scrub_out($url->album) . '" />' . "\n";
             $ret .= '		<PARAM NAME="Composer" Value="' . scrub_out($url->author) . '" />' . "\n";
             $ret .= '		<PARAM NAME="Prebuffer" Value="false" />' . "\n";
-            $ret .= '<REF HREF="' . $url->url . '" />' . "\n";
+            $ret .= '<REF HREF="' . htmlspecialchars((string) $url->url, ENT_QUOTES | ENT_XML1) . '" />' . "\n";
             $ret .= "</ENTRY>\n";
         }
 
@@ -587,7 +599,8 @@ class Stream_Playlist
         $ret = "#EXTM3U\n";
 
         foreach ($this->urls as $url) {
-            $ret .= '#EXTINF:' . $url->time . ', ' . $url->author . ' - ' . $url->title . "\n";
+            // one entry per line, so a tag cannot carry a line break into the file
+            $ret .= '#EXTINF:' . $url->time . ', ' . str_replace(["\r", "\n"], ' ', $url->author . ' - ' . $url->title) . "\n";
             $ret .= $url->url . "\n";
         }
 
@@ -602,7 +615,7 @@ class Stream_Playlist
         foreach ($this->urls as $url) {
             $count++;
             $ret .= 'File' . $count . '=' . $url->url . "\n";
-            $ret .= 'Title' . $count . '=' . $url->author . ' - ' . $url->title . "\n";
+            $ret .= 'Title' . $count . '=' . str_replace(["\r", "\n"], ' ', $url->author . ' - ' . $url->title) . "\n";
             $ret .= 'Length' . $count . '=' . $url->time . "\n";
         }
 
@@ -682,7 +695,7 @@ class Stream_Playlist
             $result .= Api::keyed_array($xml, true);
         }
 
-        $ret = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n<playlist version = \"1\" xmlns=\"http://xspf.org/ns/0/\">\n<title>" . $this->title . "</title>\n<creator>" . scrub_out(AmpConfig::get('site_title')) . "</creator>\n<annotation>" . scrub_out(AmpConfig::get('site_title')) . "</annotation>\n<info>" . AmpConfig::get_web_path() . "</info>\n<trackList>\n";
+        $ret = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n<playlist version = \"1\" xmlns=\"http://xspf.org/ns/0/\">\n<title>" . htmlspecialchars((string) $this->title, ENT_QUOTES | ENT_XML1) . "</title>\n<creator>" . scrub_out(AmpConfig::get('site_title')) . "</creator>\n<annotation>" . scrub_out(AmpConfig::get('site_title')) . "</annotation>\n<info>" . AmpConfig::get_web_path() . "</info>\n<trackList>\n";
         $ret .= $result;
         $ret .= "</trackList>\n</playlist>\n";
 
@@ -692,7 +705,7 @@ class Stream_Playlist
     public function generate_playlist(string $type, bool $redirect = false, ?string $name = '', bool $preventCaching = false): bool
     {
         if ($this->urls === []) {
-            debug_event(self::class, 'Error: Empty URL array for ' . $this->id, 2);
+            debug_event(self::class, 'Empty URL array for ' . $this->id, 4);
 
             return false;
         }

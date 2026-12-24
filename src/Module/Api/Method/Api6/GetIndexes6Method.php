@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api6;
 
 use Ampache\Config\ConfigContainerInterface;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -100,15 +101,15 @@ final class GetIndexes6Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('type', $input)) {
+        if (!array_key_exists('type', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['type']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'type')
             );
         }
 
-        $type = (string) $input['type'];
+        $type = strtolower((string) $input['type']);
 
-        $gate = ObjectTypeGate::check($this->configContainer, $type);
+        $gate = ObjectTypeGate::check($this->configContainer, $type, $apiVersion);
         if ($gate !== null) {
             throw new AccessDeniedException($gate);
         }
@@ -151,6 +152,10 @@ final class GetIndexes6Method implements MethodInterface
             : '';
         if (!empty($hideString)) {
             $browse->set_filter('not_starts_with', $hideString);
+        }
+
+        if ($type === 'catalog') {
+            $browse->set_filter('user', $user->getId());
         }
 
         $browse->set_sort_order(html_entity_decode((string) ($input['sort'] ?? '')), ['name', 'ASC']);

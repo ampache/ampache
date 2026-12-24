@@ -62,9 +62,8 @@ use Throwable;
  */
 class Catalog_local extends Catalog
 {
-    public string $path         = '';
-    private int $count          = 0;
-    private string $description = 'Local Catalog';
+    public string $path = '';
+    private int $count  = 0;
 
     /** @var int[] $songs_to_gather */
     private array $songs_to_gather = [];
@@ -124,7 +123,7 @@ class Catalog_local extends Catalog
         if (!Core::is_readable($path)) {
             debug_event('local.catalog', "The folder couldn't be read. Does it exist? " . $path, 1);
             /* HINT: directory (file path) */
-            AmpError::add('general', sprintf(T_("The folder couldn't be read. Does it exist? %s"), scrub_out($path)));
+            AmpError::add('general', sprintf(T_("The folder couldn't be read. Does it exist? %s"), $path));
 
             return false;
         }
@@ -637,7 +636,7 @@ class Catalog_local extends Catalog
         Ui::update_text(
             T_('Catalog Updated'),
             sprintf(T_('Total Time: [%s] Total Media: [%s] Media Per Second: [%s]'), date('i:s', $time_diff), $this->count, $rate),
-            10000
+            0
         );
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_bottom();
@@ -646,11 +645,27 @@ class Catalog_local extends Catalog
         return $this->count;
     }
 
-    public function cache_catalog_file(string $target_file, Podcast_Episode|Song|Video $media, string $cache_target): void
+    /**
+     * @param array<string, mixed> $options
+     */
+    public function cache_catalog_file(string $target_file, Podcast_Episode|Song|Video $media, string $cache_target, array $options = []): void
     {
-        $transcode_settings = $media->get_transcode_settings($cache_target);
-        Stream::start_transcode($media, $transcode_settings, $target_file);
-        debug_event('local.catalog', 'Saved: ' . $media->getId() . ' to: {' . $target_file . '}', 5);
+        $transcode_settings = $media->get_transcode_settings($cache_target, null, $options);
+        // transcode to .tmp, only promote on success so a second request never reads a half written file
+        $tmp_file = $target_file . '.tmp';
+        Stream::start_transcode($media, $transcode_settings, array_merge($options, ['out_file' => $tmp_file]));
+        if (is_file($tmp_file) && filesize($tmp_file) > 0) {
+            rename($tmp_file, $target_file);
+            debug_event('local.catalog', 'Saved: ' . $media->getId() . ' to: {' . $target_file . '}', 5);
+
+            return;
+        }
+
+        if (is_file($tmp_file)) {
+            unlink($tmp_file);
+        }
+
+        debug_event('local.catalog', 'Transcode failed for: ' . $media->getId() . ' {' . $tmp_file . '}', 3);
     }
 
     /**
@@ -761,6 +776,7 @@ class Catalog_local extends Catalog
         $song_rows = [];
         foreach (array_chunk($results, 500) as $chunk) {
             $idlist     = implode(',', array_map(intval(...), $chunk));
+            Song::build_cache($chunk);
             $db_results = Dba::read("SELECT `id`, `file`, `time` FROM `song` WHERE `id` IN (" . $idlist . ");");
             while ($row = Dba::fetch_assoc($db_results)) {
                 $song_rows[(int) $row['id']] = ['file' => (string) $row['file'], 'time' => (int) $row['time']];
@@ -768,9 +784,10 @@ class Catalog_local extends Catalog
         }
 
         foreach ($results as $song_id) {
-            $target_file     = Catalog::get_cache_path($song_id, $this->getId(), $cache_path, $cache_target);
+            $media           = new Song($song_id);
+            $target_file     = Catalog::get_cache_path($song_id, $this->getId(), $cache_path, $cache_target, Stream::get_cache_bitrate($media, $cache_target));
             $old_target_file = rtrim(trim($cache_path), '/') . '/' . $this->getId() . '/' . $song_id . '.' . $cache_target;
-            if ($target_file !== null && is_file($old_target_file)) {
+            if ($target_file !== null && is_file($old_target_file) && !is_file($target_file)) {
                 // check for the old path first
                 rename($old_target_file, $target_file);
                 debug_event('local.catalog', 'Moved: ' . $song_id . ' from: {' . $old_target_file . '}' . ' to: {' . $target_file . '}', 5);
@@ -809,7 +826,7 @@ class Catalog_local extends Catalog
                     (string) $this->rename_pattern
                 );
                 if ($song_time > 0 && !$vainfo->check_time($song_time)) {
-                    debug_event('local.catalog', 'check_time FAILED for: ' . $song_id, 5);
+                    debug_event('local.catalog', 'check_time FAILED for: ' . $song_id, 3);
                     unlink($target_file);
                     $file_exists = false;
                 }
@@ -817,7 +834,6 @@ class Catalog_local extends Catalog
 
             if (!$file_exists) {
                 // transcode to .tmp, only promote on success
-                $media              = new Song($song_id);
                 $transcode_settings = $media->get_transcode_settings($cache_target);
                 $tmp_file           = $target_file . '.tmp';
                 Stream::start_transcode($media, $transcode_settings, $tmp_file);
@@ -859,7 +875,7 @@ class Catalog_local extends Catalog
                 AmpError::add('general', T_('Catalog root unreadable, stopping check'));
                 echo AmpError::display('general');
             } elseif (defined('SSE_OUTPUT')) {
-                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping check'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping check'), 0);
             }
 
             return [];
@@ -911,7 +927,7 @@ class Catalog_local extends Catalog
                 AmpError::add('general', T_('Catalog root unreadable, stopping clean'));
                 echo AmpError::display('general');
             } elseif (defined('SSE_OUTPUT')) {
-                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping clean'), 10000);
+                Ui::update_text(T_('There Was a Problem'), T_('Catalog root unreadable, stopping clean'), 0);
             }
 
             return 0;
@@ -960,7 +976,7 @@ class Catalog_local extends Catalog
             sprintf('Clean finished, %s files checked in ', $total) . $this->name,
             true
         );
-        debug_event('local.catalog', sprintf('Clean finished, %s files checked in ', $total) . $this->name, 5);
+        debug_event('local.catalog', sprintf('Clean finished, %s files checked in ', $total) . $this->name, 4);
 
         $dead_count = count($dead);
         // Check for unmounted path
@@ -1008,7 +1024,7 @@ class Catalog_local extends Catalog
         $file_info = (str_starts_with($file, $root) && is_file($file)) ? filesize(Core::conv_lc_file($file)) : 0;
         if (!$file_info) {
             $object_id = Catalog::get_id_from_file($file, $media_type);
-            debug_event('local.catalog', 'clean_file: {' . $object_id . '} File not found or empty ' . $file, 5);
+            debug_event('local.catalog', 'clean_file: {' . $object_id . '} File not found or empty ' . $file, 3);
             /* HINT: filename (file path) */
             AmpError::add('general', sprintf(T_('File was not found or is 0 Bytes: %s'), $file));
             match ($media_type) {
@@ -1025,6 +1041,20 @@ class Catalog_local extends Catalog
         }
 
         return false;
+    }
+
+    /**
+     * Whether a path is inside this catalog's root, refusing any `..` segment
+     */
+    public function containsPath(string $path): bool
+    {
+        if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $path) === 1) {
+            return false;
+        }
+
+        $root = rtrim($this->path, '/\\') . DIRECTORY_SEPARATOR;
+
+        return str_starts_with(rtrim($path, '/\\') . DIRECTORY_SEPARATOR, $root);
     }
 
     public function count_scan_folders(?Interactor $interactor = null): void
@@ -1073,7 +1103,7 @@ class Catalog_local extends Catalog
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Local Catalog');
     }
 
     /**
@@ -1157,7 +1187,7 @@ class Catalog_local extends Catalog
             return false;
         }
 
-        self::getCatalogRepository()->updateSubTypePath(CatalogTypeEnum::LOCAL, $this->getId(), $new_path);
+        self::getCatalogRepository()->updateSubTypeValue(CatalogTypeEnum::LOCAL, $this->getId(), 'path', $new_path);
         self::getSongRepository()->replaceFilePathForCatalog($this->getId(), $this->path, $new_path);
 
         return true;
@@ -1285,7 +1315,7 @@ class Catalog_local extends Catalog
                 'Failed to open folder: ' . $this->path,
                 true
             );
-            debug_event('local.catalog', 'Failed to open folder: ' . $this->path, 5);
+            debug_event('local.catalog', 'Failed to open folder: ' . $this->path, 2);
 
             return;
         }
@@ -1316,7 +1346,7 @@ class Catalog_local extends Catalog
                 'Failed to open folder: ' . $folderPath,
                 true
             );
-            debug_event('local.catalog', 'Failed to open folder: ' . $folderPath, 5);
+            debug_event('local.catalog', 'Failed to open folder: ' . $folderPath, 2);
 
             return 0;
         }
@@ -1337,7 +1367,7 @@ class Catalog_local extends Catalog
             'Scan starting on ' . $this->name,
             true
         );
-        debug_event('local.catalog', 'Scan starting on ' . $this->name . ' (' . time() . ')', 5);
+        debug_event('local.catalog', 'Scan starting on ' . $this->name . ' (' . time() . ')', 4);
         if (defined('SSE_OUTPUT')) {
             Ui::update_text('', $this->name . ': ' . T_('Start scanning folders'));
         }
@@ -1356,7 +1386,7 @@ class Catalog_local extends Catalog
             sprintf('Scan finished, %d updated in ', $this->count) . $this->name,
             true
         );
-        debug_event('local.catalog', sprintf('Scan finished, %d updated in ', $this->count) . $this->name, 5);
+        debug_event('local.catalog', sprintf('Scan finished, %d updated in ', $this->count) . $this->name, 4);
         sleep(1);
 
         return $this->count;
@@ -1415,7 +1445,7 @@ class Catalog_local extends Catalog
         $this->count = 0;
         $chunk_size  = 10000;
 
-        debug_event('local.catalog', 'Verify starting on ' . $this->name . ' (' . time() . ')', 5);
+        debug_event('local.catalog', 'Verify starting on ' . $this->name . ' (' . time() . ')', 4);
         sleep(1);
 
         $last_update     = true;
@@ -1500,7 +1530,7 @@ class Catalog_local extends Catalog
             sprintf('Verify finished, %d updated in ', $this->count) . $this->name,
             true
         );
-        debug_event('local.catalog', sprintf('Verify finished, %d updated in ', $this->count) . $this->name, 5);
+        debug_event('local.catalog', sprintf('Verify finished, %d updated in ', $this->count) . $this->name, 4);
         if ($this->count > 0 && $gather_type === 'music') {
             $this->getArtistRepository()->collectGarbage();
             $this->getAlbumRepository()->collectGarbage();
@@ -1540,7 +1570,7 @@ class Catalog_local extends Catalog
                     'File not found or empty: ' . $results['file'],
                     true
                 );
-                debug_event('local.catalog', '_clean_chunk: {' . $results['id'] . '} File not found or empty ' . $results['file'], 5);
+                debug_event('local.catalog', '_clean_chunk: {' . $results['id'] . '} File not found or empty ' . $results['file'], 3);
                 $missing[] = $results['file'];
             } elseif (!Core::is_readable(Core::conv_lc_file((string) $results['file']))) {
                 $interactor?->info(
@@ -1651,7 +1681,7 @@ class Catalog_local extends Catalog
 
         $song_id = Song::insert($results);
         if (!$song_id) {
-            debug_event('local.catalog', 'Failed to insert song ' . $file, 5);
+            debug_event('local.catalog', 'Failed to insert song ' . $file, 2);
 
             return null;
         }
@@ -2005,7 +2035,7 @@ class Catalog_local extends Catalog
                 if (!Core::is_readable(Core::conv_lc_file((string) $row['file']))) {
                     /* HINT: filename (file path) */
                     AmpError::add('general', sprintf(T_("The file couldn't be read. Does it exist? %s"), $row['file']));
-                    debug_event('local.catalog', $row['file'] . ' does not exist or is not readable', 5);
+                    debug_event('local.catalog', $row['file'] . ' does not exist or is not readable', 3);
                     switch ($tableName) {
                         case 'song':
                             Song::update_utime($row['id']);

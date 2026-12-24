@@ -48,7 +48,7 @@ final class LogoutMethod implements JellyfinMethodInterface
 
         $token = JellyfinAuthorizationHeader::extractToken($request);
         if ($token !== '') {
-            Session::destroy($token);
+            Session::destroy_api($token);
         }
 
         return JellyfinResponse::noContent();

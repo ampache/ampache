@@ -107,6 +107,25 @@ class CatalogDeleteMethodTest extends MockeryTestCase
         );
     }
 
+    public function testHandleTreatsEmptyFilterAsMissingOnApi6(): void
+    {
+        $user = $this->mock(User::class);
+        $user->shouldReceive('getId')->andReturn(1);
+        $this->privilegeChecker->shouldReceive('check')->andReturnTrue();
+
+        $this->expectException(RequestParamMissingException::class);
+        $this->expectExceptionMessage('Bad Request: filter');
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '', 'api_format' => 'json', 'auth' => 'a'],
+            $user,
+            6
+        );
+    }
+
     #[Override]
     protected function setUp(): void
     {

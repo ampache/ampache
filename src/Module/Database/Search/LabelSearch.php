@@ -139,20 +139,12 @@ final class LabelSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`label`.`name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`label`.`name` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`label`.`name`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'category':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`label`.`category` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`label`.`category` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`label`.`category`', $operator_sql);
 
                     $parameters[] = $input;
                     break;

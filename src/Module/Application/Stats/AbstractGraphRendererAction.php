@@ -139,7 +139,13 @@ abstract readonly class AbstractGraphRendererAction implements ApplicationAction
     private function getDateRange(string $zoom): array
     {
         // a cleared date field graphs up to now instead of from 1970
-        $end_date = (int) strtotime((string) ($_REQUEST['end_date'] ?? '')) ?: time();
+        $end_date = time();
+        $end_day  = strtotime((string) ($_REQUEST['end_date'] ?? ''));
+        // the end day is graphed in full, not cut at its midnight
+        if ($end_day) {
+            $end_date = strtotime('+1 day', $end_day) - 1;
+        }
+
         // scale the default window to the zoom bucket so a fresh year/month graph spans enough buckets to be readable
         $default_span = match ($zoom) {
             'hour' => 86400,

@@ -32,7 +32,7 @@
     "disksubtitle": null,
     "bpm": null,
     "track": 2,
-    "filename": "/media/music\/Digital Island Fantasy Akita\/(2013) 3rd Street Promenade\/1-02 - \u06de.flac",
+    "filename": "\/media\/music\/Digital Island Fantasy Akita\/(2013) 3rd Street Promenade\/1-02 - \u06de.flac",
     "genre": [],
     "mood": [],
     "playlisttrack": 1,
@@ -69,5 +69,8 @@
     "replaygain_track_gain": -4.89,
     "replaygain_track_peak": 1,
     "r128_album_gain": null,
-    "r128_track_gain": null
+    "r128_track_gain": null,
+    "addition_time": 1766102000,
+    "update_time": 1766102000,
+    "skipcount": 0
 }

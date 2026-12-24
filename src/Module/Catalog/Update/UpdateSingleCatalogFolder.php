@@ -58,6 +58,7 @@ final class UpdateSingleCatalogFolder extends AbstractCatalogUpdater implements 
         bool $searchArtMode,
         bool $scanMode,
         string|bool|null $moveDirPath,
+        bool $skipGarbage = false,
     ): void {
         $sql        = "SELECT `id` FROM `catalog` WHERE `name` = ? AND `catalog_type`='local'";
         $db_results = Dba::read($sql, [$catname]);
@@ -264,11 +265,21 @@ final class UpdateSingleCatalogFolder extends AbstractCatalogUpdater implements 
                 $changed += $catalog->add_files($folderPath, $options);
             }
 
-            if ($changed > 0) {
-                $interactor->info(
-                    T_('Update table mapping, counts and delete garbage data'),
+            if ($changed > 0 && $skipGarbage) {
+                $interactor->warn(
+                    sprintf(T_('%d items changed but garbage collection was skipped, run `run:updateCatalog -t` to update table mapping, counts and delete garbage data'), $changed),
                     true
                 );
+            }
+
+            if ($changed > 0) {
+                if (!$skipGarbage) {
+                    $interactor->info(
+                        T_('Update table mapping, counts and delete garbage data'),
+                        true
+                    );
+                }
+
                 // update counts after adding/verifying
                 if ($type === 'song') {
                     // a scan/add doesn't hand back which songs it created, so re-read the folder now it holds them
@@ -295,10 +306,12 @@ final class UpdateSingleCatalogFolder extends AbstractCatalogUpdater implements 
                 }
 
                 // clean up after the action
-                Catalog::update_catalog_map($catalog->gather_types);
-                Catalog::garbage_collect_mapping($tables);
-                $this->catalogFilterRepository->collectGarbage();
-                $this->userRepository->resetMissingCatalogFilterGroups();
+                if (!$skipGarbage) {
+                    Catalog::update_catalog_map($catalog->gather_types);
+                    Catalog::garbage_collect_mapping($tables);
+                    $this->catalogFilterRepository->collectGarbage();
+                    $this->userRepository->resetMissingCatalogFilterGroups();
+                }
             }
         }
 

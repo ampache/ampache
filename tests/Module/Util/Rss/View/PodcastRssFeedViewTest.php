@@ -51,6 +51,29 @@ class PodcastRssFeedViewTest extends TestCase
         ];
     }
 
+    public function testDescriptionsReachAReaderAsTextRatherThanMarkup(): void
+    {
+        $item = $this->createMock(RssItemInterface::class);
+        foreach ([
+            'getAuthor' => 'Band', 'getCategory' => 'Music', 'getExplicit' => 'no', 'getImageUrl' => 'http://x/i.png',
+            'getLanguage' => 'en', 'getLink' => 'http://x/l', 'getOwnerName' => 'Owner', 'getPodcastGuid' => 'g',
+            'getRssLink' => 'http://x/rss', 'getSubCategory' => '', 'getTitle' => 'Feed', 'getSummary' => '&lt;img src=x&gt;',
+        ] as $m => $v) {
+            $item->method($m)->willReturn($v);
+        }
+        $item->method('getMedias')->willReturn(new ArrayIterator([[
+            'title' => 'Song', 'link' => '', 'guid' => 'g', 'length' => '1', 'author' => '', 'description' => '<img src=x>',
+            'pubDate' => null, 'season' => null, 'episode' => null, 'image' => null, 'explicit' => 'no', 'url' => null,
+        ]]));
+
+        $dom = new \DOMDocument();
+        $dom->loadXML(new PodcastRssFeedView($item)->render());
+
+        foreach ($dom->getElementsByTagName('description') as $description) {
+            $this->assertSame('&lt;img src=x&gt;', trim($description->textContent));
+        }
+    }
+
     #[DataProvider('nastyProvider')]
     public function testFeedStaysWellFormedXmlForAnyDescription(string $nasty): void
     {
@@ -87,5 +110,30 @@ class PodcastRssFeedViewTest extends TestCase
             $dom->getElementsByTagName('octarine')->length,
             'the payload must not become an element (input: ' . bin2hex($nasty) . ')'
         );
+    }
+
+    public function testReleaseUrlTravelsOnThePodcastSeason(): void
+    {
+        $item = $this->createMock(RssItemInterface::class);
+        foreach ([
+            'getAuthor' => 'Band', 'getCategory' => 'Music', 'getExplicit' => 'no', 'getImageUrl' => 'http://x/i.png',
+            'getLanguage' => 'en', 'getLink' => 'http://x/l', 'getOwnerName' => 'Owner', 'getPodcastGuid' => 'g',
+            'getRssLink' => 'http://x/rss', 'getSubCategory' => '', 'getTitle' => 'Feed', 'getSummary' => 'Summary',
+        ] as $m => $v) {
+            $item->method($m)->willReturn($v);
+        }
+        $item->method('getAuthorMusicBrainzUrl')->willReturn(null);
+        $item->method('hasOwner')->willReturn(false);
+        $item->method('getMedias')->willReturn(new ArrayIterator([[
+            'title' => 'Song', 'link' => 'http://x/m', 'url' => 'http://x/u', 'guid' => 'g1', 'type' => 'audio/mpeg',
+            'length' => '100', 'size' => '1000', 'author' => 'Band', 'description' => '', 'season' => '12',
+            'season_name' => 'Album', 'release_url' => 'https://musicbrainz.org/release/abc', 'episode' => '1',
+            'image' => '', 'explicit' => 'no',
+        ]]));
+
+        $xml = new PodcastRssFeedView($item)->render();
+
+        $this->assertStringContainsString('<podcast:season name="Album" href="https://musicbrainz.org/release/abc">12</podcast:season>', $xml);
+        $this->assertStringNotContainsString('rel="related"', $xml);
     }
 }

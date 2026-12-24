@@ -95,9 +95,9 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
             && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::SHARE);
     }
 
-    public function canShowYear(): bool
+    public function canToggleState(): bool
     {
-        return $this->getDisplayYear() > 0;
+        return $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER);
     }
 
     public function getAddToPlaylistIcon(): string
@@ -256,11 +256,6 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
         return $this->album->get_f_tags();
     }
 
-    public function getGlobalRating(): string
-    {
-        return Rating::show_global_rating($this->album->getId(), 'album');
-    }
-
     public function getId(): int
     {
         return $this->album->getId();
@@ -274,6 +269,11 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
     public function getPlayedTimes(): int
     {
         return $this->album->total_count;
+    }
+
+    public function getPlayHistoryUrl(): string
+    {
+        return $this->configContainer->getWebPath() . '/stats.php?action=play_history&album_id=' . $this->album->getId();
     }
 
     public function getPostShoutIcon(): string
@@ -317,6 +317,18 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
         return $this->album->song_count;
     }
 
+    public function getToggleStateButton(): string
+    {
+        $albumId = $this->album->getId();
+
+        return Ajax::button(
+            '?page=album&action=flip_state&album_id=' . $albumId,
+            ($this->album->enabled) ? 'unpublished' : 'check_circle',
+            ($this->album->enabled) ? T_('Disable') : T_('Enable'),
+            'flip_album_' . $albumId
+        );
+    }
+
     public function getUserFlags(): string
     {
         return Userflag::show($this->album->getId(), 'album');
@@ -329,9 +341,6 @@ final readonly class AlbumViewAdapter implements AlbumViewAdapterInterface
 
     public function isEditable(): bool
     {
-        return (
-            $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-            || $this->gatekeeper->getUserId() == $this->album->get_user_owner()
-        );
+        return $this->gatekeeper->mayEditUpload($this->album->get_user_owner());
     }
 }

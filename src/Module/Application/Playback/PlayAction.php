@@ -38,6 +38,7 @@ use Ampache\Module\Catalog\Catalog_local;
 use Ampache\Module\Catalog\Catalog_remote;
 use Ampache\Module\Catalog\Catalog_subsonic;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\Playback\Democratic;
 use Ampache\Module\Playback\PlaylistUrlResolverInterface;
 use Ampache\Module\Playback\Stream;
@@ -359,6 +360,9 @@ final readonly class PlayAction implements ApplicationActionInterface
             }
         }
 
+        // a uid in the url names a user without proving anything, unlike the credentials and sessions above
+        $identified = $user instanceof User;
+
         // did you pass a specific user id? (uid)
         $user_id = ($user instanceof User)
             ? $user->id
@@ -367,7 +371,8 @@ final readonly class PlayAction implements ApplicationActionInterface
         if ($share_id === 0) {
             // No explicit authentication, use session
             if (!$user instanceof User) {
-                $user = new User($user_id);
+                // upnp and daap carry no user, so uid 0 means the public user, and with sessions required a bare uid proves nobody
+                $user = new User(($user_id > 0 && (!$use_auth || !$require_session)) ? $user_id : -1);
             }
 
             // If the user has been disabled (true value)
@@ -412,7 +417,8 @@ final readonly class PlayAction implements ApplicationActionInterface
             $user_id = User::INTERNAL_SYSTEM_USER_ID;
             $share   = new Share($share_id);
 
-            if (!$share->is_valid($secret, 'stream')) {
+            // a download needs the share's own download permission, not just the right to stream
+            if (!$share->is_valid($secret, ($is_download) ? self::ACTION_DOWNLOAD : self::ACTION_STREAM)) {
                 header('HTTP/1.1 403 Access Unauthorized');
 
                 return null;
@@ -662,13 +668,27 @@ final readonly class PlayAction implements ApplicationActionInterface
             return null;
         }
 
-        if ($media instanceof WithdrawableInterface && !$media->isEnabled()) {
+        // an identified manager may download a disabled song to check it; nobody plays it, no share serves it
+        if (
+            $media instanceof WithdrawableInterface
+            && !$media->isEnabled()
+            && !(
+                $media instanceof Song
+                && $is_download
+                && $share_id === 0
+                && $identified
+                && WithdrawnFilter::seesWithdrawn($user->getId())
+            )
+        ) {
             header('HTTP/1.1 404 File disabled');
+            header('Content-Type: text/plain; charset=UTF-8');
+            // a download link opened in the browser would otherwise land on a blank page with no hint why
+            echo T_('This file is disabled');
 
             return null;
         }
 
-        if (!User::stream_control([['object_type' => $type, 'object_id' => $media->id]], null, $share_id > 0)) {
+        if (!User::stream_control([['object_type' => $type, 'object_id' => $media->id]], $user, $share_id > 0)) {
             throw new AccessDeniedException(
                 sprintf(
                     'Stream control failed for user %s on %s',
@@ -718,8 +738,24 @@ final readonly class PlayAction implements ApplicationActionInterface
             $cache_path   = (string) AmpConfig::get('cache_path', '');
             $cache_target = AmpConfig::get('cache_target', '');
             // ReplayGain (_rg/_car) output is normalized per-source and must never be cached
-            $file_target  = (!empty($cache_target) && $cache_target === $transcode_to && !in_array($transcode_to, Stream::NON_CACHEABLE_FORMATS, true))
-                ? Catalog::get_cache_path($media->id, $mediaCatalogId, $cache_path, $cache_target)
+            $cacheable    = (!empty($cache_target) && $cache_target === $transcode_to && !in_array($transcode_to, Stream::NON_CACHEABLE_FORMATS, true));
+            $cache_rate   = 0;
+            $cache_opts   = [];
+            if ($cacheable && $catalog instanceof Catalog_local) {
+                // a local transcode is cached per rate, so every user asking for that rate shares the file
+                if ($bitrate !== 0) {
+                    $cache_opts['bitrate'] = ($maxbitrate > 0 && $maxbitrate < $bitrate) ? $maxbitrate : $bitrate;
+                }
+
+                if ($maxbitrate > 0) {
+                    $cache_opts['maxbitrate'] = $maxbitrate;
+                }
+
+                $cache_rate = Stream::get_cache_bitrate($media, (string) $cache_target, $cache_opts, $player);
+            }
+
+            $file_target = ($cacheable)
+                ? Catalog::get_cache_path($media->id, $mediaCatalogId, $cache_path, $cache_target, $cache_rate)
                 : null;
 
             $has_cache = ($file_target !== null && is_file($file_target));
@@ -739,7 +775,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                     && $file_target
                     && AmpConfig::get('cache_' . $cache_target, false)
                 ) {
-                    $catalog->cache_catalog_file($file_target, $media, $cache_target);
+                    $catalog->cache_catalog_file($file_target, $media, $cache_target, $cache_opts);
                 }
             }
 
@@ -756,13 +792,14 @@ final readonly class PlayAction implements ApplicationActionInterface
             if (
                 $transcode_cfg != 'never'
                 && $transcode_to
-                && ($bitrate === 0 || $bitrate === Stream::get_player_bitrate($player))
                 && $has_cache
             ) {
                 $this->logger->debug(
                     'Found pre-cached file {' . $file_target . '}',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
+                // a played file stays fresh for the cache_age clean up
+                touch($file_target);
                 $cache_file   = true;
                 $original     = true;
                 $transcode_to = null;
@@ -780,7 +817,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                 // Some catalogs redirect you to the remote url so stop here
                 $remoteStreamingUrl = $catalog->getRemoteStreamingUrl($media, $action);
                 if ($remoteStreamingUrl !== null) {
-                    $this->logger->debug(
+                    $this->logger->notice(
                         'Started remote stream - ' . $remoteStreamingUrl,
                         [
                             LegacyLogger::CONTEXT_TYPE => self::class,
@@ -830,7 +867,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                 return null;
             }
 
-            $streamConfiguration ??= $catalog?->prepare_media($media);
+            $streamConfiguration ??= $catalog->prepare_media($media);
             if ($streamConfiguration === null) {
                 return null;
             }
@@ -1110,7 +1147,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
             } else {
-                $this->logger->debug(
+                $this->logger->warning(
                     'Transcode disabled in user settings.',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -1208,7 +1245,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                     } else {
                         // Name the value that failed. Either one alone leaves the response with no Content-Length,
                         // and a duration of zero points at the catalog while a rate of zero points at the config.
-                        $this->logger->debug(
+                        $this->logger->warning(
                             sprintf(
                                 'Bad media duration (%d) / stream bitrate (%d). Content-length calculation skipped.',
                                 $media->time,

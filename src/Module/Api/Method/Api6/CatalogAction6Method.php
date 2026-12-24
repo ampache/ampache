@@ -38,4 +38,12 @@ final class CatalogAction6Method extends AbstractCatalogActionMethod
     protected const string FILTER_ALIAS = 'filter';
 
     protected const string FILTER_KEY = 'catalog';
+
+    protected const array TASKS = [
+        'add_to_catalog',
+        'clean_catalog',
+        'gather_art',
+        'garbage_collect',
+        'verify_catalog',
+    ];
 }

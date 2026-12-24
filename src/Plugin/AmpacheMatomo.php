@@ -88,7 +88,7 @@ class AmpacheMatomo extends AmpachePlugin implements PluginDisplayOnFooterInterf
         echo "_paq.push(['setTrackerUrl', u+'matomo.php']);\n";
         echo "_paq.push(['setSiteId', " . scrub_out($this->site_id) . "]);\n";
         if (Core::get_global('user')?->getId() > 0) {
-            echo "_paq.push(['setUserId', '" . Core::get_global('user')->username . "']);\n";
+            echo "_paq.push(['setUserId', " . json_encode((string) Core::get_global('user')->username, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . "]);\n";
         }
 
         echo "var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];\n";
@@ -106,11 +106,11 @@ class AmpacheMatomo extends AmpachePlugin implements PluginDisplayOnFooterInterf
      */
     public function install(): bool
     {
-        if (!Preference::insert('matomo_site_id', T_('Matomo Site ID'), '1', AccessLevelEnum::ADMIN->value, 'string', 'plugins', 'matomo')) {
+        if (!Preference::insert('matomo_site_id', 'Matomo Site ID', '1', AccessLevelEnum::ADMIN->value, 'string', 'plugins', 'matomo')) {
             return false;
         }
 
-        return Preference::insert('matomo_url', T_('Matomo URL'), AmpConfig::get_web_path() . '/matomo/', AccessLevelEnum::ADMIN->value, 'string', 'plugins', $this->name);
+        return Preference::insert('matomo_url', 'Matomo URL', AmpConfig::get_web_path() . '/matomo/', AccessLevelEnum::ADMIN->value, 'string', 'plugins', $this->name);
     }
 
     /**

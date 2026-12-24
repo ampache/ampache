@@ -25,8 +25,6 @@ declare(strict_types=1);
 
 namespace Ampache\Repository;
 
-use Ampache\Repository\Model\User;
-
 /**
  * Provides access to the `rating` table
  */
@@ -48,34 +46,6 @@ interface RatingRepositoryInterface
      * Drops one user's rating of an object
      */
     public function deleteRating(int $objectId, string $objectType, int $userId): void;
-
-    /**
-     * Reads the objects carrying the highest average rating, best first
-     *
-     * @return list<int>
-     */
-    public function findHighestIds(
-        string $inputType,
-        int $count,
-        int $offset,
-        ?int $userId,
-        bool $byUser,
-        int $catalogId,
-    ): array;
-
-    /**
-     * Reads the most recently rated objects, newest first
-     *
-     * @return list<int>
-     */
-    public function findLatestIds(
-        string $inputType,
-        ?User $user,
-        int $count,
-        int $offset,
-        int $since,
-        int $before,
-    ): array;
 
     /**
      * The average rating of one object and its number of voters, or `null` while fewer than two users have rated it

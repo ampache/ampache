@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Add `playlist_folder`.`type`, so a folder's owner can share it read-only with other users
@@ -36,6 +37,15 @@ final class Migration830001 extends AbstractMigration
     protected array $changelog = [
         'Add `playlist_folder`.`type`, so a folder can be shared read-only with other users',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 830001) {
+            return;
+        }
+
+        yield 'column playlist_folder.type' => "ALTER TABLE `playlist_folder` ADD COLUMN `type` enum('private','public') CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci NOT NULL DEFAULT 'private';";
+    }
 
     public function migrate(): void
     {

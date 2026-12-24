@@ -34,6 +34,9 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\System\LegacyLogger;
+use Ampache\Repository\Model\Album;
+use Ampache\Repository\Model\AlbumDisk;
+use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
@@ -85,10 +88,12 @@ abstract class AbstractEditAction implements ApplicationActionInterface
         $source_object_type = $this->readType($body, 'type') ?: $this->readType($query, 'type');
         if ($source_object_type === '') {
             $source_object_type = $this->readType($query, 'object_type');
-            $object_type        = $source_object_type;
-        } else {
-            // a type carrying no suffix strips to nothing, so it falls back to itself rather than resolving as an empty type
-            $object_type = implode('_', explode('_', $source_object_type, -1)) ?: $source_object_type;
+        }
+
+        // only the row suffix is cut, so a bare `album_disk` stays an album disk instead of becoming an album
+        $object_type = $source_object_type;
+        if (str_ends_with($source_object_type, '_row')) {
+            $object_type = substr($source_object_type, 0, -4);
         }
 
         $object_id = (int) $this->readString($query, 'id');
@@ -118,6 +123,10 @@ abstract class AbstractEditAction implements ApplicationActionInterface
         if ($user !== null && $libitem->get_user_owner() == $user->getId()) {
             $level = AccessLevelEnum::USER;
         }
+        // with upload_allow_edit off, an uploaded song, album or artist is edited by content managers only
+        if ($this->isUpload($libitem) && $gatekeeper->mayEditUpload($libitem->get_user_owner()) === false) {
+            $level = AccessLevelEnum::CONTENT_MANAGER;
+        }
         if ($action === 'show_edit_playlist') {
             $level = AccessLevelEnum::USER;
         }
@@ -143,6 +152,19 @@ abstract class AbstractEditAction implements ApplicationActionInterface
         int $object_id,
         ?Browse $browse = null,
     ): ?ResponseInterface;
+
+    /**
+     * The item types an upload creates, whose owner edits them only while upload_allow_edit is on.
+     *
+     * @phpstan-assert-if-true Song|Album|AlbumDisk|Artist $libitem
+     */
+    protected function isUpload(library_item|Share $libitem): bool
+    {
+        return $libitem instanceof Song
+            || $libitem instanceof Album
+            || $libitem instanceof AlbumDisk
+            || $libitem instanceof Artist;
+    }
 
     /**
      * Resolves a posted object type and id to a real item, or null when the type is not editable or the row is gone.

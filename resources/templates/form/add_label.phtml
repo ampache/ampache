@@ -39,7 +39,7 @@ Ui::show_box_top(T_('Add Label'), 'box box_add_label'); ?>
 </tr>
     <tr>
         <td><?php echo T_('MusicBrainz ID'); ?></td>
-        <td><input type="text" name="mbid" value="<?php echo $this->e($this->getMbid()); ?>" />
+        <td><input type="text" name="mbid" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" title="<?php echo scrub_out(T_('A MusicBrainz ID, such as b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d')); ?>" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getMbid()); ?>" />
             <?php echo $this->raw($this->getError('mbid')); ?>
         </td>
     </tr>
@@ -107,13 +107,13 @@ Ui::show_box_top(T_('Add Label'), 'box box_add_label'); ?>
     </tr>
 <tr>
     <td><?php echo T_('E-mail'); ?></td>
-    <td><input type="text" name="email" value="<?php echo $this->e($this->getEmail()); ?>" />
+    <td><input type="text" name="email" pattern="[^@\s]+@[^@\s]+" inputmode="email" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getEmail()); ?>" />
         <?php echo $this->raw($this->getError('email')); ?>
     </td>
 </tr>
 <tr>
     <td><?php echo T_('Website'); ?></td>
-    <td><input type="text" name="website" value="<?php echo $this->e($this->getWebsite()); ?>" />
+    <td><input type="text" name="website" pattern="\w[\w+.\-]*://\S+" title="<?php echo scrub_out(T_('A full address with its scheme, such as https://example.org')); ?>" inputmode="url" autocapitalize="none" spellcheck="false" value="<?php echo $this->e($this->getWebsite()); ?>" />
         <?php echo $this->raw($this->getError('website')); ?>
     </td>
 </tr>

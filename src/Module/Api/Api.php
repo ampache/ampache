@@ -32,8 +32,8 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\System\Dba;
 use Ampache\Module\Util\Ui;
+use Ampache\Repository\CatalogRepositoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
 use DOMDocument;
@@ -56,6 +56,9 @@ class Api
     ];
 
     public const int DEFAULT_VERSION = 8; // AMPACHE_VERSION
+
+    /** The `api_force_version` value that closes the API to an account */
+    public const int FORCE_VERSION_BLOCKED = -1;
     /**
      * This dict contains all known api-methods (key) and their respective handler (value)
      *
@@ -112,6 +115,14 @@ class Api
         Method\Api8\Download8Method::ACTION => Method\Api8\Download8Method::class,
         Method\AbstractFlagMethod::ACTION => Method\Api8\Flag8Method::class,
         Method\Api8\Folders8Method::ACTION => Method\Api8\Folders8Method::class,
+        Method\Api8\PlayQueue8Method::ACTION => Method\Api8\PlayQueue8Method::class,
+        Method\Api8\PlayQueueDelete8Method::ACTION => Method\Api8\PlayQueueDelete8Method::class,
+        Method\Api8\PlayQueueEdit8Method::ACTION => Method\Api8\PlayQueueEdit8Method::class,
+        Method\Api8\PlayQueueRemove8Method::ACTION => Method\Api8\PlayQueueRemove8Method::class,
+        Method\Api8\PlayQueueSave8Method::ACTION => Method\Api8\PlayQueueSave8Method::class,
+        Method\Api8\PlayQueues8Method::ACTION => Method\Api8\PlayQueues8Method::class,
+        Method\Api8\PlayQueueRemove8Method::REST_ACTION => Method\Api8\PlayQueueRemove8Method::class,
+        Method\Api8\PlayQueueSave8Method::REST_ACTION => Method\Api8\PlayQueueSave8Method::class,
         Method\Api8\PlaylistFolderAdd8Method::ACTION => Method\Api8\PlaylistFolderAdd8Method::class,
         Method\Api8\PlaylistFolderAdd8Method::REST_ACTION => Method\Api8\PlaylistFolderAdd8Method::class,
         Method\Api8\PlaylistFolderCreate8Method::ACTION => Method\Api8\PlaylistFolderCreate8Method::class,
@@ -219,6 +230,10 @@ class Api
         Method\ShareEditMethod::REST_ACTION => Method\ShareEditMethod::class,
         Method\ShareMethod::ACTION => Method\ShareMethod::class,
         Method\SharesMethod::ACTION => Method\SharesMethod::class,
+        Method\Api8\SmartlistCreate8Method::ACTION => Method\Api8\SmartlistCreate8Method::class,
+        Method\Api8\SmartlistCreate8Method::REST_ACTION => Method\Api8\SmartlistCreate8Method::class,
+        Method\Api8\SmartlistEdit8Method::ACTION => Method\Api8\SmartlistEdit8Method::class,
+        Method\Api8\SmartlistEdit8Method::REST_ACTION => Method\Api8\SmartlistEdit8Method::class,
         Method\SmartlistDeleteMethod::ACTION => Method\SmartlistDeleteMethod::class,
         Method\SmartlistDeleteMethod::REST_ACTION => Method\SmartlistDeleteMethod::class,
         Method\SmartlistMethod::ACTION => Method\SmartlistMethod::class,
@@ -241,9 +256,11 @@ class Api
         Method\AbstractUpdateArtistInfoMethod::ACTION => Method\Api8\UpdateArtistInfo8Method::class,
         Method\AbstractUpdateArtMethod::ACTION => Method\Api8\UpdateArt8Method::class,
         Method\AbstractUpdateFromTagsMethod::ACTION => Method\Api8\UpdateFromTags8Method::class,
+        Method\Api8\PodcastEpisodeUpdate8Method::ACTION => Method\Api8\PodcastEpisodeUpdate8Method::class,
         Method\UpdatePodcastMethod::ACTION => Method\UpdatePodcastMethod::class,
         Method\UpdatePodcastMethod::REST_ACTION => Method\UpdatePodcastMethod::class,
         Method\Api8\Upload8Method::ACTION => Method\Api8\Upload8Method::class,
+        Method\Api8\UploadArt8Method::ACTION => Method\Api8\UploadArt8Method::class,
         Method\UrlToSongMethod::ACTION => Method\UrlToSongMethod::class,
         Method\UserCreateMethod::ACTION => Method\UserCreateMethod::class,
         Method\UserCreateMethod::REST_ACTION => Method\UserCreateMethod::class,
@@ -263,8 +280,8 @@ class Api
     ];
 
     public static ?Browse $browse         = null;
-    public static string $version         = '8.5.0'; // AMPACHE_VERSION
-    public static string $version_numeric = '850000'; // AMPACHE_VERSION
+    public static string $version         = '8.6.0'; // AMPACHE_VERSION
+    public static string $version_numeric = '860000'; // AMPACHE_VERSION
 
     /**
      * check_access
@@ -317,7 +334,7 @@ class Api
                 echo Json8_Data::empty($empty_type);
                 break;
             default:
-                echo Xml8_Data::empty();
+                echo Xml8_Data::empty($empty_type);
         }
     }
 
@@ -414,6 +431,18 @@ class Api
     }
 
     /**
+     * Each api version reports its own version; the numeric form is for clients that sent one.
+     */
+    public static function getVersion(int $apiVersion, bool $numeric = false): string
+    {
+        return match ($apiVersion) {
+            5 => $numeric ? Api5::$version_numeric : Api5::$version,
+            6 => $numeric ? Api6::$version_numeric : Api6::$version,
+            default => $numeric ? self::$version_numeric : self::$version,
+        };
+    }
+
+    /**
      * header
      *
      * this returns a standard header, there are a few types
@@ -422,6 +451,33 @@ class Api
     public static function header(): string
     {
         return "<?xml version=\"1.0\" encoding=\"" . AmpConfig::get('site_charset', 'UTF-8') . "\" ?>\n<root>\n";
+    }
+
+    /**
+     * The `$names` that `include` asks for, as names sent as a list or comma separated; 1 asks for them all
+     *
+     * @param array<string, mixed> $input
+     * @param list<string> $names
+     * @return list<string>
+     */
+    public static function includes(array $input, array $names): array
+    {
+        $items = $input['include'] ?? [];
+        if (!is_array($items)) {
+            $items = explode(',', html_entity_decode((string) $items));
+        }
+
+        $included = [];
+        foreach ($names as $name) {
+            foreach ($items as $item) {
+                if ($item === $name || $item == '1') {
+                    $included[] = $name;
+                    break;
+                }
+            }
+        }
+
+        return $included;
     }
 
     /**
@@ -452,7 +508,7 @@ class Api
                     : self::keyed_array($value, true);
                 $string .= ($object) ? "<$object>\n$value\n</$object>\n" : "<$key$attribute>\n$value\n</$key>\n";
             } else {
-                $string .= ($object) ? "\t<$object index=\"" . $key . "\"><![CDATA[" . $value . "]]></$object>\n" : "\t<$key$attribute><![CDATA[" . $value . "]]></$key>\n";
+                $string .= ($object) ? "\t<$object index=\"" . $key . "\">" . XmlCdata::wrap($value) . "</$object>\n" : "\t<$key$attribute>" . XmlCdata::wrap($value) . "</$key>\n";
             }
         }
 
@@ -489,9 +545,10 @@ class Api
      *       <data></data>
      * @param array<int, array<string, mixed>> $array
      */
-    public static function object_array(array $array, string $item, string $object_type = ''): string
+    public static function object_array(array $array, string $item, string $object_type = '', bool $list = false): string
     {
-        $string = ($object_type == '') ? '' : "<$object_type>\n";
+        $string = ($list) ? "<total_count>" . count($array) . "</total_count>\n<md5>" . md5(serialize($array)) . "</md5>\n" : '';
+        $string .= ($object_type == '') ? '' : "<$object_type>\n";
         // Foreach it
         foreach ($array as $object) {
             $string .= "\t<$item id=\"" . ($object['id'] ?? $object['name']) . "\">\n";
@@ -502,18 +559,18 @@ class Api
                     $filter      = '';
                     if (is_array($value[1])) {
                         foreach ($value[1] as $key => $val) {
-                            $filter .= "\t\t<$widget_type id=\"$key\"><![CDATA[" . $val . "]]></$widget_type>\n";
+                            $filter .= "\t\t<$widget_type id=\"$key\">" . XmlCdata::wrap($val) . "</$widget_type>\n";
                         }
                     } else {
-                        $filter = "\t\t<$widget_type><![CDATA[" . $value[1] . "]]></$widget_type>\n";
+                        $filter = "\t\t<$widget_type>" . XmlCdata::wrap($value[1]) . "</$widget_type>\n";
                     }
                 } elseif (($name === 'values' || $name === 'subtypes') && is_array($value)) {
                     $filter = '';
                     foreach ($value as $key => $val) {
-                        $filter .= "\t\t<value id=\"$key\"><![CDATA[" . $val . "]]></value>\n";
+                        $filter .= "\t\t<value id=\"$key\">" . XmlCdata::wrap($val) . "</value>\n";
                     }
                 } else {
-                    $filter = (is_numeric($value)) ? $value : "<![CDATA[" . $value . "]]>";
+                    $filter = (is_numeric($value)) ? $value : XmlCdata::wrap($value);
                 }
                 $string .= ($name !== 'id') ? "\t\t<$name>$filter</$name>\n" : '';
             }
@@ -575,7 +632,7 @@ class Api
                         $string .= "\t\t\t<key>$key</key><date>$value</date>\n";
                     } elseif (is_string($value)) {
                         /* We need to escape the value */
-                        $string .= "\t\t\t<key>$key</key><string><![CDATA[" . $value . "]]></string>\n";
+                        $string .= "\t\t\t<key>$key</key><string>" . XmlCdata::wrap($value) . "</string>\n";
                     }
                 }
 
@@ -591,7 +648,7 @@ class Api
                         $string .= "\t\t\t<$key>$value</$key>\n";
                     } elseif (is_string($value)) {
                         /* We need to escape the value */
-                        $string .= "\t\t\t<$key><![CDATA[" . $value . "]]></$key>\n";
+                        $string .= "\t\t\t<$key>" . XmlCdata::wrap($value) . "</$key>\n";
                     }
                 }
 
@@ -609,7 +666,7 @@ class Api
                         $string .= "\t<content div=\"$key\">$value</content>\n";
                     } else {
                         /* We need to escape the value */
-                        $string .= "\t<content div=\"$key\"><![CDATA[" . $value . "]]></content>\n";
+                        $string .= "\t<content div=\"$key\">" . XmlCdata::wrap($value) . "</content>\n";
                     }
                 }
                 if (!$callback) {
@@ -685,7 +742,7 @@ class Api
      *     username?: string,
      * }
      */
-    public static function server_details(string $token = ''): array
+    public static function server_details(string $token = '', int $apiVersion = 8, bool $numeric = false): array
     {
         // Now we need to quickly get the totals
         $client = self::getUserRepository()->findByApiKey(trim($token));
@@ -698,27 +755,11 @@ class Api
         }
 
         // We need to also get the 'last update' of the catalog information in an RFC 2822 Format
-        $sql = <<<SQL
-            SELECT `catalog`.`update`, `catalog`.`add`, `catalog`.`clean`, `maxid`.`max_song`, `maxid`.`max_album`, `maxid`.`max_artist`, `maxid`.`max_video`, `maxid`.`max_podcast`, `maxid`.`max_podcast_episode`
-            FROM (
-               SELECT MAX(`last_update`) AS `update`,
-                      MAX(`last_add`) AS `add`,
-                      MAX(`last_clean`) AS `clean`
-               FROM `catalog`
-            ) AS `catalog`
-            LEFT JOIN (
-                SELECT (SELECT MAX(`id`) FROM `song`) AS `max_song`,
-                       (SELECT MAX(`id`) FROM `album`) AS `max_album`,
-                       (SELECT MAX(`id`) FROM `artist`) AS `max_artist`,
-                       (SELECT MAX(`id`) FROM `video`) AS `max_video`,
-                       (SELECT MAX(`id`) FROM `podcast`) AS `max_podcast`,
-                       (SELECT MAX(`id`) FROM `podcast_episode`) AS `max_podcast_episode`
-            ) AS `maxid` ON 1=1;
-            SQL;
-        $db_results = Dba::read($sql);
-        $details    = Dba::fetch_assoc($db_results);
-        $counts     = Catalog::get_server_counts($client->id);
-        $playlists  = (AmpConfig::get('hide_search', false))
+        $catalogRepository = self::getCatalogRepository();
+        $details           = $catalogRepository->getLastActivity();
+        $maxIds            = $catalogRepository->getMaxIds();
+        $counts            = Catalog::get_server_counts($client->id);
+        $playlists         = (AmpConfig::get('hide_search', false))
             ? $counts['playlist']
             : $counts['playlist'] + $counts['search'];
         $autharray = (!empty($token))
@@ -735,17 +776,17 @@ class Api
 
         // send the totals
         $outarray = [
-            'api' => self::$version,
+            'api' => self::getVersion($apiVersion, $numeric),
             'session_expire' => $session_expire,
-            'update' => date("c", (int) $details['update']),
-            'add' => date("c", (int) $details['add']),
-            'clean' => date("c", (int) $details['clean']),
-            'max_song' => (int) $details['max_song'],
-            'max_album' => (int) $details['max_album'],
-            'max_artist' => (int) $details['max_artist'],
-            'max_video' => (int) $details['max_video'],
-            'max_podcast' => (int) $details['max_podcast'],
-            'max_podcast_episode' => (int) $details['max_podcast_episode'],
+            'update' => date("c", $details['update']),
+            'add' => date("c", $details['add']),
+            'clean' => date("c", $details['clean']),
+            'max_song' => $maxIds['song'],
+            'max_album' => $maxIds['album'],
+            'max_artist' => $maxIds['artist'],
+            'max_video' => $maxIds['video'],
+            'max_podcast' => $maxIds['podcast'],
+            'max_podcast_episode' => $maxIds['podcast_episode'],
             'songs' => $counts['song'],
             'albums' => $counts['album'],
             'artists' => $counts['artist'],
@@ -769,6 +810,16 @@ class Api
     }
 
     /**
+     * Turns a metadata field name into a valid XML element name.
+     */
+    public static function xml_element_name(string $name): string
+    {
+        $name = (string) preg_replace('/[^\p{L}\p{N}_.-]/u', '_', $name);
+
+        return (preg_match('/^[\p{L}_]/u', $name) === 1) ? $name : '_' . $name;
+    }
+
+    /**
      * @deprecated inject dependency
      */
     private static function getBrowseFactory(): BrowseFactoryInterface
@@ -776,6 +827,16 @@ class Api
         global $dic;
 
         return $dic->get(BrowseFactoryInterface::class);
+    }
+
+    /**
+     * @deprecated inject by constructor
+     */
+    private static function getCatalogRepository(): CatalogRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(CatalogRepositoryInterface::class);
     }
 
     /**

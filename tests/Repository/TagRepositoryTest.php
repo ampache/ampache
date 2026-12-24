@@ -25,12 +25,16 @@ declare(strict_types=1);
 
 namespace Ampache\Repository;
 
+use Ampache\Config\AmpConfig;
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Catalog\CatalogCounterInterface;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Repository\Model\TagCountTypeEnum;
+use Ampache\Repository\Model\User;
 use PDOStatement;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use SEEC\PhpUnit\Helper\ConsecutiveParams;
 
 class TagRepositoryTest extends TestCase
@@ -91,14 +95,38 @@ class TagRepositoryTest extends TestCase
         self::assertSame(7, $this->subject->addMap(666, 'song', 42, 0));
     }
 
+    public function testCollectGarbageSkipsTypesWithNoMapsAndTheDuplicateSweepWhenTheKeyExists(): void
+    {
+        $statements = [];
+        $this->connection->method('query')
+            ->willReturnCallback(function (string $sql) use (&$statements): PDOStatement {
+                $statements[] = $sql;
+                $result       = $this->createMock(PDOStatement::class);
+                $result->method('fetchAll')->willReturn(['song']);
+                $result->method('fetchColumn')->willReturn('unique_tag_map');
+
+                return $result;
+            });
+
+        $this->subject->collectGarbage();
+
+        $sweeps = array_filter($statements, static fn(string $sql): bool => str_starts_with($sql, 'DELETE FROM `tag_map` USING'));
+        self::assertCount(1, $sweeps);
+        self::assertStringContainsString("`tag_map`.`object_type`='song'", (string) reset($sweeps));
+        self::assertEmpty(array_filter($statements, static fn(string $sql): bool => str_starts_with($sql, 'DELETE `b` FROM')));
+    }
+
     public function testCollectGarbageSweepsEveryMappableTypeAndRecountsAfterwards(): void
     {
         $statements = [];
         $this->connection->method('query')
             ->willReturnCallback(function (string $sql) use (&$statements): PDOStatement {
                 $statements[] = $sql;
+                $result       = $this->createMock(PDOStatement::class);
+                $result->method('fetchAll')->willReturn(['album', 'album_disk', 'artist', 'catalog', 'label', 'live_stream', 'playlist', 'podcast', 'podcast_episode', 'search', 'song', 'tag', 'user', 'video']);
+                $result->method('fetchColumn')->willReturn(false);
 
-                return $this->createMock(PDOStatement::class);
+                return $result;
             });
 
         $this->subject->collectGarbage();
@@ -261,6 +289,35 @@ class TagRepositoryTest extends TestCase
         self::assertSame([], $this->subject->getSongTagNamesByArtist(42));
     }
 
+    public function testGetTagObjectsLeavesOutSongsOutsideTheUsersCatalogs(): void
+    {
+        $catalogRepository = $this->createMock(CatalogRepositoryInterface::class);
+        $catalogRepository->method('getIds')->willReturn([3]);
+        $privilegeChecker = $this->createMock(PrivilegeCheckerInterface::class);
+        $container        = $this->createMock(ContainerInterface::class);
+        $container->method('get')->willReturnCallback(
+            static fn(string $id): object => ($id === PrivilegeCheckerInterface::class) ? $privilegeChecker : $catalogRepository
+        );
+
+        $user            = new User();
+        $user->id        = 42;
+        $previousDic     = $GLOBALS['dic'] ?? null;
+        $previousUser    = $GLOBALS['user'] ?? null;
+        $GLOBALS['dic']  = $container;
+        $GLOBALS['user'] = $user;
+        AmpConfig::set('catalog_filter', true, true);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(self::stringContains('AND `tag_map`.`object_id` IN (SELECT `id` FROM `song` WHERE `catalog` IN (3'))
+            ->willReturn($this->createMock(PDOStatement::class));
+
+        $this->subject->getTagObjects('song', 7, 0, 0, 0);
+
+        $GLOBALS['dic']  = $previousDic;
+        $GLOBALS['user'] = $previousUser;
+    }
+
     public function testGetTopTagsGroupsTheMapsOfOneTagIntoASingleRow(): void
     {
         $result = $this->createMock(PDOStatement::class);
@@ -370,5 +427,12 @@ class TagRepositoryTest extends TestCase
             $this->connection,
             $this->catalogCounter
         );
+    }
+
+    protected function tearDown(): void
+    {
+        AmpConfig::set('catalog_filter', false, true);
+
+        parent::tearDown();
     }
 }

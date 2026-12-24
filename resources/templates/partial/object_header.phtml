@@ -42,6 +42,7 @@ $note         = $this->getNote();
 $links        = $this->getLinks();
 $share        = $this->getShare();
 $tags         = $this->getTags();
+$moods        = $this->getMoods();
 $notice       = $this->getNotice(); ?>
 <?php if ($notice !== '') { ?>
 <div class="object-header-notice"><?php echo $this->raw(Ui::get_material_symbol('unpublished', $notice)); ?><strong><?php echo $this->e($notice); ?></strong></div>
@@ -73,9 +74,14 @@ $notice       = $this->getNotice(); ?>
 <?php } ?>
         </ul>
 <?php } ?>
-<?php if ($tags !== []) { ?>
+<?php // genre and mood rows look alike: the icon, titled on hover, tells them apart
+foreach ([['genres', T_('Genre'), $tags], ['mood', T_('Mood'), $moods]] as [$icon, $label, $list]) {
+    if ($list === []) {
+        continue;
+    } ?>
         <ul class="object-header-chips object-header-tags">
-<?php foreach ($tags as $tag) { ?>
+            <li class="object-header-tags-icon"><?php echo $this->raw(Ui::get_material_symbol($icon, $label)); ?></li>
+<?php foreach ($list as $tag) { ?>
             <li class="genre">
 <?php if ($tag->url !== '') { ?>
                 <a href="<?php echo $this->e($tag->url); ?>"><?php echo $this->e($tag->text); ?></a>
@@ -88,14 +94,14 @@ $notice       = $this->getNotice(); ?>
 <?php } ?>
 <?php if ($rating !== '' || $userflag !== '' || $globalRating !== '' || $note !== '') { ?>
         <div class="object-header-meta">
+<?php if ($globalRating !== '') { ?>
+            <div class="global-rating-wrap"><?php echo $this->raw($globalRating); ?></div>
+<?php } ?>
 <?php if ($rating !== '') { ?>
             <div id="rating_<?php echo $this->e($ratingKey); ?>"><?php echo $this->raw($rating); ?></div>
 <?php } ?>
 <?php if ($userflag !== '') { ?>
             <div id="userflag_<?php echo $this->e($ratingKey); ?>"><?php echo $this->raw($userflag); ?></div>
-<?php } ?>
-<?php if ($globalRating !== '') { ?>
-            <div class="global-rating-wrap"><?php echo $this->raw($globalRating); ?></div>
 <?php } ?>
 <?php if ($note !== '') { ?>
             <span class="object-header-note"><?php echo $this->e($note); ?></span>

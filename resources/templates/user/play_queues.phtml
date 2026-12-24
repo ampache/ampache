@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+// user/play_queues.phtml -- rendered by Ampache\Gui\User\PlayQueuesView
+
+use Ampache\Module\Api\Ajax;
+
+/** @var Ampache\Gui\User\PlayQueuesView $this */
+
+$queues = $this->getQueues();
+if ($queues === []) { ?>
+<p><?php echo T_('No items'); ?></p>
+<?php }
+foreach ($queues as $index => $queue) {
+    $client = rawurlencode($queue['client']);
+    $label  = ($queue['name'] !== null) ? $queue['name'] : $queue['client']; ?>
+<div class="play_queue">
+    <h4>
+        <?php echo $this->e($label); ?>
+        <small>(<?php echo $this->e((string) $queue['count']); ?> &middot; <?php echo $this->e($this->getTimeText($queue['time'])); ?>)</small>
+    </h4>
+    <form id="play_queue_rename_<?php echo $index; ?>" onsubmit="return false;">
+        <input type="hidden" name="client" value="<?php echo $this->e($queue['client']); ?>" />
+        <input type="text" name="name" value="<?php echo $this->e($queue['name'] ?? ''); ?>" placeholder="<?php echo $this->e($queue['client']); ?>" />
+        <?php echo $this->raw(Ajax::button('?page=play_queue&action=rename', 'save', T_('Save'), 'play_queue_rename_save_' . $index, 'play_queue_rename_' . $index)); ?>
+        <?php echo $this->raw(Ajax::button('?page=stream&action=resume&client=' . $client, 'play_circle', T_('Play'), 'play_queue_play_' . $index)); ?>
+        <?php echo $this->raw(Ajax::button('?page=play_queue&action=delete&client=' . $client, 'delete', T_('Delete'), 'play_queue_delete_' . $index, '', '', T_('Do you really want to delete this Play Queue?'))); ?>
+    </form>
+    <table class="tabledata">
+        <?php foreach ($this->getItems($queue['client']) as $row) { ?>
+        <tr<?php echo ((int) $row['current_track'] === 1) ? ' class="play_queue_current"' : ''; ?>>
+            <td><?php echo $this->e((string) $row['track']); ?></td>
+            <td><?php echo $this->raw($this->getItemLink($row)); ?></td>
+            <td><?php echo $this->raw(Ajax::button('?page=play_queue&action=remove_item&client=' . $client . '&track=' . (int) $row['track'], 'close', T_('Remove'), 'play_queue_remove_' . $index . '_' . (int) $row['track'])); ?></td>
+        </tr>
+        <?php } ?>
+    </table>
+</div>
+<?php } ?>

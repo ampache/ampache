@@ -82,7 +82,7 @@ final class ToggleFollow4Method implements MethodInterface
                     $user
                 );
                 ob_end_clean();
-                Api4::message('success', 'follow toggled for: ' . $user->id, null, $input['api_format']);
+                Api4::message('success', 'follow toggled for: ' . $leader->id, null, $input['api_format']);
 
                 return $response;
             }

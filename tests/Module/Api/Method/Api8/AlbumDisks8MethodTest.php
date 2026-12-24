@@ -201,7 +201,7 @@ class AlbumDisks8MethodTest extends MockeryTestCase
                 $output,
                 [
                     'filter' => (string) $objectId,
-                    'include' => $include,
+                    'include' => 'songs,albums',
                     'api_format' => 'json',
                     'auth' => 'some-auth',
                 ],

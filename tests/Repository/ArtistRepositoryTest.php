@@ -76,6 +76,23 @@ class ArtistRepositoryTest extends TestCase
         $this->subject->collectGarbage();
     }
 
+    public function testCollectOrphanedMapsCanBeLimitedToAlbums(): void
+    {
+        $calls = [];
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->willReturnCallback(function (string $sql) use (&$calls): PDOStatement {
+                $calls[] = $sql;
+
+                return $this->createMock(PDOStatement::class);
+            });
+
+        $this->subject->collectOrphanedMaps([12, 34]);
+
+        self::assertStringContainsString("`artist_map`.`object_type` = 'album' AND `artist_map`.`object_id` IN (12,34)", $calls[0]);
+    }
+
     public function testCollectOrphanedMapsSweepsBothHalvesAndCarriesOnAfterAFailure(): void
     {
         $calls = [];
@@ -185,8 +202,8 @@ class ArtistRepositoryTest extends TestCase
         $this->connection->expects(static::once())
             ->method('fetchOne')
             ->with(
-                "SELECT `id` FROM `artist` WHERE `mbid` IS NOT NULL AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) ORDER BY `id` LIMIT 1;",
-                ['some-artist', 'some-artist feat. someone']
+                "SELECT `id` FROM `artist` WHERE `mbid` IS NOT NULL AND `artist`.`name` IN (?,?,?,?) AND (`artist`.`name` = ? OR LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) = ?) ORDER BY `id` LIMIT 1;",
+                ['some-artist', 'some-artist feat. someone', 'feat. someone', 'someone', 'some-artist', 'some-artist feat. someone']
             )
             ->willReturn('666');
 
@@ -294,7 +311,7 @@ class ArtistRepositoryTest extends TestCase
             ->with(
                 'artist',
                 'id',
-                'WHERE EXISTS (SELECT 1 FROM `artist_map` INNER JOIN `song` ON `song`.`artist` = `artist_map`.`artist_id` WHERE `artist_map`.`artist_id` = `artist`.`id` AND `song`.`catalog` IN (5,7,0)) AND `artist`.`enabled` = 1',
+                'WHERE EXISTS (SELECT 1 FROM `artist_map` INNER JOIN `song` ON `song`.`id` = `artist_map`.`object_id` WHERE `artist_map`.`object_type` = \'song\' AND `artist_map`.`artist_id` = `artist`.`id` AND `song`.`catalog` IN (5,7,0)) AND `artist`.`enabled` = 1',
                 [],
                 3
             )

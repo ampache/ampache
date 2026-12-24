@@ -92,7 +92,8 @@ final class SubsonicApiApplication implements ApiApplicationInterface
      *
      * Rules:
      * - Search only by `name`/`title` for the object type
-     * - Split all words by space (` `) into individual (**OR**) search terms
+     * - Split all words by space (` `) into individual (**AND**) search terms
+     * - Several plain words must each appear in the title (contains), a single plain word is a prefix match
      * - Search terms ending with `*`|`%` are prefix (**LIKE**) matched
      * - Wrap multiple words with quotes (`"`) to group them together
      * - Join multiple words with plus (`+`) to group them together
@@ -110,6 +111,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
         preg_match_all('/"[^"]*"[*%]?|[^\\s"]+/', $query, $matches);
 
         $tokens = [];
+        $plain  = [];
         foreach ($matches[0] as $parts) {
             $part = trim($parts);
             if ($part === '' || $part === '+') {
@@ -179,10 +181,21 @@ final class SubsonicApiApplication implements ApiApplicationInterface
                 ? 0 // contains
                 : 2; // Starts with
 
+            if ($operator === 2) {
+                $plain[] = count($tokens);
+            }
+
             $tokens[] = [
                 'value' => $value,
                 'operator' => $operator,
             ];
+        }
+
+        // Words ANDed as prefixes can never all match one title, so several plain words each match anywhere in it
+        if (count($plain) > 1) {
+            foreach ($plain as $index) {
+                $tokens[$index] = ['value' => $tokens[$index]['value'], 'operator' => 0];
+            }
         }
 
         return $tokens;
@@ -295,6 +308,18 @@ final class SubsonicApiApplication implements ApiApplicationInterface
                 // get the user preference in case the server is different
                 $subsonic_legacy = Preference::get_by_user($user->getId(), 'subsonic_legacy');
             }
+        }
+
+        // an API key that belongs to no user is refused as a bad key, not as missing parameters
+        if ($apiKey && !isset($user)) {
+            ob_end_clean();
+            if ($subsonic_legacy) {
+                $this->subsonicApi->error($query, Subsonic_Api::SSERROR_BADAUTH, $action);
+            } else {
+                $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_BADAPIKEY, $action);
+            }
+
+            return;
         }
 
         // make sure we have correct authentication parameters

@@ -78,13 +78,7 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                         'rule_1' => 'title',
                         'weight' => true,
                     ];
-                    $artistIds = Search::run($searchreq);
-                    // Limit not reached, fall back to a (slower, non-indexed) contains search
-                    if (count($artistIds) < $limit) {
-                        $searchreq['limit']           = $limit - count($artistIds);
-                        $searchreq['rule_1_operator'] = '0';
-                        $artistIds                    = array_values(array_unique(array_merge($artistIds, Search::run($searchreq))));
-                    }
+                    $artistIds = $this->findIds($searchreq, $limit);
 
                     Artist::build_cache($artistIds);
                     $artists = array_map(static fn(int $artistid): Artist => new Artist($artistid), $artistIds);
@@ -94,8 +88,8 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                             'type' => T_('Artists'),
                             'id' => $artist->id,
                             'link' => $web_path . '/artists.php?action=show&artist=' . $artist->id,
-                            'label' => scrub_out($artist->get_fullname()),
-                            'value' => scrub_out($artist->get_fullname()),
+                            'label' => $artist->get_fullname(),
+                            'value' => $artist->get_fullname(),
                             'rels' => '',
                             'image' => (string) Art::url($artist->id, 'artist', null, 10),
                         ];
@@ -111,13 +105,7 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                         'rule_1' => 'title',
                         'weight' => true,
                     ];
-                    $albumIds = Search::run($searchreq);
-                    // Limit not reached, fall back to a (slower, non-indexed) contains search
-                    if (count($albumIds) < $limit) {
-                        $searchreq['limit']           = $limit - count($albumIds);
-                        $searchreq['rule_1_operator'] = '0';
-                        $albumIds                     = array_values(array_unique(array_merge($albumIds, Search::run($searchreq))));
-                    }
+                    $albumIds = $this->findIds($searchreq, $limit);
 
                     Album::build_cache($albumIds);
                     $albums = array_map(static fn(int $albumid): Album => new Album($albumid), $albumIds);
@@ -127,9 +115,9 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                             'type' => T_('Albums'),
                             'id' => $album->id,
                             'link' => $web_path . '/albums.php?action=show&album=' . $album->id,
-                            'label' => scrub_out($album->get_fullname()),
-                            'value' => scrub_out($album->get_fullname()),
-                            'rels' => scrub_out($album->get_parent_fullname()),
+                            'label' => $album->get_fullname(),
+                            'value' => $album->get_fullname(),
+                            'rels' => $album->get_parent_fullname(),
                             'image' => (string) Art::url($album->id, 'album', null, 10),
                         ];
                     }
@@ -144,13 +132,7 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                         'rule_1' => 'title',
                         'weight' => true,
                     ];
-                    $albumDiskIds = Search::run($searchreq);
-                    // Limit not reached, fall back to a (slower, non-indexed) contains search
-                    if (count($albumDiskIds) < $limit) {
-                        $searchreq['limit']           = $limit - count($albumDiskIds);
-                        $searchreq['rule_1_operator'] = '0';
-                        $albumDiskIds                 = array_values(array_unique(array_merge($albumDiskIds, Search::run($searchreq))));
-                    }
+                    $albumDiskIds = $this->findIds($searchreq, $limit);
 
                     AlbumDisk::build_cache($albumDiskIds);
                     $albumdisks = array_map(static fn(int $albumdiskid): AlbumDisk => new AlbumDisk($albumdiskid), $albumDiskIds);
@@ -160,9 +142,9 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                             'type' => T_('Albums'),
                             'id' => $albumdisk->id,
                             'link' => $web_path . '/albums.php?action=show_disk&album_disk=' . $albumdisk->id,
-                            'label' => scrub_out($albumdisk->get_fullname()),
-                            'value' => scrub_out($albumdisk->get_fullname()),
-                            'rels' => scrub_out($albumdisk->get_parent_fullname()),
+                            'label' => $albumdisk->get_fullname(),
+                            'value' => $albumdisk->get_fullname(),
+                            'rels' => $albumdisk->get_parent_fullname(),
                             'image' => (string) Art::url($albumdisk->album_id, 'album', null, 10),
                         ];
                     }
@@ -177,13 +159,7 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                         'rule_1' => 'title',
                         'weight' => true,
                     ];
-                    $songIds = Search::run($searchreq);
-                    // Limit not reached, fall back to a (slower, non-indexed) contains search
-                    if (count($songIds) < $limit) {
-                        $searchreq['limit']           = $limit - count($songIds);
-                        $searchreq['rule_1_operator'] = '0';
-                        $songIds                      = array_values(array_unique(array_merge($songIds, Search::run($searchreq))));
-                    }
+                    $songIds = $this->findIds($searchreq, $limit);
 
                     Song::build_cache($songIds);
                     $songs = array_map(static fn(int $songid): Song => new Song($songid), $songIds);
@@ -197,9 +173,9 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                             'type' => T_('Songs'),
                             'id' => $song->id,
                             'link' => $web_path . "/song.php?action=show_song&song_id=" . $song->id,
-                            'label' => scrub_out($song->title),
-                            'value' => scrub_out($song->title),
-                            'rels' => scrub_out($song->get_parent_fullname()),
+                            'label' => $song->title,
+                            'value' => $song->title,
+                            'rels' => $song->get_parent_fullname(),
                             'image' => (string) Art::url($art_object, $art_type, null, 10),
                             'album' => $song->get_album_fullname(),
                         ];
@@ -215,13 +191,7 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                         'rule_1' => 'title',
                         'weight' => true,
                     ];
-                    $playlistIds = Search::run($searchreq);
-                    // Limit not reached, fall back to a (slower, non-indexed) contains search
-                    if (count($playlistIds) < $limit) {
-                        $searchreq['limit']           = $limit - count($playlistIds);
-                        $searchreq['rule_1_operator'] = '0';
-                        $playlistIds                  = array_values(array_unique(array_merge($playlistIds, Search::run($searchreq))));
-                    }
+                    $playlistIds = $this->findIds($searchreq, $limit);
 
                     Playlist::build_cache($playlistIds);
                     $playlists = array_map(static fn(int $playlistid): Playlist => new Playlist($playlistid), $playlistIds);
@@ -248,13 +218,7 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                         'rule_1' => 'title',
                         'weight' => true,
                     ];
-                    $labelIds = Search::run($searchreq);
-                    // Limit not reached, fall back to a (slower, non-indexed) contains search
-                    if (count($labelIds) < $limit) {
-                        $searchreq['limit']            = $limit - count($labelIds);
-                        $searchreq['rule_1_operator']  = '0';
-                        $labelIds                      = array_values(array_unique(array_merge($labelIds, Search::run($searchreq))));
-                    }
+                    $labelIds = $this->findIds($searchreq, $limit);
 
                     Label::build_cache($labelIds);
                     $labels = array_filter(array_map(
@@ -279,11 +243,16 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                     $sres  = $this->missingArtistFinder->find($search);
                     $count = 0;
                     foreach ($sres as $artist) {
+                        $label = $artist['name'];
+                        if ($artist['disambiguation'] !== '') {
+                            $label .= ' (' . $artist['disambiguation'] . ')';
+                        }
+
                         $results[] = [
                             'type' => T_('Missing Artists'),
                             'link' => $web_path . '/artists.php?action=show_missing&mbid=' . $artist['mbid'],
-                            'label' => scrub_out($artist['name']),
-                            'value' => scrub_out($artist['name']),
+                            'label' => $label,
+                            'value' => $artist['name'],
                             'rels' => '',
                             'image' => '',
                         ];
@@ -304,13 +273,7 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                         'rule_1' => 'username',
                         'weight' => true,
                     ];
-                    $userIds = Search::run($searchreq);
-                    // Limit not reached, fall back to a (slower, non-indexed) contains search
-                    if (count($userIds) < $limit) {
-                        $searchreq['limit']           = $limit - count($userIds);
-                        $searchreq['rule_1_operator'] = '0';
-                        $userIds                      = array_values(array_unique(array_merge($userIds, Search::run($searchreq))));
-                    }
+                    $userIds = $this->findIds($searchreq, $limit);
 
                     User::build_cache($userIds);
                     $users = array_map(static fn(int $user_id): User => new User($user_id), $userIds);
@@ -340,5 +303,24 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
 
         // We always do this
         echo xoutput_from_array($results);
+    }
+
+    /**
+     * "Starts with" matches first, topped up from a "contains" search when there are fewer than the limit
+     *
+     * @param array<string, mixed> $searchreq
+     * @return int[]
+     */
+    private function findIds(array $searchreq, int $limit): array
+    {
+        $ids = Search::run($searchreq);
+        if (count($ids) >= $limit) {
+            return $ids;
+        }
+
+        // the whole limit is asked for again, as these results repeat the ones already found
+        $searchreq['rule_1_operator'] = '0';
+
+        return array_slice(array_values(array_unique(array_merge($ids, Search::run($searchreq)))), 0, $limit);
     }
 }

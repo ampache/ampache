@@ -34,11 +34,14 @@ use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Application\Exception\ObjectNotFoundException;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Stats;
-use Ampache\Module\Statistics\Userflag;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
+use Ampache\Module\System\Preference;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
+use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -54,6 +57,8 @@ final readonly class WrappedAction implements ApplicationActionInterface
         private UiInterface $ui,
         private UserRepositoryInterface $userRepository,
         private BrowseFactoryInterface $browseFactory,
+        private StatsListBuilderInterface $statsListBuilder,
+        private LibraryItemLoaderInterface $libraryItemLoader,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
@@ -71,6 +76,12 @@ final readonly class WrappedAction implements ApplicationActionInterface
         $user = $this->userRepository->findById($userId);
         if (!$user instanceof User) {
             throw new ObjectNotFoundException('user_id');
+        }
+
+        // someone else's year stays private unless they share their recent activity, as in the api stats
+        $viewer = $gatekeeper->getUser();
+        if ($user->getId() !== $viewer?->getId() && !Preference::get_by_user($user->getId(), 'allow_personal_info_recent')) {
+            throw new AccessDeniedException('Access Denied');
         }
 
         $year = $this->requestParser->getFromRequest('year');
@@ -92,16 +103,26 @@ final readonly class WrappedAction implements ApplicationActionInterface
         // the Ratings box has always rendered as a plain list rather than a mashup, and stored its browse
         $sections = [
             ['title' => T_('Artists'), 'type' => 'artist', 'grid' => true, 'mashup' => true, 'store' => false,
-                'objectIds' => Stats::get_top('artist', $limit, $threshold, 0, $user, false, $startTime, $endTime)],
+                'objectIds' => $this->statsListBuilder->top('artist', $limit, $threshold, 0, $user, false, $startTime, $endTime)],
             ['title' => T_('Albums'), 'type' => 'album', 'grid' => true, 'mashup' => true, 'store' => false,
-                'objectIds' => Stats::get_top('album', $limit, $threshold, 0, $user, false, $startTime, $endTime)],
+                'objectIds' => $this->statsListBuilder->top('album', $limit, $threshold, 0, $user, false, $startTime, $endTime)],
             ['title' => T_('Songs'), 'type' => 'song', 'grid' => false, 'mashup' => true, 'store' => false,
-                'objectIds' => Stats::get_top('song', $limit, $threshold, 0, $user, false, $startTime, $endTime)],
+                'objectIds' => $this->statsListBuilder->top('song', $limit, $threshold, 0, $user, false, $startTime, $endTime)],
             ['title' => T_('Favorites'), 'type' => 'song', 'grid' => false, 'mashup' => true, 'store' => false,
-                'objectIds' => Userflag::get_latest('song', $user, -1, 0, $startTime, $endTime, true)],
+                'objectIds' => $this->statsListBuilder->flagged('song', $user, -1, 0, $startTime, $endTime, true)],
             ['title' => T_('Ratings'), 'type' => 'song', 'grid' => false, 'mashup' => false, 'store' => true,
-                'objectIds' => Rating::get_latest('song', $user, -1, 0, $startTime, $endTime)],
+                'objectIds' => $this->statsListBuilder->rated('song', $user, -1, 0, $startTime, $endTime)],
         ];
+
+        // the figures are another listener's, so only the items the reader may see are named
+        foreach ($sections as &$section) {
+            $section['objectIds'] = array_values(array_filter($section['objectIds'], function (int $objectId) use ($section, $viewer): bool {
+                $item = $this->libraryItemLoader->load(LibraryItemEnum::from($section['type']), $objectId);
+
+                return !$item instanceof ShownItemInterface || $item->isShownTo($viewer);
+            }));
+        }
+        unset($section);
 
         echo new WrappedView(
             $this->browseFactory,

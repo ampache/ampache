@@ -38,12 +38,25 @@ trait WithdrawableTrait
 {
     public function isEnabled(): bool
     {
-        return $this->enabled;
+        return (bool) $this->enabled;
     }
 
     public function isVisible(?User $user = null): bool
     {
-        return $this->enabled
-            || ($user instanceof User && Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $user->getId()));
+        if ($this->isEnabled()) {
+            return true;
+        }
+
+        if (!$user instanceof User) {
+            return false;
+        }
+
+        // without a login the session user holds the level default_auth_level gives everyone
+        $userId = $user->getId();
+        if ($userId <= 0) {
+            $userId = null;
+        }
+
+        return Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $userId);
     }
 }

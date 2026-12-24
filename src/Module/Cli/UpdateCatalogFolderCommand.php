@@ -42,6 +42,7 @@ final class UpdateCatalogFolderCommand extends Command
             ->option('-a|--add', T_('Adds new media files to the database'), 'boolval', false)
             ->option('-g|--art', T_('Gathers media Art'), 'boolval', false)
             ->option('-m|--move', T_('Move file in the database to a new location'), 'strval')
+            ->option('-k|--skip-garbage', T_('Skip the garbage collection that follows an update'), 'boolval', false)
             ->option('-s|--scan', T_('Scan Local Catalog folders for folder browsing'), 'boolval', false)
             ->argument('<catalogName>', T_('Catalog Name'))
             ->argument('<folderPath>', T_('Path'))
@@ -52,7 +53,7 @@ final class UpdateCatalogFolderCommand extends Command
     public function execute(
         string $catalogName,
         string $folderPath,
-    ): void {
+    ): int {
         $values = $this->values();
 
         $interactor = $this->io();
@@ -72,7 +73,7 @@ final class UpdateCatalogFolderCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         $this->updateSingleCatalogFolder->update(
@@ -84,8 +85,11 @@ final class UpdateCatalogFolderCommand extends Command
             $values['cleanup'],
             $values['art'],
             $values['scan'],
-            $values['move']
+            $values['move'],
+            !empty($values['skipGarbage'])
         );
+
+        return 0;
     }
 
     #[Override]

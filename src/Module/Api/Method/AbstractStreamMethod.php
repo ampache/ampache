@@ -31,6 +31,7 @@ use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Playback\Stream;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -44,6 +45,8 @@ use Psr\Http\Message\ResponseInterface;
  */
 abstract class AbstractStreamMethod implements MethodInterface
 {
+    use MediaVisibilityTrait;
+
     public const string ACTION = 'stream';
 
     // the alias the version prefers when both names are supplied; overridden per version
@@ -73,7 +76,7 @@ abstract class AbstractStreamMethod implements MethodInterface
      *
      * id      = (string) $song_id|$podcast_episode_id|$search_id|$playlist_id
      * type    = (string) 'song', 'podcast_episode', 'search', 'playlist'
-     * bitrate = (integer) max bitrate for transcoding in bytes // Song only
+     * bitrate = (integer) max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps) // Song only
      * format  = (string) 'mp3', 'ogg', etc use 'raw' to skip transcoding // Song only
      * offset  = (integer) time offset in seconds
      * length  = (integer) 0,1 // ask for an estimated Content-Length; unreliable unless the transcode is cached
@@ -154,6 +157,8 @@ abstract class AbstractStreamMethod implements MethodInterface
             $params .= '&frame=' . $timeOffset;
         }
 
+        $params .= Stream::get_user_session_param($user);
+
         $media = match ($type) {
             'song' => $this->modelFactory->createSong($objectId),
             'podcast_episode', 'podcast' => $this->modelFactory->createPodcastEpisode($objectId),
@@ -163,7 +168,9 @@ abstract class AbstractStreamMethod implements MethodInterface
             default => null,
         };
 
-        $url = $media?->play_url($params, 'api', false, $user->getId(), $user->streamtoken) ?? '';
+        $url = ($media !== null && $this->isMediaVisible($media, $user))
+            ? $media->play_url($params, 'api', false, $user->getId(), $user->streamtoken)
+            : '';
         if ($url === '') {
             // stream not found
             throw new ResultEmptyException(

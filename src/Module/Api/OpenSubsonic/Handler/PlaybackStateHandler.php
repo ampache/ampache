@@ -37,6 +37,7 @@ use Ampache\Module\Playback\Stream_Url;
 use Ampache\Module\Playback\User_Playlist;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Repository\Model\Media;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 
@@ -98,6 +99,10 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
     {
         $client    = scrub_in((string) ($input['c'] ?? 'Subsonic'));
         $playQueue = new User_Playlist($user->id, $client);
+        // the queue belongs to the user, so a client with nothing saved is given the latest one, which changedBy names
+        if ($playQueue->get_items() === []) {
+            $playQueue = new User_Playlist($user->id);
+        }
 
         $format = (string) ($input['f'] ?? 'xml');
         if ($format === 'xml') {
@@ -161,7 +166,7 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
         $controller = AmpConfig::get('localplay_controller', '');
         $localplay  = ($controller) ? new LocalPlay($controller) : null;
         $return     = false;
-        if (empty($controller) || empty($localplay) || empty($localplay->type) || !$localplay->connect()) {
+        if (empty($controller) || empty($localplay->type) || !$localplay->connect()) {
             debug_event(self::class, 'Error Localplay controller: ' . (empty($controller) ? 'Is not set' : $controller), 3);
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
@@ -291,6 +296,8 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
             $object_type === ''
             || !$media instanceof Media
             || $media->isNew()
+            || !$media instanceof ShownItemInterface
+            || !$media->isShownTo($user)
             || !isset($media->id, $media->time)
         ) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
@@ -368,7 +375,7 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
                 $position       = max(0, min($position, (int) $media->time));
                 $playqueue_time = (int) User::get_user_data($user->id, 'playqueue_time', 0)['playqueue_time'];
                 // wait a few seconds before smashing out play times
-                if ($playqueue_time < ($time - 2)) {
+                if ($playqueue_time < ($time - 2) && $media instanceof ShownItemInterface && $media->isShownTo($user)) {
                     $previous = Stats::get_last_play($user_id, $client);
                     $type     = OpenSubsonic_Api::getAmpacheType($current);
                     // long pauses might cause your now_playing to hide
@@ -462,7 +469,7 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
                 $position       = max(0, min($position, (int) $media->time));
                 $playqueue_time = (int) User::get_user_data($user->id, 'playqueue_time', 0)['playqueue_time'];
                 // wait a few seconds before smashing out play times
-                if ($playqueue_time < ($time - 2)) {
+                if ($playqueue_time < ($time - 2) && $media instanceof ShownItemInterface && $media->isShownTo($user)) {
                     $previous = Stats::get_last_play($user_id, $client);
                     $type     = OpenSubsonic_Api::getAmpacheType($current);
                     // long pauses might cause your now_playing to hide
@@ -535,7 +542,7 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
         foreach ($sub_ids as $sub_id) {
             $object      = OpenSubsonic_Api::getAmpacheObject((string) $sub_id);
             $object_type = OpenSubsonic_Api::getAmpacheType($sub_id);
-            if ($object_type === "" || !$object instanceof Media || $object->isNew() || !isset($object->time) || !isset($object->id)) {
+            if ($object_type === "" || !$object instanceof Media || $object->isNew() || !$object instanceof ShownItemInterface || !$object->isShownTo($user) || !isset($object->time) || !isset($object->id)) {
                 continue;
             }
 

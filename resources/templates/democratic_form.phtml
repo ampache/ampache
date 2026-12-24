@@ -44,7 +44,7 @@ Ui::show_box_top(T_('Configure Democratic Playlist')); ?>
         </tr>
         <tr>
             <td><?php echo T_('Cooldown Time'); ?></td>
-            <td><input type="text" maxlength="6" name="cooldown" value="<?php echo $this->e($this->getCooldown()); ?>" />&nbsp;(<?php echo T_('minutes'); ?>)</td>
+            <td><input type="text" maxlength="6" name="cooldown" pattern="[0-9]*" title="<?php echo scrub_out(T_('Digits only')); ?>" inputmode="numeric" value="<?php echo $this->e($this->getCooldown()); ?>" />&nbsp;(<?php echo T_('minutes'); ?>)</td>
         </tr>
         <tr>
             <td><?php echo T_('Level'); ?></td>

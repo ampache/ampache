@@ -49,11 +49,10 @@ class AmpacheMpd extends localplay_controller
 {
     protected const string ACTIVE_PREF = 'mpd_active';
 
-    public bool $block_clear    = false;
-    private int $_add_count     = 0;
-    private ?mpd $_mpd          = null;
-    private string $description = 'Controls an instance of MPD';
-    private string $version     = '000003';
+    public bool $block_clear = false;
+    private int $_add_count  = 0;
+    private ?mpd $_mpd       = null;
+    private string $version  = '000003';
 
     /**
      * add_instance
@@ -229,7 +228,7 @@ class AmpacheMpd extends localplay_controller
                     $className = ObjectTypeToClassNameMapper::map((string) ($url_data['random_type'] ?? 'song'));
                     /** @var library_item $random */
                     $random       = new $className((int) $url_data['random_id']);
-                    $data['name'] = self::_join_parts([T_('Random'), scrub_out($random->get_fullname())]);
+                    $data['name'] = self::_join_parts([T_('Random'), $random->get_fullname()]);
                     break;
                 default:
                     // If we don't know it, look up by filename
@@ -291,7 +290,7 @@ class AmpacheMpd extends localplay_controller
      */
     public function get_description(): string
     {
-        return $this->description;
+        return T_('Controls an instance of MPD');
     }
 
     /**
@@ -388,7 +387,7 @@ class AmpacheMpd extends localplay_controller
         Dba::query($sql);
 
         // Add an internal preference for the users current active instance
-        Preference::insert(self::ACTIVE_PREF, T_('MPD Active Instance'), 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'mpd');
+        Preference::insert(self::ACTIVE_PREF, 'MPD Active Instance', 0, AccessLevelEnum::USER->value, 'integer', 'internal', 'mpd');
 
         return true;
     }
