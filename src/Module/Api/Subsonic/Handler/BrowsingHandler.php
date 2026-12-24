@@ -423,8 +423,6 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         $catalogs        = $this->musicFolderResolver->musicFolders($input, $user);
 
         $lastmodified = 0;
-        $fcatalogs    = [];
-
         foreach ($catalogs as $catalogid) {
             $clastmodified = 0;
             $catalog       = Catalog::create_from_id($catalogid);
@@ -446,19 +444,20 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             if ($clastmodified > $lastmodified) {
                 $lastmodified = $clastmodified;
             }
-            if (!empty($ifModifiedSince) && $clastmodified > (((int) $ifModifiedSince) / 1000)) {
-                $fcatalogs[] = $catalogid;
-            }
         }
-        if (empty($ifModifiedSince)) {
-            $fcatalogs = $catalogs;
+
+        // a client caching the index gets all of it once anything changed, and no index when nothing did
+        if (!empty($ifModifiedSince) && $lastmodified <= (((int) $ifModifiedSince) / 1000)) {
+            $this->responseHandler->responseOutput($input, __FUNCTION__);
+
+            return;
         }
 
         // the folder tree only exists once a catalog has been scanned for folders; a catalog without one
         // (never scanned, or scanned outside a directory walk entirely) falls back to its own artists
         // rather than disappearing just because a sibling catalog in the same request has a folder tree
-        $catalogsWithFolders    = ($fcatalogs === []) ? [] : $this->folderRepository->getCatalogIdsWithFolderMap($fcatalogs);
-        $catalogsWithoutFolders = array_values(array_diff($fcatalogs, $catalogsWithFolders));
+        $catalogsWithFolders    = ($catalogs === []) ? [] : $this->folderRepository->getCatalogIdsWithFolderMap($catalogs);
+        $catalogsWithoutFolders = array_values(array_diff($catalogs, $catalogsWithFolders));
 
         $children = ($catalogsWithFolders === [])
             ? []
