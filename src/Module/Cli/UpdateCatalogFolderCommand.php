@@ -53,7 +53,7 @@ final class UpdateCatalogFolderCommand extends Command
     public function execute(
         string $catalogName,
         string $folderPath,
-    ): void {
+    ): int {
         $values = $this->values();
 
         $interactor = $this->io();
@@ -73,7 +73,7 @@ final class UpdateCatalogFolderCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         $this->updateSingleCatalogFolder->update(
@@ -88,6 +88,8 @@ final class UpdateCatalogFolderCommand extends Command
             $values['move'],
             !empty($values['skipGarbage'])
         );
+
+        return 0;
     }
 
     #[Override]

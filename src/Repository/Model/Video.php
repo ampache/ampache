@@ -45,12 +45,17 @@ use Ampache\Repository\UserActivityRepositoryInterface;
 use Ampache\Repository\VideoRepositoryInterface;
 
 class Video extends database_object implements
+    ShownItemInterface,
+    VisibleItemInterface,
+    WithdrawableInterface,
     Media,
     displayable_item,
     container_item,
     GarbageCollectibleInterface,
     CatalogItemInterface
 {
+    use WithdrawableTrait;
+
     protected const string DB_TABLENAME = 'video';
 
     public ?int $addition_time           = null;
@@ -808,6 +813,11 @@ class Video extends database_object implements
     public function isNew(): bool
     {
         return $this->getId() === 0;
+    }
+
+    public function isShownTo(?User $user): bool
+    {
+        return $this->isVisible($user) && Catalog::has_access($this->getCatalogId(), $user?->getId() ?? User::INTERNAL_SYSTEM_USER_ID);
     }
 
     /**

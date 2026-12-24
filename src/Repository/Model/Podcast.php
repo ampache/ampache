@@ -30,6 +30,7 @@ use Ampache\Module\Art\Art;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Podcast\PodcastEpisodeStateEnum;
+use Ampache\Module\System\Core;
 use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\PodcastRepository;
 use Ampache\Repository\PodcastRepositoryInterface;
@@ -44,6 +45,7 @@ use LogicException;
  * @see PodcastRepository
  */
 class Podcast extends database_object implements
+    ShownItemInterface,
     library_item,
     displayable_item,
     container_item,
@@ -315,7 +317,10 @@ class Podcast extends database_object implements
     public function getEpisodeIds(
         ?PodcastEpisodeStateEnum $stateFilter = null,
     ): array {
-        return $this->getPodcastEpisodeRepository()->getEpisodes($this, $stateFilter);
+        // cron and the CLI have no user, so syncing and cleanup still see every episode
+        $viewer = Core::get_global('user');
+
+        return $this->getPodcastEpisodeRepository()->getEpisodes($this, $stateFilter, ($viewer instanceof User) ? $viewer->getId() : null);
     }
 
     /**
@@ -417,6 +422,11 @@ class Podcast extends database_object implements
     public function isNew(): bool
     {
         return $this->getId() === 0;
+    }
+
+    public function isShownTo(?User $user): bool
+    {
+        return Catalog::has_access($this->getCatalogId(), $user?->getId() ?? User::INTERNAL_SYSTEM_USER_ID);
     }
 
     /**

@@ -117,7 +117,7 @@ final class ItemsMethod implements JellyfinMethodInterface
         $albums = [];
         foreach ($albumIds as $albumId) {
             $album = new Album($albumId);
-            if (Catalog::has_access($album->getCatalogId(), $user->getId())) {
+            if ($album->isShownTo($user)) {
                 $albums[] = $this->mapper->mapAlbum($album, $user);
             }
         }
@@ -378,7 +378,7 @@ final class ItemsMethod implements JellyfinMethodInterface
     private function songsForAlbum(int $albumId, User $user, array $fields): array
     {
         $album = new Album($albumId);
-        if ($album->isNew() || !Catalog::has_access($album->getCatalogId(), $user->getId())) {
+        if ($album->isNew() || !$album->isShownTo($user)) {
             return [];
         }
 

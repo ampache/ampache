@@ -30,6 +30,7 @@ use Ampache\Module\Art\Art;
 use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Playback\Stream;
 use Ampache\Module\Playback\Stream_Url;
@@ -45,11 +46,16 @@ use DateTime;
 use DateTimeInterface;
 
 class Podcast_Episode extends database_object implements
+    ShownItemInterface,
+    VisibleItemInterface,
+    WithdrawableInterface,
     Media,
     displayable_item,
     container_item,
     CatalogItemInterface
 {
+    use WithdrawableTrait;
+
     protected const string DB_TABLENAME = 'podcast_episode';
 
     public int $addition_time;
@@ -549,6 +555,11 @@ class Podcast_Episode extends database_object implements
     public function isNew(): bool
     {
         return $this->getId() === 0;
+    }
+
+    public function isShownTo(?User $user): bool
+    {
+        return $this->isVisible($user) && Catalog::has_access($this->getCatalogId(), $user?->getId() ?? User::INTERNAL_SYSTEM_USER_ID);
     }
 
     /**

@@ -88,7 +88,7 @@ final readonly class ImportPlaylistAction implements ApplicationActionInterface
         if ($result !== null) {
             $url   = 'show_playlist&playlist_id=' . $result['id'];
             $title = T_('No Problem');
-            $body  = basename($uploadName);
+            $body  = scrub_out(basename($uploadName));
             $body .= '<br />'
                 /* HINT: Number of songs */
                 . sprintf(nT_("Successfully imported playlist with %d song.", "Successfully imported playlist with %d songs.", $result['count']), $result['count']);

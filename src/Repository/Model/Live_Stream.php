@@ -42,7 +42,7 @@ use Ampache\Repository\LiveStreamRepositoryInterface;
  * this can include podcasts or what-have-you
  *
  */
-class Live_Stream extends database_object implements Media, displayable_item, container_item, CatalogItemInterface, ModelInterface
+class Live_Stream extends database_object implements Media, displayable_item, container_item, CatalogItemInterface, ModelInterface, ShownItemInterface
 {
     protected const string DB_TABLENAME = 'live_stream';
 
@@ -395,6 +395,11 @@ class Live_Stream extends database_object implements Media, displayable_item, co
     public function isNew(): bool
     {
         return $this->getId() === 0;
+    }
+
+    public function isShownTo(?User $user): bool
+    {
+        return Catalog::has_access($this->getCatalogId(), $user?->getId() ?? User::INTERNAL_SYSTEM_USER_ID);
     }
 
     /**

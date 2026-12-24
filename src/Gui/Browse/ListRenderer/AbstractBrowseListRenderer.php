@@ -29,9 +29,13 @@ use Ampache\Gui\View\AbstractView;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Repository\Model\Collection;
+use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\Folder;
+use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\PlaylistFolder;
+use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\VisibleItemInterface;
 use LogicException;
 use Override;
 
@@ -161,5 +165,16 @@ abstract class AbstractBrowseListRenderer extends AbstractView implements Browse
         }
 
         return $this->context;
+    }
+
+    /**
+     * A media the viewer may not see is left out of the list, so a disabled song shows to managers only
+     *
+     * @phpstan-assert-if-true displayable_item $item
+     */
+    final protected function isListed(?library_item $item, ?User $viewer): bool
+    {
+        return $item instanceof displayable_item
+            && (!$item instanceof VisibleItemInterface || $item->isVisible($viewer));
     }
 }

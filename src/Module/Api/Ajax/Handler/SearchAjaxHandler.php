@@ -88,8 +88,8 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                             'type' => T_('Artists'),
                             'id' => $artist->id,
                             'link' => $web_path . '/artists.php?action=show&artist=' . $artist->id,
-                            'label' => scrub_out($artist->get_fullname()),
-                            'value' => scrub_out($artist->get_fullname()),
+                            'label' => $artist->get_fullname(),
+                            'value' => $artist->get_fullname(),
                             'rels' => '',
                             'image' => (string) Art::url($artist->id, 'artist', null, 10),
                         ];
@@ -115,9 +115,9 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                             'type' => T_('Albums'),
                             'id' => $album->id,
                             'link' => $web_path . '/albums.php?action=show&album=' . $album->id,
-                            'label' => scrub_out($album->get_fullname()),
-                            'value' => scrub_out($album->get_fullname()),
-                            'rels' => scrub_out($album->get_parent_fullname()),
+                            'label' => $album->get_fullname(),
+                            'value' => $album->get_fullname(),
+                            'rels' => $album->get_parent_fullname(),
                             'image' => (string) Art::url($album->id, 'album', null, 10),
                         ];
                     }
@@ -142,9 +142,9 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                             'type' => T_('Albums'),
                             'id' => $albumdisk->id,
                             'link' => $web_path . '/albums.php?action=show_disk&album_disk=' . $albumdisk->id,
-                            'label' => scrub_out($albumdisk->get_fullname()),
-                            'value' => scrub_out($albumdisk->get_fullname()),
-                            'rels' => scrub_out($albumdisk->get_parent_fullname()),
+                            'label' => $albumdisk->get_fullname(),
+                            'value' => $albumdisk->get_fullname(),
+                            'rels' => $albumdisk->get_parent_fullname(),
                             'image' => (string) Art::url($albumdisk->album_id, 'album', null, 10),
                         ];
                     }
@@ -173,9 +173,9 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                             'type' => T_('Songs'),
                             'id' => $song->id,
                             'link' => $web_path . "/song.php?action=show_song&song_id=" . $song->id,
-                            'label' => scrub_out($song->title),
-                            'value' => scrub_out($song->title),
-                            'rels' => scrub_out($song->get_parent_fullname()),
+                            'label' => $song->title,
+                            'value' => $song->title,
+                            'rels' => $song->get_parent_fullname(),
                             'image' => (string) Art::url($art_object, $art_type, null, 10),
                             'album' => $song->get_album_fullname(),
                         ];
@@ -251,8 +251,8 @@ final readonly class SearchAjaxHandler implements AjaxHandlerInterface
                         $results[] = [
                             'type' => T_('Missing Artists'),
                             'link' => $web_path . '/artists.php?action=show_missing&mbid=' . $artist['mbid'],
-                            'label' => scrub_out($label),
-                            'value' => scrub_out($artist['name']),
+                            'label' => $label,
+                            'value' => $artist['name'],
                             'rels' => '',
                             'image' => '',
                         ];

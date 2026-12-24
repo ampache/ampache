@@ -152,7 +152,8 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
     {
         /** @var list<array{item: displayable_item&library_item, type: string, trackId: int, track: int}> */
         return $this->cachePerRender('rows', function (): array {
-            $rows = [];
+            $rows   = [];
+            $viewer = $this->gatekeeperFactory->createGuiGatekeeper()->getUser();
             foreach ($this->getContext()->objectIds as $object) {
                 if (!is_array($object) || !isset($object['object_type'], $object['object_id'])) {
                     continue;
@@ -166,7 +167,7 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
                 }
 
                 $item = $this->libraryItemLoader->load($type, (int) $object['object_id']);
-                if (!$item instanceof displayable_item || !$this->isVisible($item)) {
+                if (!$this->isListed($item, $viewer)) {
                     continue;
                 }
 
@@ -268,18 +269,5 @@ final class PlaylistMediaListRenderer extends AbstractBrowseListRenderer
     protected function templateFile(): string
     {
         return $this->findTemplate('browse/playlist_medias.phtml');
-    }
-
-    /**
-     * A disabled media is hidden from anyone who cannot manage the catalog it came from.
-     */
-    private function isVisible(library_item $item): bool
-    {
-        if (!property_exists($item, 'enabled') || $item->enabled) {
-            return true;
-        }
-
-        return $this->gatekeeperFactory->createGuiGatekeeper()
-            ->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER);
     }
 }

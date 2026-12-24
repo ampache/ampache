@@ -29,6 +29,8 @@ use Ampache\Config\AmpConfig;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Repository\Model\User;
+use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -65,6 +67,20 @@ class StatsListBuilderTest extends MockeryTestCase
         $this->assertSame([], $list($this->subject, -1, 7));
     }
 
+    // a list of everyone's plays read as the viewer keeps to their catalogs without narrowing to their own plays
+    public function testEveryonesPlaysAreReadAsTheViewer(): void
+    {
+        $viewer = $this->mock(User::class);
+        $this->browse->shouldReceive('set_limit', 'set_sort', 'set_start')->andReturnNull();
+        $this->browse->shouldReceive('get_objects')->andReturn([]);
+
+        $this->subject->recent('album', 5, 10, null, true, 0, $viewer);
+        $this->subject->top('album', 5, 0, 10, null, false, 0, 0, false, 0, $viewer);
+
+        $this->browse->shouldHaveReceived('set_user_id')->with($viewer)->twice();
+        $this->browse->shouldNotHaveReceived('set_filter', ['played_by', Mockery::any()]);
+    }
+
     /**
      * @param callable(StatsListBuilder, int, int): array<int> $list
      */
@@ -91,6 +107,46 @@ class StatsListBuilderTest extends MockeryTestCase
         $this->browse->shouldReceive('get_objects')->once()->andReturn([]);
 
         $this->assertSame([], $list($this->subject, 5, 0));
+    }
+
+    // the listed user as the viewer would see their own private plays
+    public function testPlaysOfOneListenerAreReadAsTheViewer(): void
+    {
+        $viewer = $this->mock(User::class);
+        $viewer->shouldReceive('getId')->andReturn(1);
+        $loader = $this->mock(PlayHistoryLoaderInterface::class);
+        $loader->shouldReceive('load')->andReturn([]);
+        $this->browse->shouldReceive('set_limit', 'set_sort')->andReturnNull();
+        $this->browse->shouldReceive('get_objects')->andReturn([]);
+        $factory = $this->mock(BrowseFactoryInterface::class);
+        $factory->shouldReceive('create')->andReturn($this->browse);
+
+        new StatsListBuilder($factory, $loader)->plays($viewer, 'skip', 'song', 7);
+
+        $this->browse->shouldHaveReceived('set_user_id')->with($viewer)->once();
+        $this->browse->shouldHaveReceived('set_filter')->with('user', 7)->once();
+    }
+
+    public function testShownToKeepsTheOrderAndOnlyWhatTheViewerSees(): void
+    {
+        $viewer = $this->mock(User::class);
+        $this->browse->shouldReceive('get_objects')->once()->andReturn(['30', '10']);
+
+        $this->assertSame([10, 30], $this->subject->shownTo('song', [10, 20, 30], $viewer));
+        $this->browse->shouldHaveReceived('set_user_id')->with($viewer);
+    }
+
+    // another user's private playlist would reach the stats of every api version and their total_count
+    public function testShownToKeepsThePlaylistsAndSmartlistsTheViewerMayOpen(): void
+    {
+        $viewer = $this->mock(User::class);
+        $viewer->shouldReceive('getId')->andReturn(4);
+        $this->browse->shouldReceive('get_objects')->once()->andReturn(['5', 'smart_3']);
+
+        $this->assertSame(['smart_3', 5], $this->subject->shownTo('playlist', ['smart_3', 7, 5], $viewer));
+        $this->browse->shouldHaveReceived('set_type')->with('playlist_search');
+        $this->browse->shouldHaveReceived('set_filter')->with('id', ['smart_3', '7', '5']);
+        $this->browse->shouldHaveReceived('set_filter')->with('playlist_open', 4);
     }
 
     /**

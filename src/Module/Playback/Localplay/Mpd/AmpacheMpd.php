@@ -228,7 +228,7 @@ class AmpacheMpd extends localplay_controller
                     $className = ObjectTypeToClassNameMapper::map((string) ($url_data['random_type'] ?? 'song'));
                     /** @var library_item $random */
                     $random       = new $className((int) $url_data['random_id']);
-                    $data['name'] = self::_join_parts([T_('Random'), scrub_out($random->get_fullname())]);
+                    $data['name'] = self::_join_parts([T_('Random'), $random->get_fullname()]);
                     break;
                 default:
                     // If we don't know it, look up by filename

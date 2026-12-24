@@ -139,7 +139,6 @@ function fetch(string $baseUrl, string $auth, string $action, string $extra, str
     $ch    = curl_init(sprintf('%s/rest/%s.view?%s', $baseUrl, $action, $query));
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30]);
     $body = curl_exec($ch);
-    curl_close($ch);
 
     return is_string($body) ? $body : '';
 }

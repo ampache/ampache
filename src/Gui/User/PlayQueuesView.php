@@ -26,13 +26,17 @@ declare(strict_types=1);
 namespace Ampache\Gui\User;
 
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\System\Core;
+use Ampache\Module\Util\ObjectTypeLabel;
 use Ampache\Repository\Model\Broadcast;
 use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Live_Stream;
 use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
+use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Video;
 use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Override;
@@ -57,7 +61,7 @@ final class PlayQueuesView extends AbstractView
     {
         $type = (string) $row['object_type'];
         if ($type === 'random') {
-            return $this->e(T_('Random') . ' (' . $row['random_type'] . ')');
+            return $this->e(T_('Random') . ' (' . ObjectTypeLabel::get((string) $row['random_type']) . ')');
         }
 
         if ($type === 'democratic') {
@@ -69,7 +73,10 @@ final class PlayQueuesView extends AbstractView
             ? $this->libraryItemLoader->load($enum, (int) $row['object_id'], [Live_Stream::class, Podcast_Episode::class, Song::class, Video::class, Broadcast::class])
             : null;
 
-        return ($item instanceof displayable_item) ? $item->get_f_link() : $this->e($type . ' ' . $row['object_id']);
+        $viewer = Core::get_global('user');
+        $hidden = $item instanceof ShownItemInterface && !$item->isShownTo(($viewer instanceof User) ? $viewer : null);
+
+        return ($item instanceof displayable_item && !$hidden) ? $item->get_f_link() : $this->e($type . ' ' . $row['object_id']);
     }
 
     /**

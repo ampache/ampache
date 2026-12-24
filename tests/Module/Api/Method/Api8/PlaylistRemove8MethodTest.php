@@ -33,6 +33,7 @@ use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 
 class PlaylistRemove8MethodTest extends MockeryTestCase
 {
@@ -58,6 +59,39 @@ class PlaylistRemove8MethodTest extends MockeryTestCase
             ['filter' => '5', 'api_format' => 'json', 'auth' => 'some-auth'],
             $user,
             8
+        );
+    }
+
+    public function testHandleRemovesOnlyTheItemOfTheNamedType(): void
+    {
+        $user     = $this->mock(User::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $response = $this->mock(ResponseInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+        $playlist = $this->mock(Playlist::class);
+        $playlist->shouldReceive('has_collaborate')->with($user)->andReturnTrue();
+        $playlist->shouldReceive('isNew')->andReturnFalse();
+        $playlist->shouldReceive('has_item')->with(21, null, 'video')->once()->andReturnTrue();
+        $playlist->shouldReceive('delete_song')->with(21, 'video')->once();
+        $playlist->shouldReceive('regenerate_track_numbers')->once();
+
+        $factory = $this->mock(ModelFactoryInterface::class);
+        $factory->shouldReceive('createPlaylist')->with(5)->andReturn($playlist);
+
+        $output->shouldReceive('success')->with(8, 'song removed from playlist')->once()->andReturn('ok');
+        $response->shouldReceive('getBody')->andReturn($stream);
+        $stream->shouldReceive('write')->with('ok')->once();
+
+        self::assertSame(
+            $response,
+            (new PlaylistRemove8Method($factory))->handle(
+                $this->mock(GatekeeperInterface::class),
+                $response,
+                $output,
+                ['filter' => '5', 'id' => '21', 'object_type' => 'video', 'api_format' => 'json', 'auth' => 'some-auth'],
+                $user,
+                8
+            )
         );
     }
 }

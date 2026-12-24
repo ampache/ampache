@@ -76,7 +76,7 @@ final readonly class BrowseAjaxHandler implements AjaxHandlerInterface
 
         // hide some of the useless columns in a browse
         if (array_key_exists('hide', $_REQUEST)) {
-            $argument = ['hide' => explode(',', scrub_in((string) $_REQUEST['hide']))];
+            $argument = ['hide' => explode(',', str_replace(['\'', '"', '\\'], '', scrub_in((string) $_REQUEST['hide'])))];
         }
 
         // the filter box builds its own browse links, so it needs the argument this browse was rendered with

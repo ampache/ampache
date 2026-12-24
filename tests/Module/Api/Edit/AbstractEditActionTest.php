@@ -213,6 +213,16 @@ class AbstractEditActionTest extends TestCase
         self::assertSame($expected, $response instanceof ResponseInterface);
     }
 
+    public function testOnlyTheRowSuffixIsCutFromTheType(): void
+    {
+        $subject = $this->createSubject($this->createItem('album_disk', true, true), false);
+
+        $subject->run($this->createRequest(['type' => 'album_disk', 'id' => '666'], ['id' => '666']), $this->createGatekeeper(AccessLevelEnum::ADMIN));
+        $subject->run($this->createRequest(['type' => 'album_disk_row', 'id' => '666'], ['id' => '666']), $this->createGatekeeper(AccessLevelEnum::ADMIN));
+
+        self::assertSame([[LibraryItemEnum::ALBUM_DISK, 666], [LibraryItemEnum::ALBUM_DISK, 666]], $this->loaded);
+    }
+
     public function testTheIdComesFromTheQueryAndNeverFromTheBody(): void
     {
         $subject = $this->createSubject($this->createItem('song', true, true), false);

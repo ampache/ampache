@@ -42,7 +42,6 @@ use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\Ui;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
-use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -66,10 +65,9 @@ final readonly class ShowAction implements ApplicationActionInterface
         }
 
         $user     = $gatekeeper->getUser() ?? $this->modelFactory->createUser(-1);
-        $catalogs = User::get_user_catalogs($user->id);
         $radio_id = (int) $this->requestParser->getFromRequest('radio');
         $radio    = $this->modelFactory->createLiveStream($radio_id);
-        $shown    = !$radio->isNew() && in_array($radio->catalog, $catalogs);
+        $shown    = !$radio->isNew() && $radio->isShownTo($user);
 
         if ($shown) {
             $webPath = AmpConfig::get_web_path('/client');

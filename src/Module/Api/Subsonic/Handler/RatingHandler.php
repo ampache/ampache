@@ -56,15 +56,14 @@ final class RatingHandler implements RatingHandlerInterface
     public function getstarred(array $input, User $user, string $elementName = 'starred'): void
     {
         // hide ratings and flags for other users if single user data is enabled
-        $by_user     = (bool) Preference::get_by_user($user->id, 'subsonic_single_user_data') === true;
-        $output_user = ($by_user)
-            ? $user
-            : null;
+        $by_user = (bool) Preference::get_by_user($user->id, 'subsonic_single_user_data') === true;
 
-        $musicFolderId = $this->musicFolderResolver->musicFolderId($input, $user);
-        $artists       = $this->statsListBuilder->flagged('artist', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
-        $albums        = $this->statsListBuilder->flagged('album', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
-        $songs         = $this->statsListBuilder->flagged('song', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
+        $folderId = $this->musicFolderResolver->musicFolderId($input, $user);
+
+        // read as the caller, so everyone's flags keep to the caller's catalogs
+        $artists = $this->statsListBuilder->flagged('artist', $user, 10000, 0, 0, 0, $by_user, $folderId);
+        $albums  = $this->statsListBuilder->flagged('album', $user, 10000, 0, 0, 0, $by_user, $folderId);
+        $songs   = $this->statsListBuilder->flagged('song', $user, 10000, 0, 0, 0, $by_user, $folderId);
 
         $format = (string) ($input['f'] ?? 'xml');
         if ($format === 'xml') {

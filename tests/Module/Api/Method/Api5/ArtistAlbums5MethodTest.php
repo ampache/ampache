@@ -28,8 +28,10 @@ namespace Ampache\Module\Api\Method\Api5;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -37,6 +39,29 @@ use Psr\Http\Message\StreamFactoryInterface;
 
 class ArtistAlbums5MethodTest extends MockeryTestCase
 {
+    // withdrawn or outside the caller's catalogs answers like a missing id
+    public function testHandleThrowsIfArtistIsHidden(): void
+    {
+        $user         = $this->mock(User::class);
+        $artist       = $this->mock(Artist::class);
+        $modelFactory = $this->mock(ModelFactoryInterface::class);
+        $modelFactory->shouldReceive('createArtist')->with(666)->once()->andReturn($artist);
+        $artist->shouldReceive('isNew')->andReturnFalse();
+        $artist->shouldReceive('isShownTo')->with($user)->once()->andReturnFalse();
+
+        $this->expectException(ResultEmptyException::class);
+        $this->expectExceptionMessage('666');
+
+        (new ArtistAlbums5Method($this->mock(AlbumRepositoryInterface::class), $modelFactory, $this->mock(StreamFactoryInterface::class)))->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'api_format' => 'json', 'auth' => 'a'],
+            $user,
+            5
+        );
+    }
+
     public function testHandleTreatsEmptyValueAsMissing(): void
     {
         $user     = $this->mock(User::class);

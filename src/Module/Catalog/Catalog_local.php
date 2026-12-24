@@ -123,7 +123,7 @@ class Catalog_local extends Catalog
         if (!Core::is_readable($path)) {
             debug_event('local.catalog', "The folder couldn't be read. Does it exist? " . $path, 1);
             /* HINT: directory (file path) */
-            AmpError::add('general', sprintf(T_("The folder couldn't be read. Does it exist? %s"), scrub_out($path)));
+            AmpError::add('general', sprintf(T_("The folder couldn't be read. Does it exist? %s"), $path));
 
             return false;
         }

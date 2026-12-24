@@ -46,6 +46,9 @@ use Psr\Log\LoggerInterface;
  */
 abstract class SearchDatabaseTestCase extends DatabaseTestCase
 {
+    // whether the searching user passes the admin check
+    protected bool $admin = false;
+
     /**
      * @return int[]
      */
@@ -95,7 +98,7 @@ abstract class SearchDatabaseTestCase extends DatabaseTestCase
         AmpConfig::set('catalog_filter', false, true);
 
         $privilegeChecker = Mockery::mock(PrivilegeCheckerInterface::class);
-        $privilegeChecker->shouldReceive('check')->andReturnFalse();
+        $privilegeChecker->shouldReceive('check')->andReturnUsing(fn(): bool => $this->admin);
         $logger = Mockery::mock(LoggerInterface::class);
         $logger->shouldReceive('log')->andReturnNull();
         $dic = Mockery::mock(ContainerInterface::class);

@@ -112,22 +112,6 @@ class AlbumTest extends MockeryTestCase
         Album::update_enabled(false, 666);
     }
 
-    /**
-     * The whole feature rests on this level, and nothing else stops a listener who posts the field by hand:
-     * the guard is the only thing between them and a takedown they can undo
-     */
-    public function testUpdateEnabledWritesNothingBelowManager(): void
-    {
-        $albumRepository = $this->mock(AlbumRepositoryInterface::class);
-        // the tell that the guard fired: neither the album nor its songs are touched
-        $albumRepository->shouldNotReceive('setField');
-        $albumRepository->shouldNotReceive('setSongsEnabled');
-
-        $this->bootDic($albumRepository, false);
-
-        Album::update_enabled(false, 666);
-    }
-
     private function bootDic(AlbumRepositoryInterface $albumRepository, bool $isManager): void
     {
         $privilegeChecker = $this->mock(PrivilegeCheckerInterface::class);

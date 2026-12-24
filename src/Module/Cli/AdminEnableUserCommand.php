@@ -48,9 +48,9 @@ final class AdminEnableUserCommand extends Command
 
     public function execute(
         ?string $username,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -66,7 +66,7 @@ final class AdminEnableUserCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         $this->userStateToggler->enable($user);
@@ -75,6 +75,8 @@ final class AdminEnableUserCommand extends Command
             sprintf(T_('%s has been enabled'), $user->getUsername()),
             true
         );
+
+        return 0;
     }
 
     #[Override]

@@ -35,6 +35,7 @@ use Ampache\Module\Util\InterfaceImplementationChecker;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\playlist_object;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -107,7 +108,7 @@ final class Flag4Method implements MethodInterface
             $className = ObjectTypeToClassNameMapper::map($type);
             /** @var library_item $item */
             $item = new $className((int) $object_id);
-            if ($item->getId() === 0 || ($item instanceof playlist_object && !$item->isVisible($user))) {
+            if ($item->getId() === 0 || ($item instanceof playlist_object && !$item->isVisible($user)) || ($item instanceof ShownItemInterface && !$item->isShownTo($user))) {
                 Api4::message('error', 'Library item not found', '404', $input['api_format']);
 
                 return $response;

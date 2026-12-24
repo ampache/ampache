@@ -117,8 +117,13 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     }
 
     #[Override]
-    public function plays(int $userId, string $countType = 'stream', ?string $objectType = null, bool $userOnly = false, int $count = 0): array
-    {
+    public function plays(
+        ?User $viewer,
+        string $countType = 'stream',
+        ?string $objectType = null,
+        int $listenerId = 0,
+        int $count = 0,
+    ): array {
         if ($count === 0) {
             $count = AmpConfig::get_int('popular_threshold', 10);
         }
@@ -131,15 +136,15 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         foreach ($types as $type) {
             $browse = $this->browseFactory->create(null, false);
             $browse->set_type('play_history');
-            if ($userId > 0) {
-                $browse->set_user_id(new User($userId));
+            if ($viewer instanceof User && $viewer->getId() > 0) {
+                $browse->set_user_id($viewer);
             }
 
             $browse->set_limit($count);
             $browse->set_filter('count_type', $countType);
             $browse->set_filter('object_type', $type);
-            if ($userOnly && $userId > 0) {
-                $browse->set_filter('user', $userId);
+            if ($listenerId > 0) {
+                $browse->set_filter('user', $listenerId);
             }
 
             $browse->set_sort('date', 'DESC', false);
@@ -181,8 +186,15 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     }
 
     #[Override]
-    public function recent(string $type, int $count = 0, int $offset = 0, ?User $user = null, bool $newest = true, int $catalogId = 0): array
-    {
+    public function recent(
+        string $type,
+        int $count = 0,
+        int $offset = 0,
+        ?User $user = null,
+        bool $newest = true,
+        int $catalogId = 0,
+        ?User $viewer = null,
+    ): array {
         $type = $this->browseType($type);
         if ($newest && $count !== -1 && $catalogId === 0 && $user instanceof User && $user->getId() > 0 && in_array($type, ['album', 'artist', 'song'], true)) {
             $ids = $this->recentByUser($type, $count, $offset, $user);
@@ -191,7 +203,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
             }
         }
 
-        $browse = $this->open($type, $count, $offset, $user);
+        $browse = $this->open($type, $count, $offset, $user ?? $viewer);
         if ($user instanceof User) {
             $browse->set_filter('played_by', $user->getId());
         } else {
@@ -208,6 +220,26 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     }
 
     #[Override]
+    public function shownTo(string $type, array $objectIds, ?User $viewer): array
+    {
+        $type = $this->browseType($type);
+        if ($objectIds !== [] && $type === 'playlist') {
+            return $this->playlistsShownTo($objectIds, $viewer);
+        }
+
+        if ($objectIds === [] || !in_array($type, self::CATALOG_TYPES, true)) {
+            return array_values($objectIds);
+        }
+
+        $browse = $this->open($type, -1, 0, $viewer);
+        $browse->set_filter('id', $objectIds);
+
+        $kept = array_flip($this->ids($browse));
+
+        return array_values(array_filter(array_map(intval(...), $objectIds), static fn(int $id): bool => isset($kept[$id])));
+    }
+
+    #[Override]
     public function top(
         string $type,
         int $count,
@@ -219,8 +251,10 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         int $before = 0,
         bool $byUser = false,
         int $catalogId = 0,
+        ?User $viewer = null,
     ): array {
         $type   = $this->browseType($type);
+        $viewer = $user ?? $viewer;
         $player = $user ?? (($byUser) ? Core::get_global('user') : null);
         if (!$random && $count !== -1 && $catalogId === 0 && $player instanceof User && $player->getId() > 0 && in_array($type, ['album', 'artist', 'song'], true)) {
             $from = ($since > 0 || $threshold <= 0) ? $since : time() - ($threshold * 86400);
@@ -228,7 +262,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
                 $type,
                 $count,
                 $offset,
-                $user,
+                $viewer,
                 static fn(int $span): array => PlayHistoryQuery::topObjectIds($player->getId(), $type, $span, $from, ($since > 0) ? $before : 0)
             );
             if ($ids !== null) {
@@ -236,7 +270,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
             }
         }
 
-        $browse = $this->open($type, $count, $offset, $user);
+        $browse = $this->open($type, $count, $offset, $viewer);
         if ($player instanceof User && $player->getId() > 0) {
             $browse->set_filter('played_by', $player->getId());
         }
@@ -310,6 +344,30 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
     }
 
     /**
+     * Another user's private playlists and smartlists stay out of the list and its total_count
+     *
+     * @param array<int|string> $objectIds
+     * @return list<int|string>
+     */
+    private function playlistsShownTo(array $objectIds, ?User $viewer): array
+    {
+        $viewerId = -1;
+        if ($viewer instanceof User) {
+            $viewerId = $viewer->getId();
+        }
+
+        $browse = $this->open('playlist_search', -1, 0, $viewer);
+        $browse->set_filter('id', array_map(strval(...), $objectIds));
+        $browse->set_filter('playlist_open', $viewerId);
+
+        $kept = array_flip(array_map(strval(...), $browse->get_objects()));
+
+        return array_values(
+            array_filter($objectIds, static fn(int|string $id): bool => isset($kept[(string) $id]))
+        );
+    }
+
+    /**
      * Reads a ranked window of a user's played objects, keeps the ones the viewer can see, and widens it until the page is full
      *
      * @param callable(int): array{ids: list<int>, complete: bool} $fetch
@@ -322,13 +380,7 @@ final readonly class StatsListBuilder implements StatsListBuilderInterface
         $span  = max(200, $want * 5);
         for ($round = 0; $round < 3; $round++) {
             $window = $fetch($span);
-            $ids    = [];
-            if ($window['ids'] !== []) {
-                $browse = $this->open($type, -1, 0, $user);
-                $browse->set_filter('id', $window['ids']);
-                $kept = array_flip($this->ids($browse));
-                $ids  = array_values(array_filter($window['ids'], static fn(int $id): bool => isset($kept[$id])));
-            }
+            $ids    = $this->shownTo($type, $window['ids'], $user);
 
             if ($window['complete'] || ($want > 0 && count($ids) >= $want)) {
                 return ($want === 0) ? $ids : array_slice($ids, $offset, $limit);

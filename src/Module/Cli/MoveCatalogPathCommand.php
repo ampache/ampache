@@ -47,13 +47,18 @@ final class MoveCatalogPathCommand extends Command
         ?string $catalogName,
         string $catalogType,
         ?string $path,
-    ): void {
-        $this->updateCatalog->updatePath(
+    ): int {
+        $moved = $this->updateCatalog->updatePath(
             $this->io(),
             $catalogType,
             $catalogName,
             $path
         );
+        if (!$moved) {
+            return 1;
+        }
+
+        return 0;
     }
 
     #[Override]

@@ -62,7 +62,7 @@ final readonly class LatestSongFeed extends AbstractGenericRssFeed
             yield [
                 'title' => (string) $song->get_fullname(),
                 'link' => $song->get_link(),
-                'description' => $song->get_fullname() . ' - ' . $song->get_album_fullname($song->album, true) . ' - ' . $song->get_parent_fullname(),
+                'description' => scrub_out($song->get_fullname() . ' - ' . $song->get_album_fullname($song->album, true) . ' - ' . $song->get_parent_fullname()),
                 'comments' => '',
                 'pubDate' => ($song->addition_time > 0) ? date('r', $song->addition_time) : '',
                 'guid' => ($song->mbid !== null)

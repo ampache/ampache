@@ -57,7 +57,7 @@ class AmpacheGoogleMaps extends AmpachePlugin implements PluginLocationInterface
     public string $version = '000001';
 
     // These are internal settings used by this class, run this->load to fill them out
-    private string $api_key;
+    private string $api_key = '';
 
     /**
      * Constructor
@@ -131,7 +131,8 @@ class AmpacheGoogleMaps extends AmpachePlugin implements PluginLocationInterface
     {
         $name = "";
         try {
-            $url     = "http://maps.googleapis.com/maps/api/geocode/json?latlng=" . $latitude . "," . $longitude . "&sensor=false";
+            $url = "https://maps.googleapis.com/maps/api/geocode/json?latlng=" . $latitude . "," . $longitude
+                . "&key=" . urlencode($this->api_key);
             $request = Requests::get($url, [], Core::requests_options());
 
             $place = json_decode($request->body, true);

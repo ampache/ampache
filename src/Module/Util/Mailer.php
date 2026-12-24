@@ -147,9 +147,8 @@ final class Mailer implements MailerInterface
         // add autogeneration headers to mail
         $mail->addCustomHeader('Precedence', 'auto');
         $mail->addCustomHeader('Auto-Submitted', 'auto-generated');
-        if (function_exists('mb_eregi_replace')) {
-            $this->message = (string) mb_eregi_replace("\r\n", "\n", (string) $this->message);
-        }
+
+        $this->message = str_replace("\r\n", "\n", (string) $this->message);
 
         $mail->Body = (string) $this->message;
 

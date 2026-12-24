@@ -25,11 +25,14 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api3;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Api\Xml3_Data;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\Playlist;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -70,6 +73,8 @@ final class PlaylistAddSong3Method implements MethodInterface
 
         if (!$playlist->has_collaborate()) {
             echo Xml3_Data::error(401, 'Access denied to this playlist.');
+        } elseif (AmpConfig::get('catalog_filter') && !Catalog::has_access(new Song($song)->catalog, $user->getId())) {
+            echo Xml3_Data::error(404, 'Not Found');
         } else {
             $playlist->add_songs([$song]);
             echo Xml3_Data::success();

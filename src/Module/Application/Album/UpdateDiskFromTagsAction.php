@@ -50,6 +50,10 @@ final readonly class UpdateDiskFromTagsAction implements ApplicationActionInterf
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $albumDiskId = (int) ($request->getQueryParams()['album_disk'] ?? 0);
         $albumDisk   = $this->modelFactory->createAlbumDisk($albumDiskId);
         if ($albumDisk->isNew()) {

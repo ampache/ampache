@@ -30,6 +30,7 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\Podcast\PodcastEpisodeStateEnum;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -181,7 +182,7 @@ final readonly class PodcastEpisodeRepository implements PodcastEpisodeRepositor
      * @param null|PodcastEpisodeStateEnum $stateFilter Return only items with this state
      * @return int[]
      */
-    public function getEpisodes(Podcast $podcast, ?PodcastEpisodeStateEnum $stateFilter = null): array
+    public function getEpisodes(Podcast $podcast, ?PodcastEpisodeStateEnum $stateFilter = null, ?int $viewerId = null): array
     {
         $skipDisabledCatalogs = $this->configContainer->get(ConfigurationKeyEnum::CATALOG_DISABLE);
 
@@ -201,6 +202,11 @@ final readonly class PodcastEpisodeRepository implements PodcastEpisodeRepositor
 
         if ($skipDisabledCatalogs) {
             $sql .= "AND `catalog`.`enabled` = '1' ";
+        }
+
+        $withdrawn = ($viewerId === null) ? '' : WithdrawnFilter::conditionFor('podcast_episode', '`podcast_episode`.`id`', $viewerId);
+        if ($withdrawn !== '') {
+            $sql .= 'AND ' . $withdrawn . ' ';
         }
 
         $sql .= 'ORDER BY `podcast_episode`.`pubdate` DESC';

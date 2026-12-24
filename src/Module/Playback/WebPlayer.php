@@ -204,7 +204,8 @@ class WebPlayer
 
         //debug_event(self::class, "get_media_js_param: " . print_r($json, true), 3);
 
-        return json_encode($json) ?: '';
+        // the object sits inside a script block, where a `<` in a title would be read as html
+        return json_encode($json, JSON_HEX_TAG) ?: '';
     }
 
     /**

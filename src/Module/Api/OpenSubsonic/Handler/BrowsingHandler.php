@@ -1065,6 +1065,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         }
 
         $albums = null;
+        // read as the caller, so a full page holds only albums of their catalogs
         switch ($type) {
             case 'random':
                 $albums = $this->albumRepository->getRandom(
@@ -1077,16 +1078,52 @@ final class BrowsingHandler implements BrowsingHandlerInterface
                 $albums = $this->statsListBuilder->newest('album', $size, $offset, $musicFolderId, $user);
                 break;
             case 'highest':
-                $albums = $this->statsListBuilder->highest('album', $size, $offset, $output_user?->id, $by_user, $musicFolderId);
+                $albums = $this->statsListBuilder->highest(
+                    'album',
+                    $size,
+                    $offset,
+                    $user->id,
+                    $by_user,
+                    $musicFolderId
+                );
                 break;
             case 'frequent':
-                $albums = $this->statsListBuilder->top('album', $size, 0, $offset, $output_user, false, 0, 0, $by_user, $musicFolderId);
+                $albums = $this->statsListBuilder->top(
+                    'album',
+                    $size,
+                    0,
+                    $offset,
+                    $output_user,
+                    false,
+                    0,
+                    0,
+                    $by_user,
+                    $musicFolderId,
+                    $user
+                );
                 break;
             case 'recent':
-                $albums = $this->statsListBuilder->recent('album', $size, $offset, $output_user, true, $musicFolderId);
+                $albums = $this->statsListBuilder->recent(
+                    'album',
+                    $size,
+                    $offset,
+                    $output_user,
+                    true,
+                    $musicFolderId,
+                    $user
+                );
                 break;
             case 'starred':
-                $albums = $this->statsListBuilder->flagged('album', $output_user, $size, $offset, 0, 0, $by_user, $musicFolderId);
+                $albums = $this->statsListBuilder->flagged(
+                    'album',
+                    $user,
+                    $size,
+                    $offset,
+                    0,
+                    0,
+                    $by_user,
+                    $musicFolderId
+                );
                 break;
             case 'alphabeticalByName':
                 // an empty catalog list means everything to these calls, so a filtered request must bail out first

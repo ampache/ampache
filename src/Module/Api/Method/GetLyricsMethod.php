@@ -88,11 +88,18 @@ final class GetLyricsMethod implements MethodInterface
 
         // a song outside the caller's catalogs or withdrawn is refused like an id that was never there
         if ($libitem->isNew() || !$libitem->isShownTo($user)) {
+            $code    = ErrorCodeEnum::BAD_REQUEST;
+            $message = sprintf('Bad Request: %s', $objectId);
+            if ($apiVersion === 8) {
+                $code    = ErrorCodeEnum::NOT_FOUND;
+                $message = sprintf('Not Found: %s', $objectId);
+            }
+
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
-                    ($apiVersion === 8) ? ErrorCodeEnum::NOT_FOUND : ErrorCodeEnum::BAD_REQUEST,
-                    sprintf('Bad Request: %s', $objectId),
+                    $code,
+                    $message,
                     self::ACTION,
                     'filter'
                 )
@@ -122,7 +129,7 @@ final class GetLyricsMethod implements MethodInterface
 
             // cache the first hit so the same song isn't searched externally again; a forced search never replaces stored lyrics
             $first = current($found);
-            if (empty($databaseLyrics) && $first !== false) {
+            if (empty($databaseLyrics) && $first !== false && $libitem->maySaveLyrics($user)) {
                 Song::update_lyrics((string) $first['text'], $libitem->getId(), LyricsSourceEnum::PLUGIN);
             }
         }

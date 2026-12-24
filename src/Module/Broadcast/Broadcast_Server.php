@@ -451,11 +451,11 @@ class Broadcast_Server implements MessageComponentInterface
     }
 
     /**
-     * Ratchet assigns resourceId to each connection at runtime, so it is not declared on ConnectionInterface.
+     * Ratchet's resourceId is undeclared, and a routed connection only answers for it through __isset() and __get().
      */
     private function getResourceId(ConnectionInterface $conn): ?int
     {
-        return property_exists($conn, 'resourceId') ? (int) $conn->{'resourceId'} : null;
+        return isset($conn->{'resourceId'}) ? (int) $conn->{'resourceId'} : null;
     }
 
     private function getSid(ConnectionInterface $conn): string

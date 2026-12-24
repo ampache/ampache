@@ -50,6 +50,10 @@ final readonly class UpdateFromTagsAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $albumId = (int) ($request->getQueryParams()['album_id'] ?? 0);
         $album   = $this->modelFactory->createAlbum($albumId);
         if ($album->isNew()) {

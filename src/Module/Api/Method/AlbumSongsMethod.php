@@ -30,6 +30,7 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
@@ -90,7 +91,8 @@ final class AlbumSongsMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $album = $this->modelFactory->createAlbum($objectId);
-        if ($album->isNew()) {
+        // the catalog check skipped below is made here, on the album that holds the songs
+        if ($album->isNew() || !$album->isVisible($user) || !Catalog::has_access($album->getCatalogId(), $user->getId())) {
             throw new ResultEmptyException((string) $objectId);
         }
 

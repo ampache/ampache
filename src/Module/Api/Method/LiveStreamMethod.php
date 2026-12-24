@@ -98,7 +98,7 @@ final class LiveStreamMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $liveStream = $this->modelFactory->createLiveStream($objectId);
-        if ($liveStream->isNew()) {
+        if ($liveStream->isNew() || !$liveStream->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 

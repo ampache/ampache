@@ -51,7 +51,7 @@ if (!$this->isCatalogFilterEnabled()) {
     $catalogs = Catalog::get_all_catalogs();
     foreach ($catalogs as $catalog_id) {
         $catalog_name = Catalog::getName($catalog_id);
-        echo "<tr><td>$catalog_name</td>" . '<td><input type="checkbox" name="catalog_' . $catalog_id . '" value="1"></td></tr>';
+        echo "<tr><td>" . $this->e($catalog_name) . "</td>" . '<td><input type="checkbox" name="catalog_' . $catalog_id . '" value="1"></td></tr>';
     } ?>
     </table>
     <div class="formValidation">

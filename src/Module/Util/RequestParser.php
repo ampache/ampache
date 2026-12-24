@@ -41,12 +41,7 @@ final readonly class RequestParser implements RequestParserInterface
      */
     public function getFromPost(string $variable): string
     {
-        $variable = (string) ($_POST[$variable] ?? '');
-        if ($variable === '') {
-            return '';
-        }
-
-        return scrub_in($variable);
+        return $this->scrubValue($_POST[$variable] ?? '');
     }
 
     /**
@@ -54,12 +49,7 @@ final readonly class RequestParser implements RequestParserInterface
      */
     public function getFromRequest(string $variable): string
     {
-        $variable = (string) ($_REQUEST[$variable] ?? '');
-        if ($variable === '') {
-            return '';
-        }
-
-        return scrub_in($variable);
+        return $this->scrubValue($_REQUEST[$variable] ?? '');
     }
 
     #[Override]
@@ -130,5 +120,22 @@ final readonly class RequestParser implements RequestParserInterface
         );
 
         return false;
+    }
+
+    /**
+     * A field sent as a list (`x[]=`) is not the single value asked for, so it reads as empty
+     */
+    private function scrubValue(mixed $value): string
+    {
+        if (is_array($value)) {
+            return '';
+        }
+
+        $value = (string) $value;
+        if ($value === '') {
+            return '';
+        }
+
+        return scrub_in($value);
     }
 }

@@ -85,8 +85,46 @@ class CatalogAddMethodTest extends MockeryTestCase
         ];
     }
 
-    #[DataProvider(methodName: 'apiVersionProvider')]
-    public function testHandleReturnsErrorIfRemoteCatalogHasNoUsername(int $apiVersion): void
+    /**
+     * @return array<string, array{0: int, 1: string}>
+     */
+    public static function remoteTypeProvider(): array
+    {
+        return [
+            'api6 remote' => [6, 'remote'],
+            'api8 remote' => [8, 'remote'],
+        ];
+    }
+
+    // a beets web server takes no login, so the request goes on to the path check
+    public function testHandleAsksNoLoginForABeetsremoteCatalog(): void
+    {
+        $user     = $this->mock(User::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $response = $this->mock(ResponseInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+
+        $this->mockAccess($user, true);
+
+        $output->shouldReceive('error')
+            ->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: not-a-url', CatalogAddMethod::ACTION, 'path')
+            ->once()
+            ->andReturn('path-error');
+        $response->shouldReceive('getBody')->withNoArgs()->once()->andReturn($stream);
+        $stream->shouldReceive('write')->with('path-error')->once();
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['name' => 'some-name', 'path' => 'not-a-url', 'type' => 'beetsremote', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            8
+        );
+    }
+
+    #[DataProvider(methodName: 'remoteTypeProvider')]
+    public function testHandleReturnsErrorIfRemoteCatalogHasNoUsername(int $apiVersion, string $type): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
         $response   = $this->mock(ResponseInterface::class);
@@ -126,7 +164,7 @@ class CatalogAddMethodTest extends MockeryTestCase
                 [
                     'name' => 'some-name',
                     'path' => 'https://some.host/stream',
-                    'type' => 'remote',
+                    'type' => $type,
                     'api_format' => 'json',
                     'auth' => 'some-auth',
                 ],

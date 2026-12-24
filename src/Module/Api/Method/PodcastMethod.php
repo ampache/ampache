@@ -100,7 +100,7 @@ final class PodcastMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $podcast = $this->podcastRepository->findById($objectId);
-        if ($podcast === null) {
+        if ($podcast === null || !$podcast->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 

@@ -43,7 +43,6 @@ final class Environment implements EnvironmentInterface
 
     /** @var array<string, string> the `ext-` suggestions of composer.json and what they are needed for */
     public const array OPTIONAL_EXTENSIONS = [
-        'http' => 'Yourls plugin',
         'ldap' => 'ldap',
         'sockets' => 'upnp',
         'xmlreader' => 'upnp',

@@ -274,6 +274,9 @@ final class Stats5Method implements MethodInterface
                 }
         }
 
+        // built for someone else or for no one, these lists would name what the caller's catalogs refuse
+        $results = $this->statsListBuilder->shownTo($type, $results, $viewer);
+
         if (empty($results)) {
             return $response->withBody(
                 $this->streamFactory->createStream(
@@ -289,7 +292,7 @@ final class Stats5Method implements MethodInterface
             'song' => $output->songs($apiVersion, $results, $user, $input['auth']),
             'artist' => $output->artists($apiVersion, $results, [], $user, $input['auth']),
             'album' => $output->albums($apiVersion, $results, [], $user, $input['auth']),
-            'playlist' => $output->playlists($apiVersion, $results, $user, $input['auth']),
+            'playlist' => $output->playlists($apiVersion, $results, $viewer, $input['auth']),
             'video' => $output->videos($apiVersion, $results, $user, $input['auth']),
             'podcast' => $output->podcasts($apiVersion, $results, $user, $input['auth']),
             'podcast_episode' => $output->podcastEpisodes($apiVersion, $results, $user, $input['auth']),

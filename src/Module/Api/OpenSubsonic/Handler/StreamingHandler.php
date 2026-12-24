@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\OpenSubsonic\Handler;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Api\OpenSubsonic\OpenSubsonicResponseHandlerInterface;
 use Ampache\Module\Api\OpenSubsonic_Api;
 use Ampache\Module\Api\OpenSubsonic_Json_Data;
@@ -40,8 +41,10 @@ use Ampache\Module\System\Core;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\Folder;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\Video;
@@ -50,11 +53,14 @@ use WpOrg\Requests\Requests;
 
 final class StreamingHandler implements StreamingHandlerInterface
 {
+    use ArtVisibilityTrait;
+
     public function __construct(
         private readonly OpenSubsonicResponseHandlerInterface $responseHandler,
         private readonly OpenSubsonic_Json_Data $openSubsonicJsonData,
         private readonly OpenSubsonic_Xml_Data $openSubsonicXmlData,
         private readonly StreamProxyInterface $streamProxy,
+        private readonly ModelFactoryInterface $modelFactory,
     ) {}
 
     /**
@@ -203,6 +209,20 @@ final class StreamingHandler implements StreamingHandlerInterface
             || empty($object_type)
         ) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+            return;
+        }
+
+        // a private list is answered like a missing one, its art would show what it holds
+        if (
+            in_array($object_type, ['playlist', 'search'], true)
+            && !$this->isListVisible($this->modelFactory, $object_type, $object_id, $user)
+        ) {
+            $this->responseHandler->errorOutput(
+                $input,
+                OpenSubsonic_Api::SSERROR_DATA_NOTFOUND,
+                __FUNCTION__
+            );
 
             return;
         }
@@ -510,7 +530,6 @@ final class StreamingHandler implements StreamingHandlerInterface
      */
     public function hls(array $input, User $user): void
     {
-        unset($user);
         $sub_id = $this->responseHandler->checkParameter($input, 'id', __FUNCTION__);
         if ($sub_id === false) {
             return;
@@ -531,6 +550,13 @@ final class StreamingHandler implements StreamingHandlerInterface
         } elseif ($type === 'video') {
             $media['object_type'] = LibraryItemEnum::VIDEO;
         } else {
+            $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+            return;
+        }
+
+        $object = OpenSubsonic_Api::getAmpacheObject($sub_id);
+        if (!$object instanceof ShownItemInterface || !$object->isShownTo($user)) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;

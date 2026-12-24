@@ -71,7 +71,7 @@ final class ShowIpHistoryAction extends AbstractUserAction
         }
 
         $this->ui->showHeader();
-        $this->ui->showBoxTop(sprintf(T_('%s IP History'), $user->get_fullname()));
+        $this->ui->showBoxTop(sprintf(T_('%s IP History'), scrub_out($user->get_fullname())));
         echo new IpHistoryView(
             $this->configContainer->getWebPath('/admin'),
             $user->getId(),

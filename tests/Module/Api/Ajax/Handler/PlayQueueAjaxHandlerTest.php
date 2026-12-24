@@ -91,7 +91,7 @@ class PlayQueueAjaxHandlerTest extends TestCase
 
         self::assertStringContainsString('play_queues_content', $output);
         self::assertStringContainsString('Road trip', $output);
-        self::assertStringContainsString('Random (album)', $output);
+        self::assertStringContainsString('Random (Album)', $output);
     }
 
     public function testUnknownActionAndMissingClientChangeNothing(): void

@@ -55,7 +55,7 @@ final class UpdateCatalogFileCommand extends Command
     public function execute(
         string $catalogName,
         string $filePath,
-    ): void {
+    ): int {
         $values = $this->values();
 
         $interactor = $this->io();
@@ -92,7 +92,7 @@ final class UpdateCatalogFileCommand extends Command
                 );
             }
 
-            return;
+            return 1;
         }
 
         $this->updateSingleCatalogFile->update(
@@ -106,6 +106,8 @@ final class UpdateCatalogFileCommand extends Command
             $values['rename'],
             $values['move']
         );
+
+        return 0;
     }
 
     #[Override]

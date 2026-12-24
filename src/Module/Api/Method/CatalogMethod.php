@@ -76,7 +76,7 @@ final class CatalogMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $catalog = Catalog::create_from_id($objectId);
-        if ($catalog === null) {
+        if ($catalog === null || !Catalog::has_access($catalog->id, $user->getId())) {
             throw new ResultEmptyException((string) $objectId);
         }
 

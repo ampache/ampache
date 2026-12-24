@@ -221,6 +221,10 @@ class Stats5MethodTest extends MockeryTestCase
         $this->browseFactory    = $this->mock(BrowseFactoryInterface::class);
         $this->streamFactory    = $this->mock(StreamFactoryInterface::class);
 
+        // what the caller may see is checked against the database, so these lists pass as they are
+        $statsListBuilder = $this->createStub(StatsListBuilderInterface::class);
+        $statsListBuilder->method('shownTo')->willReturnArgument(1);
+
         $this->subject = new Stats5Method(
             $this->albumRepository,
             $this->artistRepository,
@@ -228,7 +232,7 @@ class Stats5MethodTest extends MockeryTestCase
             $this->modelFactory,
             $this->browseFactory,
             $this->streamFactory,
-            $this->createStub(StatsListBuilderInterface::class)
+            $statsListBuilder
         );
     }
 }

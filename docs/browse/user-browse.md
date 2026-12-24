@@ -6,6 +6,8 @@ This page lists the filters and sorts the `user` browse accepts. Refer to the ma
 
 **NOTE** The `follower` browse type is an alias of this one, with `follow_user` and `user` as aliases of `follower_of` and `followed_by`.
 
+**NOTE** Only an admin can filter or sort by `email`, or match a full name its user keeps private. For everyone else an `email` filter finds no account, and the name filters and the `fullname` filter and sort only read the username and a public full name.
+
 ## API methods using this browse
 
 `followers`, `following`, `users`

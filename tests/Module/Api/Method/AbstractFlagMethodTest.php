@@ -135,6 +135,41 @@ class AbstractFlagMethodTest extends MockeryTestCase
         );
     }
 
+    /**
+     * `stream` is a flag type with no class behind it, so it answers like any other bad type
+     *
+     * @param class-string<AbstractFlagMethod> $className
+     */
+    #[DataProvider(methodName: 'versionProvider')]
+    public function testHandleRefusesATypeWithoutAClass(
+        string $className,
+        int $apiVersion,
+        string $filterKey,
+        string $alias,
+    ): void {
+        $response = $this->mock(ResponseInterface::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+
+        $this->mockRatingsEnabled();
+
+        $output->shouldReceive('error')
+            ->with($apiVersion, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: stream', AbstractFlagMethod::ACTION, 'type')
+            ->once()
+            ->andReturn('error-result');
+        $response->shouldReceive('getBody')->withNoArgs()->once()->andReturn($stream);
+        $stream->shouldReceive('write')->with('error-result')->once();
+
+        $this->createSubject($className)->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            [$filterKey => '1', 'type' => 'stream', 'flag' => 1, 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
+            $apiVersion
+        );
+    }
+
     public function testHandleReportsTheFilterFirstInApi8(): void
     {
         $this->mockRatingsEnabled();

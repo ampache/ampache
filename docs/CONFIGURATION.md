@@ -42,6 +42,23 @@ and sends nothing, so only an explicit `SET SESSION autocommit = 1` puts it back
 The install schema creates every table as InnoDB. Tables left on MyISAM or Aria from a much older install still
 work, but they take a table lock for the whole of each write, so a catalog update blocks playback.
 
+## Apache with PHP-FPM or CGI
+
+Jellyfin clients, API Bearer tokens and the DAAP password use the `Authorization` header, which Apache does not pass to PHP-FPM or CGI on
+its own. Without it, Jellyfin signs in but every following request answers 401, and QuickConnect has no device id.
+
+Debian and Ubuntu pass it on in their PHP-FPM config, so enable that (with your PHP version) and reload Apache:
+
+```shell
+a2enconf php8.5-fpm
+```
+
+If you set up the FPM handler yourself, or run CGI, add this line to your virtual host:
+
+```apache
+SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+```
+
 ## Jellyfin Backend
 
 The Jellyfin backend is off by default and is enabled from the admin preferences (`jellyfin_backend_enable`).

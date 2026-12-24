@@ -106,6 +106,13 @@ final class ArtistPageView extends AbstractView
         $artist = $this->artist;
         $listed = $this->isAlbumType();
         $base   = $this->getWebPath('/client') . '/artists.php?artist=' . $this->getArtistId();
+        $moods  = [];
+        if (AmpConfig::get('show_mood')) {
+            $moods = HeaderChip::tags(
+                $artist->get_moods(),
+                $this->getWebPath('/client') . '/browse.php?action=mood&type=artist&show_mood='
+            );
+        }
 
         return new ObjectHeaderView(
             kind: T_('Artist'),
@@ -130,7 +137,11 @@ final class ArtistPageView extends AbstractView
                     : null,
                 ($artist->time > 0) ? new HeaderChip($artist->get_f_time(), true, title: T_('Time')) : null,
             ),
-            tags: HeaderChip::genres($artist->get_tags(), $this->getWebPath('/client') . '/browse.php?action=tag&type=artist&show_tag='),
+            tags: HeaderChip::tags(
+                $artist->get_tags(),
+                $this->getWebPath('/client') . '/browse.php?action=tag&type=artist&show_tag='
+            ),
+            moods: $moods,
             rating: ($this->showRatings()) ? Rating::show($this->getArtistId(), 'artist') : '',
             userflag: ($this->showRatings()) ? Userflag::show($this->getArtistId(), 'artist') : '',
             globalRating: ($this->showRatings()) ? Rating::show_global_rating($this->getArtistId(), 'artist') : '',

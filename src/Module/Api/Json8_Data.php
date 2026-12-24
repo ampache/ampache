@@ -2347,8 +2347,18 @@ final class Json8_Data
      */
     public function now_playing(array $results): string
     {
+        // a page of the list still counts the whole of it
+        $total = count($results);
+        if ($this->count > 0) {
+            $total = $this->count;
+        }
+
+        $playing = array_map(
+            static fn($row): array => [$row['media']->getId(), $row['client']->getId(), $row['expire']],
+            $results
+        );
         $JSON   = $this->now_playing_array($results);
-        $output = ["total_count" => count($results), "md5" => md5(serialize(array_map(static fn($row): array => [$row['media']->getId(), $row['client']->getId(), $row['expire']], $results))), "now_playing" => $JSON];
+        $output = ["total_count" => $total, "md5" => md5(serialize($playing)), "now_playing" => $JSON];
 
         return json_encode($output, JSON_PRETTY_PRINT) ?: '';
     }

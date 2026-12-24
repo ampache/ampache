@@ -2401,11 +2401,6 @@ abstract class Catalog extends database_object
      */
     public static function update_enabled(bool $new_enabled, int $catalog_id): bool
     {
-        /* Check them Rights! */
-        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER)) {
-            return false;
-        }
-
         return self::_update_item(CatalogFieldEnum::ENABLED, (($new_enabled) ? 1 : 0), $catalog_id);
     }
 

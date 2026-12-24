@@ -68,6 +68,25 @@ class AjaxApplicationTest extends MockeryTestCase
         $this->runAction($container);
     }
 
+    #[\PHPUnit\Framework\Attributes\TestWith(['', 'basket'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['localplay', 'command'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['localplay', 'repeat'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['localplay', 'random'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['user', 'flip_follow'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['album', 'flip_state'])]
+    public function testEveryHandlerRefusesAStateChangeFromAnotherSite(string $page, string $action): void
+    {
+        $_SERVER['HTTP_REFERER'] = 'https://evil.example/page';
+        $_REQUEST                = ['page' => $page, 'action' => $action];
+
+        $container = $this->mock(ContainerInterface::class);
+        $container->shouldNotReceive('get');
+
+        $this->expectException(AccessDeniedException::class);
+
+        $this->runAction($container);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -34,7 +34,10 @@ use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Playback\Democratic;
 use Ampache\Module\System\Core;
 use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 
 final readonly class DemocraticPlaybackAjaxHandler implements AjaxHandlerInterface
 {
@@ -74,14 +77,19 @@ final readonly class DemocraticPlaybackAjaxHandler implements AjaxHandlerInterfa
                     return;
                 }
 
-                $democratic->add_vote(
-                    [
-                        [
-                            Core::get_request('type'),
-                            (int) filter_input(INPUT_GET, 'object_id', FILTER_SANITIZE_NUMBER_INT)
-                        ]
-                    ]
-                );
+                $voteType = Core::get_request('type');
+                $voteId   = (int) filter_input(INPUT_GET, 'object_id', FILTER_SANITIZE_NUMBER_INT);
+                $voted    = match ($voteType) {
+                    'song' => new Song($voteId),
+                    'video' => new Video($voteId),
+                    'podcast_episode' => new Podcast_Episode($voteId),
+                    default => null,
+                };
+                if ($voted !== null && !$voted->isShownTo($user)) {
+                    return;
+                }
+
+                $democratic->add_vote([[$voteType, $voteId]]);
                 $show_browse = true;
                 break;
             case 'delete':

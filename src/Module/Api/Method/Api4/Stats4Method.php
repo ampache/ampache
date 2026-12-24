@@ -100,10 +100,10 @@ final class Stats4Method implements MethodInterface
             $user    = User::get_from_username($input['username']);
             $user_id = $user->id;
         } elseif (array_key_exists('user_id', $input)) {
-            $userTwo = new User($user_id);
+            $userTwo = new User((int) $input['user_id']);
             if (!$userTwo->isNew()) {
-                $user_id = (int) $input['user_id'];
-                $user    = new User($user_id);
+                $user_id = $userTwo->id;
+                $user    = $userTwo;
             }
         }
 
@@ -155,9 +155,7 @@ final class Stats4Method implements MethodInterface
             case 'recent':
             case 'forgotten':
                 $newest  = $input['filter'] == 'recent';
-                $results = ($user->isNew())
-                    ? $this->statsListBuilder->recent($type, $limit, $offset, null, $newest)
-                    : $user->get_recently_played($type, $limit, $offset, $newest);
+                $results = $user->get_recently_played($type, $limit, $offset, $newest);
                 break;
             case 'flagged':
                 $results = $this->statsListBuilder->flagged($type, $user, $limit, $offset, 0, 0, true);
@@ -171,6 +169,9 @@ final class Stats4Method implements MethodInterface
                     default => [],
                 };
         }
+
+        // built for someone else or for no one, these lists would name what the caller's catalogs refuse
+        $results = $this->statsListBuilder->shownTo($type, $results, $viewer);
 
         if ($results === []) {
             Api4::message('error', 'No Results', '404', $input['api_format']);

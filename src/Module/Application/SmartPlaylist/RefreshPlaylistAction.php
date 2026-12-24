@@ -28,6 +28,7 @@ namespace Ampache\Module\Application\SmartPlaylist;
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\Playlist\SmartPlaylistPageView;
 use Ampache\Module\Application\ApplicationActionInterface;
+use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\AccessFunctionEnum;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
@@ -54,6 +55,10 @@ final readonly class RefreshPlaylistAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $playlist = $this->modelFactory->createSmartlist(
             (int) ($request->getQueryParams()['playlist_id'] ?? 0)
         );

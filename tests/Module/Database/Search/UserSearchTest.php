@@ -26,11 +26,35 @@ declare(strict_types=1);
 namespace Ampache\Module\Database\Search;
 
 use Ampache\MockeryTestCase;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Repository\Model\User;
+use Override;
+use Psr\Container\ContainerInterface;
 
 class UserSearchTest extends MockeryTestCase
 {
+    private mixed $dic = null;
+
+    // an email rule finds no account for a non-admin, rather than leaving the other rules to keep them all
+    public function testANonAdminCannotSearchByEmailOrPrivateFullName(): void
+    {
+        $result = $this->ruleSql([
+            ['name', 'contain', 'bob'],
+            ['email', 'contain', 'example.com'],
+            ['fullname', 'contain', 'Jane'],
+        ], 'and', false);
+
+        $this->assertSame(
+            "(COALESCE(IF(`user`.`fullname_public` = 1, `user`.`fullname`, NULL), '') LIKE ? OR COALESCE(`user`.`username`, '') LIKE ?)"
+            . " AND FALSE AND COALESCE(IF(`user`.`fullname_public` = 1, `user`.`fullname`, NULL), '') LIKE ?",
+            $result['where_sql']
+        );
+        $this->assertSame(['%bob%', '%bob%', '%Jane%'], $result['parameters']);
+    }
+
     /**
      * `?` placeholder order must match parameter order across two groups, not rule-definition order
      */
@@ -48,6 +72,13 @@ class UserSearchTest extends MockeryTestCase
         ]);
 
         $this->assertSame(['%admin%', '%example.com%', 'Jane Doe'], $result['parameters']);
+    }
+
+    // a rule that does nothing for a non-admin is not offered to one either
+    public function testTheEmailRuleIsOfferedOnlyToAnAdmin(): void
+    {
+        self::assertContains('email', array_column($this->searchAs(true)->get_rule_types(), 'name'));
+        self::assertNotContains('email', array_column($this->searchAs(false)->get_rule_types(), 'name'));
     }
 
     /**
@@ -91,17 +122,29 @@ class UserSearchTest extends MockeryTestCase
         $this->assertSame(['%admin%', 'Jane Doe'], $result['parameters']);
     }
 
+    #[Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->dic = $GLOBALS['dic'] ?? null;
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        $GLOBALS['dic'] = $this->dic;
+
+        parent::tearDown();
+    }
+
     /**
      * @param list<array<int, mixed>|array{group_operator: string, rules: list<array<int, mixed>>}> $rules
      * @return array{where_sql: string, parameters: array<int, mixed>}
      */
-    private function ruleSql(array $rules, string $logicOperator = 'and'): array
+    private function ruleSql(array $rules, string $logicOperator = 'and', bool $isAdmin = true): array
     {
-        $user = $this->mock(User::class);
-        $user->shouldReceive('getId')->andReturn(2);
-
-        $search                 = new Search(0, 'user', $user);
-        $search->search_user    = $user;
+        $search                 = $this->searchAs($isAdmin);
         $search->logic_operator = $logicOperator;
         $search->rules          = $rules;
 
@@ -111,5 +154,22 @@ class UserSearchTest extends MockeryTestCase
             'where_sql' => $result['where_sql'],
             'parameters' => $result['parameters'],
         ];
+    }
+
+    private function searchAs(bool $isAdmin): Search
+    {
+        $user = $this->mock(User::class);
+        $user->shouldReceive('getId')->andReturn(2);
+
+        $privilegeChecker = $this->mock(PrivilegeCheckerInterface::class);
+        $privilegeChecker->shouldReceive('check')
+            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, 2)
+            ->andReturn($isAdmin);
+
+        $dic = $this->mock(ContainerInterface::class);
+        $dic->shouldReceive('get')->with(PrivilegeCheckerInterface::class)->andReturn($privilegeChecker);
+        $GLOBALS['dic'] = $dic;
+
+        return new Search(0, 'user', $user);
     }
 }

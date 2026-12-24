@@ -52,6 +52,10 @@ final class AddInstanceAction extends AbstractLocalPlayAction
         ServerRequestInterface $request,
         GuiGatekeeperInterface $gatekeeper,
     ): ResponseInterface {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         // This requires 75 or better!
         if ($gatekeeper->mayAccess(AccessTypeEnum::LOCALPLAY, AccessLevelEnum::MANAGER) === false) {
             throw new AccessDeniedException();

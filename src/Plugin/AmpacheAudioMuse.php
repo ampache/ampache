@@ -261,6 +261,8 @@ class AmpacheAudioMuse extends AmpachePlugin implements PluginSonicAnalysisInter
         $options = Core::requests_options([
             'timeout' => self::REQUEST_TIMEOUT,
             'connect_timeout' => self::CONNECT_TIMEOUT,
+            // a redirect could point the request at an internal host the check above refused
+            'follow_redirects' => false,
         ]);
 
         try {

@@ -553,8 +553,13 @@ final readonly class SongRepository implements SongRepositoryInterface
      */
     public function getByLicense(int $licenseId): array
     {
+        $user_id = Core::get_global('user')?->getId();
+        $sql     = (AmpConfig::get('catalog_disable') || AmpConfig::get('catalog_filter'))
+            ? "SELECT `song`.`id` FROM `song` WHERE `song`.`license` = ? AND `song`.`catalog` IN (" . implode(',', Catalog::get_catalogs('', $user_id, true)) . ")"
+            : 'SELECT `song`.`id` FROM `song` WHERE `song`.`license` = ?';
+
         $dbResults = $this->connection->query(
-            'SELECT `id` FROM `song` WHERE `song`.`license` = ?',
+            WithdrawnFilter::appendCondition($sql, 'song', null, $user_id),
             [$licenseId]
         );
 

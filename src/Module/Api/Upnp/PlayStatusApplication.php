@@ -45,7 +45,7 @@ final class PlayStatusApplication implements ApiApplicationInterface
             die("No UPnP instance found");
         }
 
-        echo "UPnP instance = " . $instance['name'] . "\n";
+        echo "UPnP instance = " . scrub_out($instance['name']) . "\n";
 
         $deviceDescr = $instance['url'];
         //!!echo "UPnP device = " . $deviceDescr . "\n";

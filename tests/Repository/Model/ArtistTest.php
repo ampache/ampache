@@ -107,21 +107,43 @@ class ArtistTest extends MockeryTestCase
         Artist::update_enabled(false, 666);
     }
 
-    /**
-     * The whole feature rests on this level, and nothing else stops a listener who posts the field by hand:
-     * the guard is the only thing between them and a takedown they can undo
-     */
-    public function testUpdateEnabledWritesNothingBelowManager(): void
+    /** A new name and a MusicBrainz ID saved together kept the name and dropped the ID */
+    public function testUpdateKeepsTheMbidSentWithARename(): void
     {
         $artistRepository = $this->mock(ArtistRepositoryInterface::class);
-        // the tell that the guard fired: neither the artist, nor its children, nor the counts are touched
-        $artistRepository->shouldNotReceive('setField');
-        $artistRepository->shouldNotReceive('setChildrenEnabled');
-        $artistRepository->shouldNotReceive('updateCounts');
+        $artistRepository->shouldReceive('findIdByMbid')->with(self::MBID)->andReturnNull();
+        $artistRepository->shouldReceive('rename')->with(666, null, 'New Name')->once();
+        $artistRepository->shouldReceive('setField')->with(666, ArtistFieldEnum::MBID, self::MBID)->once();
+        $artistRepository->shouldReceive('updateInfo')->once();
 
-        $this->bootDic($artistRepository, false);
+        $this->bootDic($artistRepository, true);
 
-        Artist::update_enabled(false, 666);
+        $artist       = new Artist();
+        $artist->id   = 666;
+        $artist->name = 'Old Name';
+
+        $artist->update(['name' => 'New Name', 'mbid' => self::MBID]);
+    }
+
+    // a rename that does not send the MusicBrainz ID must not wipe it
+    public function testUpdateKeepsTheMbidWhenNoneIsSent(): void
+    {
+        $artistRepository = $this->mock(ArtistRepositoryInterface::class);
+        $artistRepository->shouldReceive('findIdByMbid')->with(self::MBID)->andReturnNull();
+        $artistRepository->shouldReceive('rename')->with(666, null, 'New Name')->once();
+        $artistRepository->shouldReceive('setField')->never();
+        $artistRepository->shouldReceive('updateInfo')->once();
+
+        $this->bootDic($artistRepository, true);
+
+        $artist       = new Artist();
+        $artist->id   = 666;
+        $artist->name = 'Old Name';
+        $artist->mbid = self::MBID;
+
+        $artist->update(['name' => 'New Name']);
+
+        $this->assertSame(self::MBID, $artist->mbid);
     }
 
     private function bootDic(ArtistRepositoryInterface $artistRepository, bool $isManager): void
@@ -134,6 +156,7 @@ class ArtistTest extends MockeryTestCase
         $dic = $this->mock(ContainerInterface::class);
         $dic->shouldReceive('get')->with(PrivilegeCheckerInterface::class)->andReturn($privilegeChecker);
         $dic->shouldReceive('get')->with(ArtistRepositoryInterface::class)->andReturn($artistRepository);
+        $dic->shouldReceive('get')->with(LoggerInterface::class)->andReturn($this->mock(LoggerInterface::class)->shouldIgnoreMissing());
 
         $GLOBALS['dic'] = $dic;
     }

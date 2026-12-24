@@ -56,9 +56,21 @@ class UserPlaylistRepositoryTest extends TestCase
         $this->connection->expects(static::once())
             ->method('query')
             ->with('INSERT IGNORE INTO `user_playlist_queue` (`user`, `client`) VALUES (?, ?)', [3, 'My Phone/1']);
-        $this->connection->expects(static::once())
+        $this->connection->expects(static::exactly(2))
             ->method('fetchOne')
             ->with('SELECT `id` FROM `user_playlist_queue` WHERE `user` = ? AND `client` = ?', [3, 'My Phone/1'])
+            ->willReturn(false, '12');
+
+        static::assertSame(12, $this->subject->getQueueId(3, 'My Phone/1'));
+    }
+
+    public function testGetQueueIdOnlyReadsAnExistingId(): void
+    {
+        // reading a queue must not write to the database
+        $this->connection->expects(static::never())
+            ->method('query');
+        $this->connection->expects(static::once())
+            ->method('fetchOne')
             ->willReturn('12');
 
         static::assertSame(12, $this->subject->getQueueId(3, 'My Phone/1'));

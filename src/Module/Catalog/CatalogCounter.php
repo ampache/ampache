@@ -565,7 +565,9 @@ final class CatalogCounter implements CatalogCounterInterface
     {
         $keys = array_map(static fn(CountableTableEnum $table): string => $table->value, $tables);
         if (array_filter($tables, static fn(CountableTableEnum $table): bool => in_array($table, self::MEDIA_TABLES, true)) !== []) {
-            array_push($keys, 'items', 'time', 'size');
+            $keys[] = 'items';
+            $keys[] = 'time';
+            $keys[] = 'size';
         }
 
         return array_values(array_unique($keys));
