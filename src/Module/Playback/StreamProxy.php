@@ -221,6 +221,74 @@ final readonly class StreamProxy implements StreamProxyInterface
         return false;
     }
 
+    public function relay(string $url, ?array $requestHeaders = null): void
+    {
+        set_time_limit(0);
+        ob_end_clean();
+
+        if ($requestHeaders === null) {
+            header('Access-Control-Allow-Origin: *');
+            $requestHeaders = $this->getRequestHeaders();
+        }
+
+        // fetching it here rather than redirecting suits the clients that fail to follow a redirect
+        $this->logger->debug(
+            'Stream relay: ' . $url,
+            [LegacyLogger::CONTEXT_TYPE => self::class]
+        );
+
+        $curl = curl_init($url);
+        if ($curl === false) {
+            return;
+        }
+
+        curl_setopt_array(
+            $curl,
+            [
+                CURLOPT_FAILONERROR => true,
+                CURLOPT_HTTPHEADER => $requestHeaders,
+                CURLOPT_HEADER => false,
+                CURLOPT_RETURNTRANSFER => false,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_WRITEFUNCTION => static function (CurlHandle $curl, string $data): int {
+                    unset($curl);
+                    echo $data;
+                    if (ob_get_level() > 0) {
+                        ob_flush();
+                    }
+
+                    flush();
+
+                    return strlen($data);
+                },
+                CURLOPT_HEADERFUNCTION => static function (CurlHandle $curl, string $header): int {
+                    $rheader = trim($header);
+                    $rhpart  = explode(':', $rheader);
+                    if (count($rhpart) > 1) {
+                        if ($rhpart[0] !== 'Transfer-Encoding') {
+                            header($rheader);
+                        }
+                    } elseif (str_starts_with($header, 'HTTP/')) {
+                        http_response_code(curl_getinfo($curl, CURLINFO_HTTP_CODE));
+                    }
+
+                    return strlen($header);
+                },
+                // Default trusted chain is crap anyway and currently no custom CA option
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYHOST => 0,
+                CURLOPT_TIMEOUT => 0,
+            ]
+        );
+
+        if (curl_exec($curl) === false) {
+            $this->logger->error(
+                'Stream relay error: ' . curl_error($curl),
+                [LegacyLogger::CONTEXT_TYPE => self::class]
+            );
+        }
+    }
+
     /**
      * Reads one response header line; a Location is recorded rather than followed, so the caller can validate
      * and pin the next hop itself instead of curl reconnecting to a hostname nobody re-checked

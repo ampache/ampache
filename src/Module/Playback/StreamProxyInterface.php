@@ -42,4 +42,11 @@ interface StreamProxyInterface
      * @return bool false when the stream could not be started and the caller should fall back to a redirect
      */
     public function proxy(string $url): bool;
+
+    /**
+     * Streams a url this server built itself to the client; it is neither validated nor pinned.
+     *
+     * @param list<string>|null $requestHeaders null forwards the client's own headers and allows any origin
+     */
+    public function relay(string $url, ?array $requestHeaders = null): void;
 }
