@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api5;
 
 use Ampache\Module\Api\Api5;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\System\Session;
@@ -78,6 +79,13 @@ final class GetArt5Method
         if (!in_array($type, ['song', 'album', 'artist', 'playlist', 'search', 'podcast'])) {
             /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
             Api5::error(ErrorCodeEnum::BAD_REQUEST, sprintf(T_('Bad Request: %s'), $type), self::ACTION, 'type', $input['api_format']);
+
+            return false;
+        }
+
+        // a hidden object answers like one with no art
+        if (!ApiVisibility::isArtVisible($type, $object_id, $user)) {
+            http_response_code(404);
 
             return false;
         }

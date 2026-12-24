@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api6;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Api6;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\System\Session;
@@ -104,6 +105,13 @@ final class GetArt6Method
             return false;
         }
 
+        // a hidden object answers like one with no art
+        if (!ApiVisibility::isArtVisible($type, $object_id, $user)) {
+            http_response_code(404);
+
+            return false;
+        }
+
         $art = new Art($object_id, $type);
         if ($type == 'song') {
             if (!Art::has_db($object_id, $type)) {
@@ -116,6 +124,11 @@ final class GetArt6Method
             $object_id = (int) str_replace('smart_', '', (string) $object_id);
             $smartlist = new Search($object_id, 'song', $user);
             $listitems = $smartlist->get_items();
+            if (empty($listitems)) {
+                http_response_code(404);
+
+                return false;
+            }
             $item      = $listitems[array_rand($listitems)];
             $art       = new Art($item['object_id'], $item['object_type']->value);
             if (!Art::has_db($object_id, 'song')) {
@@ -125,6 +138,11 @@ final class GetArt6Method
         } elseif ($type == 'playlist' && !Art::has_db($object_id, $type)) {
             $playlist  = new Playlist($object_id);
             $listitems = $playlist->get_items();
+            if (empty($listitems)) {
+                http_response_code(404);
+
+                return false;
+            }
             $item      = $listitems[array_rand($listitems)];
             $song      = new Song($item['object_id']);
             $art       = new Art($song->album, 'album');

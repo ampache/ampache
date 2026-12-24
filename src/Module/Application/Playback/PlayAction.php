@@ -408,7 +408,8 @@ final class PlayAction implements ApplicationActionInterface
             $user_id = 0;
             $share   = new Share($share_id);
 
-            if (!$share->is_valid($secret, 'stream')) {
+            // a download needs the share's own download permission, not just the right to stream
+            if (!$share->is_valid($secret, ($is_download) ? 'download' : 'stream')) {
                 header('HTTP/1.1 403 Access Unauthorized');
 
                 return null;

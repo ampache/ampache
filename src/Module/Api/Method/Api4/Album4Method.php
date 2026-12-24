@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api4;
 
 use Ampache\Module\Api\Api4;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Json4_Data;
 use Ampache\Module\Api\Xml4_Data;
 use Ampache\Repository\Model\Album;
@@ -61,7 +62,7 @@ final class Album4Method
         }
         $uid   = (int) scrub_in((string) $input['filter']);
         $album = new Album($uid);
-        if ($album->isNew()) {
+        if ($album->isNew() || !ApiVisibility::isMediaVisible($album, $user)) {
             /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
             Api4::message('error', sprintf(T_('Not Found: %s'), $uid), '404', $input['api_format']);
 

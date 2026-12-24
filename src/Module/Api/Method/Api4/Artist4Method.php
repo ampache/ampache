@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api4;
 
 use Ampache\Module\Api\Api4;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Json4_Data;
 use Ampache\Module\Api\Xml4_Data;
 use Ampache\Repository\Model\User;
@@ -59,6 +60,12 @@ final class Artist4Method
             return false;
         }
         $uid     = scrub_in((string) $input['filter']);
+        if (!ApiVisibility::isArtistVisible((int) $uid, $user)) {
+            Api4::message('error', sprintf(T_('Not Found: %s'), $uid), '404', $input['api_format']);
+
+            return false;
+        }
+
         $include = [];
         if (array_key_exists('include', $input)) {
             if (!is_array($input['include'])) {

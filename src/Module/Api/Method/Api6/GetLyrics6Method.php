@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api6;
 
 use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Api6;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Plugin\PluginGetLyricsInterface;
@@ -67,7 +68,7 @@ final class GetLyrics6Method
         $object_id = (int) $input['filter'];
         $libitem   = new Song($object_id);
 
-        if ($libitem->isNew()) {
+        if ($libitem->isNew() || !ApiVisibility::isSongVisible($libitem, $user)) {
             Api6::error(ErrorCodeEnum::BAD_REQUEST, sprintf('Bad Request: %s', $object_id), self::ACTION, 'filter', $input['api_format']);
 
             return false;

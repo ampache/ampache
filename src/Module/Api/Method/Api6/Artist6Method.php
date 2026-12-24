@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api6;
 
 use Ampache\Module\Api\Api6;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Json6_Data;
 use Ampache\Module\Api\Xml6_Data;
@@ -63,7 +64,7 @@ final class Artist6Method
         }
         $object_id = (int) $input['filter'];
         $artist    = new Artist($object_id);
-        if ($artist->isNew()) {
+        if ($artist->isNew() || !ApiVisibility::isArtistVisible($artist->getId(), $user)) {
             /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
             Api6::error(ErrorCodeEnum::NOT_FOUND, sprintf('Not Found: %s', $object_id), self::ACTION, 'filter', $input['api_format']);
 
