@@ -108,7 +108,7 @@ final class SearchHandler implements SearchHandlerInterface
         $total      = $query['count'];
 
         $offset  = (int) ($input['offset'] ?? 0);
-        $count   = (int) ($input['count'] ?? 20);
+        $count   = SubsonicApiApplication::pageSize($input, 'count', 20);
         $results = array_slice($results, $offset, $count);
 
         $format = (string) ($input['f'] ?? 'xml');
