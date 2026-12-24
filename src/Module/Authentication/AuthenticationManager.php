@@ -143,8 +143,13 @@ final class AuthenticationManager implements AuthenticationManagerInterface
             'SELECT `apikey`, `subsonic_secret`, `username` FROM `user` WHERE `username` = ?',
             [$username]
         );
+        // an unknown user gets the answer of a user without a secret, so the reply does not reveal who has an account
+        $unsupported = [
+            'success' => false,
+            'type' => 'unsupported',
+        ];
         if (!is_array($row) || ($row['username'] ?? null) !== $username) {
-            return [];
+            return $unsupported;
         }
 
         // The dedicated Subsonic password is preferred; the api key remains accepted so clients configured before the
@@ -156,6 +161,11 @@ final class AuthenticationManager implements AuthenticationManagerInterface
 
         if (!empty($row['apikey'])) {
             $candidates[] = (string) $row['apikey'];
+        }
+
+        // nothing a token can be checked against, which the subsonic api reports apart from a wrong token
+        if ($candidates === []) {
+            return $unsupported;
         }
 
         foreach ($candidates as $candidate) {

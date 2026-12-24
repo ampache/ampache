@@ -408,7 +408,22 @@ final class SubsonicApiApplication implements ApiApplicationInterface
         if (!isset($user)) {
             // Check user authentication
             $auth = $this->authenticationManager->tokenLogin($userName, $token, $salt);
-            if ($auth === []) {
+            // a client retries with a password on 41, where 40 tells its user the password is wrong
+            if (($auth['type'] ?? '') === 'unsupported' && $password === '') {
+                $this->logger->warning(
+                    'Token authentication not supported for user [' . $userName . '] on the Subsonic API',
+                    [LegacyLogger::CONTEXT_TYPE => self::class]
+                );
+                ob_end_clean();
+                if ($subsonic_legacy) {
+                    $this->subsonicApi->error($query, Subsonic_Api::SSERROR_TOKENAUTHNOTSUPPORTED, $action);
+                } else {
+                    $this->openSubsonicApi->error($query, OpenSubsonic_Api::SSERROR_TOKENAUTHNOTSUPPORTED, $action);
+                }
+
+                return;
+            }
+            if (($auth['success'] ?? false) !== true) {
                 $auth = $this->authenticationManager->login($userName, $password, true);
             }
             $login = (bool) $auth['success'];
