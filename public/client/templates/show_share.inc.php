@@ -37,10 +37,10 @@ $web_path = AmpConfig::get_web_path('/client');
 require Ui::find_template('show_web_player.inc.php');
 
 if (empty($embed)) {
-    echo "<a href='" . $share->public_url . "'>" . T_('Shared by') . ' ' . $share->getUserName() . "</a><br />";
+    echo "<a href='" . scrub_out($share->public_url) . "'>" . T_('Shared by') . ' ' . $share->getUserName() . "</a><br />";
     if ($share->allow_download) {
-        echo "<a href=\"" . $web_path . "/share.php?action=download&id=" . $share->id . "&secret=" . $share->secret . "\" rel=\"nofollow\">" . Ui::get_material_symbol('download', T_('Download')) . "</a> ";
-        echo "<a href=\"" . $web_path . "/share.php?action=download&id=" . $share->id . "&secret=" . $share->secret . "\" rel=\"nofollow\">" . T_('Download') . "</a>";
+        echo "<a href=\"" . $web_path . "/share.php?action=download&id=" . $share->id . "&secret=" . rawurlencode((string) $share->secret) . "\" rel=\"nofollow\">" . Ui::get_material_symbol('download', T_('Download')) . "</a> ";
+        echo "<a href=\"" . $web_path . "/share.php?action=download&id=" . $share->id . "&secret=" . rawurlencode((string) $share->secret) . "\" rel=\"nofollow\">" . T_('Download') . "</a>";
     }
 }
 

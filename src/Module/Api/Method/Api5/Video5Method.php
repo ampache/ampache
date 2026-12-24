@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api5;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Api5;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Json5_Data;
 use Ampache\Module\Api\Xml5_Data;
@@ -64,7 +65,7 @@ final class Video5Method
         }
         $object_id = (int) $input['filter'];
         $video     = new Video($object_id);
-        if ($video->isNew()) {
+        if ($video->isNew() || !ApiVisibility::isMediaVisible($video, $user)) {
             /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
             Api5::error(ErrorCodeEnum::NOT_FOUND, sprintf(T_('Not Found: %s'), $object_id), self::ACTION, 'filter', $input['api_format']);
 

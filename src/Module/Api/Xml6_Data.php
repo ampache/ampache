@@ -113,14 +113,14 @@ class Xml6_Data
                 ? $album->original_year
                 : $album->year;
 
-            $string .= "<album id=\"" . $album->id . "\">\n\t<name><![CDATA[" . $album->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $album->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $album->name . "]]></basename>\n";
+            $string .= "<album id=\"" . $album->id . "\">\n\t<name>" . XmlCdata::wrap($album->get_fullname()) . "</name>\n\t<prefix>" . XmlCdata::wrap($album->prefix) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album->name) . "</basename>\n";
             if ($album->get_parent_fullname() != "") {
                 foreach ($album_artists as $album_artist) {
-                    $string .= "\t<artist id=\"" . $album_artist['id'] . "\"><name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</artist>\n";
+                    $string .= "\t<artist id=\"" . $album_artist['id'] . "\"><name>" . XmlCdata::wrap($album_artist['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($album_artist['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album_artist['basename']) . "</basename>\n</artist>\n";
                 }
             }
             foreach ($song_artists as $song_artist) {
-                $string .= "\t<songartist id=\"" . $song_artist['id'] . "\"><name><![CDATA[" . $song_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $song_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $song_artist['basename'] . "]]></basename>\n</songartist>\n";
+                $string .= "\t<songartist id=\"" . $song_artist['id'] . "\"><name>" . XmlCdata::wrap($song_artist['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($song_artist['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($song_artist['basename']) . "</basename>\n</songartist>\n";
             }
 
             // Handle includes
@@ -128,7 +128,7 @@ class Xml6_Data
 
             // Build the Art URL, include session
             $art_url = Art::url($album->id, 'album', $auth);
-            $string .= "\t<time>" . $album->time . "</time>\n\t<year>" . $year . "</year>\n\t<tracks>" . $songs . "</tracks>\n\t<songcount>" . $album->song_count . "</songcount>\n\t<diskcount>" . $album->disk_count . "</diskcount>\n\t<type>" . $album->release_type . "</type>\n" . self::_genre_string($album->get_tags()) . "\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($album->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid><![CDATA[" . $album->mbid . "]]></mbid>\n\t<mbid_group><![CDATA[" . $album->mbid_group . "]]></mbid_group>\n\t<addition_time>" . (int) $album->addition_time . "</addition_time>\n\t<playcount>" . $album->total_count . "</playcount>\n\t<skipcount>" . $album->total_skip . "</skipcount>\n\t<original_year>" . (int) $album->original_year . "</original_year>\n\t<release_status><![CDATA[" . $album->release_status . "]]></release_status>\n\t<barcode><![CDATA[" . $album->barcode . "]]></barcode>\n\t<catalog_number><![CDATA[" . $album->catalog_number . "]]></catalog_number>\n\t<version><![CDATA[" . $album->version . "]]></version>\n</album>\n";
+            $string .= "\t<time>" . $album->time . "</time>\n\t<year>" . $year . "</year>\n\t<tracks>" . $songs . "</tracks>\n\t<songcount>" . $album->song_count . "</songcount>\n\t<diskcount>" . $album->disk_count . "</diskcount>\n\t<type>" . $album->release_type . "</type>\n" . self::_genre_string($album->get_tags()) . "\t<art>" . XmlCdata::wrap($art_url) . "</art>\n\t<has_art>" . ($album->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid>" . XmlCdata::wrap($album->mbid) . "</mbid>\n\t<mbid_group>" . XmlCdata::wrap($album->mbid_group) . "</mbid_group>\n\t<addition_time>" . (int) $album->addition_time . "</addition_time>\n\t<playcount>" . $album->total_count . "</playcount>\n\t<skipcount>" . $album->total_skip . "</skipcount>\n\t<original_year>" . (int) $album->original_year . "</original_year>\n\t<release_status>" . XmlCdata::wrap($album->release_status) . "</release_status>\n\t<barcode>" . XmlCdata::wrap($album->barcode) . "</barcode>\n\t<catalog_number>" . XmlCdata::wrap($album->catalog_number) . "</catalog_number>\n\t<version>" . XmlCdata::wrap($album->version) . "</version>\n</album>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -172,7 +172,7 @@ class Xml6_Data
             $albums = (in_array("albums", $include)) ? self::albums(self::getAlbumRepository()->getAlbumByArtist($artist->id), [], $user, $auth, false) : '';
             $songs  = (in_array("songs", $include)) ? self::songs(self::getSongRepository()->getByArtist($artist->id), $user, $auth, false) : '';
 
-            $string .= "<artist id=\"" . $artist->id . "\">\n\t<name><![CDATA[" . $artist->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $artist->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $artist->name . "]]></basename>\n" . $tag_string . "\t<albums>" . $albums . "</albums>\n\t<albumcount>" . $artist->album_count . "</albumcount>\n\t<songs>" . $songs . "</songs>\n\t<songcount>" . $artist->song_count . "</songcount>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($artist->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid><![CDATA[" . $artist->mbid . "]]></mbid>\n\t<summary><![CDATA[" . $artist->summary . "]]></summary>\n\t<time><![CDATA[" . $artist->time . "]]></time>\n\t<yearformed>" . (int) $artist->yearformed . "</yearformed>\n\t<placeformed><![CDATA[" . $artist->placeformed . "]]></placeformed>\n\t<addition_time>" . (int) $artist->addition_time . "</addition_time>\n\t<last_update>" . (int) $artist->last_update . "</last_update>\n\t<playcount>" . $artist->total_count . "</playcount>\n\t<skipcount>" . $artist->total_skip . "</skipcount>\n</artist>\n";
+            $string .= "<artist id=\"" . $artist->id . "\">\n\t<name>" . XmlCdata::wrap($artist->get_fullname()) . "</name>\n\t<prefix>" . XmlCdata::wrap($artist->prefix) . "</prefix>\n\t<basename>" . XmlCdata::wrap($artist->name) . "</basename>\n" . $tag_string . "\t<albums>" . $albums . "</albums>\n\t<albumcount>" . $artist->album_count . "</albumcount>\n\t<songs>" . $songs . "</songs>\n\t<songcount>" . $artist->song_count . "</songcount>\n\t<art>" . XmlCdata::wrap($art_url) . "</art>\n\t<has_art>" . ($artist->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<mbid>" . XmlCdata::wrap($artist->mbid) . "</mbid>\n\t<summary>" . XmlCdata::wrap($artist->summary) . "</summary>\n\t<time>" . XmlCdata::wrap($artist->time) . "</time>\n\t<yearformed>" . (int) $artist->yearformed . "</yearformed>\n\t<placeformed>" . XmlCdata::wrap($artist->placeformed) . "</placeformed>\n\t<addition_time>" . (int) $artist->addition_time . "</addition_time>\n\t<last_update>" . (int) $artist->last_update . "</last_update>\n\t<playcount>" . $artist->total_count . "</playcount>\n\t<skipcount>" . $artist->total_skip . "</skipcount>\n</artist>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -200,7 +200,7 @@ class Xml6_Data
                 continue;
             }
 
-            $string .= "<bookmark id=\"$bookmark_id\">\n\t<user><![CDATA[" . $bookmark->getUserName() . "]]></user>\n\t<object_type><![CDATA[" . $bookmark->object_type . "]]></object_type>\n\t<object_id>" . $bookmark->object_id . "</object_id>\n\t<position>" . $bookmark->position . "</position>\n\t<client><![CDATA[" . $bookmark->comment . "]]></client>\n\t<creation_date>" . $bookmark->creation_date . "</creation_date>\n\t<update_date><![CDATA[" . $bookmark->update_date . "]]></update_date>\n";
+            $string .= "<bookmark id=\"$bookmark_id\">\n\t<user>" . XmlCdata::wrap($bookmark->getUserName()) . "</user>\n\t<object_type>" . XmlCdata::wrap($bookmark->object_type) . "</object_type>\n\t<object_id>" . $bookmark->object_id . "</object_id>\n\t<position>" . $bookmark->position . "</position>\n\t<client>" . XmlCdata::wrap($bookmark->comment) . "</client>\n\t<creation_date>" . $bookmark->creation_date . "</creation_date>\n\t<update_date>" . XmlCdata::wrap($bookmark->update_date) . "</update_date>\n";
             $user = User::get_from_username($bookmark->getUserName());
             if (
                 $include
@@ -250,9 +250,9 @@ class Xml6_Data
             $prefix   = $trimmed['prefix'];
             $basename = $trimmed['string'];
             $string .= "<browse id=\"" . $object['id'] . "\">\n"
-                . "\t<name><![CDATA[" . $object['name'] . "]]></name>\n"
-                . "\t<prefix><![CDATA[" . $prefix . "]]></prefix>\n"
-                . "\t<basename><![CDATA[" . $basename . "]]></basename>\n</browse>\n";
+                . "\t<name>" . XmlCdata::wrap($object['name']) . "</name>\n"
+                . "\t<prefix>" . XmlCdata::wrap($prefix) . "</prefix>\n"
+                . "\t<basename>" . XmlCdata::wrap($basename) . "</basename>\n</browse>\n";
         }
 
         return Api::output_xml($string);
@@ -279,7 +279,7 @@ class Xml6_Data
             if ($catalog === null) {
                 break;
             }
-            $string .= "<catalog id=\"$catalog_id\">\n\t<name><![CDATA[" . $catalog->name . "]]></name>\n\t<type><![CDATA[" . $catalog->catalog_type . "]]></type>\n\t<gather_types><![CDATA[" . $catalog->gather_types . "]]></gather_types>\n\t<enabled>" . $catalog->enabled . "</enabled>\n\t<last_add>" . $catalog->last_add . "</last_add>\n\t<last_clean>" . $catalog->last_clean . "</last_clean>\n\t<last_update>" . $catalog->last_update . "</last_update>\n\t<path><![CDATA[" . $catalog->get_f_info() . "]]></path>\n\t<rename_pattern><![CDATA[" . $catalog->rename_pattern . "]]></rename_pattern>\n\t<sort_pattern><![CDATA[" . $catalog->sort_pattern . "]]></sort_pattern>\n</catalog>\n";
+            $string .= "<catalog id=\"$catalog_id\">\n\t<name>" . XmlCdata::wrap($catalog->name) . "</name>\n\t<type>" . XmlCdata::wrap($catalog->catalog_type) . "</type>\n\t<gather_types>" . XmlCdata::wrap($catalog->gather_types) . "</gather_types>\n\t<enabled>" . $catalog->enabled . "</enabled>\n\t<last_add>" . $catalog->last_add . "</last_add>\n\t<last_clean>" . $catalog->last_clean . "</last_clean>\n\t<last_update>" . $catalog->last_update . "</last_update>\n\t<path>" . XmlCdata::wrap($catalog->get_f_info()) . "</path>\n\t<rename_pattern>" . XmlCdata::wrap($catalog->rename_pattern) . "</rename_pattern>\n\t<sort_pattern>" . XmlCdata::wrap($catalog->sort_pattern) . "</sort_pattern>\n</catalog>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -319,18 +319,18 @@ class Xml6_Data
                 case 'song':
                     if (isset($row['album']) && isset($row['artist']) && isset($row['update_time'])) {
                         // id, addition_time, delete_time, title, file, `catalog`, total_count, total_skip, update_time, album, artist
-                        $string .= "<deleted_song id=\"" . $row['id'] . "\">\n\t<addition_time>" . $row['addition_time'] . "</addition_time>\n\t<delete_time>" . $row['delete_time'] . "</delete_time>\n\t<title><![CDATA[" . $row['title'] . "]]></title>\n\t<file><![CDATA[" . $row['file'] . "]]></file>\n\t<catalog>" . $row['catalog'] . "</catalog>\n\t<total_count>" . $row['total_count'] . "</total_count>\n\t<total_skip>" . $row['total_skip'] . "</total_skip>\n\t<update_time>" . $row['update_time'] . "</update_time>\n\t<album>" . $row['album'] . "</album>\n\t<artist>" . $row['artist'] . "</artist>\n</deleted_song>\n";
+                        $string .= "<deleted_song id=\"" . $row['id'] . "\">\n\t<addition_time>" . $row['addition_time'] . "</addition_time>\n\t<delete_time>" . $row['delete_time'] . "</delete_time>\n\t<title>" . XmlCdata::wrap($row['title']) . "</title>\n\t<file>" . XmlCdata::wrap($row['file']) . "</file>\n\t<catalog>" . $row['catalog'] . "</catalog>\n\t<total_count>" . $row['total_count'] . "</total_count>\n\t<total_skip>" . $row['total_skip'] . "</total_skip>\n\t<update_time>" . $row['update_time'] . "</update_time>\n\t<album>" . $row['album'] . "</album>\n\t<artist>" . $row['artist'] . "</artist>\n</deleted_song>\n";
                     }
                     break;
                 case 'podcast_episode':
                     if (isset($row['podcast'])) {
                         // id, addition_time, delete_time, title, file, `catalog`, total_count, total_skip, podcast
-                        $string .= "\t<deleted_podcast_episode id=\"" . $row['id'] . "\">\n\t<addition_time>" . $row['addition_time'] . "</addition_time>\n\t<delete_time>" . $row['delete_time'] . "</delete_time>\n\t<title><![CDATA[" . $row['title'] . "]]></title>\n\t<file><![CDATA[" . $row['file'] . "]]></file>\n\t<catalog>" . $row['catalog'] . "</catalog>\n\t<total_count>" . $row['total_count'] . "</total_count>\n\t<total_skip>" . $row['total_skip'] . "</total_skip>\n\t<podcast>" . $row['podcast'] . "</podcast>\n\t</deleted_podcast_episode>\n";
+                        $string .= "\t<deleted_podcast_episode id=\"" . $row['id'] . "\">\n\t<addition_time>" . $row['addition_time'] . "</addition_time>\n\t<delete_time>" . $row['delete_time'] . "</delete_time>\n\t<title>" . XmlCdata::wrap($row['title']) . "</title>\n\t<file>" . XmlCdata::wrap($row['file']) . "</file>\n\t<catalog>" . $row['catalog'] . "</catalog>\n\t<total_count>" . $row['total_count'] . "</total_count>\n\t<total_skip>" . $row['total_skip'] . "</total_skip>\n\t<podcast>" . $row['podcast'] . "</podcast>\n\t</deleted_podcast_episode>\n";
                     }
                     break;
                 case 'video':
                     // id, addition_time, delete_time, title, file, catalog, total_count, total_skip
-                    $string .= "<deleted_video id=\"" . $row['id'] . "\">\n\t<addition_time>" . $row['addition_time'] . "</addition_time>\n\t<delete_time>" . $row['delete_time'] . "</delete_time>\n\t<title><![CDATA[" . $row['title'] . "]]></title>\n\t<file><![CDATA[" . $row['file'] . "]]></file>\n\t<catalog>" . $row['catalog'] . "</catalog>\n\t<total_count>" . $row['total_count'] . "</total_count>\n\t<total_skip>" . $row['total_skip'] . "</total_skip>\n</deleted_video>\n";
+                    $string .= "<deleted_video id=\"" . $row['id'] . "\">\n\t<addition_time>" . $row['addition_time'] . "</addition_time>\n\t<delete_time>" . $row['delete_time'] . "</delete_time>\n\t<title>" . XmlCdata::wrap($row['title']) . "</title>\n\t<file>" . XmlCdata::wrap($row['file']) . "</file>\n\t<catalog>" . $row['catalog'] . "</catalog>\n\t<total_count>" . $row['total_count'] . "</total_count>\n\t<total_skip>" . $row['total_skip'] . "</total_skip>\n</deleted_video>\n";
             }
         }
 
@@ -377,11 +377,11 @@ class Xml6_Data
             $songBitrate = $song->bitrate;
             $play_url    = $song->play_url('', 'api', false, $user->id, $user->streamtoken);
 
-            $string .= "<song id=\"" . $song->id . "\">\n\t<name><![CDATA[" . $song->get_fullname() . "]]></name>\n\t<title><![CDATA[" . $song->get_fullname() . "]]></title>\n"
-                . "\t<artist id=\"" . $song->artist . "\"><name><![CDATA[" . $song_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $song_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $song_artist['basename'] . "]]></basename>\n</artist>\n"
-                . "\t<album id=\"" . $song->album . "\"><name><![CDATA[" . $song_album['name'] . "]]></name>\n\t<prefix><![CDATA[" . $song_album['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $song_album['basename'] . "]]></basename>\n</album>\n"
-                . "\t<genre id=\"" . ($tag->id ?: '') . "\"><name><![CDATA[" . ($tag->name ?: '') . "]]></name></genre>\n";
-            $string .= $tag_string . "\t<track>" . $song->track . "</track>\n\t<time><![CDATA[" . $song->time . "]]></time>\n\t<format>" . $songType . "</format>\n\t<bitrate>" . $songBitrate . "</bitrate>\n\t<mime><![CDATA[" . $songMime . "]]></mime>\n\t<url><![CDATA[" . $play_url . "]]></url>\n\t<size>" . $song->size . "</size>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($song->has_art() ? 1 : 0) . "</has_art>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n<playcount>" . $song->total_count . "</playcount>\n\t<vote>" . $democratic->get_vote($data['track_id']) . "</vote>\n</song>\n";
+            $string .= "<song id=\"" . $song->id . "\">\n\t<name>" . XmlCdata::wrap($song->get_fullname()) . "</name>\n\t<title>" . XmlCdata::wrap($song->get_fullname()) . "</title>\n"
+                . "\t<artist id=\"" . $song->artist . "\"><name>" . XmlCdata::wrap($song_artist['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($song_artist['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($song_artist['basename']) . "</basename>\n</artist>\n"
+                . "\t<album id=\"" . $song->album . "\"><name>" . XmlCdata::wrap($song_album['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($song_album['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($song_album['basename']) . "</basename>\n</album>\n"
+                . "\t<genre id=\"" . ($tag->id ?: '') . "\"><name>" . XmlCdata::wrap(($tag->name ?: '')) . "</name></genre>\n";
+            $string .= $tag_string . "\t<track>" . $song->track . "</track>\n\t<time>" . XmlCdata::wrap($song->time) . "</time>\n\t<format>" . $songType . "</format>\n\t<bitrate>" . $songBitrate . "</bitrate>\n\t<mime>" . XmlCdata::wrap($songMime) . "</mime>\n\t<url>" . XmlCdata::wrap($play_url) . "</url>\n\t<size>" . $song->size . "</size>\n\t<art>" . XmlCdata::wrap($art_url) . "</art>\n\t<has_art>" . ($song->has_art() ? 1 : 0) . "</has_art>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n<playcount>" . $song->total_count . "</playcount>\n\t<vote>" . $democratic->get_vote($data['track_id']) . "</vote>\n</song>\n";
         }
 
         return Api::output_xml($string);
@@ -405,7 +405,7 @@ class Xml6_Data
      */
     public static function error(int|string $code, string $string, string $action, string $type): string
     {
-        $xml_string = "\t<error errorCode=\"$code\">\n\t\t<errorAction><![CDATA[" . $action . "]]></errorAction>\n\t\t<errorType><![CDATA[" . $type . "]]></errorType>\n\t\t<errorMessage><![CDATA[" . $string . "]]></errorMessage>\n\t</error>";
+        $xml_string = "\t<error errorCode=\"$code\">\n\t\t<errorAction>" . XmlCdata::wrap($action) . "</errorAction>\n\t\t<errorType>" . XmlCdata::wrap($type) . "</errorType>\n\t\t<errorMessage>" . XmlCdata::wrap($string) . "</errorMessage>\n\t</error>";
 
         return Api::output_xml($xml_string);
     }
@@ -434,9 +434,9 @@ class Xml6_Data
             $merged = $tag->get_merged_tags();
             $merge  = '';
             foreach ($merged as $mergedTag) {
-                $merge .= "<merge id=\"" . $mergedTag['id'] . "\"><![CDATA[" . $mergedTag['name'] . "]]></merge>";
+                $merge .= "<merge id=\"" . $mergedTag['id'] . "\">" . XmlCdata::wrap($mergedTag['name']) . "</merge>";
             }
-            $string .= "<genre id=\"$tag_id\">\n\t<name><![CDATA[" . $tag->name . "]]></name>\n\t<albums>" . $tag->album . "</albums>\n\t<artists>" . $tag->artist . "</artists>\n\t<songs>" . $tag->song . "</songs>\n\t<videos>" . $tag->video . "</videos>\n\t<playlists>0</playlists>\n\t<live_streams>0</live_streams><is_hidden>" . $tag->is_hidden . "</is_hidden>";
+            $string .= "<genre id=\"$tag_id\">\n\t<name>" . XmlCdata::wrap($tag->name) . "</name>\n\t<albums>" . $tag->album . "</albums>\n\t<artists>" . $tag->artist . "</artists>\n\t<songs>" . $tag->song . "</songs>\n\t<videos>" . $tag->video . "</videos>\n\t<playlists>0</playlists>\n\t<live_streams>0</live_streams><is_hidden>" . $tag->is_hidden . "</is_hidden>";
 
             $string .= (empty($merge))
                 ? '<merge/>'
@@ -623,7 +623,7 @@ class Xml6_Data
                             continue;
                         }
                         $albums = self::getAlbumRepository()->getAlbumByArtist((int) $object_id);
-                        $string .= "<artist id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $artist->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $artist->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $artist->name . "]]></basename>\n";
+                        $string .= "<artist id=\"" . $object_id . "\">\n\t<name>" . XmlCdata::wrap($artist->get_fullname()) . "</name>\n\t<prefix>" . XmlCdata::wrap($artist->prefix) . "</prefix>\n\t<basename>" . XmlCdata::wrap($artist->name) . "</basename>\n";
                         foreach ($albums as $album_id) {
                             if ($album_id > 0) {
                                 $album = new Album($album_id);
@@ -631,7 +631,7 @@ class Xml6_Data
                                     continue;
                                 }
 
-                                $string .= "\t<album id=\"" . $album_id . "\">\t<name><![CDATA[" . $album->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $album->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $album->name . "]]></basename>\n\t</album>\n";
+                                $string .= "\t<album id=\"" . $album_id . "\">\t<name>" . XmlCdata::wrap($album->get_fullname()) . "</name>\n\t<prefix>" . XmlCdata::wrap($album->prefix) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album->name) . "</basename>\n\t</album>\n";
                             }
                         }
                         $string .= "</artist>\n";
@@ -648,7 +648,7 @@ class Xml6_Data
                             continue;
                         }
 
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $album->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $album->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $album->name . "]]></basename>\n";
+                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name>" . XmlCdata::wrap($album->get_fullname()) . "</name>\n\t<prefix>" . XmlCdata::wrap($album->prefix) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album->name) . "</basename>\n";
                         if ($album->get_parent_fullname() != "") {
                             $album_artist = [
                                 "id" => $album->findAlbumArtist(),
@@ -656,7 +656,7 @@ class Xml6_Data
                                 "prefix" => $album->artist_prefix,
                                 "basename" => $album->artist_name
                             ];
-                            $string .= "\t<artist id=\"" . $album_artist['id'] . "\">\t<name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</artist>\n";
+                            $string .= "\t<artist id=\"" . $album_artist['id'] . "\">\t<name>" . XmlCdata::wrap($album_artist['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($album_artist['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album_artist['basename']) . "</basename>\n</artist>\n";
                         }
                         $string .= "</$object_type>\n";
                     }
@@ -671,16 +671,16 @@ class Xml6_Data
 
                     $song_album  = self::getAlbumRepository()->getNames($song->album);
                     $song_artist = Artist::get_name_array_by_id($song->artist);
-                    $string .= "<$object_type id=\"" . $object_id . "\">\n\t<title><![CDATA[" . $song->get_fullname() . "]]></title>\n\t<name><![CDATA[" . $song->get_fullname() . "]]></name>\n"
-                        . "\t<artist id=\"" . $song->artist . "\"><name><![CDATA[" . $song_artist['name'] . "]]></name><prefix><![CDATA[" . $song_artist['prefix'] . "]]></prefix><basename><![CDATA[" . $song_artist['basename'] . "]]></basename></artist>\n"
-                        . "\t<album id=\"" . $song->album . "\"><name><![CDATA[" . $song_album['name'] . "]]></name>\n\t<prefix><![CDATA[" . $song_album['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $song_album['basename'] . "]]></basename>\n</album>\n";
+                    $string .= "<$object_type id=\"" . $object_id . "\">\n\t<title>" . XmlCdata::wrap($song->get_fullname()) . "</title>\n\t<name>" . XmlCdata::wrap($song->get_fullname()) . "</name>\n"
+                        . "\t<artist id=\"" . $song->artist . "\"><name>" . XmlCdata::wrap($song_artist['name']) . "</name><prefix>" . XmlCdata::wrap($song_artist['prefix']) . "</prefix><basename>" . XmlCdata::wrap($song_artist['basename']) . "</basename></artist>\n"
+                        . "\t<album id=\"" . $song->album . "\"><name>" . XmlCdata::wrap($song_album['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($song_album['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($song_album['basename']) . "</basename>\n</album>\n";
                     if ($song->get_album_artist_fullname() != "") {
                         $album_artist = ($song->artist !== $song->albumartist)
                             ? Artist::get_name_array_by_id($song->albumartist)
                             : $song_artist;
-                        $string .= "\t<albumartist id=\"" . $song->albumartist . "\"><name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</albumartist>\n";
+                        $string .= "\t<albumartist id=\"" . $song->albumartist . "\"><name>" . XmlCdata::wrap($album_artist['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($album_artist['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album_artist['basename']) . "</basename>\n</albumartist>\n";
                     }
-                    $string .= "\t<disk><![CDATA[" . $song->disk . "]]></disk>\n\t<track>" . $song->track . "</track>\n</$object_type>\n";
+                    $string .= "\t<disk>" . XmlCdata::wrap($song->disk) . "</disk>\n\t<track>" . $song->track . "</track>\n</$object_type>\n";
                 }
                 break;
             case 'playlist':
@@ -700,7 +700,7 @@ class Xml6_Data
                     $playlist_user = $playlist->username;
 
                     $songs = ($include) ? $playlist->get_items() : [];
-                    $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $playlist_name . "]]></name>\n\t<items>" . (int) $playitem_total . "</items>\n\t<owner><![CDATA[" . $playlist_user . "]]></owner>\n\t<type><![CDATA[" . $playlist->type . "]]></type>\n";
+                    $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name>" . XmlCdata::wrap($playlist_name) . "</name>\n\t<items>" . (int) $playitem_total . "</items>\n\t<owner>" . XmlCdata::wrap($playlist_user) . "</owner>\n\t<type>" . XmlCdata::wrap($playlist->type) . "</type>\n";
                     foreach ($songs as $song_id) {
                         if ($song_id['object_type'] === LibraryItemEnum::SONG) {
                             $string .= "\t\t<playlisttrack id=\"" . $song_id['object_id'] . "\">" . $song_id['track'] . "</playlisttrack>\n";
@@ -717,7 +717,7 @@ class Xml6_Data
                     $podcast = self::getPodcastRepository()->findById((int) $object_id);
 
                     if ($podcast !== null) {
-                        $string .= "<podcast id=\"$object_id\">\n\t<name><![CDATA[" . $podcast->get_fullname() . "]]></name>\n\t<description><![CDATA[" . $podcast->get_description() . "]]></description>\n\t<language><![CDATA[" . scrub_out($podcast->getLanguage()) . "]]></language>\n\t<copyright><![CDATA[" . scrub_out($podcast->getCopyright()) . "]]></copyright>\n\t<feed_url><![CDATA[" . $podcast->getFeedUrl() . "]]></feed_url>\n\t<generator><![CDATA[" . scrub_out($podcast->getGenerator()) . "]]></generator>\n\t<website><![CDATA[" . scrub_out($podcast->getWebsite()) . "]]></website>\n\t<build_date><![CDATA[" . $podcast->getLastBuildDate()->format(DATE_ATOM) . "]]></build_date>\n\t<sync_date><![CDATA[" . $podcast->getLastSyncDate()->format(DATE_ATOM) . "]]></sync_date>\n\t<public_url><![CDATA[" . $podcast->get_link() . "]]></public_url>\n";
+                        $string .= "<podcast id=\"$object_id\">\n\t<name>" . XmlCdata::wrap($podcast->get_fullname()) . "</name>\n\t<description>" . XmlCdata::wrap($podcast->get_description()) . "</description>\n\t<language>" . XmlCdata::wrap(scrub_out($podcast->getLanguage())) . "</language>\n\t<copyright>" . XmlCdata::wrap(scrub_out($podcast->getCopyright())) . "</copyright>\n\t<feed_url>" . XmlCdata::wrap($podcast->getFeedUrl()) . "</feed_url>\n\t<generator>" . XmlCdata::wrap(scrub_out($podcast->getGenerator())) . "</generator>\n\t<website>" . XmlCdata::wrap(scrub_out($podcast->getWebsite())) . "</website>\n\t<build_date>" . XmlCdata::wrap($podcast->getLastBuildDate()->format(DATE_ATOM)) . "</build_date>\n\t<sync_date>" . XmlCdata::wrap($podcast->getLastSyncDate()->format(DATE_ATOM)) . "</sync_date>\n\t<public_url>" . XmlCdata::wrap($podcast->get_link()) . "</public_url>\n";
                         if ($include) {
                             $episodes = $podcast->getEpisodeIds();
                             foreach ($episodes as $episode_id) {
@@ -764,7 +764,7 @@ class Xml6_Data
                 continue;
             }
 
-            $string .= "<label id=\"$label_id\">\n\t<name><![CDATA[" . $label->get_fullname() . "]]></name>\n\t<artists><![CDATA[" . $label->get_artist_count() . "]]></artists>\n\t<summary><![CDATA[" . $label->summary . "]]></summary>\n\t<external_link><![CDATA[" . $label->get_link() . "]]></external_link>\n\t<address><![CDATA[" . $label->address . "]]></address>\n\t<category><![CDATA[" . $label->category . "]]></category>\n\t<email><![CDATA[" . $label->email . "]]></email>\n\t<website><![CDATA[" . $label->website . "]]></website>\n\t<user><![CDATA[" . $label->user . "]]></user>\n\t<creation_date>" . (int) $label->creation_date . "</creation_date>\n\t<mbid><![CDATA[" . $label->mbid . "]]></mbid>\n\t<country><![CDATA[" . $label->country . "]]></country>\n\t<active>" . ((bool) $label->active ? 1 : 0) . "</active>\n\t<art><![CDATA[" . Art::url((int) $label_id, 'label', $auth) . "]]></art>\n\t<has_art>" . ($label->has_art() ? 1 : 0) . "</has_art>\n</label>\n";
+            $string .= "<label id=\"$label_id\">\n\t<name>" . XmlCdata::wrap($label->get_fullname()) . "</name>\n\t<artists>" . XmlCdata::wrap($label->get_artist_count()) . "</artists>\n\t<summary>" . XmlCdata::wrap($label->summary) . "</summary>\n\t<external_link>" . XmlCdata::wrap($label->get_link()) . "</external_link>\n\t<address>" . XmlCdata::wrap($label->address) . "</address>\n\t<category>" . XmlCdata::wrap($label->category) . "</category>\n\t<email>" . XmlCdata::wrap($label->email) . "</email>\n\t<website>" . XmlCdata::wrap($label->website) . "</website>\n\t<user>" . XmlCdata::wrap($label->user) . "</user>\n\t<creation_date>" . (int) $label->creation_date . "</creation_date>\n\t<mbid>" . XmlCdata::wrap($label->mbid) . "</mbid>\n\t<country>" . XmlCdata::wrap($label->country) . "</country>\n\t<active>" . ((bool) $label->active ? 1 : 0) . "</active>\n\t<art>" . XmlCdata::wrap(Art::url((int) $label_id, 'label', $auth)) . "</art>\n\t<has_art>" . ($label->has_art() ? 1 : 0) . "</has_art>\n</label>\n";
         }
 
         return Api::output_xml($string);
@@ -790,7 +790,7 @@ class Xml6_Data
         foreach ($objects as $license_id) {
             $license = $licenseRepository->findById((int) $license_id);
             if ($license !== null) {
-                $string .= "<license id=\"$license_id\">\n\t<name><![CDATA[" . $license->getName() . "]]></name>\n\t<description><![CDATA[" . $license->getDescription() . "]]></description>\n\t<external_link><![CDATA[" . $license->getExternalLink() . "]]></external_link>\n</license>\n";
+                $string .= "<license id=\"$license_id\">\n\t<name>" . XmlCdata::wrap($license->getName()) . "</name>\n\t<description>" . XmlCdata::wrap($license->getDescription()) . "</description>\n\t<external_link>" . XmlCdata::wrap($license->getExternalLink()) . "</external_link>\n</license>\n";
             }
         }
 
@@ -818,9 +818,9 @@ class Xml6_Data
             $prefix   = $trimmed['prefix'] ?? null;
             $basename = $trimmed['string'];
             $string .= "<list id=\"" . $object['id'] . "\">\n"
-                . "\t<name><![CDATA[" . $object['name'] . "]]></name>\n"
-                . "\t<prefix><![CDATA[" . $prefix . "]]></prefix>\n"
-                . "\t<basename><![CDATA[" . $basename . "]]></basename>\n</list>\n";
+                . "\t<name>" . XmlCdata::wrap($object['name']) . "</name>\n"
+                . "\t<prefix>" . XmlCdata::wrap($prefix) . "</prefix>\n"
+                . "\t<basename>" . XmlCdata::wrap($basename) . "</basename>\n</list>\n";
         }
 
         return Api::output_xml($string);
@@ -847,7 +847,7 @@ class Xml6_Data
                 continue;
             }
 
-            $string .= "<live_stream id=\"" . $live_stream_id . "\">\n\t<name><![CDATA[" . $live_stream->get_fullname() . "]]></name>\n\t<url><![CDATA[" . $live_stream->url . "]]></url>\n\t<codec><![CDATA[" . $live_stream->codec . "]]></codec>\n\t<catalog>" . $live_stream->catalog . "</catalog>\n\t<site_url><![CDATA[" . $live_stream->site_url . "]]></site_url>\n\t<art><![CDATA[" . Art::url((int) $live_stream_id, 'live_stream', $auth) . "]]></art>\n\t<has_art>" . ($live_stream->has_art() ? 1 : 0) . "</has_art>\n</live_stream>\n";
+            $string .= "<live_stream id=\"" . $live_stream_id . "\">\n\t<name>" . XmlCdata::wrap($live_stream->get_fullname()) . "</name>\n\t<url>" . XmlCdata::wrap($live_stream->url) . "</url>\n\t<codec>" . XmlCdata::wrap($live_stream->codec) . "</codec>\n\t<catalog>" . $live_stream->catalog . "</catalog>\n\t<site_url>" . XmlCdata::wrap($live_stream->site_url) . "</site_url>\n\t<art>" . XmlCdata::wrap(Art::url((int) $live_stream_id, 'live_stream', $auth)) . "</art>\n\t<has_art>" . ($live_stream->has_art() ? 1 : 0) . "</has_art>\n</live_stream>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -875,7 +875,7 @@ class Xml6_Data
                 continue;
             }
             $media = $now_playing['media'];
-            $string .= "\t<now_playing id=\"" . $media->getId() . "\">\n" . "\t\t<type><![CDATA[" . $media->getMediaType()->value . "]]></type>\n" . "\t\t<client><![CDATA[" . $now_playing['agent'] . "]]></client>\n" . "\t\t<expire>" . (int) $now_playing['expire'] . "</expire>\n" . "\t\t<user id=\"" . $user->getId() . "\">\n\t\t\t<username><![CDATA[" . $user->getUsername() . "]]></username>\n\t\t</user>\n" . "\t</now_playing>\n";
+            $string .= "\t<now_playing id=\"" . $media->getId() . "\">\n" . "\t\t<type>" . XmlCdata::wrap($media->getMediaType()->value) . "</type>\n" . "\t\t<client>" . XmlCdata::wrap($now_playing['agent']) . "</client>\n" . "\t\t<expire>" . (int) $now_playing['expire'] . "</expire>\n" . "\t\t<user id=\"" . $user->getId() . "\">\n\t\t\t<username>" . XmlCdata::wrap($user->getUsername()) . "</username>\n\t\t</user>\n" . "\t</now_playing>\n";
         }
 
         return Api::output_xml($string);
@@ -956,7 +956,7 @@ class Xml6_Data
             $has_collaborate = $has_access ?: $playlist->has_collaborate($user);
 
             // Build this element
-            $string .= "<playlist id=\"" . $playlist_id . "\">\n\t<name><![CDATA[" . $playlist_name . "]]></name>\n\t<owner><![CDATA[" . $playlist_username . "]]></owner>\n\t<user id=\"" . $playlist_user . "\">\n\t\t<username><![CDATA[" . $playlist_username . "]]></username>\n\t</user>\n\t<items>" . $items . "</items>\n\t<type>" . $playlist_type . "</type>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_access>" . (($has_access) ? 1 : 0) . "</has_access>\n\t<has_collaborate>" . (($has_collaborate) ? 1 : 0) . "</has_collaborate>\n\t<has_art>" . ($playlist->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<md5>" . $md5 . "</md5>\n\t<creation_date>" . $playlist->date . "</creation_date>\n\t<last_update>" . $last_update . "</last_update>\n\t<time>" . ($duration ?: $last_duration) . "</time>\n</playlist>\n";
+            $string .= "<playlist id=\"" . $playlist_id . "\">\n\t<name>" . XmlCdata::wrap($playlist_name) . "</name>\n\t<owner>" . XmlCdata::wrap($playlist_username) . "</owner>\n\t<user id=\"" . $playlist_user . "\">\n\t\t<username>" . XmlCdata::wrap($playlist_username) . "</username>\n\t</user>\n\t<items>" . $items . "</items>\n\t<type>" . $playlist_type . "</type>\n\t<art>" . XmlCdata::wrap($art_url) . "</art>\n\t<has_access>" . (($has_access) ? 1 : 0) . "</has_access>\n\t<has_collaborate>" . (($has_collaborate) ? 1 : 0) . "</has_collaborate>\n\t<has_art>" . ($playlist->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<md5>" . $md5 . "</md5>\n\t<creation_date>" . $playlist->date . "</creation_date>\n\t<last_update>" . $last_update . "</last_update>\n\t<time>" . ($duration ?: $last_duration) . "</time>\n</playlist>\n";
         }
 
         return Api::output_xml($string);
@@ -988,7 +988,7 @@ class Xml6_Data
             $user_rating = $rating->get_user_rating($user->getId());
             $flag        = new Userflag($episode->id, 'podcast_episode');
             $art_url     = Art::url($episode->podcast, 'podcast', $auth);
-            $string .= "\t<podcast_episode id=\"$episode_id\">\n\t\t<title><![CDATA[" . $episode->get_fullname() . "]]></title>\n\t\t<name><![CDATA[" . $episode->get_fullname() . "]]></name>\n\t\t<podcast id=\"$episode->podcast\">\n\t\t\t<name><![CDATA[" . $episode->getPodcastName() . "]]></name></podcast>\n\t\t<description><![CDATA[" . $episode->get_description() . "]]></description>\n\t\t<category><![CDATA[" . $episode->getCategory() . "]]></category>\n\t\t<author><![CDATA[" . $episode->getAuthor() . "]]></author>\n\t\t<author_full><![CDATA[" . $episode->getAuthor() . "]]></author_full>\n\t\t<website><![CDATA[" . $episode->getWebsite() . "]]></website>\n\t\t<pubdate><![CDATA[" . $episode->getPubDate()->format(DATE_ATOM) . "]]></pubdate>\n\t\t<state><![CDATA[" . $episode->getState()->toDescription() . "]]></state>\n\t\t<filelength><![CDATA[" . $episode->get_f_time(true) . "]]></filelength>\n\t\t<filesize><![CDATA[" . $episode->getSizeFormatted() . "]]></filesize>\n\t\t<filename><![CDATA[" . $episode->getFileName() . "]]></filename>\n\t\t<mime><![CDATA[" . ((isset($episode->mime)) ? $episode->mime : '') . "]]></mime>\n\t\t<time>" . $episode->time . "</time>\n\t\t<size>" . $episode->size . "</size>\n\t<bitrate>" . $episode->bitrate . "</bitrate>\n\t<stream_bitrate>" . $episode->bitrate . "</stream_bitrate>\n\t<rate>" . $episode->rate . "</rate>\n\t<mode><![CDATA[" . $episode->mode . "]]></mode>\n\t<channels>" . $episode->channels . "</channels>\n\t\t<public_url><![CDATA[" . $episode->get_link() . "]]></public_url>\n\t\t<url><![CDATA[" . $episode->play_url('', 'api', false, $user->getId(), $user->streamtoken) . "]]></url>\n\t\t<catalog>" . $episode->catalog . "</catalog>\n\t\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($episode->has_art() ? 1 : 0) . "</has_art>\n\t\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t\t\t<rating>" . $user_rating . "</rating>\n\t\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t\t<playcount>" . $episode->total_count . "</playcount>\n\t\t<played>" . $episode->played . "</played>\n\t\t\t<addition_time>" . (int) $episode->addition_time . "</addition_time>\n\t\t<update_time>" . (int) $episode->update_time . "</update_time>\n\t\t<guid><![CDATA[" . $episode->guid . "]]></guid>\n\t\t<skipcount>" . $episode->total_skip . "</skipcount>\n</podcast_episode>\n";
+            $string .= "\t<podcast_episode id=\"$episode_id\">\n\t\t<title>" . XmlCdata::wrap($episode->get_fullname()) . "</title>\n\t\t<name>" . XmlCdata::wrap($episode->get_fullname()) . "</name>\n\t\t<podcast id=\"$episode->podcast\">\n\t\t\t<name>" . XmlCdata::wrap($episode->getPodcastName()) . "</name></podcast>\n\t\t<description>" . XmlCdata::wrap($episode->get_description()) . "</description>\n\t\t<category>" . XmlCdata::wrap($episode->getCategory()) . "</category>\n\t\t<author>" . XmlCdata::wrap($episode->getAuthor()) . "</author>\n\t\t<author_full>" . XmlCdata::wrap($episode->getAuthor()) . "</author_full>\n\t\t<website>" . XmlCdata::wrap($episode->getWebsite()) . "</website>\n\t\t<pubdate>" . XmlCdata::wrap($episode->getPubDate()->format(DATE_ATOM)) . "</pubdate>\n\t\t<state>" . XmlCdata::wrap($episode->getState()->toDescription()) . "</state>\n\t\t<filelength>" . XmlCdata::wrap($episode->get_f_time(true)) . "</filelength>\n\t\t<filesize>" . XmlCdata::wrap($episode->getSizeFormatted()) . "</filesize>\n\t\t<filename>" . XmlCdata::wrap($episode->getFileName()) . "</filename>\n\t\t<mime>" . XmlCdata::wrap(((isset($episode->mime)) ? $episode->mime : '')) . "</mime>\n\t\t<time>" . $episode->time . "</time>\n\t\t<size>" . $episode->size . "</size>\n\t<bitrate>" . $episode->bitrate . "</bitrate>\n\t<stream_bitrate>" . $episode->bitrate . "</stream_bitrate>\n\t<rate>" . $episode->rate . "</rate>\n\t<mode>" . XmlCdata::wrap($episode->mode) . "</mode>\n\t<channels>" . $episode->channels . "</channels>\n\t\t<public_url>" . XmlCdata::wrap($episode->get_link()) . "</public_url>\n\t\t<url>" . XmlCdata::wrap($episode->play_url('', 'api', false, $user->getId(), $user->streamtoken)) . "</url>\n\t\t<catalog>" . $episode->catalog . "</catalog>\n\t\t<art>" . XmlCdata::wrap($art_url) . "</art>\n\t<has_art>" . ($episode->has_art() ? 1 : 0) . "</has_art>\n\t\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t\t\t<rating>" . $user_rating . "</rating>\n\t\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t\t<playcount>" . $episode->total_count . "</playcount>\n\t\t<played>" . $episode->played . "</played>\n\t\t\t<addition_time>" . (int) $episode->addition_time . "</addition_time>\n\t\t<update_time>" . (int) $episode->update_time . "</update_time>\n\t\t<guid>" . XmlCdata::wrap($episode->guid) . "</guid>\n\t\t<skipcount>" . $episode->total_skip . "</skipcount>\n</podcast_episode>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1022,7 +1022,7 @@ class Xml6_Data
             $user_rating = $rating->get_user_rating($user->getId());
             $flag        = new Userflag($podcast->getId(), 'podcast');
             $art_url     = Art::url($podcast->getId(), 'podcast', $auth);
-            $string .= "<podcast id=\"$podcast_id\">\n\t<name><![CDATA[" . $podcast->get_fullname() . "]]></name>\n\t<description><![CDATA[" . $podcast->get_description() . "]]></description>\n\t<language><![CDATA[" . scrub_out($podcast->getLanguage()) . "]]></language>\n\t<copyright><![CDATA[" . scrub_out($podcast->getCopyright()) . "]]></copyright>\n\t<feed_url><![CDATA[" . $podcast->getFeedUrl() . "]]></feed_url>\n\t<generator><![CDATA[" . scrub_out($podcast->getGenerator()) . "]]></generator>\n\t<website><![CDATA[" . scrub_out($podcast->getWebsite()) . "]]></website>\n\t<build_date><![CDATA[" . $podcast->getLastBuildDate()->format(DATE_ATOM) . "]]></build_date>\n\t<sync_date><![CDATA[" . $podcast->getLastSyncDate()->format(DATE_ATOM) . "]]></sync_date>\n\t<public_url><![CDATA[" . $podcast->get_link() . "]]></public_url>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($podcast->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<episodecount>" . $podcast->getEpisodeCount() . "</episodecount>\n\t<playcount>" . $podcast->getTotalCount() . "</playcount>\n\t<skipcount>" . $podcast->getTotalSkip() . "</skipcount>\n";
+            $string .= "<podcast id=\"$podcast_id\">\n\t<name>" . XmlCdata::wrap($podcast->get_fullname()) . "</name>\n\t<description>" . XmlCdata::wrap($podcast->get_description()) . "</description>\n\t<language>" . XmlCdata::wrap(scrub_out($podcast->getLanguage())) . "</language>\n\t<copyright>" . XmlCdata::wrap(scrub_out($podcast->getCopyright())) . "</copyright>\n\t<feed_url>" . XmlCdata::wrap($podcast->getFeedUrl()) . "</feed_url>\n\t<generator>" . XmlCdata::wrap(scrub_out($podcast->getGenerator())) . "</generator>\n\t<website>" . XmlCdata::wrap(scrub_out($podcast->getWebsite())) . "</website>\n\t<build_date>" . XmlCdata::wrap($podcast->getLastBuildDate()->format(DATE_ATOM)) . "</build_date>\n\t<sync_date>" . XmlCdata::wrap($podcast->getLastSyncDate()->format(DATE_ATOM)) . "</sync_date>\n\t<public_url>" . XmlCdata::wrap($podcast->get_link()) . "</public_url>\n\t<art>" . XmlCdata::wrap($art_url) . "</art>\n\t<has_art>" . ($podcast->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<episodecount>" . $podcast->getEpisodeCount() . "</episodecount>\n\t<playcount>" . $podcast->getTotalCount() . "</playcount>\n\t<skipcount>" . $podcast->getTotalSkip() . "</skipcount>\n";
             if ($episodes) {
                 $results = $podcast->getEpisodeIds();
                 if (!empty($results)) {
@@ -1061,7 +1061,7 @@ class Xml6_Data
                         if ($artist->isNew()) {
                             continue;
                         }
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $artist->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $artist->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $artist->name . "]]></basename>\n</$object_type>\n";
+                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name>" . XmlCdata::wrap($artist->get_fullname()) . "</name>\n\t<prefix>" . XmlCdata::wrap($artist->prefix) . "</prefix>\n\t<basename>" . XmlCdata::wrap($artist->name) . "</basename>\n</$object_type>\n";
                     }
                     break;
                 case 'album':
@@ -1072,7 +1072,7 @@ class Xml6_Data
                             continue;
                         }
 
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $album->get_fullname() . "]]></name>\n\t<prefix><![CDATA[" . $album->prefix . "]]></prefix>\n\t<basename><![CDATA[" . $album->name . "]]></basename>\n";
+                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name>" . XmlCdata::wrap($album->get_fullname()) . "</name>\n\t<prefix>" . XmlCdata::wrap($album->prefix) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album->name) . "</basename>\n";
                         if ($album->get_parent_fullname() != "") {
                             $album_artist = [
                                 "id" => $album->findAlbumArtist(),
@@ -1080,7 +1080,7 @@ class Xml6_Data
                                 "prefix" => $album->artist_prefix,
                                 "basename" => $album->artist_name
                             ];
-                            $string .= "\t<artist id=\"" . $album_artist['id'] . "\">\t<name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</artist>\n";
+                            $string .= "\t<artist id=\"" . $album_artist['id'] . "\">\t<name>" . XmlCdata::wrap($album_artist['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($album_artist['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album_artist['basename']) . "</basename>\n</artist>\n";
                         }
                         $string .= "</$object_type>\n";
                     }
@@ -1095,16 +1095,16 @@ class Xml6_Data
 
                         $song_album  = self::getAlbumRepository()->getNames($song->album);
                         $song_artist = Artist::get_name_array_by_id($song->artist);
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<title><![CDATA[" . $song->get_fullname() . "]]></title>\n\t<name><![CDATA[" . $song->get_fullname() . "]]></name>\n"
-                            . "\t<artist id=\"" . $song->artist . "\"><name><![CDATA[" . $song_artist['name'] . "]]></name><prefix><![CDATA[" . $song_artist['prefix'] . "]]></prefix><basename><![CDATA[" . $song_artist['basename'] . "]]></basename></artist>\n"
-                            . "\t<album id=\"" . $song->album . "\"><name><![CDATA[" . $song_album['name'] . "]]></name>\n\t<prefix><![CDATA[" . $song_album['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $song_album['basename'] . "]]></basename>\n</album>\n";
+                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<title>" . XmlCdata::wrap($song->get_fullname()) . "</title>\n\t<name>" . XmlCdata::wrap($song->get_fullname()) . "</name>\n"
+                            . "\t<artist id=\"" . $song->artist . "\"><name>" . XmlCdata::wrap($song_artist['name']) . "</name><prefix>" . XmlCdata::wrap($song_artist['prefix']) . "</prefix><basename>" . XmlCdata::wrap($song_artist['basename']) . "</basename></artist>\n"
+                            . "\t<album id=\"" . $song->album . "\"><name>" . XmlCdata::wrap($song_album['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($song_album['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($song_album['basename']) . "</basename>\n</album>\n";
                         if ($song->get_album_artist_fullname() != "") {
                             $album_artist = ($song->artist !== $song->albumartist)
                                 ? Artist::get_name_array_by_id($song->albumartist)
                                 : $song_artist;
-                            $string .= "\t<albumartist id=\"" . $song->albumartist . "\"><name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</albumartist>\n";
+                            $string .= "\t<albumartist id=\"" . $song->albumartist . "\"><name>" . XmlCdata::wrap($album_artist['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($album_artist['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album_artist['basename']) . "</basename>\n</albumartist>\n";
                         }
-                        $string .= "\t<disk><![CDATA[" . $song->disk . "]]></disk>\n\t<track>" . $song->track . "</track>\n</$object_type>\n";
+                        $string .= "\t<disk>" . XmlCdata::wrap($song->disk) . "</disk>\n\t<track>" . $song->track . "</track>\n</$object_type>\n";
                     }
                     break;
                 case 'playlist':
@@ -1124,7 +1124,7 @@ class Xml6_Data
                         $playlist_name = $playlist->get_fullname();
                         $playlist_user = $playlist->username;
 
-                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name><![CDATA[" . $playlist_name . "]]></name>\n\t<items>" . (int) $playitem_total . "</items>\n\t<owner><![CDATA[" . $playlist_user . "]]></owner>\n\t<type><![CDATA[" . $playlist->type . "]]></type>\n</$object_type>\n";
+                        $string .= "<$object_type id=\"" . $object_id . "\">\n\t<name>" . XmlCdata::wrap($playlist_name) . "</name>\n\t<items>" . (int) $playitem_total . "</items>\n\t<owner>" . XmlCdata::wrap($playlist_user) . "</owner>\n\t<type>" . XmlCdata::wrap($playlist->type) . "</type>\n</$object_type>\n";
                     }
                     break;
                 case 'share':
@@ -1135,7 +1135,7 @@ class Xml6_Data
                     foreach ($objects as $object_id) {
                         $podcast = self::getPodcastRepository()->findById((int) $object_id);
                         if ($podcast !== null) {
-                            $string .= "<podcast id=\"$object_id\">\n\t<name><![CDATA[" . $podcast->get_fullname() . "]]></name>\n\t<description><![CDATA[" . $podcast->get_description() . "]]></description>\n\t<language><![CDATA[" . scrub_out($podcast->getLanguage()) . "]]></language>\n\t<copyright><![CDATA[" . scrub_out($podcast->getCopyright()) . "]]></copyright>\n\t<feed_url><![CDATA[" . $podcast->getFeedUrl() . "]]></feed_url>\n\t<generator><![CDATA[" . scrub_out($podcast->getGenerator()) . "]]></generator>\n\t<website><![CDATA[" . scrub_out($podcast->getWebsite()) . "]]></website>\n\t<build_date><![CDATA[" . $podcast->getLastBuildDate()->format(DATE_ATOM) . "]]></build_date>\n\t<sync_date><![CDATA[" . $podcast->getLastSyncDate()->format(DATE_ATOM) . "]]></sync_date>\n\t<public_url><![CDATA[" . $podcast->get_link() . "]]></public_url>\n\t</podcast>\n";
+                            $string .= "<podcast id=\"$object_id\">\n\t<name>" . XmlCdata::wrap($podcast->get_fullname()) . "</name>\n\t<description>" . XmlCdata::wrap($podcast->get_description()) . "</description>\n\t<language>" . XmlCdata::wrap(scrub_out($podcast->getLanguage())) . "</language>\n\t<copyright>" . XmlCdata::wrap(scrub_out($podcast->getCopyright())) . "</copyright>\n\t<feed_url>" . XmlCdata::wrap($podcast->getFeedUrl()) . "</feed_url>\n\t<generator>" . XmlCdata::wrap(scrub_out($podcast->getGenerator())) . "</generator>\n\t<website>" . XmlCdata::wrap(scrub_out($podcast->getWebsite())) . "</website>\n\t<build_date>" . XmlCdata::wrap($podcast->getLastBuildDate()->format(DATE_ATOM)) . "</build_date>\n\t<sync_date>" . XmlCdata::wrap($podcast->getLastSyncDate()->format(DATE_ATOM)) . "</sync_date>\n\t<public_url>" . XmlCdata::wrap($podcast->get_link()) . "</public_url>\n\t</podcast>\n";
                         }
                     }
                     break;
@@ -1217,7 +1217,7 @@ class Xml6_Data
                 continue;
             }
 
-            $string .= "<share id=\"$share_id\">\n\t<name><![CDATA[" . $share->getObjectName() . "]]></name>\n\t<user><![CDATA[" . $share->getUserName() . "]]></user>\n\t<allow_stream>" . $share->allow_stream . "</allow_stream>\n\t<allow_download>" . $share->allow_download . "</allow_download>\n\t<creation_date>" . $share->creation_date . "</creation_date>\n\t<lastvisit_date>" . $share->lastvisit_date . "</lastvisit_date>\n\t<object_type><![CDATA[" . $share->object_type . "]]></object_type>\n\t<object_id>" . $share->object_id . "</object_id>\n\t<expire_days>" . $share->expire_days . "</expire_days>\n\t<max_counter>" . $share->max_counter . "</max_counter>\n\t<counter>" . $share->counter . "</counter>\n\t<secret><![CDATA[" . $share->secret . "]]></secret>\n\t<public_url><![CDATA[" . $share->public_url . "]]></public_url>\n\t<description><![CDATA[" . $share->description . "]]></description>\n</share>\n";
+            $string .= "<share id=\"$share_id\">\n\t<name>" . XmlCdata::wrap($share->getObjectName()) . "</name>\n\t<user>" . XmlCdata::wrap($share->getUserName()) . "</user>\n\t<allow_stream>" . $share->allow_stream . "</allow_stream>\n\t<allow_download>" . $share->allow_download . "</allow_download>\n\t<creation_date>" . $share->creation_date . "</creation_date>\n\t<lastvisit_date>" . $share->lastvisit_date . "</lastvisit_date>\n\t<object_type>" . XmlCdata::wrap($share->object_type) . "</object_type>\n\t<object_id>" . $share->object_id . "</object_id>\n\t<expire_days>" . $share->expire_days . "</expire_days>\n\t<max_counter>" . $share->max_counter . "</max_counter>\n\t<counter>" . $share->counter . "</counter>\n\t<secret>" . XmlCdata::wrap($share->secret) . "</secret>\n\t<public_url>" . XmlCdata::wrap($share->public_url) . "</public_url>\n\t<description>" . XmlCdata::wrap($share->description) . "</description>\n</share>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1236,9 +1236,9 @@ class Xml6_Data
 
         foreach ($shouts as $shout) {
             $user = $shout->getUser();
-            $string .= "\t<shout id=\"" . $shout->getId() . "\">\n\t\t<date>" . $shout->getDate()->getTimestamp() . "</date>\n\t\t<text><![CDATA[" . $shout->getText() . "]]></text>\n\t\t<object_type><![CDATA[" . $shout->getObjectType()->value . "]]></object_type>\n\t\t<object_id><![CDATA[" . $shout->getObjectId() . "]]></object_id>\n";
+            $string .= "\t<shout id=\"" . $shout->getId() . "\">\n\t\t<date>" . $shout->getDate()->getTimestamp() . "</date>\n\t\t<text>" . XmlCdata::wrap($shout->getText()) . "</text>\n\t\t<object_type>" . XmlCdata::wrap($shout->getObjectType()->value) . "</object_type>\n\t\t<object_id>" . XmlCdata::wrap($shout->getObjectId()) . "</object_id>\n";
             if ($user !== null) {
-                $string .= "\t\t<user id=\"" . $user->getId() . "\">\n\t\t\t<username><![CDATA[" . $user->getUsername() . "]]></username>\n\t\t</user>\n";
+                $string .= "\t\t<user id=\"" . $user->getId() . "\">\n\t\t\t<username>" . XmlCdata::wrap($user->getUsername()) . "</username>\n\t\t</user>\n";
             }
             $string .= "\t</shout>\n";
         }
@@ -1340,10 +1340,10 @@ class Xml6_Data
                 }
                 if (is_array($value)) {
                     foreach ($value as $item) {
-                        $string .= "\t<" . $tag . "><![CDATA[" . $item . "]]></" . $tag . ">\n";
+                        $string .= "\t<" . $tag . ">" . XmlCdata::wrap($item) . "</" . $tag . ">\n";
                     }
                 } else {
-                    $string .= "\t<" . $tag . "><![CDATA[" . $value . "]]></" . $tag . ">\n";
+                    $string .= "\t<" . $tag . ">" . XmlCdata::wrap($value) . "</" . $tag . ">\n";
                 }
             }
 
@@ -1378,7 +1378,7 @@ class Xml6_Data
             $song = new Song((int) $song_id);
 
             // If the song id is invalid/null
-            if ($song->isNew()) {
+            if ($song->isNew() || !ApiVisibility::isSongVisible($song, $user)) {
                 continue;
             }
 
@@ -1407,18 +1407,18 @@ class Xml6_Data
 
             $playlist_track++;
 
-            $string .= "<song id=\"" . $song->id . "\">\n\t<name><![CDATA[" . $song->get_fullname() . "]]></name>\n\t<title><![CDATA[" . $song->get_fullname() . "]]></title>\n";
+            $string .= "<song id=\"" . $song->id . "\">\n\t<name>" . XmlCdata::wrap($song->get_fullname()) . "</name>\n\t<title>" . XmlCdata::wrap($song->get_fullname()) . "</title>\n";
             foreach ($song_artists as $this_artist) {
-                $string .= "\t<artist id=\"" . $this_artist['id'] . "\"><name><![CDATA[" . $this_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $this_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $this_artist['basename'] . "]]></basename>\n</artist>\n";
+                $string .= "\t<artist id=\"" . $this_artist['id'] . "\"><name>" . XmlCdata::wrap($this_artist['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($this_artist['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($this_artist['basename']) . "</basename>\n</artist>\n";
             }
-            $string .= "\t<album id=\"" . $song->album . "\"><name><![CDATA[" . $song_album['name'] . "]]></name>\n\t<prefix><![CDATA[" . $song_album['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $song_album['basename'] . "]]></basename>\n</album>\n";
+            $string .= "\t<album id=\"" . $song->album . "\"><name>" . XmlCdata::wrap($song_album['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($song_album['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($song_album['basename']) . "</basename>\n</album>\n";
             if ($song->get_album_artist_fullname() != "") {
                 $album_artist = ($song->artist !== $song->albumartist)
                     ? Artist::get_name_array_by_id($song->albumartist)
                     : $song_artist;
-                $string .= "\t<albumartist id=\"" . $song->albumartist . "\"><name><![CDATA[" . $album_artist['name'] . "]]></name>\n\t<prefix><![CDATA[" . $album_artist['prefix'] . "]]></prefix>\n\t<basename><![CDATA[" . $album_artist['basename'] . "]]></basename>\n</albumartist>\n";
+                $string .= "\t<albumartist id=\"" . $song->albumartist . "\"><name>" . XmlCdata::wrap($album_artist['name']) . "</name>\n\t<prefix>" . XmlCdata::wrap($album_artist['prefix']) . "</prefix>\n\t<basename>" . XmlCdata::wrap($album_artist['basename']) . "</basename>\n</albumartist>\n";
             }
-            $string .= "\t<disk><![CDATA[" . $song->disk . "]]></disk>\n\t<disksubtitle><![CDATA[" . $song->disksubtitle . "]]></disksubtitle>\n\t<track>" . $song->track . "</track>\n" . $tag_string . "\t<filename><![CDATA[" . $song->file . "]]></filename>\n\t<playlisttrack>" . $playlist_track . "</playlisttrack>\n\t<time>" . $song->time . "</time>\n\t<year>" . $song->year . "</year>\n\t<format>" . $songType . "</format>\n\t<stream_format>" . $song->type . "</stream_format>\n\t<bitrate>" . $songBitrate . "</bitrate>\n\t<stream_bitrate>" . $song->bitrate . "</stream_bitrate>\n\t<rate>" . $song->rate . "</rate>\n\t<mode><![CDATA[" . $song->mode . "]]></mode>\n\t<mime><![CDATA[" . $songMime . "]]></mime>\n\t<stream_mime><![CDATA[" . $song->mime . "]]></stream_mime>\n\t<url><![CDATA[" . $play_url . "]]></url>\n\t<size>" . $song->size . "</size>\n\t<mbid><![CDATA[" . $song->mbid . "]]></mbid>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($song->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<playcount>" . $song->total_count . "</playcount>\n\t<catalog>" . $song->getCatalogId() . "</catalog>\n\t<composer><![CDATA[" . $song->composer . "]]></composer>\n\t<channels>" . $song->channels . "</channels>\n\t<comment><![CDATA[" . $song->comment . "]]></comment>\n\t<license><![CDATA[" . $licenseLink . "]]></license>\n\t<publisher><![CDATA[" . $song->label . "]]></publisher>\n\t<language>" . $song->language . "</language>\n\t<lyrics><![CDATA[" . (($song->lyrics) ? html_entity_decode($song->lyrics) : null) . "]]></lyrics>\n\t<replaygain_album_gain>" . $song->replaygain_album_gain . "</replaygain_album_gain>\n\t<replaygain_album_peak>" . $song->replaygain_album_peak . "</replaygain_album_peak>\n\t<replaygain_track_gain>" . $song->replaygain_track_gain . "</replaygain_track_gain>\n\t<replaygain_track_peak>" . $song->replaygain_track_peak . "</replaygain_track_peak>\n\t<r128_album_gain>" . $song->r128_album_gain . "</r128_album_gain>\n\t<r128_track_gain>" . $song->r128_track_gain . "</r128_track_gain>\n";
+            $string .= "\t<disk>" . XmlCdata::wrap($song->disk) . "</disk>\n\t<disksubtitle>" . XmlCdata::wrap($song->disksubtitle) . "</disksubtitle>\n\t<track>" . $song->track . "</track>\n" . $tag_string . "\t<filename>" . XmlCdata::wrap($song->file) . "</filename>\n\t<playlisttrack>" . $playlist_track . "</playlisttrack>\n\t<time>" . $song->time . "</time>\n\t<year>" . $song->year . "</year>\n\t<format>" . $songType . "</format>\n\t<stream_format>" . $song->type . "</stream_format>\n\t<bitrate>" . $songBitrate . "</bitrate>\n\t<stream_bitrate>" . $song->bitrate . "</stream_bitrate>\n\t<rate>" . $song->rate . "</rate>\n\t<mode>" . XmlCdata::wrap($song->mode) . "</mode>\n\t<mime>" . XmlCdata::wrap($songMime) . "</mime>\n\t<stream_mime>" . XmlCdata::wrap($song->mime) . "</stream_mime>\n\t<url>" . XmlCdata::wrap($play_url) . "</url>\n\t<size>" . $song->size . "</size>\n\t<mbid>" . XmlCdata::wrap($song->mbid) . "</mbid>\n\t<art>" . XmlCdata::wrap($art_url) . "</art>\n\t<has_art>" . ($song->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<playcount>" . $song->total_count . "</playcount>\n\t<catalog>" . $song->getCatalogId() . "</catalog>\n\t<composer>" . XmlCdata::wrap($song->composer) . "</composer>\n\t<channels>" . $song->channels . "</channels>\n\t<comment>" . XmlCdata::wrap($song->comment) . "</comment>\n\t<license>" . XmlCdata::wrap($licenseLink) . "</license>\n\t<publisher>" . XmlCdata::wrap($song->label) . "</publisher>\n\t<language>" . $song->language . "</language>\n\t<lyrics>" . XmlCdata::wrap((($song->lyrics) ? html_entity_decode($song->lyrics) : null)) . "</lyrics>\n\t<replaygain_album_gain>" . $song->replaygain_album_gain . "</replaygain_album_gain>\n\t<replaygain_album_peak>" . $song->replaygain_album_peak . "</replaygain_album_peak>\n\t<replaygain_track_gain>" . $song->replaygain_track_gain . "</replaygain_track_gain>\n\t<replaygain_track_peak>" . $song->replaygain_track_peak . "</replaygain_track_peak>\n\t<r128_album_gain>" . $song->r128_album_gain . "</r128_album_gain>\n\t<r128_track_gain>" . $song->r128_track_gain . "</r128_track_gain>\n";
 
             /** @var Metadata $metadata */
             foreach ($song->getMetadata() as $metadata) {
@@ -1426,7 +1426,7 @@ class Xml6_Data
 
                 if ($field !== null) {
                     $meta_name = str_replace([' ', '(', ')', '/', '\\', '#'], '_', $field->getName());
-                    $string .= "\t<" . $meta_name . "><![CDATA[" . $metadata->getData() . "]]></" . $meta_name . ">\n";
+                    $string .= "\t<" . $meta_name . ">" . XmlCdata::wrap($metadata->getData()) . "</" . $meta_name . ">\n";
                 }
             }
 
@@ -1450,9 +1450,9 @@ class Xml6_Data
      */
     public static function success(string $string, array $return_data = []): string
     {
-        $xml_string = "\t<success code=\"1\">\n\t<message><![CDATA[" . $string . "]]></message></success>";
+        $xml_string = "\t<success code=\"1\">\n\t<message>" . XmlCdata::wrap($string) . "</message></success>";
         foreach ($return_data as $title => $data) {
-            $xml_string .= "\n\t<$title><![CDATA[" . $data . "]]></$title>";
+            $xml_string .= "\n\t<$title>" . XmlCdata::wrap($data) . "</$title>";
         }
 
         return Api::output_xml($xml_string);
@@ -1471,9 +1471,9 @@ class Xml6_Data
         foreach ($activities as $activity_id) {
             $activity = new Useractivity($activity_id);
             $user     = new User($activity->user);
-            $string .= "\t<activity id=\"" . $activity_id . "\">\n\t\t<date>" . $activity->activity_date . "</date>\n\t\t<object_type><![CDATA[" . $activity->object_type . "]]></object_type>\n\t\t<object_id>" . $activity->object_id . "</object_id>\n\t\t<action><![CDATA[" . $activity->action . "]]></action>\n";
+            $string .= "\t<activity id=\"" . $activity_id . "\">\n\t\t<date>" . $activity->activity_date . "</date>\n\t\t<object_type>" . XmlCdata::wrap($activity->object_type) . "</object_type>\n\t\t<object_id>" . $activity->object_id . "</object_id>\n\t\t<action>" . XmlCdata::wrap($activity->action) . "</action>\n";
             if ($user->isNew() === false) {
-                $string .= "\t\t<user id=\"" . $user->id . "\">\n\t\t\t<username><![CDATA[" . $user->username . "]]></username>\n\t\t</user>\n";
+                $string .= "\t\t<user id=\"" . $user->id . "\">\n\t\t\t<username>" . XmlCdata::wrap($user->username) . "</username>\n\t\t</user>\n";
             }
             $string .= "\t</activity>\n";
         }
@@ -1489,13 +1489,13 @@ class Xml6_Data
     public static function user(User $user, bool $fullinfo, string $auth): string
     {
         $art_url = Art::url($user->id, 'user', $auth);
-        $string  = "<user id=\"" . $user->id . "\">\n\t<username><![CDATA[" . $user->username . "]]></username>\n";
+        $string  = "<user id=\"" . $user->id . "\">\n\t<username>" . XmlCdata::wrap($user->username) . "</username>\n";
         if ($fullinfo) {
-            $string .= "\t<auth><![CDATA[" . $user->apikey . "]]></auth>\n\t<email><![CDATA[" . $user->email . "]]></email>\n\t<access>" . $user->access . "</access>\n\t<streamtoken>" . $user->streamtoken . "</streamtoken>\n\t<fullname_public>" . (int) $user->fullname_public . "</fullname_public>\n\t<validation><![CDATA[" . $user->validation . "]]></validation>\n\t<disabled>" . (int) $user->disabled . "</disabled>\n";
+            $string .= "\t<auth>" . XmlCdata::wrap($user->apikey) . "</auth>\n\t<email>" . XmlCdata::wrap($user->email) . "</email>\n\t<access>" . $user->access . "</access>\n\t<streamtoken>" . $user->streamtoken . "</streamtoken>\n\t<fullname_public>" . (int) $user->fullname_public . "</fullname_public>\n\t<validation>" . XmlCdata::wrap($user->validation) . "</validation>\n\t<disabled>" . (int) $user->disabled . "</disabled>\n";
         }
-        $string .= "\t<create_date>" . (int) $user->create_date . "</create_date>\n\t<last_seen>" . $user->last_seen . "</last_seen>\n\t<link><![CDATA[" . $user->get_link() . "]]></link>\n\t<website><![CDATA[" . $user->website . "]]></website>\n\t<state><![CDATA[" . $user->state . "]]></state>\n\t<city><![CDATA[" . $user->city . "]]></city>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art><![CDATA[" . $user->has_art() . "]]></has_art>\n";
+        $string .= "\t<create_date>" . (int) $user->create_date . "</create_date>\n\t<last_seen>" . $user->last_seen . "</last_seen>\n\t<link>" . XmlCdata::wrap($user->get_link()) . "</link>\n\t<website>" . XmlCdata::wrap($user->website) . "</website>\n\t<state>" . XmlCdata::wrap($user->state) . "</state>\n\t<city>" . XmlCdata::wrap($user->city) . "</city>\n\t<art>" . XmlCdata::wrap($art_url) . "</art>\n\t<has_art>" . XmlCdata::wrap($user->has_art()) . "</has_art>\n";
         if ($user->fullname_public || $fullinfo) {
-            $string .= "\t<fullname><![CDATA[" . $user->fullname . "]]></fullname>\n";
+            $string .= "\t<fullname>" . XmlCdata::wrap($user->fullname) . "</fullname>\n";
         }
         $string .= "</user>\n";
 
@@ -1518,7 +1518,7 @@ class Xml6_Data
         foreach ($objects as $user_id) {
             $user = new User((int) $user_id);
             if ($user->isNew() === false) {
-                $string .= "<user id=\"" . $user->id . "\">\n\t<username><![CDATA[" . $user->username . "]]></username>\n</user>\n";
+                $string .= "<user id=\"" . $user->id . "\">\n\t<username>" . XmlCdata::wrap($user->username) . "</username>\n</user>\n";
             }
         }
 
@@ -1550,7 +1550,7 @@ class Xml6_Data
             $flag        = new Userflag($video->id, 'video');
             $art_url     = Art::url($video->id, 'video', $auth);
 
-            $string .= "<video id=\"" . $video->id . "\">\n\t<name><![CDATA[" . $video->title . "]]></name>\n\t<title><![CDATA[" . $video->title . "]]></title>\n\t<mime><![CDATA[" . $video->mime . "]]></mime>\n\t<resolution><![CDATA[" . $video->get_f_resolution() . "]]></resolution>\n\t<size>" . $video->size . "</size>\n" . self::_genre_string($video->get_tags()) . "\t<time><![CDATA[" . $video->time . "]]></time>\n\t<url><![CDATA[" . $video->play_url('', 'api', false, $user->getId(), $user->streamtoken) . "]]></url>\n\t<art><![CDATA[" . $art_url . "]]></art>\n\t<has_art>" . ($video->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<playcount>" . $video->total_count . "</playcount>\n\t<addition_time>" . (int) $video->addition_time . "</addition_time>\n\t<update_time>" . (int) $video->update_time . "</update_time>\n\t<release_date>" . (int) $video->release_date . "</release_date>\n\t<skipcount>" . $video->total_skip . "</skipcount>\n</video>\n";
+            $string .= "<video id=\"" . $video->id . "\">\n\t<name>" . XmlCdata::wrap($video->title) . "</name>\n\t<title>" . XmlCdata::wrap($video->title) . "</title>\n\t<mime>" . XmlCdata::wrap($video->mime) . "</mime>\n\t<resolution>" . XmlCdata::wrap($video->get_f_resolution()) . "</resolution>\n\t<size>" . $video->size . "</size>\n" . self::_genre_string($video->get_tags()) . "\t<time>" . XmlCdata::wrap($video->time) . "</time>\n\t<url>" . XmlCdata::wrap($video->play_url('', 'api', false, $user->getId(), $user->streamtoken)) . "</url>\n\t<art>" . XmlCdata::wrap($art_url) . "</art>\n\t<has_art>" . ($video->has_art() ? 1 : 0) . "</has_art>\n\t<flag>" . (!$flag->get_flag($user->getId()) ? 0 : 1) . "</flag>\n\t<rating>" . $user_rating . "</rating>\n\t<averagerating>" . $rating->get_average_rating() . "</averagerating>\n\t<playcount>" . $video->total_count . "</playcount>\n\t<addition_time>" . (int) $video->addition_time . "</addition_time>\n\t<update_time>" . (int) $video->update_time . "</update_time>\n\t<release_date>" . (int) $video->release_date . "</release_date>\n\t<skipcount>" . $video->total_skip . "</skipcount>\n</video>\n";
         }
 
         return Api::output_xml($string, $full_xml);
@@ -1580,7 +1580,7 @@ class Xml6_Data
             }
 
             foreach ($atags as $tag_id => $data) {
-                $string .= "\t<genre id=\"" . $tag_id . "\">\t<name><![CDATA[" . $data['name'] . "]]></name></genre>\n";
+                $string .= "\t<genre id=\"" . $tag_id . "\">\t<name>" . XmlCdata::wrap($data['name']) . "</name></genre>\n";
             }
         }
 

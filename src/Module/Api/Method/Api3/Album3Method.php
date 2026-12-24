@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api3;
 
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Xml3_Data;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\User;
@@ -57,7 +58,7 @@ final class Album3Method
         }
         $uid   = (int) scrub_in((string) $input['filter']);
         $album = new Album($uid);
-        if ($album->isNew()) {
+        if ($album->isNew() || !ApiVisibility::isMediaVisible($album, $user)) {
             /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
             echo Xml3_Data::error(404, sprintf(T_('Not Found: %s'), $uid));
 

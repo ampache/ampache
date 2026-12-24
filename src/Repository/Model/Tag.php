@@ -639,6 +639,14 @@ class Tag extends database_object implements library_item, GarbageCollectibleInt
             $sql .= "AND " . Catalog::get_enable_filter($type, '`tag_map`.`object_id`');
         }
 
+        $user = Core::get_global('user');
+        if (AmpConfig::get('catalog_filter') && $user instanceof User && in_array($type, ['artist', 'album', 'album_disk', 'song', 'video'])) {
+            $catalogs = implode(',', array_map('intval', Catalog::get_catalogs('', $user->getId()))) ?: '-1';
+            $sql .= ($type === 'artist')
+                ? " AND EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = 'artist' AND `catalog_map`.`object_id` = `tag_map`.`object_id` AND `catalog_map`.`catalog_id` IN (" . $catalogs . '))'
+                : sprintf(' AND `tag_map`.`object_id` IN (SELECT `id` FROM `%s` WHERE `catalog` IN (%s))', $type, $catalogs);
+        }
+
         $sql .= $limit_sql;
         $db_results = Dba::read($sql, $sql_param);
 

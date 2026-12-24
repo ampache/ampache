@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api3;
 
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Xml3_Data;
 use Ampache\Repository\Model\User;
 
@@ -49,6 +50,12 @@ final class Artist3Method
     public static function artist(array $input, User $user): void
     {
         $uid     = scrub_in((string) $input['filter']);
+        if (!ApiVisibility::isArtistVisible((int) $uid, $user)) {
+            echo Xml3_Data::error(404, sprintf(T_('Not Found: %s'), $uid));
+
+            return;
+        }
+
         $include = [];
         if (array_key_exists('include', $input)) {
             if (!is_array($input['include'])) {

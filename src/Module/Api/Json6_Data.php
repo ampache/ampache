@@ -2122,7 +2122,7 @@ class Json6_Data
         foreach ($objects as $song_id) {
             $song = new Song((int) $song_id);
             // If the song id is invalid/null
-            if ($song->isNew()) {
+            if ($song->isNew() || !ApiVisibility::isSongVisible($song, $user)) {
                 continue;
             }
             $song->fill_ext_info();

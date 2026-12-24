@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method\Api6;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Api6;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Plugin\PluginGetMetadataInterface;
@@ -113,7 +114,13 @@ final class GetExternalMetadata6Method
                     'mb_labelid' => $libitem->mbid,
                 ];
         }
-        if (!isset($data) || !isset($libitem) || $libitem->isNew()) {
+        if (
+            !isset($data)
+            || !isset($libitem)
+            || $libitem->isNew()
+            || (($libitem instanceof Song || $libitem instanceof Album) && !ApiVisibility::isMediaVisible($libitem, $user))
+            || ($libitem instanceof Artist && !ApiVisibility::isArtistVisible($libitem->getId(), $user))
+        ) {
             Api6::error(ErrorCodeEnum::BAD_REQUEST, sprintf('Bad Request: %s', $type), self::ACTION, 'filter', $input['api_format']);
 
             return false;

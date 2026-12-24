@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api6;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Api6;
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Json6_Data;
 use Ampache\Module\Api\Xml6_Data;
@@ -65,7 +66,7 @@ final class Video6Method
         }
         $object_id = (int) $input['filter'];
         $video     = new Video($object_id);
-        if ($video->isNew()) {
+        if ($video->isNew() || !ApiVisibility::isMediaVisible($video, $user)) {
             /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */
             Api6::error(ErrorCodeEnum::NOT_FOUND, sprintf('Not Found: %s', $object_id), self::ACTION, 'filter', $input['api_format']);
 

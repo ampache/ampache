@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Ampache 7.10.8
+
+### Changed (7.10.8)
+
+* Downloading through a share link needs the share and the server to allow downloads
+* Shares force alphanumeric secrets in the interface
+
 ## Ampache 7.10.7
 
 ### Changed (7.10.7)

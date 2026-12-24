@@ -25,8 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method\Api3;
 
+use Ampache\Module\Api\ApiVisibility;
 use Ampache\Module\Api\Xml3_Data;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 
 /**
  * Class Video3Method
@@ -47,8 +49,13 @@ final class Video3Method
      */
     public static function video(array $input, User $user): void
     {
-        unset($user);
         $video_id = scrub_in((string) $input['filter']);
+
+        if (!ApiVisibility::isMediaVisible(new Video((int) $video_id), $user)) {
+            echo Xml3_Data::error(404, sprintf(T_('Not Found: %s'), $video_id));
+
+            return;
+        }
 
         echo Xml3_Data::videos([$video_id]);
     }
