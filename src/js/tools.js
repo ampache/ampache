@@ -696,15 +696,14 @@ export function submitNewItemsOrder(itemId, tableid, rowPrefix, updateUrl, refre
 }
 
 /**
- * @deprecated No caller
- * Always returns "": #play_setting_subtitle does not seem to exist anywhere.
+ * The subtitle picked on a video page, joined onto its play buttons' urls when they are clicked.
  */
 export function getPagePlaySettings() {
     var settings = "";
     var stg_subtitle = document.getElementById("play_setting_subtitle");
     if (typeof(stg_subtitle) !== "undefined" && stg_subtitle !== null) {
         if (stg_subtitle.value !== "") {
-            settings += "&subtitle=" + stg_subtitle.value;
+            settings += "&subtitle=" + encodeURIComponent(stg_subtitle.value);
         }
     }
 

@@ -213,7 +213,7 @@ class Stream_Playlist
         }
 
         if (array_key_exists('iframe', $_SESSION) && array_key_exists('subtitle', $_SESSION['iframe'])) {
-            $additional_params .= "&subtitle=" . $_SESSION['iframe']['subtitle'];
+            $additional_params .= "&subtitle=" . rawurlencode((string) $_SESSION['iframe']['subtitle']);
         }
 
         if ($object instanceof Media) {
