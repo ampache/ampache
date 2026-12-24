@@ -398,7 +398,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                     $session_id = $_COOKIE[$session_name] ?? false;
                     if ($session_id === false || !Session::exists(AccessTypeEnum::INTERFACE->value, $session_id)) {
                         $this->logger->warning(
-                            sprintf('Streaming access denied: Session %s has expired', $session_id),
+                            'Streaming access denied: Session has expired',
                             [LegacyLogger::CONTEXT_TYPE => self::class]
                         );
                         header('HTTP/1.1 403 Session Expired');
@@ -934,7 +934,7 @@ final readonly class PlayAction implements ApplicationActionInterface
             && Stream::is_repeat_request($sessionkey, $media->getId(), $media->getMediaType()->value)
         ) {
             $this->logger->warning(
-                'Repeated request for ' . $type . ' {' . $media->getId() . '} on session ' . $sessionkey . ', rate limited',
+                'Repeated request for ' . $type . ' {' . $media->getId() . '}, rate limited',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
             header('HTTP/1.1 429 Too Many Requests');

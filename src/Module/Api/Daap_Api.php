@@ -626,7 +626,7 @@ class Daap_Api
         $db_results = Dba::read($sql, [$session_id]);
 
         if (Dba::num_rows($db_results) == 0) {
-            debug_event(self::class, 'Unknown session id `' . $session_id . '`.', 4);
+            debug_event(self::class, 'Unknown session id.', 4);
             self::createApiError($code, 403);
 
             return false;
