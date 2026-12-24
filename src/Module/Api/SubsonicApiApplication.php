@@ -380,6 +380,18 @@ final class SubsonicApiApplication implements ApiApplicationInterface
             $badAuth = OpenSubsonic_Api::SSERROR_BADAPIKEY;
         }
 
+        // the key alone says who is logging in, so a user name, password or token sent with it is a conflict
+        if ($apiKey && (!empty($query['u']) || !empty($query['PHP_AUTH_USER']) || $password !== '' || $token !== '' || $salt !== '')) {
+            $this->logger->warning(
+                'API key sent with other credentials on the Subsonic API',
+                [LegacyLogger::CONTEXT_TYPE => self::class]
+            );
+            ob_end_clean();
+            $this->_error($query, $action, $subsonic_legacy, Subsonic_Api::SSERROR_BADAUTH, OpenSubsonic_Api::SSERROR_AUTHMETHODCONFLICT);
+
+            return;
+        }
+
         // an API key that belongs to no user is refused as a bad key, not as missing parameters
         if ($apiKey && !isset($user)) {
             ob_end_clean();
