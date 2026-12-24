@@ -131,6 +131,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* A visitor who was not logged in could change the play type and preferences of every other visitor
 * A DAAP range request is answered as partial content, and a failed stream passes on its error status
 * Another user's Wrapped is only shown when they share their recent activity
 * Adding a multi-type selection to a playlist added nothing

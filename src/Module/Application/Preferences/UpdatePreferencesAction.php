@@ -64,6 +64,7 @@ final readonly class UpdatePreferencesAction implements ApplicationActionInterfa
             || $gatekeeper->isDemoMode()
             || ($isServer && !$gatekeeper->mayAdminister())
             || !$this->requestParser->verifyForm('update_preference')
+            || (!$isServer && !$user->mayChangePreferences())
         ) {
             throw new AccessDeniedException();
         }
