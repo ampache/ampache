@@ -2504,7 +2504,11 @@ class OpenSubsonic_Xml_Data
             $xplaylist->addAttribute('coverArt', $sub_id);
         }
 
-        $xplaylist->addAttribute('readonly', (string) $playlist->has_access($user));
+        $readonly = 'true';
+        if ($playlist->has_access($user)) {
+            $readonly = 'false';
+        }
+        $xplaylist->addAttribute('readonly', $readonly);
 
         foreach ($this->openSubsonicFields->allowedUsers($playlist) as $allowed_user) {
             $this->_addChildToResultXml($xplaylist, 'allowedUser', $allowed_user);
@@ -2561,7 +2565,8 @@ class OpenSubsonic_Xml_Data
         $xplaylist->addAttribute('created', date('c', $search->date));
         $xplaylist->addAttribute('changed', date('c', time()));
         $xplaylist->addAttribute('coverArt', $sub_id);
-        $xplaylist->addAttribute('readonly', '0');
+        // updatePlaylist refuses a smartlist
+        $xplaylist->addAttribute('readonly', 'true');
 
         try {
             $date = new DateTime(date("Y-m-d H:i:s", time() + 300));

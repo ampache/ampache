@@ -3869,7 +3869,7 @@ class OpenSubsonic_Json_Data
             $json['coverArt'] = $sub_id;
         }
 
-        $json['readonly'] = $playlist->has_access($user);
+        $json['readonly'] = !$playlist->has_access($user);
 
         $allowed_users = $this->openSubsonicFields->allowedUsers($playlist);
         if ($allowed_users !== []) {
@@ -3941,7 +3941,8 @@ class OpenSubsonic_Json_Data
             $json['coverArt'] = $sub_id;
         }
 
-        $json['readonly'] = false;
+        // updatePlaylist refuses a smartlist
+        $json['readonly'] = true;
 
         try {
             $date = new DateTime(date("Y-m-d H:i:s", time() + 300));
