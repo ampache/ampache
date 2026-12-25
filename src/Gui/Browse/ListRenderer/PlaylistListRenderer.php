@@ -107,7 +107,7 @@ final class PlaylistListRenderer extends AbstractBrowseListRenderer implements S
                 continue;
             }
 
-            if ($isAdmin || $playlist->get_user_owner() == $userId || $playlist->get_media_count() > 0) {
+            if ($isAdmin || $playlist->get_user_owner() == $userId || $playlist->last_count > 0) {
                 $playlists[] = $playlist;
             }
         }
