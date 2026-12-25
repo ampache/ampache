@@ -55,6 +55,7 @@ use Ampache\Module\System\Plugin\Plugin;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Module\System\Session;
 use Ampache\Module\User\Activity\Useractivity;
+use Ampache\Module\Util\MusicBrainz\MusicBrainzStatus;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\Recommendation;
 use Ampache\Module\Util\Ui;
@@ -2450,6 +2451,8 @@ abstract class Catalog extends database_object
         array $gather_types = ['music'],
     ): array {
         $array   = [];
+        $status  = self::getMusicBrainzStatus();
+        $failed  = $status->getFailures();
         $catalog = self::create_from_id($media->catalog);
         if (!$catalog instanceof \Ampache\Module\Catalog\Catalog) {
             debug_event(self::class, 'update_media_from_tags: Error loading catalog ' . $media->catalog, 2);
@@ -2494,6 +2497,15 @@ abstract class Catalog extends database_object
             if ($catalog instanceof Catalog_Seafile) {
                 $catalog->clean_tmp_file($streamConfiguration['file_path']);
             }
+        }
+
+        // the tags are not complete, an update would remove what came from MusicBrainz before (e.g. genres).
+        if ($media instanceof Song && $status->getFailures() > $failed) {
+            $status->recordSkippedFile();
+            debug_event(self::class, 'update_media_from_tags: MusicBrainz lookup failed, skipped ' . $media->file, 2);
+            $array['error'] = true;
+
+            return $array;
         }
 
         return match (true) {
@@ -2791,6 +2803,18 @@ abstract class Catalog extends database_object
         global $dic;
 
         return $dic->get(FolderRepositoryInterface::class);
+    }
+
+    /**
+     * Shared with the http adapter.
+     *
+     * @deprecated inject dependency
+     */
+    protected static function getMusicBrainzStatus(): MusicBrainzStatus
+    {
+        global $dic;
+
+        return $dic->get(MusicBrainzStatus::class);
     }
 
     /**
