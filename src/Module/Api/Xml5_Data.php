@@ -525,7 +525,7 @@ final class Xml5_Data
                         $playitem_total = $playlist->last_count;
                     } else {
                         $playlist       = new Playlist((int) $object_id);
-                        $playitem_total = $playlist->get_media_count('song');
+                        $playitem_total = (int) $playlist->last_count;
                     }
 
                     if ($playlist->isNew()) {
@@ -707,7 +707,7 @@ final class Xml5_Data
                     continue;
                 }
                 $object_type    = 'playlist';
-                $playitem_total = $playlist->get_media_count('song');
+                $playitem_total = (int) $playlist->last_count;
             }
             $art_url       = Art::url($playlist->id, $object_type, $auth);
             $playlist_name = $playlist->get_fullname();

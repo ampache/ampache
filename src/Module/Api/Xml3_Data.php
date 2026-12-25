@@ -319,7 +319,7 @@ class Xml3_Data
                 continue;
             }
 
-            $item_total = $playlist->get_media_count('song');
+            $item_total = (int) $playlist->last_count;
 
             // Build this element
             $string .= "<playlist id=\"" . $playlist->id . "\">\n\t<name>" . XmlCdata::wrap($playlist->name) . "</name>\n\t<owner>" . XmlCdata::wrap($playlist->username) . "</owner>\n\t<items>" . $item_total . "</items>\n\t<type>" . $playlist->type . "</type>\n</playlist>\n";

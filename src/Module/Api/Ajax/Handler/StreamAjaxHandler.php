@@ -73,8 +73,14 @@ final readonly class StreamAjaxHandler implements AjaxHandlerInterface
 
                 $current = AmpConfig::get('play_type');
 
-                // Go ahead and update their preference
-                if (Preference::update('play_type', (int) (Core::get_global('user')?->getId()), $new)) {
+                if (!$user->mayChangePreferences()) {
+                    // what this visitor picked is for this visitor only, so it stays in its session
+                    if (is_array($_SESSION['userdata']['preferences'] ?? null)) {
+                        $_SESSION['userdata']['preferences']['play_type'] = $new;
+                    }
+
+                    AmpConfig::set('play_type', $new, true);
+                } elseif (Preference::update('play_type', $user->getId(), $new)) {
                     AmpConfig::set('play_type', $new, true);
                 }
 

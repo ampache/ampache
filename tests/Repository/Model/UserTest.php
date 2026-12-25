@@ -108,6 +108,26 @@ class UserTest extends TestCase
         );
     }
 
+    public function testMayChangePreferencesKeepsTheSharedGuestRowForAdmins(): void
+    {
+        $guest         = new User();
+        $guest->id     = User::INTERNAL_SYSTEM_USER_ID;
+        $guest->access = AccessLevelEnum::USER->value;
+
+        $admin         = new User();
+        $admin->id     = User::INTERNAL_SYSTEM_USER_ID;
+        $admin->access = AccessLevelEnum::ADMIN->value;
+
+        $account         = new User();
+        $account->id     = 42;
+        $account->access = AccessLevelEnum::USER->value;
+
+        // every visitor of an install without login is the guest, so one of them choosing would choose for all
+        static::assertFalse($guest->mayChangePreferences());
+        static::assertTrue($admin->mayChangePreferences());
+        static::assertTrue($account->mayChangePreferences());
+    }
+
     public function testRevokeSessionsDropsEverySessionTheUserHolds(): void
     {
         $user           = new User();

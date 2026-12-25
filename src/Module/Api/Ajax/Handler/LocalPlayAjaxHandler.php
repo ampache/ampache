@@ -60,6 +60,11 @@ final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
                     return;
                 }
 
+                // the instance and the play type are written to the guest row every visitor shares
+                if (!$user->mayChangePreferences()) {
+                    return;
+                }
+
                 $type = (isset($_REQUEST['instance'])) ? 'localplay' : 'stream';
 
                 $localplay = new LocalPlay(AmpConfig::get('localplay_controller', ''));

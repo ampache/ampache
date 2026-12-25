@@ -507,7 +507,13 @@ class Daap_Api
         $plist = self::_tlv('dmap.itemid', $pl_id);
         $plist .= self::_tlv('dmap.persistentid', $pl_id);
         $plist .= self::_tlv('dmap.itemname', $playlist->name);
-        $plist .= self::_tlv('dmap.itemcount', count($playlist->get_items()));
+        $count = (int) $playlist->last_count;
+        if ($isSmart) {
+            // a smartlist only knows its count by running, a playlist keeps it
+            $count = count($playlist->get_items());
+        }
+
+        $plist .= self::_tlv('dmap.itemcount', $count);
         if ($isSmart) {
             $plist .= self::_tlv('com.apple.itunes.smart-playlist', 1);
         }

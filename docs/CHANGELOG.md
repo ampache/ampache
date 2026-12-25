@@ -25,7 +25,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
   * `run:updateCatalog -k` and `run:updateCatalogFolder -k` skip garbage collection; run `-t` once at the end
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
-* Database 860010
+* Database 860011
   * New `rating_average`, `musicbrainz_cache`, `wanted_download` and `user_playlist_queue` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
   * New `song`.`file_sort`, `user_playlist`.`name` and `random_type` columns, and `tmp_playlist_data`.`random_type`
@@ -36,6 +36,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * New indexes on `rating`, `user_flag`, `object_count`, `tag_map` and `artist`.`mbid`, for stats and genre lookups
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists
   * New `song` indexes by `weight` and `file_sort`, and by `catalog`, `time` and `size`
+  * New `playlist_data` indexes by `object_type` and `object_id`, for the artist page playlists tab, and by `playlist` and `track`, for playlist pages and their generated art
   * Trim the spaces around user names, emails, websites, states and cities, and drop websites that are no address
 * Play queue
   * The web player saves its queue and position as the `Ampache Web` play queue, with random items kept as streams
@@ -130,6 +131,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* A visitor who was not logged in could change the play type and preferences of every other visitor
 * A DAAP range request is answered as partial content, and a failed stream passes on its error status
 * Another user's Wrapped is only shown when they share their recent activity
 * Adding a multi-type selection to a playlist added nothing
