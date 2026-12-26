@@ -445,6 +445,19 @@ class AmpacheMpd extends localplay_controller
     }
 
     /**
+     * seek
+     * Seek within the current song, position in seconds
+     */
+    public function seek(float $pos): bool
+    {
+        if (!$this->_mpd instanceof mpd) {
+            return false;
+        }
+
+        return $this->_mpd->SeekTo(max(0, $pos)) !== null;
+    }
+
+    /**
      * pause
      * This tells MPD to pause the current song
      */
@@ -576,6 +589,8 @@ class AmpacheMpd extends localplay_controller
         $array['track_title']  = '';
         $array['track_artist'] = '';
         $array['track_album']  = '';
+        $array['elapsed']      = (float) ($this->_mpd->status['elapsed'] ?? 0);
+        $array['duration']     = (float) ($this->_mpd->status['duration'] ?? 0);
 
         $playlist_item = [];
         $url_data      = [];

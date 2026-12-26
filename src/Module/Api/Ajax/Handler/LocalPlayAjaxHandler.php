@@ -151,6 +151,41 @@ final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
                 }
 
                 break;
+            case 'now_playing':
+                // title and seekable progress bar for the rightbar localplay widget
+                if (!Access::check(AccessTypeEnum::LOCALPLAY, AccessLevelEnum::from((int) AmpConfig::get('localplay_level', AccessLevelEnum::ADMIN->value)))) {
+                    return;
+                }
+
+                $localplay = new LocalPlay(AmpConfig::get('localplay_controller', ''));
+                $localplay->connect();
+                $np        = $localplay->status();
+                $state     = (string) ($np['state'] ?? 'stop');
+                $title     = (string) ($np['track_title'] ?? '');
+                $elapsed   = (float) ($np['elapsed'] ?? 0);
+                $duration  = (float) ($np['duration'] ?? 0);
+                $fmt       = static fn (float $s): string => sprintf('%d:%02d', intdiv((int) $s, 60), ((int) $s) % 60);
+                if ($state === 'stop' || $title === '') {
+                    $results['localplay-nowplaying'] = '<div class="lp-np-sub">' . ($state === 'play' || $state === 'pause' ? '' : 'Stopped') . '</div>';
+                    break;
+                }
+
+                $artist = trim((string) ($np['track_artist'] ?? ''));
+                $label  = ($artist !== '' ? $artist . ' - ' : '') . $title;
+                $html   = '<div class="lp-np-title">' . htmlspecialchars($label, ENT_QUOTES) . ($state === 'pause' ? ' (paused)' : '') . '</div>'
+                    . '<input type="range" class="lp-np-seek" min="0" max="' . (int) $duration . '" step="1" value="' . (int) $elapsed . '"' . ($duration > 0 ? '' : ' disabled') . '>'
+                    . '<div class="lp-np-time">' . $fmt($elapsed) . ' / ' . $fmt($duration) . '</div>';
+                $results['localplay-nowplaying'] = $html;
+                break;
+            case 'seek':
+                if (!Access::check(AccessTypeEnum::LOCALPLAY, AccessLevelEnum::from((int) AmpConfig::get('localplay_level', AccessLevelEnum::ADMIN->value)))) {
+                    return;
+                }
+
+                $localplay = new LocalPlay(AmpConfig::get('localplay_controller', ''));
+                $localplay->connect();
+                $localplay->seek((float) ($_REQUEST['pos'] ?? 0));
+                break;
             case 'delete_track':
                 if (!Access::check(AccessTypeEnum::LOCALPLAY, AccessLevelEnum::from((int) AmpConfig::get('localplay_level', AccessLevelEnum::ADMIN->value)))) {
                     debug_event('localplay.ajax', 'Attempted to delete track without access', 1);

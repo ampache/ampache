@@ -371,6 +371,18 @@ class LocalPlay
     }
 
     /**
+     * seek
+     */
+    public function seek(float $pos): bool
+    {
+        if (!$this->_player instanceof localplay_controller || !method_exists($this->_player, 'seek')) {
+            return false;
+        }
+
+        return $this->_player->seek($pos);
+    }
+
+    /**
      * pause
      * This isn't a required function, it tells the daemon to pause the
      * song
