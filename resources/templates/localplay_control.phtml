@@ -34,3 +34,56 @@ use Ampache\Module\Api\Ajax;
     echo $this->raw(Ajax::button('?page=localplay&action=command&command=' . $button['command'], $button['symbol'], $button['label'], $button['id']));
 } ?>
 </div>
+<div id="localplay-nowplaying" class="lp-np"></div>
+<style>
+#localplay-nowplaying{padding:4px 8px;font-size:12px;max-width:260px}
+#localplay-nowplaying .lp-np-title{font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#localplay-nowplaying .lp-np-sub{opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#localplay-nowplaying .lp-np-seek{width:100%;margin:4px 0;accent-color:#ff9d00;cursor:pointer}
+#localplay-nowplaying .lp-np-time{opacity:.75;text-align:right}
+</style>
+<script>
+(function () {
+    if (window.lpNpTimer) { clearInterval(window.lpNpTimer); }
+    function lpNpPoll() {
+        if (document.hidden || window.lpSeeking || typeof jsAjaxUrl === 'undefined') { return; }
+        $.ajax(jsAjaxUrl + '?page=localplay&action=now_playing', {
+            type: 'post', dataType: 'xml',
+            success: function (d) {
+                if (window.lpSeeking) { return; }
+                $(d).find('content').each(function () {
+                    if ($(this).attr('div') !== 'localplay-nowplaying') { return; }
+                    var $np = $('#localplay-nowplaying'), $new = $('<div>').html($(this).text());
+                    var $old = $np.find('.lp-np-seek'), $nw = $new.find('.lp-np-seek');
+                    if ($old.length && $nw.length) {
+                        // update in place so an element being grabbed is never replaced
+                        $np.find('.lp-np-title').text($new.find('.lp-np-title').text());
+                        $np.find('.lp-np-time').text($new.find('.lp-np-time').text());
+                        $old.attr('max', $nw.attr('max')).prop('value', $nw.attr('value'));
+                    } else {
+                        $np.html($new.html());
+                    }
+                });
+            }
+        });
+    }
+    var sel = '#localplay-nowplaying .lp-np-seek';
+    $(document).off('.lpseek')
+       .on('pointerdown.lpseek mousedown.lpseek touchstart.lpseek', sel, function () { window.lpSeeking = true; })
+       .on('input.lpseek', sel, function () {
+           window.lpSeeking = true;
+           var s = +this.value, t = $('#localplay-nowplaying .lp-np-time');
+           t.text(Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + ' / ' + t.text().split(' / ')[1]);
+       })
+       .on('change.lpseek', sel, function () {
+           $.ajax(jsAjaxUrl + '?page=localplay&action=seek&pos=' + encodeURIComponent(this.value), {
+               type: 'post', complete: function () { window.lpSeeking = false; lpNpPoll(); }
+           });
+       })
+       .on('pointerup.lpseek mouseup.lpseek touchend.lpseek keyup.lpseek', function () {
+           setTimeout(function () { window.lpSeeking = false; }, 1500);
+       });
+    lpNpPoll();
+    window.lpNpTimer = setInterval(lpNpPoll, 2000);
+})();
+</script>
