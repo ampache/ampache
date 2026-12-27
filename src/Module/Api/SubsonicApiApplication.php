@@ -362,6 +362,23 @@ final class SubsonicApiApplication implements ApiApplicationInterface
 
         // apiKey authentication https://opensubsonic.github.io/docs/extensions/apikeyauth/
         $apiKey = $gatekeeper->getAuth('apiKey');
+
+        // the spec keeps this list public, so a client learns how to sign in before it has credentials
+        if ($action === 'getopensubsonicextensions' && empty($userName) && !$apiKey) {
+            if ($this->_networkRefused($query, $action, User::INTERNAL_SYSTEM_USER_ID)) {
+                return;
+            }
+
+            $api = $this->openSubsonicApi;
+            if ($subsonic_legacy) {
+                $api = $this->subsonicApi;
+            }
+
+            $api->getopensubsonicextensions($query, new User(User::INTERNAL_SYSTEM_USER_ID));
+
+            return;
+        }
+
         if ($apiKey) {
             $user = $gatekeeper->getUser('apiKey');
             if ($user) {
@@ -476,14 +493,7 @@ final class SubsonicApiApplication implements ApiApplicationInterface
 
         Session::createGlobalUser($user);
 
-        if (!$this->networkChecker->check(AccessTypeEnum::API, $user->id, AccessLevelEnum::GUEST)) {
-            $this->logger->warning(
-                'Unauthorized access attempt to Subsonic API [' . filter_var($_SERVER['REMOTE_ADDR'], FILTER_VALIDATE_IP) . ']',
-                [LegacyLogger::CONTEXT_TYPE => self::class]
-            );
-            ob_end_clean();
-            $this->subsonicApi->error($query, Subsonic_Api::SSERROR_UNAUTHORIZED, $action);
-
+        if ($this->_networkRefused($query, $action, $user->getId())) {
             return;
         }
 
@@ -645,5 +655,26 @@ final class SubsonicApiApplication implements ApiApplicationInterface
         }
 
         $this->openSubsonicApi->error($query, $openCode, $action);
+    }
+
+    /**
+     * Refuse a caller the API access list keeps out, and log it so an admin can see why a client fails.
+     *
+     * @param array<string, mixed> $query
+     */
+    private function _networkRefused(array $query, string $action, int $userId): bool
+    {
+        if ($this->networkChecker->check(AccessTypeEnum::API, $userId, AccessLevelEnum::GUEST)) {
+            return false;
+        }
+
+        $this->logger->warning(
+            'Unauthorized access attempt to Subsonic API [' . filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP) . ']',
+            [LegacyLogger::CONTEXT_TYPE => self::class]
+        );
+        ob_end_clean();
+        $this->subsonicApi->error($query, Subsonic_Api::SSERROR_UNAUTHORIZED, $action);
+
+        return true;
     }
 }

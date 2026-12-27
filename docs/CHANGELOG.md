@@ -265,6 +265,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `getTranscodeDecision` reads and returns bitrates in bits per second, honors a client limit, and announces the source rate instead of 0 when nothing limits it
   * `getIndexes` with `ifModifiedSince` returns the whole index once anything changed, and no index when nothing did
   * An `apiKey` sent with `u`, `p`, `t` or `s` answers code 43 (40 on the legacy backend)
+  * `getOpenSubsonicExtensions` answers without credentials, as the spec requires
 * UPnP
   * Browsing a container works, and the artist, album and song lists are no longer empty
   * Songs stream when `use_auth` is on instead of being refused as a disabled user
