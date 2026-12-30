@@ -198,7 +198,13 @@ final class UpdateSingleCatalogFile extends AbstractCatalogUpdater implements Up
                 );
                 if ($media->id && $verificationMode == 1) {
                     // Verify Existing files
-                    Catalog::update_media_from_tags($media);
+                    $info = Catalog::update_media_from_tags($media);
+                    if ($info['error'] ?? false) {
+                        $interactor->error(
+                            T_('Error') . ': ' . $filePath,
+                            true
+                        );
+                    }
                 }
 
                 // new files don't have an ID

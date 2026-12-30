@@ -289,6 +289,11 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * CLI
   * Beets catalog verify saves the changes it finds (#4640)
   * Enabling or disabling a catalog, and disabling duplicate songs on a catalog add, take effect
+* MusicBrainz outages
+  * CLI and catalog jobs retry a lookup that fails with a 429, 502, 503, 504 or a connection error
+  * A song is left as it is when its lookup fails, instead of losing its MusicBrainz genres
+  * Verify stops when the server stays down, and the next run continues with the songs that are left
+  * The stream session id is no longer part of the user agent sent to MusicBrainz
 
 ## Ampache 8.5.0
 
