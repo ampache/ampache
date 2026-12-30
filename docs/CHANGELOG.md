@@ -47,6 +47,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * A collection holds smartlists, and can add what is inside a container such as an artist's albums
 * Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
+* The install requirements page checks that the `play`, `rest` and `jellyfin` `.htaccess` files can be written
 * The song playing in the web player is highlighted in song lists, playlists and collections (#2697)
 * The web player can add the playing song to a playlist (#1002)
 * Browse
