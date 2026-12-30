@@ -65,6 +65,21 @@ declare(strict_types=1);
         <td><?php echo $this->raw(debug_result($this->isConfigWritable())); ?></td>
         <td><?php echo $this->e(T_('This tests whether PHP can write to config. This is not strictly necessary, but will help streamline the installation process.')); ?></td>
     </tr>
+    <tr>
+        <td><?php echo $this->e(T_('"play/.htaccess" is writable')); ?></td>
+        <td><?php echo $this->raw(debug_result($this->isPlayHtaccessWritable())); ?></td>
+        <td><?php echo $this->e(T_('This tests whether PHP can write the rewrite rules for this folder. This is not strictly necessary, but will help streamline the installation process.')); ?></td>
+    </tr>
+    <tr>
+        <td><?php echo $this->e(T_('"rest/.htaccess" is writable')); ?></td>
+        <td><?php echo $this->raw(debug_result($this->isRestHtaccessWritable())); ?></td>
+        <td><?php echo $this->e(T_('This tests whether PHP can write the rewrite rules for this folder. This is not strictly necessary, but will help streamline the installation process.')); ?></td>
+    </tr>
+    <tr>
+        <td><?php echo $this->e(T_('"jellyfin/.htaccess" is writable')); ?></td>
+        <td><?php echo $this->raw(debug_result($this->isJellyfinHtaccessWritable())); ?></td>
+        <td><?php echo $this->e(T_('This tests whether PHP can write the rewrite rules for this folder. This is not strictly necessary, but will help streamline the installation process.')); ?></td>
+    </tr>
 </table>
 <form role="form" method="post" action="<?php echo $this->e($this->getWebPath()) . "/install.php?action=init"; ?>" enctype="multipart/form-data" >
     <input type="hidden" name="htmllang" value="<?php echo $this->e($this->getDocumentLanguage()); ?>"/>
