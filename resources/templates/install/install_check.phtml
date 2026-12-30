@@ -66,17 +66,17 @@ declare(strict_types=1);
         <td><?php echo $this->e(T_('This tests whether PHP can write to config. This is not strictly necessary, but will help streamline the installation process.')); ?></td>
     </tr>
     <tr>
-        <td><?php echo $this->e(T_('"play/.htaccess" is writable')); ?></td>
+        <td><?php /* HINT: file path (e.g. play/.htaccess) */ echo $this->e(sprintf(T_('"%s" is writable'), 'play/.htaccess')); ?></td>
         <td><?php echo $this->raw(debug_result($this->isPlayHtaccessWritable())); ?></td>
         <td><?php echo $this->e(T_('This tests whether PHP can write the rewrite rules for this folder. This is not strictly necessary, but will help streamline the installation process.')); ?></td>
     </tr>
     <tr>
-        <td><?php echo $this->e(T_('"rest/.htaccess" is writable')); ?></td>
+        <td><?php /* HINT: file path (e.g. play/.htaccess) */ echo $this->e(sprintf(T_('"%s" is writable'), 'rest/.htaccess')); ?></td>
         <td><?php echo $this->raw(debug_result($this->isRestHtaccessWritable())); ?></td>
         <td><?php echo $this->e(T_('This tests whether PHP can write the rewrite rules for this folder. This is not strictly necessary, but will help streamline the installation process.')); ?></td>
     </tr>
     <tr>
-        <td><?php echo $this->e(T_('"jellyfin/.htaccess" is writable')); ?></td>
+        <td><?php /* HINT: file path (e.g. play/.htaccess) */ echo $this->e(sprintf(T_('"%s" is writable'), 'jellyfin/.htaccess')); ?></td>
         <td><?php echo $this->raw(debug_result($this->isJellyfinHtaccessWritable())); ?></td>
         <td><?php echo $this->e(T_('This tests whether PHP can write the rewrite rules for this folder. This is not strictly necessary, but will help streamline the installation process.')); ?></td>
     </tr>

@@ -69,9 +69,9 @@ final class InstallCheckView extends AbstractInstallStepView
         return check_config_writable();
     }
 
-    public function isSqlReadable(): bool
+    public function isJellyfinHtaccessWritable(): bool
     {
-        return is_readable($this->getSqlPath());
+        return check_htaccess_writable($this->resolve('public/jellyfin/.htaccess'));
     }
 
     /**
@@ -88,9 +88,9 @@ final class InstallCheckView extends AbstractInstallStepView
         return check_htaccess_writable($this->resolve('public/rest/.htaccess'));
     }
 
-    public function isJellyfinHtaccessWritable(): bool
+    public function isSqlReadable(): bool
     {
-        return check_htaccess_writable($this->resolve('public/jellyfin/.htaccess'));
+        return is_readable($this->getSqlPath());
     }
 
     /**
