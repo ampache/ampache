@@ -254,16 +254,20 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
   * `getSongsByGenre` returns 10 songs when no `count` is given
   * Plain Subsonic `jukeboxControl` reports `gain` from 0.0 to 1.0 instead of the player's volume
-  * A `0` sent as a value is kept: `setRating` removes the rating, `updatePlaylist` removes the first song, a `search3` count of 0 returns nothing
-  * A `count` or `size` of 0 gives the default page size (the sonic endpoints still return nothing), `musicFolderId=0` every folder, and `createShare` with `expires=0` the default duration
+  * A `0` sent as a value is kept, such as to remove a rating or the first song of a playlist
+  * A `count` or `size` of 0 gives the default page size, except on the sonic endpoints
+  * `musicFolderId=0` means every folder, and `createShare` with `expires=0` the default duration
   * `search2` and `search3` give an admin full pages, without the disabled songs
-  * Token authentication for a user without a Subsonic password, or an unknown one, answers code 41, so the client retries with the password
-  * `savePlayQueue` and `savePlayQueueByIndex` keep the current item at its place, also after an unknown id or when saved twice within 2 seconds, and `getPlayQueueByIndex` returns that index
+  * Token authentication for an unknown user, or one with no Subsonic password, answers code 41
+  * A saved play queue keeps the current item, and `getPlayQueueByIndex` returns its index
+  * `savePlayQueue` saves or clears the queue without `current`
   * `scrobble` records every song of a batch, at its own `time` or one after the other up to now
-  * Playlists are `readonly` only for users who cannot edit them, smartlists always, and `updatePlaylist` without `public`, or `createPlaylist` on an existing one, keeps the playlist public or private
+  * Playlists are `readonly` only for users who cannot edit them, and smartlists always are
+  * Updating a playlist without `public` keeps it public or private
   * JSON marks an album listed as a folder entry as a directory (`isDir`)
-  * `getTranscodeDecision` reads and returns bitrates in bits per second, honors a client limit, and announces the source rate instead of 0 when nothing limits it
-  * `getIndexes` with `ifModifiedSince` returns the whole index once anything changed, and no index when nothing did
+  * `getTranscodeDecision` uses bits per second and honors a client limit
+  * `getTranscodeDecision` returns the source bitrate, not 0, when nothing limits it
+  * `getIndexes` with `ifModifiedSince` returns the whole index after any change, else none
   * An `apiKey` sent with `u`, `p`, `t` or `s` answers code 43 (40 on the legacy backend)
   * `getOpenSubsonicExtensions` answers without credentials, as the spec requires
 * UPnP

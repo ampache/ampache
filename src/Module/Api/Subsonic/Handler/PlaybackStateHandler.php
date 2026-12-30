@@ -269,14 +269,7 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
      */
     public function saveplayqueue(array $input, User $user): void
     {
-        // current required by Subsonic https://opensubsonic.github.io/docs/endpoints/saveplayqueue/
-        if (isset($input['current'])) {
-            $current = (string) $input['current'];
-        } else {
-            $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_MISSINGPARAM, __FUNCTION__);
-
-            return;
-        }
+        $current   = (string) ($input['current'] ?? '');
         $id_list   = $input['id'] ?? '';
         $position  = (int) (((int) ($input['position'] ?? 0)) / 1000);
         $client    = scrub_in((string) ($input['c'] ?? 'Subsonic'));
@@ -286,15 +279,16 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
         if (empty($id_list)) {
             $playQueue->clear();
         } else {
-            $media = null;
-            if (!empty($current)) {
+            // without a current item the queue is stored as it is, with nothing to report as playing
+            $type = null;
+            if ($current !== '') {
                 $media = Subsonic_Api::getAmpacheObject($current);
-            }
-            if (
-                $media instanceof Media
-                && $media->isNew() === false
-                && isset($media->time)
-            ) {
+                if (!$media instanceof Media || $media->isNew() || !isset($media->time)) {
+                    $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
+
+                    return;
+                }
+
                 // a client can send an out-of-range resume position; keep the now_playing row garbage-collectable
                 $position       = max(0, min($position, (int) $media->time));
                 $type           = Subsonic_Api::getAmpacheType($current);
@@ -319,10 +313,6 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
                         }
                     }
                 }
-            } else {
-                $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
-
-                return;
             }
 
             $sub_ids = $id_list;
@@ -337,12 +327,10 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
             $playQueue->add_items($playlist, $time);
 
             // by place, not id, so a song queued twice resumes at the first one, as in OpenSubsonic
-            $track = 0;
             $index = array_search($current, $sub_ids, true);
-            if ($index !== false) {
-                $track = $playlist[$index]['track'] ?? 0;
+            if ($type !== null && $index !== false) {
+                $playQueue->set_current_id($type, $playlist[$index]['track'] ?? 0, $position);
             }
-            $playQueue->set_current_id($type, $track, $position);
 
             // subsonic cares about queue dates so set them (and set them together)
             User::set_user_data($user_id, 'playqueue_time', $time);

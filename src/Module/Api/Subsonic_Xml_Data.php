@@ -889,12 +889,12 @@ class Subsonic_Xml_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $changedBy  = $playQueue->client ?? '';
             $xplayqueue = $this->_addChildToResultXml($xml, 'playQueue');
+            $xplayqueue->addAttribute('username', $username);
+            $xplayqueue->addAttribute('changed', $date->format('c'));
+            $xplayqueue->addAttribute('changedBy', $changedBy);
             if (!empty($current)) {
                 $xplayqueue->addAttribute('current', Subsonic_Api::getSongSubId($current['object_id']));
                 $xplayqueue->addAttribute('position', (string) ($current['current_time'] * 1000));
-                $xplayqueue->addAttribute('username', $username);
-                $xplayqueue->addAttribute('changed', $date->format('c'));
-                $xplayqueue->addAttribute('changedBy', $changedBy);
             }
 
             foreach ($items as $row) {

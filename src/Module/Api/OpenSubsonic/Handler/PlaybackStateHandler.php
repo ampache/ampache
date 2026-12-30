@@ -508,15 +508,16 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
         if ($sub_ids === ['']) {
             $playQueue->clear();
         } else {
-            $media = null;
-            if (!empty($current)) {
+            // without a current item the queue is stored as it is, with nothing to report as playing
+            $type = null;
+            if ($current !== '') {
                 $media = OpenSubsonic_Api::getAmpacheObject($current);
-            }
-            if (
-                $media instanceof Media
-                && $media->isNew() === false
-                && isset($media->time)
-            ) {
+                if (!$media instanceof Media || $media->isNew() || !isset($media->time)) {
+                    $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, $function);
+
+                    return;
+                }
+
                 // a client can send an out-of-range resume position; keep the now_playing row garbage-collectable
                 $position       = max(0, min($position, (int) $media->time));
                 $type           = OpenSubsonic_Api::getAmpacheType($current);
@@ -541,10 +542,6 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
                         }
                     }
                 }
-            } else {
-                $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, $function);
-
-                return;
             }
 
             $playlist = $this->getAmpacheIdArrays($sub_ids);
@@ -554,7 +551,9 @@ final class PlaybackStateHandler implements PlaybackStateHandlerInterface
             // set the new items
             $playQueue->add_items($playlist, $time);
             // by its place rather than its id, so a song queued twice resumes at the right one
-            $playQueue->set_current_id($type, $playlist[$index]['track'] ?? 0, $position);
+            if ($type !== null) {
+                $playQueue->set_current_id($type, $playlist[$index]['track'] ?? 0, $position);
+            }
 
             // subsonic cares about queue dates so set them (and set them together)
             User::set_user_data($user_id, 'playqueue_time', $time);

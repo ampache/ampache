@@ -45,7 +45,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * savePlayQueueByIndex keeps the current item by its place, even for a song queued twice, after an unknown id or
+ * A saved play queue keeps the current item by its place, even for a song queued twice, after an unknown id or
  * for a save inside 2 s.
  */
 class OpenSubsonicPlayQueueIndexDatabaseTest extends DatabaseTestCase
@@ -60,6 +60,17 @@ class OpenSubsonicPlayQueueIndexDatabaseTest extends DatabaseTestCase
         $this->save(['c' => 'unknown', 'id' => ['xx-1', 'so-' . $first, 'so-' . $second], 'currentIndex' => '2']);
 
         self::assertSame([$second, 2, 0], $this->current('unknown'));
+    }
+
+    public function testAQueueSentWithoutACurrentItemIsSaved(): void
+    {
+        $catalog = self::insert('catalog', ['name' => 'test', 'catalog_type' => 'local', 'enabled' => 1]);
+        $song    = self::insert('song', ['file' => '/five.mp3', 'catalog' => $catalog, 'title' => 'five', 'time' => 200, 'enabled' => 1]);
+
+        $this->save(['c' => 'nocurrent', 'id' => ['so-' . $song]], 'saveplayqueue');
+
+        self::assertCount(1, (new UserPlaylistRepository(new DbaDatabaseConnection()))->getItems(1, 'nocurrent'));
+        self::assertSame([0, 0, 0], $this->current('nocurrent'));
     }
 
     public function testASaveWithinTwoSecondsKeepsTheCurrentItemAtItsIndex(): void
@@ -93,7 +104,7 @@ class OpenSubsonicPlayQueueIndexDatabaseTest extends DatabaseTestCase
     /**
      * @param array<string, mixed> $input
      */
-    private function save(array $input): void
+    private function save(array $input, string $action = 'saveplayqueuebyindex'): void
     {
         // the queue was saved a moment ago, so this save skips the now playing update
         self::$pdo->exec("DELETE FROM `user_data` WHERE `user` = 1 AND `key` = 'playqueue_time'");
@@ -113,6 +124,6 @@ class OpenSubsonicPlayQueueIndexDatabaseTest extends DatabaseTestCase
         $user->username = 'user';
 
         (new PlaybackStateHandler($responses, Mockery::mock(OpenSubsonic_Json_Data::class), Mockery::mock(OpenSubsonic_Xml_Data::class)))
-            ->saveplayqueuebyindex($input, $user);
+            ->{$action}($input, $user);
     }
 }

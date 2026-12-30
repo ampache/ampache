@@ -1104,16 +1104,16 @@ class OpenSubsonic_Json_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $changedBy = $playQueue->client ?? '';
 
-            $json = ($current !== [])
-                ? [
-                    'current' => OpenSubsonic_Api::getSongSubId($current['object_id']),
-                    'position' => (string) ($current['current_time'] * 1000),
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                    'entry' => [],
-                ]
-                : [];
+            $json = [
+                'username' => $username,
+                'changed' => $date->format('c'),
+                'changedBy' => $changedBy,
+                'entry' => [],
+            ];
+            if ($current !== []) {
+                $json['current']  = OpenSubsonic_Api::getSongSubId($current['object_id']);
+                $json['position'] = (string) ($current['current_time'] * 1000);
+            }
 
             foreach ($items as $row) {
                 $song = new Song((int) $row['object_id']);
