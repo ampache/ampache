@@ -109,7 +109,7 @@ final class Gatekeeper implements GatekeeperInterface
                 $token = $query[$requestKey] ?? '';
                 if ($token !== '') {
                     $this->logger->notice(
-                        sprintf('API session [%s] (%s)', $token, $requestKey),
+                        sprintf('API session using %s parameter', $requestKey),
                         [LegacyLogger::CONTEXT_TYPE => self::class]
                     );
                 }

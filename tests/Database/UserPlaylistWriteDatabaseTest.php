@@ -157,8 +157,8 @@ class UserPlaylistWriteDatabaseTest extends DatabaseTestCase
         $repository->addItems(1, 'web', 100, [$this->item(10, 1), $this->item(20, 2)]);
         $repository->addItems(1, 'phone', 200, [$this->item(10, 1), $this->item(20, 2)]);
 
-        $repository->setCurrentByObject(1, 'web', 'song', 20, 30);
-        $repository->setCurrentByObject(1, 'phone', 'song', 10, 5);
+        $repository->setCurrentByTrack(1, 'web', 'song', 2, 30);
+        $repository->setCurrentByTrack(1, 'phone', 'song', 1, 5);
 
         self::assertSame(20, (int) $repository->getCurrentRow(1, 'web')['object_id']);
         self::assertSame(30, (int) $repository->getCurrentRow(1, 'web')['current_time']);

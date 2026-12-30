@@ -150,6 +150,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * With `upload_allow_edit` off, uploaders can no longer edit or update their songs, albums and artists
   * Uploaders can no longer change the MusicBrainz id of their songs, albums and artists
   * Uploading to an artist or album id checks that you own it, and refuses ids that do not exist
+  * An untagged upload goes to an album named after the uploader, without a PHP warning or an orphan album
 * Updating an artist from MusicBrainz now requires content manager access
 * Renaming your artist after an artist that is not yours is refused with a message instead of merging the two
 * Saving an artist or album with an empty name keeps its current name
@@ -163,6 +164,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Web player
   * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
   * AAC and Vorbis radios play
+  * The subtitle picked on a video page is played
 * Writing art into a FLAC or Ogg file keeps the type of the picture it already held
 * The installer gives the admin its user name as full name instead of `Administrator`
 * The installer no longer alters each table's charset from a stale hard-coded list (#4618)
@@ -254,6 +256,22 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
   * `getSongsByGenre` returns 10 songs when no `count` is given
   * Plain Subsonic `jukeboxControl` reports `gain` from 0.0 to 1.0 instead of the player's volume
+  * A `0` sent as a value is kept, such as to remove a rating or the first song of a playlist
+  * A `count` or `size` of 0 gives the default page size, except on the sonic endpoints
+  * `musicFolderId=0` means every folder, and `createShare` with `expires=0` the default duration
+  * `search2` and `search3` give an admin full pages, without the disabled songs
+  * Token authentication for an unknown user, or one with no Subsonic password, answers code 41
+  * A saved play queue keeps the current item, and `getPlayQueueByIndex` returns its index
+  * `savePlayQueue` saves or clears the queue without `current`
+  * `scrobble` records every song of a batch, at its own `time` or one after the other up to now
+  * Playlists are `readonly` only for users who cannot edit them, and smartlists always are
+  * Updating a playlist without `public` keeps it public or private
+  * JSON marks an album listed as a folder entry as a directory (`isDir`)
+  * `getTranscodeDecision` uses bits per second and honors a client limit
+  * `getTranscodeDecision` returns the source bitrate, not 0, when nothing limits it
+  * `getIndexes` with `ifModifiedSince` returns the whole index after any change, else none
+  * An `apiKey` sent with `u`, `p`, `t` or `s` answers code 43 (40 on the legacy backend)
+  * `getOpenSubsonicExtensions` answers without credentials, as the spec requires
 * UPnP
   * Browsing a container works, and the artist, album and song lists are no longer empty
   * Songs stream when `use_auth` is on instead of being refused as a disabled user
@@ -261,6 +279,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Logging in no longer fails with a server error, and logging out ends the session
   * Songs stream when `use_auth` is on instead of answering an empty body
 * A web player or API transcode target no longer overrides `transcode_TYPE = false` for that format
+* A stream whose transcode cannot run sends the original file instead of an empty error 500, and a download with `transcode_to` is transcoded
 * Privacy
   * Now Playing, its page and its feed hide users who don't share what they play
   * A user's Played and Skipped tabs stay private unless they share their recent activity; admins still see them
@@ -269,6 +288,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Jellyfin playlists leave out songs you cannot see
   * Rating or flagging an item you cannot see answers like one that does not exist
   * Subsonic scrobbles, playback reports and saved play queues record no play of an item you cannot see
+  * The log no longer holds session keys or API keys
 * Edit dialogs save with Enter, and a double click or second Enter saves only once (#1296)
 * Album edit keeps a new album artist, and lists the album under it
 * Moving a song to another album and disk leaves no empty disk behind

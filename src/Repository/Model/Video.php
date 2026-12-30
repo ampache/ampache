@@ -691,6 +691,11 @@ class Video extends database_object implements
             $subtitle .= '.srt';
         }
 
+        // the subtitle picked for one video stays in the session, and a missing file would fail the transcode
+        if ($subtitle !== '' && !is_file($subtitle)) {
+            $subtitle = '';
+        }
+
         return $subtitle;
     }
 
@@ -713,18 +718,25 @@ class Video extends database_object implements
         }
 
         foreach (glob($filter) ?: [] as $srt) {
-            $psrt      = explode('.', $srt);
-            $lang_code = '__';
+            $suffix = substr(basename($srt, '.srt'), strlen($pinfo['filename'] ?? ''));
+            // clip2.fr.srt matches the clip*.srt glob but belongs to another video
+            if ($suffix !== '' && !str_starts_with($suffix, '.')) {
+                continue;
+            }
+
+            $lang_code = ltrim($suffix, '.');
             $lang_name = T_('Unknown');
-            if (count($psrt) >= 2) {
-                $lang_code = $psrt[count($psrt) - 2];
-                if (strlen($lang_code) == 2) {
-                    $lang_name = $this->get_language_name($lang_code);
-                }
+            if (strlen($lang_code) == 2) {
+                $lang_name = $this->get_language_name($lang_code);
+            }
+
+            // a bare video.srt has no language, and get_subtitle_file() only finds it again as '__'
+            if ($lang_code === '') {
+                $lang_code = '__';
             }
 
             $subtitles[] = [
-                'file' => ($pinfo['dirname'] ?? '') . DIRECTORY_SEPARATOR . $srt,
+                'file' => $srt,
                 'lang_code' => $lang_code,
                 'lang_name' => $lang_name
             ];
