@@ -207,7 +207,7 @@ class ThrottledHttpAdapter extends AbstractHttpAdapter
                 $reason = $error->getMessage();
             }
 
-            $isTemporary = $response === null || in_array($response->status_code, self::RETRY_STATUS, true);
+            $isTemporary = !$response instanceof Response || in_array($response->status_code, self::RETRY_STATUS, true);
             if (!$isTemporary || $attempt > $this->retries) {
                 break;
             }
@@ -219,7 +219,7 @@ class ThrottledHttpAdapter extends AbstractHttpAdapter
 
         $this->waitBeforeTheNextCall();
 
-        if ($response === null) {
+        if (!$response instanceof Response) {
             throw $error;
         }
 

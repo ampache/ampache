@@ -1563,8 +1563,7 @@ class Catalog_local extends Catalog
         }
 
         sleep(1);
-        // No limit set OR we set a limit and we didn't find anything so update the last_update time
-        // A stopped verify keeps the old time, so the next one continues with the files that are left.
+        // Move last_update after a full or empty limited run; a stopped verify keeps it so the next one continues.
         if (!$stopped && ($limit === 0 || $last_update === false)) {
             $this->update_last_update(time());
         }
@@ -2031,10 +2030,7 @@ class Catalog_local extends Catalog
 
     /**
      * _verify_chunk
-     * This verifies a chunk of the catalog, done to save
-     * memory
-     *
-     * stopped is true when MusicBrainz is down.
+     * Verifies one chunk of the catalog to save memory; stopped is true when MusicBrainz is down.
      *
      * @return array{changed: int, stopped: bool}
      */

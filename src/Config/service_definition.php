@@ -82,8 +82,7 @@ return [
             AmpConfig::get('musicbrainz_username'),
             AmpConfig::get('musicbrainz_password')
         );
-        // the library refuses a version holding a '-', and this factory now runs for every plugin listing
-        // the part after the ? can hold a session id, which must not be sent.
+        // the library refuses a '-' in the version, and the url query can hold a session id that must not be sent
         $brainz->setUserAgent('Ampache', explode('-', (string) AmpConfig::get('version', ''))[0], explode('?', Stream::get_base_url())[0]);
 
         return $brainz;
