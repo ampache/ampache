@@ -37,6 +37,8 @@ use Ampache\Repository\Model\ModelFactoryInterface;
  */
 final readonly class RecipeBuilder implements RecipeBuilderInterface
 {
+    /** Tracks read from the top of a playlist for its artists, so a huge list costs what a short one does. */
+    private const int VOICE_WINDOW = 3000;
     /** How many artists color a playlist tile. Five rows is what the drawing has room for. */
     private const int VOICES = 5;
 
@@ -129,7 +131,7 @@ final readonly class RecipeBuilder implements RecipeBuilderInterface
         }
 
         $voices = $this->voices($playlistId);
-        $count  = $playlist->get_media_count('song');
+        $count  = (int) $playlist->last_count;
         $owner  = $playlist->username ?? '';
 
         $subtitle = sprintf(nT_('%d track', '%d tracks', $count), $count);
@@ -191,11 +193,13 @@ final readonly class RecipeBuilder implements RecipeBuilderInterface
     private function voices(int $playlistId): array
     {
         $rows = $this->connection->query(
-            'SELECT `artist`.`name` FROM `playlist_data` '
+            'SELECT `artist`.`name` FROM ('
+            . "SELECT `object_id`, `track` FROM `playlist_data` WHERE `playlist` = ? AND `object_type` = 'song' "
+            . 'ORDER BY `track` LIMIT ' . self::VOICE_WINDOW
+            . ') AS `playlist_data` '
             . 'INNER JOIN `song` ON `song`.`id` = `playlist_data`.`object_id` '
             . 'INNER JOIN `artist` ON `artist`.`id` = `song`.`artist` '
-            . "WHERE `playlist_data`.`playlist` = ? AND `playlist_data`.`object_type` = 'song' "
-            . "AND `artist`.`name` <> '' "
+            . "WHERE `artist`.`name` <> '' "
             // group + order by MIN(track) instead of DISTINCT + ORDER BY a non-selected column, which MySQL rejects
             . 'GROUP BY `artist`.`name` ORDER BY MIN(`playlist_data`.`track`) LIMIT ' . self::VOICES,
             [$playlistId]

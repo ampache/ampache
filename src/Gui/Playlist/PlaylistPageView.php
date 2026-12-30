@@ -99,8 +99,8 @@ final class PlaylistPageView extends AbstractView
     public function getHeader(): ObjectHeaderView
     {
         $playlist = $this->playlist;
-        $count    = $playlist->get_media_count('song');
-        $duration = $playlist->get_total_duration();
+        $count    = (int) $playlist->last_count;
+        $duration = (int) $playlist->last_duration;
 
         return new ObjectHeaderView(
             kind: T_('Playlist'),
