@@ -43,10 +43,7 @@ class StreamAjaxHandlerTest extends TestCase
     private UiInterface&MockObject $ui;
     private User&MockObject $user;
 
-    /**
-     * A visitor who was not logged in picked stream in the mini player and every other visitor got an m3u from then
-     * on: the guest row is shared, so a guest's choice lives in its session only.
-     */
+    /** The guest row is shared, so a guest's play type lives in its session only. */
     public function testAGuestKeepsItsPlayTypeInItsSession(): void
     {
         $repository = $this->createMock(PreferenceRepositoryInterface::class);
