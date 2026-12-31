@@ -32,6 +32,7 @@ use Ampache\Module\Api\OpenSubsonic\SonicAnalysisPluginResolverInterface;
 use Ampache\Module\Api\OpenSubsonic_Api;
 use Ampache\Module\Api\OpenSubsonic_Json_Data;
 use Ampache\Module\Api\OpenSubsonic_Xml_Data;
+use Ampache\Module\Api\SubsonicApiApplication;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Random;
 use Ampache\Module\Database\Query\Search;
@@ -354,7 +355,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
 
             return;
         } else {
-            $count             = (int) ($input['count'] ?? 20);
+            $count             = SubsonicApiApplication::pageSize($input, 'count', 20);
             $includeNotPresent = make_bool($input['includeNotPresent'] ?? false);
 
             $info     = Recommendation::get_artist_info($artist->getId());
@@ -397,7 +398,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
 
             return;
         } else {
-            $count             = (int) ($input['count'] ?? 20);
+            $count             = SubsonicApiApplication::pageSize($input, 'count', 20);
             $includeNotPresent = make_bool($input['includeNotPresent'] ?? false);
 
             $info     = Recommendation::get_artist_info($artist->getId());
@@ -480,8 +481,6 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         $catalogs        = $this->musicFolderResolver->musicFolders($input, $user);
 
         $lastmodified = 0;
-        $fcatalogs    = [];
-
         foreach ($catalogs as $catalogid) {
             $clastmodified = 0;
             $catalog       = Catalog::create_from_id($catalogid);
@@ -503,19 +502,20 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             if ($clastmodified > $lastmodified) {
                 $lastmodified = $clastmodified;
             }
-            if (!empty($ifModifiedSince) && $clastmodified > (((int) $ifModifiedSince) / 1000)) {
-                $fcatalogs[] = $catalogid;
-            }
         }
-        if (empty($ifModifiedSince)) {
-            $fcatalogs = $catalogs;
+
+        // a client caching the index gets all of it once anything changed, and no index when nothing did
+        if (!empty($ifModifiedSince) && $lastmodified <= (((int) $ifModifiedSince) / 1000)) {
+            $this->responseHandler->responseOutput($input, __FUNCTION__);
+
+            return;
         }
 
         // the folder tree only exists once a catalog has been scanned for folders; a catalog without one
         // (never scanned, or scanned outside a directory walk entirely) falls back to its own artists
         // rather than disappearing just because a sibling catalog in the same request has a folder tree
-        $catalogsWithFolders    = ($fcatalogs === []) ? [] : $this->folderRepository->getCatalogIdsWithFolderMap($fcatalogs);
-        $catalogsWithoutFolders = array_values(array_diff($fcatalogs, $catalogsWithFolders));
+        $catalogsWithFolders    = ($catalogs === []) ? [] : $this->folderRepository->getCatalogIdsWithFolderMap($catalogs);
+        $catalogsWithoutFolders = array_values(array_diff($catalogs, $catalogsWithFolders));
 
         $children = ($catalogsWithFolders === [])
             ? []
@@ -634,7 +634,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
      */
     public function getrandomsongs(array $input, User $user): void
     {
-        $size = (int) ($input['size'] ?? 10);
+        $size = SubsonicApiApplication::pageSize($input, 'size', 10);
 
         $genre         = $input['genre'] ?? '';
         $fromYear      = $input['fromYear'] ?? null;
@@ -739,7 +739,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             return;
         }
 
-        $count = (int) ($input['count'] ?? 50);
+        $count = SubsonicApiApplication::pageSize($input, 'count', 50);
         $songs = [];
         $type  = OpenSubsonic_Api::getAmpacheType($sub_id);
         if ($type === 'artist') {
@@ -866,7 +866,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             return;
         }
 
-        $count         = (int) ($input['count'] ?? 10);
+        $count         = SubsonicApiApplication::pageSize($input, 'count', 10);
         $offset        = (int) ($input['offset'] ?? 0);
         $musicFolderId = $this->musicFolderResolver->musicFolderId($input, $user);
 
@@ -957,11 +957,8 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             $artist = $this->artistRepository->findByName(urldecode((string) $name));
         }
 
-        $count  = (int) ($input['count'] ?? 50);
+        $count  = SubsonicApiApplication::pageSize($input, 'count', 50);
         $songs  = [];
-        if ($count < 1) {
-            $count = 50;
-        }
         if ($artist) {
             $songs = $this->songRepository->getTopSongsByArtist(
                 $artist,
@@ -1045,7 +1042,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
      */
     private function albumList(array $input, User $user, string $type): ?array
     {
-        $size          = (int) ($input['size'] ?? 10);
+        $size          = SubsonicApiApplication::pageSize($input, 'size', 10);
         $offset        = (int) ($input['offset'] ?? 0);
         $musicFolderId = $this->musicFolderResolver->musicFolderId($input, $user);
         $catalogFilter = (AmpConfig::get('catalog_disable') || AmpConfig::get('catalog_filter'));

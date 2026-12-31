@@ -146,7 +146,7 @@ class RequestParserTest extends TestCase
         $this->logger->expects(static::once())
             ->method('debug')
             ->with(
-                sprintf('Verified SID %s for form %s', $sid, $formName),
+                sprintf('Verified SID for form %s', $formName),
                 [LegacyLogger::CONTEXT_TYPE => $this->subject::class]
             );
         $this->logger->expects(static::once())
@@ -208,7 +208,7 @@ class RequestParserTest extends TestCase
         $this->logger->expects(static::once())
             ->method('debug')
             ->with(
-                sprintf('Verified SID %s for form %s', $sid, $formName),
+                sprintf('Verified SID for form %s', $formName),
                 [LegacyLogger::CONTEXT_TYPE => $this->subject::class]
             );
 

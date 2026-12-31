@@ -153,7 +153,7 @@ interface PlaylistRepositoryInterface extends PlaylistObjectRepositoryInterface
     /**
      * Counts the entries of a playlist, honoring the catalog filter the user browses under
      */
-    public function getMediaCount(int $playlistId, string $type, int $userId, bool $catalogFilter): int;
+    public function getMediaCount(int $playlistId, int $userId, bool $catalogFilter): int;
 
     /**
      * Reads the media types a playlist holds

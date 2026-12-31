@@ -61,11 +61,7 @@ final readonly class ShowAction implements ApplicationActionInterface
             && !Session::exists(AccessTypeEnum::API->value, $authParam)
         ) {
             $this->logger->warning(
-                sprintf(
-                    'Access denied, checked cookie session:%s and auth:%s',
-                    $sessionCookie,
-                    $authParam
-                ),
+                'Access denied, no valid interface or API session',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 

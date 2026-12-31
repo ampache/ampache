@@ -25,7 +25,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
   * `run:updateCatalog -k` and `run:updateCatalogFolder -k` skip garbage collection; run `-t` once at the end
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
-* Database 860010
+* Database 860011
   * New `rating_average`, `musicbrainz_cache`, `wanted_download` and `user_playlist_queue` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
   * New `song`.`file_sort`, `user_playlist`.`name` and `random_type` columns, and `tmp_playlist_data`.`random_type`
@@ -36,6 +36,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * New indexes on `rating`, `user_flag`, `object_count`, `tag_map` and `artist`.`mbid`, for stats and genre lookups
   * New `song`, `album` and `artist` `total_count` indexes, for the most played lists
   * New `song` indexes by `weight` and `file_sort`, and by `catalog`, `time` and `size`
+  * New `playlist_data` indexes, for the artist page playlists tab, playlist pages and generated art
   * Trim the spaces around user names, emails, websites, states and cities, and drop websites that are no address
 * Play queue
   * The web player saves its queue and position as the `Ampache Web` play queue, with random items kept as streams
@@ -46,6 +47,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * A collection holds smartlists, and can add what is inside a container such as an artist's albums
 * Album, album disk and artist search results can be played, queued, downloaded and saved as a playlist (#4339)
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
+* The install requirements page checks that the `play`, `rest` and `jellyfin` `.htaccess` files can be written
 * The song playing in the web player is highlighted in song lists, playlists and collections (#2697)
 * The web player can add the playing song to a playlist (#1002)
 * Browse
@@ -130,6 +132,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* A visitor who was not logged in could change the play type and preferences of every other visitor
 * A DAAP range request is answered as partial content, and a failed stream passes on its error status
 * Another user's Wrapped is only shown when they share their recent activity
 * Adding a multi-type selection to a playlist added nothing
@@ -148,6 +151,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * With `upload_allow_edit` off, uploaders can no longer edit or update their songs, albums and artists
   * Uploaders can no longer change the MusicBrainz id of their songs, albums and artists
   * Uploading to an artist or album id checks that you own it, and refuses ids that do not exist
+  * An untagged upload goes to an album named after the uploader, without a PHP warning or an orphan album
 * Updating an artist from MusicBrainz now requires content manager access
 * Renaming your artist after an artist that is not yours is refused with a message instead of merging the two
 * Saving an artist or album with an empty name keeps its current name
@@ -161,6 +165,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Web player
   * Shortcuts leave Ctrl, Alt and Cmd combinations such as Ctrl+P to the browser
   * AAC and Vorbis radios play
+  * The subtitle picked on a video page is played
 * Writing art into a FLAC or Ogg file keeps the type of the picture it already held
 * The installer gives the admin its user name as full name instead of `Administrator`
 * The installer no longer alters each table's charset from a stale hard-coded list (#4618)
@@ -252,6 +257,22 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `getBookmarks` leaves out bookmarks whose song, video or episode is gone or disabled
   * `getSongsByGenre` returns 10 songs when no `count` is given
   * Plain Subsonic `jukeboxControl` reports `gain` from 0.0 to 1.0 instead of the player's volume
+  * A `0` sent as a value is kept, such as to remove a rating or the first song of a playlist
+  * A `count` or `size` of 0 gives the default page size, except on the sonic endpoints
+  * `musicFolderId=0` means every folder, and `createShare` with `expires=0` the default duration
+  * `search2` and `search3` give an admin full pages, without the disabled songs
+  * Token authentication for an unknown user, or one with no Subsonic password, answers code 41
+  * A saved play queue keeps the current item, and `getPlayQueueByIndex` returns its index
+  * `savePlayQueue` saves or clears the queue without `current`
+  * `scrobble` records every song of a batch, at its own `time` or one after the other up to now
+  * Playlists are `readonly` only for users who cannot edit them, and smartlists always are
+  * Updating a playlist without `public` keeps it public or private
+  * JSON marks an album listed as a folder entry as a directory (`isDir`)
+  * `getTranscodeDecision` uses bits per second and honors a client limit
+  * `getTranscodeDecision` returns the source bitrate, not 0, when nothing limits it
+  * `getIndexes` with `ifModifiedSince` returns the whole index after any change, else none
+  * An `apiKey` sent with `u`, `p`, `t` or `s` answers code 43 (40 on the legacy backend)
+  * `getOpenSubsonicExtensions` answers without credentials, as the spec requires
 * UPnP
   * Browsing a container works, and the artist, album and song lists are no longer empty
   * Songs stream when `use_auth` is on instead of being refused as a disabled user
@@ -259,6 +280,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Logging in no longer fails with a server error, and logging out ends the session
   * Songs stream when `use_auth` is on instead of answering an empty body
 * A web player or API transcode target no longer overrides `transcode_TYPE = false` for that format
+* A stream whose transcode cannot run sends the original file instead of an empty error 500, and a download with `transcode_to` is transcoded
 * Privacy
   * Now Playing, its page and its feed hide users who don't share what they play
   * A user's Played and Skipped tabs stay private unless they share their recent activity; admins still see them
@@ -267,6 +289,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Jellyfin playlists leave out songs you cannot see
   * Rating or flagging an item you cannot see answers like one that does not exist
   * Subsonic scrobbles, playback reports and saved play queues record no play of an item you cannot see
+  * The log no longer holds session keys or API keys
 * Edit dialogs save with Enter, and a double click or second Enter saves only once (#1296)
 * Album edit keeps a new album artist, and lists the album under it
 * Moving a song to another album and disk leaves no empty disk behind
@@ -289,6 +312,11 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * CLI
   * Beets catalog verify saves the changes it finds (#4640)
   * Enabling or disabling a catalog, and disabling duplicate songs on a catalog add, take effect
+* MusicBrainz outages
+  * CLI and catalog jobs retry a lookup that fails with a 429, 502, 503, 504 or a connection error
+  * A song is left as it is when its lookup fails, instead of losing its MusicBrainz genres
+  * Verify stops when the server stays down, and the next run continues with the songs that are left
+  * The stream session id is no longer part of the user agent sent to MusicBrainz
 
 ## Ampache 8.5.0
 

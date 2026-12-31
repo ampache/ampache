@@ -536,13 +536,12 @@ class Playlist extends playlist_object
      * This simply returns a int of how many media elements exist in this playlist
      * For now let's consider a dyn_media a single entry
      */
-    public function get_media_count(string $type = ''): int
+    public function get_media_count(): int
     {
         $user = Core::get_global('user');
 
         return self::getPlaylistRepository()->getMediaCount(
             $this->id,
-            $type,
             $user->id ?? -1,
             (bool) AmpConfig::get('catalog_filter')
         );
@@ -755,7 +754,13 @@ class Playlist extends playlist_object
 
         self::getPlaylistRepository()->setLastUpdate($this, $this->last_update);
 
-        $this->set_last($this->get_total_duration(), 'last_duration');
-        $this->set_last($this->get_media_count(), 'last_count');
+        $duration = $this->get_total_duration();
+        $count    = $this->get_media_count();
+        $this->set_last($duration, 'last_duration');
+        $this->set_last($count, 'last_count');
+
+        // kept on the object too, so a page drawn right after an edit shows the new totals
+        $this->last_duration = $duration;
+        $this->last_count    = $count;
     }
 }

@@ -507,7 +507,13 @@ class Daap_Api
         $plist = self::_tlv('dmap.itemid', $pl_id);
         $plist .= self::_tlv('dmap.persistentid', $pl_id);
         $plist .= self::_tlv('dmap.itemname', $playlist->name);
-        $plist .= self::_tlv('dmap.itemcount', count($playlist->get_items()));
+        $count = (int) $playlist->last_count;
+        if ($isSmart) {
+            // a smartlist only knows its count by running, a playlist keeps it
+            $count = count($playlist->get_items());
+        }
+
+        $plist .= self::_tlv('dmap.itemcount', $count);
         if ($isSmart) {
             $plist .= self::_tlv('com.apple.itunes.smart-playlist', 1);
         }
@@ -626,7 +632,7 @@ class Daap_Api
         $db_results = Dba::read($sql, [$session_id]);
 
         if (Dba::num_rows($db_results) == 0) {
-            debug_event(self::class, 'Unknown session id `' . $session_id . '`.', 4);
+            debug_event(self::class, 'Unknown session id.', 4);
             self::createApiError($code, 403);
 
             return false;

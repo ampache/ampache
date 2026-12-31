@@ -484,62 +484,38 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
     /**
      * Counts the entries of a playlist, honoring the catalog filter the user browses under
      */
-    public function getMediaCount(int $playlistId, string $type, int $userId, bool $catalogFilter): int
+    public function getMediaCount(int $playlistId, int $userId, bool $catalogFilter): int
     {
-        $params    = [$playlistId];
-        $allMedia  = ($type === '' || !in_array($type, self::MEDIA_TYPES, true));
-        $isSystem  = ($userId < 0);
+        $params   = [$playlistId];
+        $isSystem = ($userId < 0);
 
-        if ($allMedia) {
-            // empty or invalid type so check for all media types
-            $sql = 'SELECT COUNT(`playlist_data`.`id`) AS `list_count` FROM `playlist_data` ';
-            foreach (self::MEDIA_TYPES as $mediaType) {
-                $sql .= sprintf(
-                    "LEFT JOIN `%s` ON `playlist_data`.`object_id` = `%s`.`id` AND `playlist_data`.`object_type` = '%s' ",
-                    $mediaType,
-                    $mediaType,
-                    $mediaType
-                );
-            }
-
-            $sql .= 'WHERE `playlist_data`.`playlist` = ?  AND `playlist_data`.`object_type` IS NOT NULL ';
-        } else {
-            // check for a specific type of object
-            $sql = sprintf(
-                "SELECT COUNT(`playlist_data`.`id`) AS `list_count` FROM `playlist_data` INNER JOIN `%s` ON `playlist_data`.`object_id` = `%s`.`id` WHERE `playlist_data`.`playlist` = ? AND `playlist_data`.`object_type` = '%s' AND `object_id` IS NOT NULL ",
-                $type,
-                $type,
-                $type
+        $sql = 'SELECT COUNT(`playlist_data`.`id`) AS `list_count` FROM `playlist_data` ';
+        foreach (self::MEDIA_TYPES as $mediaType) {
+            $sql .= sprintf(
+                "LEFT JOIN `%s` ON `playlist_data`.`object_id` = `%s`.`id` AND `playlist_data`.`object_type` = '%s' ",
+                $mediaType,
+                $mediaType,
+                $mediaType
             );
         }
 
-        if ($catalogFilter) {
-            if ($allMedia) {
-                $clauses = [];
-                foreach (self::CATALOG_TYPES as $mediaType) {
-                    $clauses[] = sprintf(
-                        "`playlist_data`.`object_type` = '%s' AND `%s`.`catalog` IN (%s)",
-                        $mediaType,
-                        $mediaType,
-                        $this->getCatalogFilterSql($isSystem)
-                    );
-                    if (!$isSystem) {
-                        $params[] = $userId;
-                    }
-                }
+        $sql .= 'WHERE `playlist_data`.`playlist` = ?  AND `playlist_data`.`object_type` IS NOT NULL ';
 
-                $sql .= 'AND (' . implode(' OR ', $clauses) . ') ';
-            } else {
-                $sql .= sprintf(
-                    "AND `playlist_data`.`object_type` = '%s' AND `%s`.`catalog` IN (%s) ",
-                    $type,
-                    $type,
+        if ($catalogFilter) {
+            $clauses = [];
+            foreach (self::CATALOG_TYPES as $mediaType) {
+                $clauses[] = sprintf(
+                    "`playlist_data`.`object_type` = '%s' AND `%s`.`catalog` IN (%s)",
+                    $mediaType,
+                    $mediaType,
                     $this->getCatalogFilterSql($isSystem)
                 );
                 if (!$isSystem) {
                     $params[] = $userId;
                 }
             }
+
+            $sql .= 'AND (' . implode(' OR ', $clauses) . ') ';
         }
 
         return (int) $this->connection->fetchOne($sql . 'GROUP BY `playlist_data`.`playlist`;', $params);

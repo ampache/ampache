@@ -34,6 +34,32 @@ class VideoTest extends TestCase
     private ContainerInterface&MockObject $dic;
     private VideoRepositoryInterface&MockObject $videoRepository;
 
+    public function testGetSubtitlesListsOnlyTheFilesOfThisVideoUnderACodeItsFileIsFoundBy(): void
+    {
+        $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . uniqid('srt', true);
+        mkdir($dir);
+        touch($dir . '/clip.srt');
+        touch($dir . '/clip.fr.srt');
+        touch($dir . '/clip2.fr.srt');
+
+        $subject       = new Video();
+        $subject->file = $dir . '/clip.mp4';
+
+        $subtitles = $subject->get_subtitles();
+        $file      = $subject->get_subtitle_file('__');
+        $missing   = $subject->get_subtitle_file('de');
+
+        unlink($dir . '/clip.srt');
+        unlink($dir . '/clip.fr.srt');
+        unlink($dir . '/clip2.fr.srt');
+        rmdir($dir);
+
+        self::assertSame(['fr', '__'], array_column($subtitles, 'lang_code'));
+        self::assertSame([$dir . '/clip.fr.srt', $dir . '/clip.srt'], array_column($subtitles, 'file'));
+        self::assertSame($dir . '/clip.srt', $file);
+        self::assertSame('', $missing);
+    }
+
     public function testUpdateKeepsTheCurrentTitleWhenNoneIsSupplied(): void
     {
         $subject = new Video();

@@ -949,6 +949,18 @@ class User extends database_object
     }
 
     /**
+     * The guest of an install without login is one row every visitor shares, so only an admin may change it
+     */
+    public function mayChangePreferences(): bool
+    {
+        if ($this->id !== self::INTERNAL_SYSTEM_USER_ID) {
+            return true;
+        }
+
+        return $this->access >= AccessLevelEnum::ADMIN->value;
+    }
+
+    /**
      * Drops every session this user holds, including a persistent remember-me token
      */
     public function revokeSessions(): void
