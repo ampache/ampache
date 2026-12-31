@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Catalog;
 
+use Ampache\Config\AmpConfig;
+
 /**
  * SubsonicClient inspired from https://github.com/webeight/SubExt
  */
@@ -175,19 +177,24 @@ class SubsonicClient
             $url  = $this->parameterize($this->getServer() . "/rest/" . $action . ".view?", $object);
             $curl = curl_init($url);
             if ($curl) {
+                $verify = !AmpConfig::get_bool('subsonic_disable_ssl_verify');
                 curl_setopt_array(
                     $curl,
                     [
                         CURLOPT_HEADER => false,
                         CURLOPT_RETURNTRANSFER => true,
                         CURLOPT_CONNECTTIMEOUT => 8,
-                        CURLOPT_SSL_VERIFYPEER => false,
+                        CURLOPT_SSL_VERIFYPEER => $verify,
+                        CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
                         CURLOPT_FOLLOWLOCATION => true,
                         CURLOPT_PORT => (int) ($this->_serverPort)
                     ]
                 );
 
                 $answer = curl_exec($curl);
+                if ($answer === false) {
+                    debug_event(self::class, 'Subsonic request failed: ' . curl_error($curl), 2);
+                }
                 if ($rawAnswer) {
                     return $answer;
                 }

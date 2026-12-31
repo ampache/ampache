@@ -6,7 +6,7 @@
 ; This value is used to detect if this config file is up to date
 ; this is compared against a constant called CONFIG_VERSION
 ; that is located in src/Config/Init/InitializationHandlerConfig.php
-config_version = 107
+config_version = 108
 
 ; Defines the default timezone used by the date functions
 ; Uses the same strings as the default date.timezone (https://php.net/date.timezone)
@@ -166,8 +166,14 @@ stream_length = 7200
 ; can route through Web Audio. This holds a php process open for as long as playback lasts, which
 ; some hosting providers kill after a few minutes. Set to false to always redirect the client to
 ; the remote url directly instead if your host does this (streams over 2-3 minutes cut off).
+; Subsonic catalog tracks are always streamed through this server, their url holds its password.
 ; DEFAULT: true
 stream_proxy = "true"
+
+; Accept any TLS certificate from a Subsonic catalog server, such as a self-signed one.
+; Anyone who can intercept that connection can then read the catalog's password.
+; DEFAULT: "false"
+;subsonic_disable_ssl_verify = "true"
 
 ; This length defines how long a 'remember me' session and cookie will
 ; last, the default is 86400, same as length. It is up to the administrator

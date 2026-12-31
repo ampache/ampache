@@ -245,6 +245,7 @@ final class ConfigurationKeyEnum
     public const string STREAM_PROXY                           = 'stream_proxy';
     public const string SUBSONIC_ALWAYS_DOWNLOAD               = 'subsonic_always_download';
     public const string SUBSONIC_BACKEND                       = 'subsonic_backend';
+    public const string SUBSONIC_DISABLE_SSL_VERIFY            = 'subsonic_disable_ssl_verify';
     public const string TAG_ORDER                              = 'tag_order';
     public const string THEME_COLOR                            = 'theme_color';
     public const string THEME_NAME                             = 'theme_name';
