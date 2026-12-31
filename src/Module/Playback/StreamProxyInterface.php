@@ -37,9 +37,17 @@ interface StreamProxyInterface
     /**
      * Streams a remote url back to the client through this server.
      *
-     * A redirect would hand the client a cross-origin resource, which the web player cannot route through Web Audio.
+     * Set $hasCredentials for a catalog server url carrying its login: it is always proxied, may be on the LAN and must never be redirected to.
      *
-     * @return bool false when the stream could not be started and the caller should fall back to a redirect
+     * @param list<string> $authHeaders sent to the url's own server, never on to one it redirects to
+     * @return bool false when the stream could not be started
      */
-    public function proxy(string $url): bool;
+    public function proxy(string $url, bool $hasCredentials = false, array $authHeaders = []): bool;
+
+    /**
+     * Streams a url this server built itself to the client; it is neither validated nor pinned.
+     *
+     * @param list<string>|null $requestHeaders null forwards the client's own headers and allows any origin
+     */
+    public function relay(string $url, ?array $requestHeaders = null): void;
 }

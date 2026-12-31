@@ -61,7 +61,7 @@ final class InstallerCommand extends Command
             ->usage('<bold>  install</end> <comment> ## ' . T_('Displays database update information') . '</end><eol/>');
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         $interactor = $this->io();
         $configfile = __DIR__ . '/../../../config/ampache.cfg.php';
@@ -81,7 +81,7 @@ final class InstallerCommand extends Command
         if (!$db_user || !$db_pass || !$db_host || !$db_name) {
             $this->showHelp();
 
-            return;
+            return 1;
         }
 
         // Now let's make sure it's not already installed
@@ -101,9 +101,8 @@ final class InstallerCommand extends Command
                     T_('Existing Ampache installation found'),
                     true
                 );
-                $this->updateExistingInstallation($interactor);
 
-                return;
+                return $this->updateExistingInstallation($interactor);
             }
         }
 
@@ -130,7 +129,7 @@ final class InstallerCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         AmpConfig::set_by_array(
@@ -152,7 +151,11 @@ final class InstallerCommand extends Command
                 AmpError::get('general'),
                 true
             );
+
+            return 1;
         }
+
+        return 0;
     }
 
     #[Override]
@@ -166,9 +169,10 @@ final class InstallerCommand extends Command
     }
 
     /**
-     * Bring an already installed database fully up to date, the same way `admin:updateDatabase -e` would
+     * Bring an already installed database fully up to date, the same way `admin:updateDatabase -e` would,
+     * and return the command's exit code
      */
-    private function updateExistingInstallation(Interactor $interactor): void
+    private function updateExistingInstallation(Interactor $interactor): int
     {
         if (!Dba::check_database_inserted()) {
             $interactor->error(
@@ -176,7 +180,7 @@ final class InstallerCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         // Recreate any table the schema is missing before the migrations that expect them run
@@ -192,7 +196,7 @@ final class InstallerCommand extends Command
         } catch (UpdateFailedException $updateFailedException) {
             $interactor->error(sprintf(T_('Update failed! %s'), $updateFailedException->getMessage()), true);
 
-            return;
+            return 1;
         }
 
         // A database left behind by a newer Ampache has to come back down before anything else makes sense
@@ -202,7 +206,7 @@ final class InstallerCommand extends Command
             } catch (UpdateException $error) {
                 $interactor->error(sprintf(T_('Update failed! %s'), $error->getMessage()), true);
 
-                return;
+                return 1;
             }
         }
 
@@ -214,7 +218,7 @@ final class InstallerCommand extends Command
             } catch (UpdateException $error) {
                 $interactor->error(sprintf(T_('Update failed! %s'), $error->getMessage()), true);
 
-                return;
+                return 1;
             }
 
             $interactor->ok(T_('Updated'), true);
@@ -226,6 +230,6 @@ final class InstallerCommand extends Command
         Preference::set_defaults();
         Preference::translate_db();
 
-
+        return 0;
     }
 }

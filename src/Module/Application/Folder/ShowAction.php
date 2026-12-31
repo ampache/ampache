@@ -95,7 +95,7 @@ final readonly class ShowAction implements ApplicationActionInterface
         }
 
         $this->ui->showHeader();
-        if (!$folder_id && !$folder instanceof Folder) {
+        if ($folder_id > 0 && !$folder instanceof Folder) {
             $this->logger->warning(
                 'Requested a folder that does not exist',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
@@ -106,35 +106,29 @@ final readonly class ShowAction implements ApplicationActionInterface
             return null;
         }
 
-        if ($folder instanceof Folder) {
-            $browse = $this->browseFactory->create();
-            $browse->set_type('folder');
-            $browse->set_use_pages(true);
-            $browse->set_simple_browse(true);
-            $browse->set_skip_catalog_check($folder->id !== -1);
-            $browse->add_supplemental_object('folder', $folder);
-            $browse->set_sort('name', 'ASC', false);
-            $browse->set_filter('int_id', $folder->id);
-            $mayInteract = $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
-                || $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER);
-            echo new FolderView(
-                $folder,
-                $browse,
-                $this->statsFormViewFactory->createBrowse()->render(),
-                ($folder->getId() > 0) ? $folder->get_media_count() : 0,
-                AmpConfig::get_int('direct_play_limit', 500),
-                (bool) AmpConfig::get('directplay'),
-                $mayInteract,
-                Stream_Playlist::check_autoplay_next(),
-                Stream_Playlist::check_autoplay_append(),
-                $this->configContainer->isWebDavBackendEnabled()
-            )->render();
-            $this->ui->showFooter();
+        $browse = $this->browseFactory->create();
+        $browse->set_type('folder');
+        $browse->set_use_pages(true);
+        $browse->set_simple_browse(true);
+        $browse->set_skip_catalog_check($folder->id !== -1);
+        $browse->add_supplemental_object('folder', $folder);
+        $browse->set_sort('name', 'ASC', false);
+        $browse->set_filter('int_id', $folder->id);
 
-            return null;
-        }
-
-        $this->ui->showQueryStats();
+        $mayInteract = $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER)
+            || $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER);
+        echo new FolderView(
+            $folder,
+            $browse,
+            $this->statsFormViewFactory->createBrowse()->render(),
+            ($folder->getId() > 0) ? $folder->get_media_count() : 0,
+            AmpConfig::get_int('direct_play_limit', 500),
+            (bool) AmpConfig::get('directplay'),
+            $mayInteract,
+            Stream_Playlist::check_autoplay_next(),
+            Stream_Playlist::check_autoplay_append(),
+            $this->configContainer->isWebDavBackendEnabled()
+        )->render();
         $this->ui->showFooter();
 
         return null;

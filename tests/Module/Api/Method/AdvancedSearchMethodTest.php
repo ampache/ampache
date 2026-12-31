@@ -29,6 +29,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
@@ -65,8 +66,64 @@ class AdvancedSearchMethodTest extends MockeryTestCase
         $this->subject->checkRules([]);
     }
 
+    public function testHandleAcceptsEmptyRuleInputOnApi8(): void
+    {
+        $this->subject->checkRules(['rule_1' => 'title', 'rule_1_operator' => '0', 'rule_1_input' => ''], 8);
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function testHandleKeepsFolderGateOnApi8(): void
+    {
+        $this->configContainer->shouldReceive('get')
+            ->with(ConfigurationKeyEnum::SHOW_FOLDER)
+            ->andReturn(false);
+
+        $this->expectException(AccessDeniedException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['type' => 'folder', 'rule_1' => 'title', 'rule_1_operator' => '0', 'rule_1_input' => 'x', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(User::class),
+            8
+        );
+    }
+
+    #[DataProvider(methodName: 'olderApiVersionProvider')]
+    public function testHandleRejectsFolderTypeBelowApi8(int $apiVersion): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+        $stream     = $this->mock(StreamInterface::class);
+
+        $output->shouldReceive('error')
+            ->with($apiVersion, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: folder', 'advanced_search', 'type')
+            ->once()
+            ->andReturn('error-result');
+
+        $response->shouldReceive('getBody')
+            ->withNoArgs()
+            ->once()
+            ->andReturn($stream);
+        $stream->shouldReceive('write')
+            ->with('error-result')
+            ->once();
+
+        $this->subject->handle(
+            $gatekeeper,
+            $response,
+            $output,
+            ['type' => 'folder', 'rule_1' => 'title', 'rule_1_operator' => '0', 'rule_1_input' => 'x', 'api_format' => 'json', 'auth' => 'a'],
+            $user,
+            $apiVersion
+        );
+    }
+
     /**
-     * album_disk is searchable but only api8 can render it. Older versions used to fall through to the
      * song formatter, so a client read album_disk ids as song ids.
      */
     #[DataProvider(methodName: 'olderApiVersionProvider')]
@@ -113,56 +170,12 @@ class AdvancedSearchMethodTest extends MockeryTestCase
         );
     }
 
-    /**
-     * folder is searchable but only api8 can render it. Older versions used to fall through to the
-     * song formatter, so a client read folder ids as song ids.
-     */
-    #[DataProvider(methodName: 'olderApiVersionProvider')]
-    public function testHandleReturnsEmptyResultForFolderBelowApi8(int $apiVersion): void
+    public function testHandleTreatsEmptyRuleInputAsMissingBelowApi8(): void
     {
-        $this->configContainer->shouldReceive('get')
-            ->with(ConfigurationKeyEnum::SHOW_FOLDER)
-            ->andReturn(true);
+        $this->expectException(RequestParamMissingException::class);
+        $this->expectExceptionMessage('Bad Request: rule_1_input');
 
-        $gatekeeper = $this->mock(GatekeeperInterface::class);
-        $response   = $this->mock(ResponseInterface::class);
-        $output     = $this->mock(ApiOutputInterface::class);
-        $user       = $this->mock(User::class);
-        $stream     = $this->mock(StreamInterface::class);
-
-        $result = 'empty-result';
-
-        $output->shouldReceive('writeEmpty')
-            ->with($apiVersion, 'folder')
-            ->once()
-            ->andReturn($result);
-
-        $response->shouldReceive('getBody')
-            ->withNoArgs()
-            ->once()
-            ->andReturn($stream);
-        $stream->shouldReceive('write')
-            ->with($result)
-            ->once();
-
-        $this->assertSame(
-            $response,
-            $this->subject->handle(
-                $gatekeeper,
-                $response,
-                $output,
-                [
-                    'type' => 'folder',
-                    'rule_1' => 'title',
-                    'rule_1_operator' => '0',
-                    'rule_1_input' => 'some-name',
-                    'api_format' => 'json',
-                    'auth' => 'some-auth',
-                ],
-                $user,
-                $apiVersion
-            )
-        );
+        $this->subject->checkRules(['rule_1' => 'title', 'rule_1_operator' => '0', 'rule_1_input' => ''], 6);
     }
 
     public function testIsSearchableTypeAllowsAlbumDisk(): void

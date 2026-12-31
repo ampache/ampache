@@ -113,9 +113,13 @@ final class PlaylistItemsMethod implements JellyfinMethodInterface
         Userflag::build_cache('song', $songIds);
         Bookmark::build_cache('song', $songIds, $user->getId());
 
+        // filtered before paging, so TotalRecordCount matches what the pages hold
         $songs = [];
         foreach ($songIds as $songId) {
-            $songs[] = $this->mapper->mapSong(new Song($songId), $user, []);
+            $song = new Song($songId);
+            if ($song->isShownTo($user)) {
+                $songs[] = $this->mapper->mapSong($song, $user, []);
+            }
         }
 
         $total = count($songs);

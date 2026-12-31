@@ -27,7 +27,6 @@ namespace Ampache\Module\Api\Jellyfin\Method\Session;
 
 use Ampache\Module\Api\Jellyfin\JellyfinId;
 use Ampache\Module\Api\Jellyfin\JellyfinRequestBody;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ServerRequestInterface;
@@ -64,7 +63,7 @@ final class PlaybackReportHelper
 
         $song = new Song($songId);
 
-        return ($song->isNew() || !Catalog::has_access($song->getCatalogId(), $user->getId())) ? null : $song;
+        return ($song->isNew() || !$song->isShownTo($user)) ? null : $song;
     }
 
     /** Clamps to the track's own length so a stray/out-of-range position can't pin a stuck `now_playing` row. */

@@ -86,7 +86,7 @@ final readonly class ShareUiLinkRenderer implements ShareUiLinkRendererInterface
                 );
             }
 
-            if ($dllink !== '' && $dllink !== '0') {
+            if ($dllink !== '') {
                 if ($this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::REQUIRE_SESSION)) {
                     // Add session information to the link to avoid authentication
                     $dllink .= sprintf(

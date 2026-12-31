@@ -29,6 +29,7 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 
@@ -61,9 +62,14 @@ final class Video3Method implements MethodInterface
     ): ResponseInterface {
         $video_id = scrub_in((string) $input['filter']);
 
+        $video   = new Video((int) $video_id);
+        $results = (!$video->isNew() && !$video->isShownTo($user))
+            ? []
+            : [$video_id];
+
         return $response->withBody(
             $this->streamFactory->createStream(
-                $output->videos($apiVersion, [$video_id], $user, $input['auth'])
+                $output->videos($apiVersion, $results, $user, $input['auth'])
             )
         );
     }

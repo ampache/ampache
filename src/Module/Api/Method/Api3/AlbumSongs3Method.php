@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method\Api3;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\User;
@@ -68,7 +69,7 @@ final class AlbumSongs3Method implements MethodInterface
     ): ResponseInterface {
         $album   = new Album((int) $input['filter']);
         $results = [];
-        if ($album->isNew() === false) {
+        if ($album->isNew() === false && $album->isVisible($user) && Catalog::has_access($album->getCatalogId(), $user->getId())) {
             $results = $this->albumRepository->getSongs($album->id);
         }
 

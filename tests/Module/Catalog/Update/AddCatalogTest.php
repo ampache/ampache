@@ -44,7 +44,7 @@ class AddCatalogTest extends TestCase
             ->with(ConfigurationKeyEnum::DEMO_MODE)
             ->willReturn(true);
 
-        $this->subject->add(
+        static::assertFalse($this->subject->add(
             $interactor,
             'name',
             '/path',
@@ -52,7 +52,7 @@ class AddCatalogTest extends TestCase
             'music',
             '%f',
             '%a',
-        );
+        ));
     }
 
     protected function setUp(): void

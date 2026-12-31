@@ -25,11 +25,11 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Ajax\Handler;
 
-use Ampache\Gui\GuiFactoryInterface;
 use Ampache\Gui\Sidebar\SidebarViewFactoryInterface;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Authorization\GatekeeperFactoryInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\SlideshowInterface;
 use Ampache\Module\Wanted\WantedManagerInterface;
@@ -100,9 +100,9 @@ class IndexAjaxHandlerTest extends TestCase
             $this->createStub(VideoRepositoryInterface::class),
             $this->createStub(WantedManagerInterface::class),
             $this->createStub(GatekeeperFactoryInterface::class),
-            $this->createStub(GuiFactoryInterface::class),
             $this->createStub(BrowseFactoryInterface::class),
             $this->createStub(SidebarViewFactoryInterface::class),
+            $this->createStub(StatsListBuilderInterface::class),
         );
 
         ob_start();

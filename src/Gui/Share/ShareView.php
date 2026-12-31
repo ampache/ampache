@@ -83,7 +83,7 @@ final class ShareView extends AbstractView
 
     public function getDownloadUrl(): string
     {
-        return $this->webPath . '/share.php?action=download&id=' . $this->share->id . '&secret=' . $this->share->secret;
+        return $this->webPath . '/share.php?action=download&id=' . $this->share->id . '&secret=' . rawurlencode((string) $this->share->secret);
     }
 
     public function getObjectUrl(): string

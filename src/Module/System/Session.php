@@ -30,6 +30,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Api\Api;
 use Ampache\Module\Authentication\AuthenticationManagerInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Database\Query\Query;
 use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Playback\Tmp_Playlist;
@@ -70,7 +71,13 @@ final readonly class Session implements SessionInterface
         $auth  = false;
         $cname = AmpConfig::get('session_name', 'ampache') . '_remember';
         if (isset($_COOKIE[$cname])) {
-            [$username, $token, $mac] = explode(':', (string) $_COOKIE[$cname]);
+            $parts = explode(':', (string) $_COOKIE[$cname]);
+            // a cookie without its three parts (another instance on this host) goes to login, not test.php
+            if (count($parts) !== 3) {
+                return false;
+            }
+
+            [$username, $token, $mac] = $parts;
             if (hash_equals(hash_hmac('sha256', $username . ':' . $token, (string) AmpConfig::get('secret_key')), $mac)) {
                 $sql        = "SELECT * FROM `session_remember` WHERE `username` = ? AND `token` = ? AND `expire` >= ?";
                 $db_results = Dba::read($sql, [$username, $token, time()]);
@@ -115,7 +122,7 @@ final readonly class Session implements SessionInterface
         // No cookie no go!
         if (!isset($_COOKIE[$session_name])) {
             if (!self::auth_remember()) {
-                debug_event(self::class, 'Existing session NOT found', 5);
+                debug_event(self::class, 'Existing session NOT found', 3);
 
                 return false;
             }
@@ -257,7 +264,7 @@ final readonly class Session implements SessionInterface
             return '';
         }
 
-        debug_event(self::class, 'Session created: ' . $key, 5);
+        debug_event(self::class, 'Session created', 5);
 
         return $key;
     }
@@ -436,7 +443,7 @@ final readonly class Session implements SessionInterface
         $sql = 'DELETE FROM `session` WHERE `id` = ?';
         Dba::write($sql, [$key]);
 
-        debug_event(self::class, 'Deleting Session with key:' . $key, 6);
+        debug_event(self::class, 'Deleting Session', 6);
 
         $session_name   = AmpConfig::get('session_name', 'ampache');
         $cookie_options = [
@@ -455,6 +462,14 @@ final readonly class Session implements SessionInterface
         setcookie($session_name . '_lang', '', $cookie_options);
 
         return true;
+    }
+
+    /**
+     * Removes an API session by its key, leaving any other kind of session alone
+     */
+    public static function destroy_api(string $key): void
+    {
+        Dba::write("DELETE FROM `session` WHERE `id` = ? AND (`type` = ? OR `type` = ?);", [$key, AccessTypeEnum::API->value, 'api']);
     }
 
     /**
@@ -556,7 +571,7 @@ final readonly class Session implements SessionInterface
 
         if (($db_results = Dba::write($sql, $params)) instanceof PDOStatement) {
             if ($expire !== 0) {
-                debug_event(self::class, $sid . ' has been extended to ' . @date('r', $expire) . ' extension length ' . ($expire - $time), 5);
+                debug_event(self::class, 'Session has been extended to ' . @date('r', $expire) . ' extension length ' . ($expire - $time), 5);
             }
 
             $results = Dba::fetch_assoc($db_results);
@@ -802,7 +817,7 @@ final readonly class Session implements SessionInterface
         $sql = 'UPDATE `session` SET `value` = ?, `expire` = ? WHERE `id` = ?';
         Dba::write($sql, [$value, $expire, $key]);
 
-        debug_event(self::class, 'Writing to ' . $key . ' with expiration ' . $expire, 5);
+        debug_event(self::class, 'Writing session with expiration ' . $expire, 5);
 
         return true;
     }
@@ -825,7 +840,7 @@ final readonly class Session implements SessionInterface
             return (string) ($results[$column] ?? '');
         }
 
-        debug_event(self::class, 'Unable to read ' . $column . ' from key ' . $key . ' no data found', 3);
+        debug_event(self::class, 'Unable to read ' . $column . ' from session, no data found', 3);
 
         return '';
     }

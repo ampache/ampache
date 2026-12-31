@@ -60,11 +60,18 @@ class CatalogAlbumlessArtistTest extends TestCase
         self::assertArrayNotHasKey('albumartist_id', $results, 'the caller resolves it, knowing the uploader');
     }
 
+    public function testAnUntaggedFileLeavesItsAlbumToTheCaller(): void
+    {
+        Catalog::filter_tag_results($this->tags(''));
+
+        self::assertSame([], $this->created, 'an orphan album would need its orphan artist');
+    }
+
     protected function setUp(): void
     {
         $this->created = [];
 
-        // an albumless file reaches `Album::check()` before the album artist, so the row it needs is mocked
+        // any artist row asked for is recorded, an orphan album's included
         $artistRepository = $this->createMock(ArtistRepositoryInterface::class);
         $artistRepository->method('findIdByName')->willReturn(null);
         $artistRepository->method('create')

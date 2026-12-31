@@ -236,7 +236,7 @@ class Horde_Browser
             $this->setQuirk('avoid_popup_windows');
 
             if (preg_match('|iemobile[/ ]([0-9.]+)|', $lowerAgent, $version)) {
-                [$this->_majorVersion, $this->_minorVersion] = explode('.', $version[1]);
+                [$this->_majorVersion, $this->_minorVersion] = array_pad(explode('.', $version[1]), 2, 0);
                 if ($this->_majorVersion >= 7) {
                     // Windows Phone, Modern Browser
                     $this->setBrowser('msie');
@@ -256,7 +256,7 @@ class Horde_Browser
             $this->setQuirk('avoid_popup_windows');
         } elseif (preg_match('|Opera[/ ]([0-9.]+)|', $agent, $version)) {
             $this->setBrowser('opera');
-            [$this->_majorVersion, $this->_minorVersion] = explode('.', $version[1]);
+            [$this->_majorVersion, $this->_minorVersion] = array_pad(explode('.', $version[1]), 2, 0);
             $this->setFeature('javascript');
             $this->setQuirk('no_filename_spaces');
 
@@ -426,7 +426,9 @@ class Horde_Browser
                 $this->setQuirk('empty_file_input_value', false);
 
                 if (preg_match('|Chrome/([0-9.]+)|i', $agent, $version_string)) {
-                    [$this->_majorVersion, $this->_minorVersion] = explode('.', $version_string[1], 2);
+                    $parts = array_pad(explode('.', $version_string[1], 2), 2, 0);
+
+                    [$this->_majorVersion, $this->_minorVersion] = $parts;
                 }
             } elseif (stripos($agent, 'Safari/') !== false && $this->_majorVersion >= 60) {
                 // Safari.
@@ -435,7 +437,9 @@ class Horde_Browser
                 // Truly annoying - Safari did not start putting real version
                 // numbers until Version 3.
                 if (preg_match('|Version/([0-9.]+)|', $agent, $version_string)) {
-                    [$this->_majorVersion, $this->_minorVersion] = explode('.', $version_string[1], 2);
+                    $parts = array_pad(explode('.', $version_string[1], 2), 2, 0);
+
+                    [$this->_majorVersion, $this->_minorVersion] = $parts;
                     $this->_minorVersion                         = (int) ($this->_minorVersion);
                     $this->setFeature('ajax');
                     $this->setFeature('rte');
@@ -484,7 +488,7 @@ class Horde_Browser
             $this->setBrowser('mozilla');
             $this->setQuirk('must_cache_forms');
 
-            [$this->_majorVersion, $this->_minorVersion] = explode('.', $version[1]);
+            [$this->_majorVersion, $this->_minorVersion] = array_pad(explode('.', $version[1]), 2, 0);
             switch ($this->_majorVersion) {
                 default:
                 case 5:
@@ -594,7 +598,7 @@ class Horde_Browser
             $this->setBrowser('imode');
             $this->setFeature('images', false);
         } elseif (preg_match('|BlackBerry.*?/([0-9.]+)|', $agent, $version)) {
-            [$this->_majorVersion, $this->_minorVersion] = explode('.', $version[1]);
+            [$this->_majorVersion, $this->_minorVersion] = array_pad(explode('.', $version[1]), 2, 0);
             $this->setBrowser('blackberry');
             $this->setFeature('html', false);
             $this->setFeature('javascript', false);

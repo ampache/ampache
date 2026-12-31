@@ -38,6 +38,7 @@ use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\ShoutRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -67,7 +68,11 @@ final readonly class ShowAddShoutAction implements ApplicationActionInterface
 
         $this->ui->showHeader();
 
-        if (!$object instanceof library_item || !$object->getId()) {
+        if (
+            !$object instanceof library_item
+            || !$object->getId()
+            || ($object instanceof ShownItemInterface && !$object->isShownTo($gatekeeper->getUser()))
+        ) {
             AmpError::add('general', T_('Invalid object selected'));
             echo AmpError::display('general');
 

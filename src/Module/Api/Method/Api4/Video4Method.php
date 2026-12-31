@@ -30,6 +30,7 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 
@@ -62,6 +63,10 @@ final class Video4Method implements MethodInterface
 
         // version 4 hands the filter through as a string rather than casting it to an id
         $results = [scrub_in((string) ($input['filter'] ?? ''))];
+        $video   = new Video((int) $results[0]);
+        if (!$video->isNew() && !$video->isShownTo($user)) {
+            $results = [];
+        }
 
         return $response->withBody(
             $this->streamFactory->createStream(

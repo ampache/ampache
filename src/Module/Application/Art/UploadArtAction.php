@@ -48,6 +48,10 @@ final class UploadArtAction extends AbstractArtAction
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $burl = $this->deletionUrlResolver->resolveBurl(Core::get_get('burl'));
 
         $object_type = (string) filter_input(INPUT_GET, 'object_type', FILTER_SANITIZE_SPECIAL_CHARS);
@@ -99,7 +103,7 @@ final class UploadArtAction extends AbstractArtAction
             } else {
                 $this->ui->showContinue(
                     T_('There Was a Problem'),
-                    T_('Failed to update_art for ' . $item->getId()),
+                    sprintf(T_('Failed to update art for %s'), $item->getId()),
                     $burl
                 );
             }

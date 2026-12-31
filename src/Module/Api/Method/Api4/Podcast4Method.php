@@ -70,7 +70,8 @@ final class Podcast4Method implements MethodInterface
         }
 
         $object_id = (int) ($input['filter'] ?? 0);
-        if ($this->podcastRepository->findById($object_id) === null) {
+        $podcast   = $this->podcastRepository->findById($object_id);
+        if ($podcast === null || !$podcast->isShownTo($user)) {
             Api4::message('error', 'podcast ' . $object_id . ' was not found', '404', $input['api_format']);
 
             return $response;

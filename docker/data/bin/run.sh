@@ -19,8 +19,8 @@ echo "=> Preparing Ampache dev environment"
 mkdir -p /var/log/supervisor /var/log/ampache
 
 # Create the .htaccess files from their .dist templates (rewrite rules for the
-# app root, streaming and the REST API). These are gitignored so may be absent.
-for sub in "" "play/" "rest/"; do
+# app root, Jellyfin, streaming and the REST API). These are gitignored so may be absent.
+for sub in "" "jellyfin/" "play/" "rest/"; do
     dist="${PUBLIC_DIR}/${sub}.htaccess.dist"
     dest="${PUBLIC_DIR}/${sub}.htaccess"
     if [ -f "$dist" ] && [ ! -f "$dest" ]; then

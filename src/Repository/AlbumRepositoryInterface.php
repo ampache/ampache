@@ -47,8 +47,10 @@ interface AlbumRepositoryInterface
 
     /**
      * Removes the album_map rows whose album, artist or song has gone, leaving the albums themselves alone
+     *
+     * @param list<int>|null $albumIds only sweep these albums, or every album when null
      */
-    public function collectOrphanedAlbumMaps(): void;
+    public function collectOrphanedAlbumMaps(?array $albumIds = null): void;
 
     /**
      * Inserts a new album row and returns its id, or 0 when the write failed
@@ -68,6 +70,11 @@ interface AlbumRepositoryInterface
      * Removes an album that has no songs left, together with the maps that only existed for it
      */
     public function deleteEmpty(int $albumId): void;
+
+    /**
+     * Removes the album when it has no songs left, and says whether it did
+     */
+    public function deleteIfEmpty(int $albumId): bool;
 
     /**
      * Finds the album that already carries exactly these properties, matching what create() would write

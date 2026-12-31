@@ -454,6 +454,11 @@
         var f = $.jPlayer.focus,
             ignoreKey;
 
+        // Ctrl+P, Ctrl+L and the like belong to the browser, the player only takes a bare key
+        if(event.ctrlKey || event.altKey || event.metaKey) {
+            return;
+        }
+
         // A jPlayer instance must be in focus. ie., keyEnabled and the last one played.
         if(f) {
             // What generated the key press?
@@ -1698,7 +1703,7 @@
                 }
                 if(typeof media.title === "string") {
                     if(this.css.jq.title.length) {
-                        this.css.jq.title.html(media.title);
+                        this.css.jq.title.text(media.title);
                     }
                     if(this.htmlElement.audio) {
                         this.htmlElement.audio.setAttribute("title", media.title);

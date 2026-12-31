@@ -67,7 +67,7 @@ class Artist3MethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
-        $artist->shouldReceive('isVisible')
+        $artist->shouldReceive('isShownTo')
             ->with($user)
             ->once()
             ->andReturnFalse();
@@ -107,18 +107,10 @@ class Artist3MethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
-        $artist->shouldReceive('isVisible')
+        $artist->shouldReceive('isShownTo')
             ->with($user)
             ->once()
             ->andReturnTrue();
-        $artist->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn($artistId);
-        $user->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn(42);
 
         $output->shouldReceive('artists')
             ->with(

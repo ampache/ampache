@@ -28,9 +28,6 @@ namespace Ampache\Repository\Model;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Album\Tag\AlbumTagUpdaterInterface;
 use Ampache\Module\Art\Art;
-use Ampache\Module\Authorization\Access;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\DatabaseLockInterface;
@@ -52,6 +49,7 @@ use Exception;
  * it is related to the album table in the database.
  */
 class Album extends database_object implements
+    ShownItemInterface,
     library_item,
     VisibleItemInterface,
     WithdrawableInterface,
@@ -365,13 +363,13 @@ class Album extends database_object implements
         }
 
         // Remove from wanted album list if any request on it
-        if (!empty($mbid) && AmpConfig::get('wanted')) {
+        if (!empty($mbid_group) && AmpConfig::get('wanted')) {
             $user = Core::get_global('user');
 
             try {
                 if ($user instanceof User) {
                     self::getWantedManager()->delete(
-                        $mbid,
+                        $mbid_group,
                         $user
                     );
                 }
@@ -500,10 +498,6 @@ class Album extends database_object implements
      */
     public static function update_enabled(bool $new_enabled, int $album_id): void
     {
-        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER)) {
-            return;
-        }
-
         self::_update_field(AlbumFieldEnum::ENABLED, ($new_enabled) ? 1 : 0, $album_id);
         self::getAlbumRepository()->setSongsEnabled($album_id, $new_enabled);
     }
@@ -1004,9 +998,9 @@ class Album extends database_object implements
     /**
      * What the album page answers: an album spread over several catalogs (0) is not filtered by one
      */
-    public function isShownTo(User $user): bool
+    public function isShownTo(?User $user): bool
     {
-        return ($this->catalog === 0 || in_array($this->catalog, $user->catalogs['music'] ?? User::get_user_catalogs($user->id)))
+        return ($this->catalog === 0 || in_array($this->catalog, $user?->catalogs['music'] ?? User::get_user_catalogs($user->id ?? User::INTERNAL_SYSTEM_USER_ID)))
             && $this->isVisible($user);
     }
 
@@ -1018,9 +1012,15 @@ class Album extends database_object implements
     public function update(array $data): int
     {
         //debug_event(self::class, "update: " . print_r($data, true), 4);
-        $name           = $data['name'] ?? $this->name;
+        // a missing or blank name keeps the current one, as an empty name is the shared orphan album
+        $name = trim((string) ($data['name'] ?? ''));
+        if ($name === '') {
+            $name = $this->get_fullname(true);
+        }
+
         $album_artist   = (isset($data['album_artist']) && (int) $data['album_artist'] > 0) ? (int) $data['album_artist'] : null;
-        $year           = (int) ($data['year'] ?? 0);
+        // a save that sends no year keeps the one it has, as a blank name keeps its name
+        $year           = (int) ($data['year'] ?? $this->year);
         $mbid           = $data['mbid'] ?? null;
         $mbid_group     = $data['mbid_group'] ?? null;
         $release_type   = $data['release_type'] ?? null;
@@ -1038,18 +1038,19 @@ class Album extends database_object implements
             self::update_enabled((bool) $data['enabled'], $this->id);
         }
 
-        // If you have created an album_artist using 'add new...' we need to create a new artist
-        if (array_key_exists('artist_name', $data) && !empty($data['artist_name'])) {
-            $album_artist = Artist::check($data['artist_name']);
-            if ($album_artist !== null) {
-                self::_update_field(AlbumFieldEnum::ALBUM_ARTIST, $album_artist, $this->id);
-                $this->album_artist = $album_artist;
-            }
+        // an album artist typed in the dialog ('Add New' or the search past SELECT_LIST_LIMIT) is created
+        $artist_name = trim((string) ($data['album_artist_name'] ?? ''));
+        if ($artist_name !== '') {
+            $album_artist = Artist::check($artist_name);
         }
 
         $current_id = $this->id;
         $updated    = false;
         $songs      = $this->getSongRepository()->getByAlbum($this->id);
+        // `song_owner` limits the changes made to songs to the ones that user uploaded
+        $movable = (isset($data['song_owner']))
+            ? array_filter($songs, fn(int $song_id): bool => $this->getSongRepository()->findOwnerId($song_id) === (int) $data['song_owner'])
+            : $songs;
         // run an album check on the current object READONLY means that it won't insert a new album
         $album_id = self::check(
             $this->catalog,
@@ -1071,8 +1072,8 @@ class Album extends database_object implements
         if ($album_id > 0 && $album_id != $this->id) {
             debug_event(self::class, sprintf('Updating %d to new id and migrating stats {', $this->id) . $album_id . '}.', 4);
 
-            foreach ($songs as $song_id) {
-                Song::update_album($album_id, $song_id, $this->id, false);
+            foreach ($movable as $song_id) {
+                Song::update_album($album_id, $song_id, $this->id);
                 Song::update_year($year, $song_id);
             }
 
@@ -1099,7 +1100,7 @@ class Album extends database_object implements
 
             if ($year !== $this->year) {
                 self::_update_field(AlbumFieldEnum::YEAR, $year, $this->id);
-                foreach ($songs as $song_id) {
+                foreach ($movable as $song_id) {
                     Song::update_year($year, $song_id);
                 }
 
@@ -1139,6 +1140,8 @@ class Album extends database_object implements
                 self::_update_field(AlbumFieldEnum::ALBUM_ARTIST, $album_artist, $this->id);
                 self::add_album_map($this->id, 'album', (int) $album_artist);
                 self::remove_album_map($this->id, 'album', (int) $this->album_artist);
+                Artist::add_artist_map($album_artist, 'album', $this->id);
+                Artist::remove_artist_map((int) $this->album_artist, 'album', $this->id);
                 $updated = true;
             }
 
@@ -1169,6 +1172,7 @@ class Album extends database_object implements
 
             if ($version != $this->version) {
                 self::_update_field(AlbumFieldEnum::VERSION, $version, $this->id);
+                $updated = true;
             }
         }
 

@@ -35,6 +35,12 @@ use Override;
  */
 class CliHandler extends Handler
 {
+    /** beets web leaves `path` out and streams by id, so only the command line has a file to read */
+    protected const array FIELD_MAPPING = [
+        ...parent::FIELD_MAPPING,
+        'path' => ['file', '%s'],
+    ];
+
     /**
      * Beets command
      */
@@ -50,19 +56,6 @@ class CliHandler extends Handler
      * Format string for the '-f' argument from 'beet ls'
      */
     protected string $fieldFormat = '$';
-
-    /**
-     * Defines the differences between beets and ampache fields
-     * @var array<string, array{string, string}>
-     */
-    #[Override]
-    protected array $fieldMapping = [
-        'disc' => ['disk', '%d'],
-        'path' => ['file', '%s'],
-        'length' => ['time', '%d'],
-        'comments' => ['comment', '%s'],
-        'bitrate' => ['bitrate', '%d']
-    ];
 
     /**
      * All stored beets fields
@@ -190,6 +183,20 @@ class CliHandler extends Handler
         $item               = str_replace($this->itemEnd, '', $item);
         $values             = explode(($this->seperator ?: '###'), $item);
         $song               = array_combine($this->fields, $values);
+        // `beet ls -f` prints "320kbps" and "3:20", which read as 320 bps and 3 seconds
+        if (isset($song['bitrate']) && preg_match('/^(\d+)kbps$/', $song['bitrate'], $matches)) {
+            $song['bitrate'] = (string) ((int) $matches[1] * 1000);
+        }
+
+        if (isset($song['length']) && str_contains($song['length'], ':')) {
+            $seconds = 0;
+            foreach (explode(':', $song['length']) as $part) {
+                $seconds = $seconds * 60 + (int) $part;
+            }
+
+            $song['length'] = (string) $seconds;
+        }
+
         $mappedSong         = $this->mapFields($song);
         $mappedSong['size'] = Core::get_filesize($mappedSong['file']);
 

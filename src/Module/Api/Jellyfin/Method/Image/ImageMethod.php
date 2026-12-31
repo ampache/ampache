@@ -28,7 +28,11 @@ namespace Ampache\Module\Api\Jellyfin\Method\Image;
 use Ampache\Module\Api\Jellyfin\JellyfinId;
 use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
+use Ampache\Module\Api\Method\ArtVisibilityTrait;
 use Ampache\Module\Art\Art;
+use Ampache\Repository\Model\Album;
+use Ampache\Repository\Model\Artist;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ServerRequestInterface;
@@ -45,6 +49,10 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class ImageMethod implements JellyfinMethodInterface
 {
+    use ArtVisibilityTrait;
+
+    public function __construct(private readonly ModelFactoryInterface $modelFactory) {}
+
     public function handle(ServerRequestInterface $request, ?User $user): JellyfinResponse
     {
         // the spec wants this open, but an install that turned public_images off asked for the opposite
@@ -56,6 +64,13 @@ final class ImageMethod implements JellyfinMethodInterface
         $type   = JellyfinId::decodeType($itemId);
         $id     = JellyfinId::decodeId($itemId);
         if ($type === null || $id === null) {
+            http_response_code(404);
+
+            return JellyfinResponse::alreadySent();
+        }
+
+        // no art for an item the caller is refused, nor for a private list to a caller without a user
+        if (!$this->isShown($type, $id, $user)) {
             http_response_code(404);
 
             return JellyfinResponse::alreadySent();
@@ -80,6 +95,29 @@ final class ImageMethod implements JellyfinMethodInterface
         echo $body;
 
         return JellyfinResponse::alreadySent();
+    }
+
+    /**
+     * A caller without a user is only refused a private list, the rest is checked against the user
+     */
+    private function isShown(string $type, int $id, ?User $user): bool
+    {
+        if ($type === 'playlist' || $type === 'search') {
+            return $this->isListVisible($this->modelFactory, $type, $id, $user);
+        }
+
+        if (!$user instanceof User) {
+            return true;
+        }
+
+        $item = match ($type) {
+            'song' => new Song($id),
+            'album' => new Album($id),
+            'artist' => new Artist($id),
+            default => null,
+        };
+
+        return $item === null || $item->isNew() || $item->isShownTo($user);
     }
 
     /**

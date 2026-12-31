@@ -311,15 +311,15 @@ class OpenSubsonic_Xml_Data
     {
         $xartist = $this->_addChildToResultXml($xml, htmlspecialchars('albumInfo'));
         $xartist->addChild('notes', htmlspecialchars(trim((string) $info['summary'])));
-        $xartist->addChild('musicBrainzId', $album->mbid);
+        $xartist->addChild('musicBrainzId', (string) $album->mbid);
         // Only present once last.fm has answered for this album; the field is optional so an unknown one is omitted
         if (!empty($info['lastfm_url'])) {
             $xartist->addChild('lastFmUrl', htmlspecialchars((string) $info['lastfm_url']));
         }
 
-        $xartist->addChild('smallImageUrl', html_entity_decode((string) $info['smallphoto']));
-        $xartist->addChild('mediumImageUrl', html_entity_decode((string) $info['mediumphoto']));
-        $xartist->addChild('largeImageUrl', html_entity_decode((string) $info['largephoto']));
+        $xartist->addChild('smallImageUrl', htmlspecialchars(html_entity_decode((string) $info['smallphoto'])));
+        $xartist->addChild('mediumImageUrl', htmlspecialchars(html_entity_decode((string) $info['mediumphoto'])));
+        $xartist->addChild('largeImageUrl', htmlspecialchars(html_entity_decode((string) $info['largephoto'])));
 
         return $xml;
     }
@@ -485,9 +485,9 @@ class OpenSubsonic_Xml_Data
             $xartist->addChild('lastFmUrl', htmlspecialchars((string) $info['lastfm_url']));
         }
 
-        $xartist->addChild('smallImageUrl', html_entity_decode((string) $info['smallphoto']));
-        $xartist->addChild('mediumImageUrl', html_entity_decode((string) $info['mediumphoto']));
-        $xartist->addChild('largeImageUrl', html_entity_decode((string) $info['largephoto']));
+        $xartist->addChild('smallImageUrl', htmlspecialchars(html_entity_decode((string) $info['smallphoto'])));
+        $xartist->addChild('mediumImageUrl', htmlspecialchars(html_entity_decode((string) $info['mediumphoto'])));
+        $xartist->addChild('largeImageUrl', htmlspecialchars(html_entity_decode((string) $info['largephoto'])));
 
         $unknownCount = 0;
         foreach ($similars as $similar) {
@@ -813,7 +813,7 @@ class OpenSubsonic_Xml_Data
             : $status['track'] - 1;
         $xjbox->addAttribute('currentIndex', (string) $index);
         $xjbox->addAttribute('playing', ($status['state'] == 'play') ? 'true' : 'false');
-        $xjbox->addAttribute('gain', (string) $status['volume']);
+        $xjbox->addAttribute('gain', (string) min(1.0, max(0.0, (float) $status['volume'] / 100)));
         $xjbox->addAttribute('position', '0'); // TODO Not supported
 
         return $xml;
@@ -1143,12 +1143,12 @@ class OpenSubsonic_Xml_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $changedBy  = $playQueue->client ?? '';
             $xplayqueue = $this->_addChildToResultXml($xml, 'playQueue');
+            $xplayqueue->addAttribute('username', $username);
+            $xplayqueue->addAttribute('changed', $date->format('c'));
+            $xplayqueue->addAttribute('changedBy', $changedBy);
             if (!empty($current)) {
                 $xplayqueue->addAttribute('current', OpenSubsonic_Api::getSongSubId($current['object_id']));
                 $xplayqueue->addAttribute('position', (string) ($current['current_time'] * 1000));
-                $xplayqueue->addAttribute('username', $username);
-                $xplayqueue->addAttribute('changed', $date->format('c'));
-                $xplayqueue->addAttribute('changedBy', $changedBy);
             }
 
             foreach ($items as $row) {
@@ -1177,27 +1177,33 @@ class OpenSubsonic_Xml_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $xml;
             }
             $date->setTimezone(new DateTimeZone('UTC'));
             $changedBy  = $playQueue->client ?? '';
             $xplayqueue = $this->_addChildToResultXml($xml, 'playQueueByIndex');
+            $xplayqueue->addAttribute('username', $username);
+            $xplayqueue->addAttribute('changed', $date->format('c'));
+            $xplayqueue->addAttribute('changedBy', $changedBy);
             if (!empty($current)) {
-                $xplayqueue->addAttribute('currentIndex', (string) $current['current_track']);
+                $xplayqueue->addAttribute('currentIndex', '0');
                 $xplayqueue->addAttribute('position', (string) ($current['current_time'] * 1000));
-                $xplayqueue->addAttribute('username', $username);
-                $xplayqueue->addAttribute('changed', $date->format('c'));
-                $xplayqueue->addAttribute('changedBy', $changedBy);
             }
 
+            // the index counts the entries sent, so a song left out does not shift it
+            $index = 0;
             foreach ($items as $row) {
                 $song = new Song((int) $row['object_id']);
                 if ($song->isNew() || !$song->enabled) {
                     continue;
                 }
+                if ((int) $row['current_track'] === 1) {
+                    $xplayqueue['currentIndex'] = (string) $index;
+                }
                 $this->addSong($xplayqueue, $song, 'entry');
+                $index++;
             }
         }
 
@@ -1883,21 +1889,29 @@ class OpenSubsonic_Xml_Data
      */
     private function _addBookmark(SimpleXMLElement $xml, Bookmark $bookmark): void
     {
+        $object = match ($bookmark->object_type) {
+            'song' => new Song($bookmark->object_id),
+            'video' => new Video($bookmark->object_id),
+            'podcast_episode' => new Podcast_Episode($bookmark->object_id),
+            default => null,
+        };
+        // a bookmark whose media is gone or disabled has nothing to resume
+        if ($object === null || $object->isNew() || !$object->enabled) {
+            return;
+        }
+
         $xbookmark = $this->_addChildToResultXml($xml, 'bookmark');
         $xbookmark->addAttribute('position', (string) $bookmark->position);
         $xbookmark->addAttribute('username', $bookmark->getUserName());
         $xbookmark->addAttribute('comment', (string) $bookmark->comment);
         $xbookmark->addAttribute('created', date("c", $bookmark->creation_date));
         $xbookmark->addAttribute('changed', date("c", $bookmark->update_date));
-        if ($bookmark->object_type == "song") {
-            $song = new Song($bookmark->object_id);
-            if ($song->isNew() === false && $song->enabled) {
-                $this->addSong($xbookmark, $song, 'entry');
-            }
-        } elseif ($bookmark->object_type == "video") {
-            $this->_addVideo($xbookmark, new Video($bookmark->object_id), 'entry');
-        } elseif ($bookmark->object_type == "podcast_episode") {
-            $this->_addPodcastEpisode($xbookmark, new Podcast_Episode($bookmark->object_id), 'entry');
+        if ($object instanceof Song) {
+            $this->addSong($xbookmark, $object, 'entry');
+        } elseif ($object instanceof Video) {
+            $this->_addVideo($xbookmark, $object, 'entry');
+        } elseif ($object instanceof Podcast_Episode) {
+            $this->_addPodcastEpisode($xbookmark, $object, 'entry');
         }
     }
 
@@ -2087,8 +2101,8 @@ class OpenSubsonic_Xml_Data
         if (AmpConfig::get('transcode', 'default') != 'never') {
             $cache_path     = (string) AmpConfig::get('cache_path', '');
             $cache_target   = (string) AmpConfig::get('cache_target', '');
-            $file_target    = Catalog::get_cache_path($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
-            $transcode_type = ($file_target !== null && is_file($file_target))
+            $file_target    = Catalog::get_cached_file($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
+            $transcode_type = ($file_target !== null)
                 ? $cache_target
                 : Stream::get_transcode_format($song->type, null, 'api');
 
@@ -2490,7 +2504,11 @@ class OpenSubsonic_Xml_Data
             $xplaylist->addAttribute('coverArt', $sub_id);
         }
 
-        $xplaylist->addAttribute('readonly', (string) $playlist->has_access($user));
+        $readonly = 'true';
+        if ($playlist->has_access($user)) {
+            $readonly = 'false';
+        }
+        $xplaylist->addAttribute('readonly', $readonly);
 
         foreach ($this->openSubsonicFields->allowedUsers($playlist) as $allowed_user) {
             $this->_addChildToResultXml($xplaylist, 'allowedUser', $allowed_user);
@@ -2501,7 +2519,7 @@ class OpenSubsonic_Xml_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $xplaylist->addAttribute('validUntil', $date->format('c'));
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
         if ($songs) {
             $allsongs = $playlist->get_songs();
@@ -2547,14 +2565,15 @@ class OpenSubsonic_Xml_Data
         $xplaylist->addAttribute('created', date('c', $search->date));
         $xplaylist->addAttribute('changed', date('c', time()));
         $xplaylist->addAttribute('coverArt', $sub_id);
-        $xplaylist->addAttribute('readonly', '0');
+        // updatePlaylist refuses a smartlist
+        $xplaylist->addAttribute('readonly', 'true');
 
         try {
             $date = new DateTime(date("Y-m-d H:i:s", time() + 300));
             $date->setTimezone(new DateTimeZone('UTC'));
             $xplaylist->addAttribute('validUntil', $date->format('c'));
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
 
         foreach ($allitems as $item) {

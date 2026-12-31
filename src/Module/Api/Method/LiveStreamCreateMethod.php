@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -99,7 +100,7 @@ final class LiveStreamCreateMethod implements MethodInterface
         }
 
         foreach (['name', 'codec', 'url', 'catalog'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -110,6 +111,11 @@ final class LiveStreamCreateMethod implements MethodInterface
         $url       = filter_var(urldecode((string) $input['url']), FILTER_VALIDATE_URL) ?: null;
         $codec     = (string) preg_replace("/[^a-z0-9]/", "", strtolower((string) $input['codec']));
         $siteUrl   = (isset($input['site_url'])) ? filter_var(urldecode($input['site_url']), FILTER_VALIDATE_URL) : null;
+        // versions below 8 silently drop an invalid site_url
+        $badSite   = ($apiVersion >= 8 && $siteUrl === false);
+        if ($siteUrl === false) {
+            $siteUrl = null;
+        }
         $catalogId = (int) filter_var($input['catalog'], FILTER_SANITIZE_NUMBER_INT);
 
         // Make sure it's a real catalog
@@ -120,14 +126,14 @@ final class LiveStreamCreateMethod implements MethodInterface
             );
         }
 
-        if (!$url) {
+        if (!$url || $badSite) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,
                     ErrorCodeEnum::BAD_REQUEST,
-                    sprintf('Bad Request: %s', $url),
+                    sprintf('Bad Request: %s', ($badSite) ? (string) ($input['site_url'] ?? '') : $url),
                     self::ACTION,
-                    'url'
+                    ($badSite) ? 'site_url' : 'url'
                 )
             );
 
@@ -151,7 +157,7 @@ final class LiveStreamCreateMethod implements MethodInterface
         }
 
         $response->getBody()->write(
-            $output->liveStreams($apiVersion, [(int) $results], $user, false)
+            $output->liveStreams($apiVersion, [(int) $results], $user, false, $input['auth'])
         );
 
         return $response;

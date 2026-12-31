@@ -64,7 +64,7 @@ class Registration
         $message .= "----------------------\n";
         $message .= T_('Username') . (': ' . $username) . "\n";
         $message .= "----------------------\n";
-        $message .= T_('To begin using your account, you must verify your e-mail address by vising the following link:') . "\n\n";
+        $message .= T_('To begin using your account, you must verify your e-mail address by visiting the following link:') . "\n\n";
         $message .= AmpConfig::get_web_path() . "/register.php?action=validate&username=" . urlencode($username) . ('&auth=' . $validation);
 
         $mailer->setRecipient($email, $fullname);

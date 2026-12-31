@@ -30,6 +30,7 @@ use Ampache\Module\Art\Generated\GeneratedArtServiceInterface;
 use Ampache\Module\Authentication\AuthenticationManagerInterface;
 use Ampache\Module\Util\Horde_Browser;
 use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -50,6 +51,7 @@ final readonly class ShowUserAvatarAction extends AbstractShowAction
         StreamFactoryInterface $streamFactory,
         LoggerInterface $logger,
         GeneratedArtServiceInterface $generatedArt,
+        ModelFactoryInterface $modelFactory,
     ) {
         parent::__construct(
             $requestParser,
@@ -59,7 +61,8 @@ final readonly class ShowUserAvatarAction extends AbstractShowAction
             $responseFactory,
             $streamFactory,
             $logger,
-            $generatedArt
+            $generatedArt,
+            $modelFactory
         );
     }
 

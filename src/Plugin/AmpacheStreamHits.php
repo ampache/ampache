@@ -28,6 +28,7 @@ namespace Ampache\Plugin;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\System\Preference;
+use Ampache\Module\User\Notification\StreamLimitNotifierInterface;
 use Ampache\Module\Util\Graph;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\User;
@@ -60,6 +61,7 @@ class AmpacheStreamHits extends AmpachePlugin implements PluginStreamControlInte
     private int $hits_days;
     private int $hits_ip_max;
     private int $hits_max;
+    private ?User $user = null;
 
     // These are internal settings used by this class, run this->load to fill them out
     private int $user_id;
@@ -70,6 +72,7 @@ class AmpacheStreamHits extends AmpachePlugin implements PluginStreamControlInte
     public function __construct(
         private readonly Graph $graph,
         private readonly StreamControlIpActivityRepositoryInterface $streamControlIpActivityRepository,
+        private readonly StreamLimitNotifierInterface $streamLimitNotifier,
     ) {
         $this->description = T_('Control hits per user');
     }
@@ -80,15 +83,15 @@ class AmpacheStreamHits extends AmpachePlugin implements PluginStreamControlInte
      */
     public function install(): bool
     {
-        if (!Preference::insert('stream_control_hits_max', T_('Stream control maximal hits'), -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('stream_control_hits_max', 'Stream control maximal hits', -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('stream_control_hits_days', T_('Stream control hits history (days)'), 30, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('stream_control_hits_days', 'Stream control hits history (days)', 30, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('stream_control_hits_ip_max', T_('Stream control maximal hits per IP'), -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name);
+        return Preference::insert('stream_control_hits_ip_max', 'Stream control maximal hits per IP', -1, AccessLevelEnum::CONTENT_MANAGER->value, 'integer', 'plugins', $this->name);
     }
 
     /**
@@ -100,6 +103,7 @@ class AmpacheStreamHits extends AmpachePlugin implements PluginStreamControlInte
         $user->set_preferences();
         $data = $user->prefs;
 
+        $this->user      = $user;
         $this->user_id   = $user->id;
         $this->hits_max  = (int) ($data['stream_control_hits_max']) ?: -1;
         $this->hits_days = ((int) ($data['stream_control_hits_days']) > 0)
@@ -137,6 +141,10 @@ class AmpacheStreamHits extends AmpachePlugin implements PluginStreamControlInte
             $account_total = $hit_count + $this->graph->get_total_hits($this->user_id, $start_date, $end_date);
             debug_event('streamhits.plugin', 'Next stream hits will be ' . $account_total . ' / ' . $this->hits_max, 3);
             if ($account_total > $this->hits_max) {
+                if (!$isGuest) {
+                    $this->notifyLimit();
+                }
+
                 return false;
             }
         }
@@ -178,5 +186,12 @@ class AmpacheStreamHits extends AmpachePlugin implements PluginStreamControlInte
     public function upgrade(): bool
     {
         return true;
+    }
+
+    private function notifyLimit(): void
+    {
+        if ($this->user instanceof User) {
+            $this->streamLimitNotifier->limitReached($this->user, 'hits', mb_strtolower(T_('Hits')), $this->hits_days);
+        }
     }
 }

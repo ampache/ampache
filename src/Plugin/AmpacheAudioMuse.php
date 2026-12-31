@@ -152,7 +152,7 @@ class AmpacheAudioMuse extends AmpachePlugin implements PluginSonicAnalysisInter
      */
     public function install(): bool
     {
-        return Preference::insert('audiomuse_site_url', T_('AudioMuse-AI server URL'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('audiomuse_site_url', 'AudioMuse-AI server URL', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
     }
 
     /**
@@ -261,6 +261,8 @@ class AmpacheAudioMuse extends AmpachePlugin implements PluginSonicAnalysisInter
         $options = Core::requests_options([
             'timeout' => self::REQUEST_TIMEOUT,
             'connect_timeout' => self::CONNECT_TIMEOUT,
+            // a redirect could point the request at an internal host the check above refused
+            'follow_redirects' => false,
         ]);
 
         try {

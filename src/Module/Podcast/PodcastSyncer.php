@@ -38,7 +38,6 @@ use Ampache\Module\Util\WebFetcher\WebFetcherInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
-use Ampache\Repository\Model\User;
 use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\PodcastRepositoryInterface;
 use DateTime;
@@ -101,9 +100,11 @@ final readonly class PodcastSyncer implements PodcastSyncerInterface
         foreach ($downloadEpisodes as $episode) {
             $episode->change_state(PodcastEpisodeStateEnum::PENDING);
             if ($gather) {
-                $this->podcastEpisodeDownloader->fetch($episode);
-
-                $change++;
+                if ($this->podcastEpisodeDownloader->fetch($episode)) {
+                    $change++;
+                } else {
+                    debug_event(self::class, 'Failed to download episode ' . $episode->getId() . ' of podcast ' . $podcast->getId(), 2);
+                }
             }
         }
 
@@ -158,18 +159,15 @@ final readonly class PodcastSyncer implements PodcastSyncerInterface
 
         $this->addEpisodes($podcast, $xml->channel->item, $podcast->getLastSyncDate(), $gather);
 
-        // a full sync touches every user's cached totals, not just the server-wide ones addEpisodes() refreshed
-        User::update_counts();
-
         return true;
     }
 
     /**
      * Syncs a single episode
      */
-    public function syncEpisode(Podcast_Episode $episode): void
+    public function syncEpisode(Podcast_Episode $episode): bool
     {
-        $this->podcastEpisodeDownloader->fetch($episode);
+        return $this->podcastEpisodeDownloader->fetch($episode);
     }
 
     /**
@@ -217,6 +215,21 @@ final readonly class PodcastSyncer implements PodcastSyncerInterface
         }
 
         return $newEpisodeCount;
+    }
+
+    /**
+     * Downloads every pending episode of the podcast, ignoring the new-download limit
+     */
+    public function syncPending(Podcast $podcast): int
+    {
+        $downloaded = 0;
+        foreach ($podcast->getEpisodeIds(PodcastEpisodeStateEnum::PENDING) as $episodeId) {
+            if ($this->podcastEpisodeDownloader->fetch($this->modelFactory->createPodcastEpisode($episodeId))) {
+                $downloaded++;
+            }
+        }
+
+        return $downloaded;
     }
 
     /**

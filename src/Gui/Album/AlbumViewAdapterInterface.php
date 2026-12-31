@@ -39,7 +39,10 @@ interface AlbumViewAdapterInterface
 
     public function canShare(): bool;
 
-    public function canShowYear(): bool;
+    /**
+     * The marker shown on a withdrawn album; only a manager ever sees a row that carries one
+     */
+    public function canToggleState(): bool;
 
     public function getAddToPlaylistIcon(): string;
 
@@ -69,9 +72,6 @@ interface AlbumViewAdapterInterface
 
     public function getDirectplayButton(): string;
 
-    /**
-     * The marker shown on a withdrawn album; only a manager ever sees a row that carries one
-     */
     public function getDisabledIcon(): string;
 
     public function getDisplayYear(): int;
@@ -82,13 +82,13 @@ interface AlbumViewAdapterInterface
 
     public function getGenre(): string;
 
-    public function getGlobalRating(): string;
-
     public function getId(): int;
 
     public function getMoods(): string;
 
     public function getPlayedTimes(): int;
+
+    public function getPlayHistoryUrl(): string;
 
     public function getPostShoutIcon(): string;
 
@@ -101,6 +101,8 @@ interface AlbumViewAdapterInterface
     public function getShareUi(): string;
 
     public function getSongCount(): int;
+
+    public function getToggleStateButton(): string;
 
     public function getUserFlags(): string;
 

@@ -112,11 +112,11 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
      */
     public function install(): bool
     {
-        if (!Preference::insert('lastfm_challenge', T_('Last.FM Submit Challenge'), '', AccessLevelEnum::USER->value, 'string', 'internal', $this->name)) {
+        if (!Preference::insert('lastfm_challenge', 'Last.FM Submit Challenge', '', AccessLevelEnum::USER->value, 'string', 'internal', $this->name)) {
             return false;
         }
 
-        return Preference::insert('lastfm_grant_link', T_('Last.FM Grant URL'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('lastfm_grant_link', 'Last.FM Grant URL', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
     }
 
     /**
@@ -159,7 +159,7 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
 
         // Make sure there's actually a session before we keep going
         if (!$this->challenge) {
-            debug_event('lastfm.plugin', 'Session key missing', 5);
+            debug_event('lastfm.plugin', 'Session key missing', 3);
 
             return false;
         }
@@ -185,7 +185,7 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
             return false;
         }
 
-        debug_event('lastfm.plugin', 'Submission Successful', 5);
+        debug_event('lastfm.plugin', 'Submission Successful', 4);
 
         return true;
     }
@@ -202,7 +202,7 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
 
         // Make sure there's actually a session before we keep going
         if (!$this->challenge) {
-            debug_event('lastfm.plugin', 'Session key missing', 5);
+            debug_event('lastfm.plugin', 'Session key missing', 3);
 
             return;
         }
@@ -215,7 +215,7 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
             return;
         }
 
-        debug_event('lastfm.plugin', 'Sent Love Successfully', 5);
+        debug_event('lastfm.plugin', 'Sent Love Successfully', 4);
     }
 
     /**
@@ -257,8 +257,8 @@ class AmpacheLastfm extends AmpachePlugin implements PluginSaveMediaplayInterfac
             Preference::delete('lastfm_url');
             Preference::delete('lastfm_host');
             Preference::delete('lastfm_port');
-            Preference::insert('lastfm_grant_link', T_('Last.FM Grant URL'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name, true);
-            Preference::insert('lastfm_challenge', T_('Last.FM Submit Challenge'), '', AccessLevelEnum::USER->value, 'string', 'internal', $this->name, true);
+            Preference::insert('lastfm_grant_link', 'Last.FM Grant URL', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name, true);
+            Preference::insert('lastfm_challenge', 'Last.FM Submit Challenge', '', AccessLevelEnum::USER->value, 'string', 'internal', $this->name, true);
         }
 
         return true;

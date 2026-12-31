@@ -46,9 +46,9 @@ final class AdminClearCacheCommand extends Command
 
     public function execute(
         string $type,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -69,10 +69,12 @@ final class AdminClearCacheCommand extends Command
             default:
                 $interactor->error(sprintf(T_('Unknown cache type: %s'), $type), true);
 
-                return;
+                return 1;
         }
 
         $interactor->ok(sprintf(T_('Cleared cache: %s'), $type), true);
+
+        return 0;
     }
 
     #[Override]

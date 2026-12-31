@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api6;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -88,14 +89,14 @@ final class PlaylistAddSong6Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
         }
 
         $song = $input['id'] ?? $input['song'] ?? null;
-        if ($song === null) {
+        if (Api::parameter_exists(['song' => $song], ['song']) !== true) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'song')
             );
@@ -103,6 +104,11 @@ final class PlaylistAddSong6Method implements MethodInterface
 
         $playlist = $this->modelFactory->createPlaylist((int) $input['filter']);
         $songId   = (int) $song;
+
+        // a missing playlist answers as an access failure
+        if ($playlist->isNew()) {
+            throw new AccessFailedException(sprintf('Require: %s', AccessLevelEnum::ADMIN->value));
+        }
 
         if (!$playlist->has_collaborate($user)) {
             throw new AccessFailedException(

@@ -575,6 +575,107 @@ class AlbumsMethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleReadsACommaSeparatedInclude(int $apiVersion): void
+    {
+        ob_start();
+
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $browse     = $this->mock(Browse::class);
+        $user       = $this->mock(User::class);
+        $stream     = $this->mock(StreamInterface::class);
+
+        $user->catalogs['music'] = [1];
+
+        $result  = '';
+        $include = ['songs'];
+        $limit   = 0;
+        $offset  = 0;
+
+        $this->browseFactory->shouldReceive('create')
+            ->with(null, false)
+            ->once()
+            ->andReturn($browse);
+
+        $browse->shouldReceive('set_user_id')
+            ->with($user)
+            ->once();
+        $browse->shouldReceive('set_type')
+            ->with('album')
+            ->once();
+        $browse->shouldReceive('set_sort_order')
+            ->with('', ['name_year', 'ASC'])
+            ->once();
+        $browse->shouldReceive('set_api_filter')
+            ->with('exact_match', '')
+            ->once();
+        $browse->shouldReceive('set_api_filter')
+            ->with('add', '')
+            ->once();
+        $browse->shouldReceive('set_api_filter')
+            ->with('update', '')
+            ->once();
+        $browse->shouldReceive('set_conditions')
+            ->with('')
+            ->once();
+        $browse->shouldReceive('get_objects')
+            ->withNoArgs()
+            ->once()
+            ->andReturn([]);
+
+        $output->shouldReceive('setOffset')
+            ->with($apiVersion, $offset)
+            ->once();
+
+        $output->shouldReceive('setLimit')
+            ->with($apiVersion, $limit)
+            ->once();
+
+        $output->shouldReceive('setCount')
+            ->with($apiVersion, 0)
+            ->once();
+
+        $output->shouldReceive('albums')
+            ->with(
+                $apiVersion,
+                [],
+                $include,
+                $user,
+                'stringauth'
+            )
+            ->once()
+            ->andReturn($result);
+
+        $this->streamFactory->shouldReceive('createStream')
+            ->with($result)
+            ->once()
+            ->andReturn($stream);
+
+        $response->shouldReceive('withBody')
+            ->with($stream)
+            ->once()
+            ->andReturnSelf();
+
+        $this->assertSame(
+            $response,
+            $this->subject->handle(
+                $gatekeeper,
+                $response,
+                $output,
+                [
+                    'include' => 'songs,albums',
+                    'exact' => true,
+                    'api_format' => 'json',
+                    'auth' => 'stringauth',
+                ],
+                $user,
+                $apiVersion
+            )
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsResponse(int $apiVersion): void
     {
         ob_start();

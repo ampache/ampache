@@ -25,29 +25,26 @@ declare(strict_types=1);
 
 namespace Ampache\Module\System\Update\Migration\V8;
 
-use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
-use Ampache\Repository\FolderRepositoryInterface;
+use Traversable;
 
 /**
  * Add `folder`.`time` so the folder API can report each folder's summed duration
  *
- * It is rolled up the same way as `total_count`/`total_skip`: FolderRepository::update_folder_counts()
- * fills it for every existing folder here, and keeps it current afterwards on every catalog scan.
+ * It is rolled up the same way as `total_count`/`total_skip`, and every catalog scan keeps it current afterwards.
  */
 final class Migration810010 extends AbstractMigration
 {
     protected array $changelog = ['Add `folder`.`time` to hold the summed duration of everything below it'];
-    private FolderRepositoryInterface $folderRepository;
 
-    public function __construct(
-        DatabaseConnectionInterface $connection,
-        FolderRepositoryInterface $folderRepository,
-    ) {
-        parent::__construct($connection);
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 810010) {
+            return;
+        }
 
-        $this->folderRepository = $folderRepository;
+        yield 'column folder.time' => "ALTER TABLE `folder` ADD COLUMN `time` bigint(20) unsigned NOT NULL DEFAULT '0';";
     }
 
     public function migrate(): void
@@ -57,6 +54,36 @@ final class Migration810010 extends AbstractMigration
             $this->updateDatabase("ALTER TABLE `folder` ADD COLUMN `time` bigint(20) unsigned NOT NULL DEFAULT '0';");
         }
 
-        $this->folderRepository->update_folder_counts();
+        $this->updateDatabase('UPDATE `folder` SET `object_count` = (SELECT COUNT(*) FROM `folder_map` WHERE `folder_map`.`folder_id` = `folder`.`id`);');
+        $this->rollUpCounts();
+        $this->updateDatabase("UPDATE `folder` SET `playable` = 1 WHERE `playable` = 0 AND `id` IN (SELECT `folder_id` FROM `folder_map` WHERE `object_type` != 'folder');");
+        $this->updateDatabase("UPDATE `folder` SET `playable` = 0 WHERE `playable` = 1 AND `id` NOT IN (SELECT `folder_id` FROM `folder_map` WHERE `object_type` != 'folder' AND `folder_id` IS NOT NULL);");
+    }
+
+    /**
+     * Sums the plays, skips and time of each folder's media into it and every ancestor its path names
+     */
+    private function rollUpCounts(): void
+    {
+        $selects = [];
+        foreach (['song', 'video', 'podcast_episode'] as $type) {
+            $selects[] = "SELECT `folder_map`.`folder_id`, `$type`.`total_count`, `$type`.`total_skip`, `$type`.`time` FROM `folder_map` INNER JOIN `$type` ON `$type`.`id` = `folder_map`.`object_id` WHERE `folder_map`.`object_type` = '$type'";
+        }
+
+        $totals     = [];
+        $db_results = Dba::read('SELECT `media`.`folder_id`, `folder`.`path`, SUM(`media`.`total_count`) AS `total_count`, SUM(`media`.`total_skip`) AS `total_skip`, SUM(`media`.`time`) AS `time` FROM (' . implode(' UNION ALL ', $selects) . ') AS `media` INNER JOIN `folder` ON `folder`.`id` = `media`.`folder_id` GROUP BY `media`.`folder_id`, `folder`.`path`;');
+        while ($row = Dba::fetch_assoc($db_results)) {
+            foreach ([$row['folder_id'], ...array_filter(explode(',', (string) $row['path']))] as $folderId) {
+                $totals[(int) $folderId] ??= [0, 0, 0];
+                $totals[(int) $folderId][0] += (int) $row['total_count'];
+                $totals[(int) $folderId][1] += (int) $row['total_skip'];
+                $totals[(int) $folderId][2] += (int) $row['time'];
+            }
+        }
+
+        $this->updateDatabase('UPDATE `folder` SET `total_count` = 0, `total_skip` = 0, `time` = 0;');
+        foreach ($totals as $folderId => [$count, $skip, $time]) {
+            $this->updateDatabase('UPDATE `folder` SET `total_count` = ?, `total_skip` = ?, `time` = ? WHERE `id` = ?;', [$count, $skip, $time, $folderId]);
+        }
     }
 }

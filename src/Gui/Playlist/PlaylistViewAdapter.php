@@ -209,11 +209,6 @@ final readonly class PlaylistViewAdapter implements PlaylistViewAdapterInterface
         return scrub_out($this->playlist->get_fullname());
     }
 
-    public function getGlobalRating(): string
-    {
-        return Rating::show_global_rating($this->playlist->getId(), 'playlist');
-    }
-
     public function getId(): int
     {
         return $this->playlist->getId();

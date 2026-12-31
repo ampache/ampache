@@ -68,6 +68,17 @@ class BookmarkDeleteMethodTest extends MockeryTestCase
         ];
     }
 
+    /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function emptyFilterProvider(): array
+    {
+        return [
+            'api6' => [6, true],
+            'api8' => [8, false],
+        ];
+    }
+
     #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsErrorIfTypeIsNotSupported(int $apiVersion): void
     {
@@ -205,6 +216,37 @@ class BookmarkDeleteMethodTest extends MockeryTestCase
             $user,
             $apiVersion
         );
+    }
+
+    #[DataProvider(methodName: 'emptyFilterProvider')]
+    public function testHandleTreatsEmptyFilterAsMissingBelowApi8(int $apiVersion, bool $missing): void
+    {
+        $this->configContainer->shouldReceive('get')->andReturnTrue();
+        $output   = $this->mock(\Ampache\Module\Api\Output\ApiOutputInterface::class);
+        $stream   = $this->mock(\Psr\Http\Message\StreamInterface::class);
+        $response = $this->mock(\Psr\Http\Message\ResponseInterface::class);
+
+        if ($missing) {
+            $this->expectException(\Ampache\Module\Api\Method\Exception\RequestParamMissingException::class);
+            $this->expectExceptionMessage('Bad Request: filter');
+        } else {
+            $output->shouldReceive('error')
+                ->with(8, \Ampache\Module\Api\Exception\ErrorCodeEnum::BAD_REQUEST, 'Bad Request: song', 'bookmark_delete', 'type')
+                ->once()
+                ->andReturn('type-error');
+            $response->shouldReceive('getBody')->andReturn($stream);
+            $stream->shouldReceive('write')->with('type-error')->once();
+        }
+
+        $this->subject->handle(
+            $this->mock(\Ampache\Module\Api\Authentication\GatekeeperInterface::class),
+            $response,
+            $output,
+            ['filter' => '', 'type' => 'song', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(\Ampache\Repository\Model\User::class),
+            $apiVersion
+        );
+        $this->addToAssertionCount(1);
     }
 
     #[Override]

@@ -40,6 +40,8 @@ use Ampache\Repository\ImageRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\Model\Folder;
 use Ampache\Repository\Model\LibraryItemEnum;
+use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\SongRepositoryInterface;
 use DI\Container;
@@ -67,6 +69,26 @@ class SubsonicFolderCoverArtTest extends MockeryTestCase
         self::assertSame('fo-' . self::ALBUM_FOLDER, $child['coverArt'] ?? null, 'the client only asks for art it was told about');
     }
 
+    // a private list's art would show what it holds to a user it is not shared with
+    public function testGetCoverArtAnswersAnotherUsersPrivatePlaylistLikeAMissingOne(): void
+    {
+        $user     = $this->mock(User::class);
+        $playlist = $this->mock(Playlist::class);
+        $playlist->shouldReceive('isNew')->andReturnFalse();
+        $playlist->shouldReceive('isVisible')->with($user)->once()->andReturnFalse();
+        $modelFactory = $this->mock(ModelFactoryInterface::class);
+        $modelFactory->shouldReceive('createPlaylist')->with(12)->once()->andReturn($playlist);
+
+        $responseHandler = $this->mock(SubsonicResponseHandlerInterface::class);
+        $responseHandler->shouldReceive('checkParameter')->andReturn('pl-12');
+        $responseHandler->shouldReceive('errorOutput')
+            ->with(['id' => 'pl-12'], Subsonic_Api::SSERROR_DATA_NOTFOUND, 'getcoverart')
+            ->once();
+
+        $subject = new StreamingHandler($responseHandler, $this->mock(Subsonic_Json_Data::class), $this->mock(Subsonic_Xml_Data::class), $this->mock(StreamProxyInterface::class), $modelFactory);
+        $subject->getcoverart(['id' => 'pl-12'], $user);
+    }
+
     public function testGetCoverArtPrefersTheFoldersOwnArt(): void
     {
         $this->stubContainer();
@@ -75,7 +97,7 @@ class SubsonicFolderCoverArtTest extends MockeryTestCase
         $responseHandler->shouldReceive('checkParameter')->andReturn('fo-' . self::ART_FOLDER);
         $responseHandler->shouldNotReceive('errorOutput');
 
-        $subject = new StreamingHandler($responseHandler, $this->mock(Subsonic_Json_Data::class), $this->mock(Subsonic_Xml_Data::class), $this->mock(StreamProxyInterface::class));
+        $subject = new StreamingHandler($responseHandler, $this->mock(Subsonic_Json_Data::class), $this->mock(Subsonic_Xml_Data::class), $this->mock(StreamProxyInterface::class), $this->mock(ModelFactoryInterface::class));
         $user    = $this->mock(User::class);
         $user->shouldReceive('getId')->andReturn(-1);
 
@@ -91,12 +113,31 @@ class SubsonicFolderCoverArtTest extends MockeryTestCase
         $responseHandler->shouldReceive('checkParameter')->andReturn('fo-' . self::ALBUM_FOLDER);
         $responseHandler->shouldNotReceive('errorOutput');
 
-        $subject = new StreamingHandler($responseHandler, $this->mock(Subsonic_Json_Data::class), $this->mock(Subsonic_Xml_Data::class), $this->mock(StreamProxyInterface::class));
+        $subject = new StreamingHandler($responseHandler, $this->mock(Subsonic_Json_Data::class), $this->mock(Subsonic_Xml_Data::class), $this->mock(StreamProxyInterface::class), $this->mock(ModelFactoryInterface::class));
         $user    = $this->mock(User::class);
         $user->shouldReceive('getId')->andReturn(-1);
 
         $this->expectOutputString(self::ALBUM_ART);
         $subject->getcoverart(['id' => 'fo-' . self::ALBUM_FOLDER], $user);
+    }
+
+    public function testOpenSubsonicGetCoverArtAnswersAnotherUsersPrivatePlaylistLikeAMissingOne(): void
+    {
+        $user     = $this->mock(User::class);
+        $playlist = $this->mock(Playlist::class);
+        $playlist->shouldReceive('isNew')->andReturnFalse();
+        $playlist->shouldReceive('isVisible')->with($user)->once()->andReturnFalse();
+        $modelFactory = $this->mock(ModelFactoryInterface::class);
+        $modelFactory->shouldReceive('createPlaylist')->with(12)->once()->andReturn($playlist);
+
+        $responseHandler = $this->mock(OpenSubsonicResponseHandlerInterface::class);
+        $responseHandler->shouldReceive('checkParameter')->andReturn('pl-12');
+        $responseHandler->shouldReceive('errorOutput')
+            ->with(['id' => 'pl-12'], OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, 'getcoverart')
+            ->once();
+
+        $subject = new OpenSubsonicStreamingHandler($responseHandler, $this->mock(OpenSubsonic_Json_Data::class), $this->mock(OpenSubsonic_Xml_Data::class), $this->mock(StreamProxyInterface::class), $modelFactory);
+        $subject->getcoverart(['id' => 'pl-12'], $user);
     }
 
     public function testOpenSubsonicGetCoverArtServesTheFirstTracksAlbumToo(): void
@@ -107,7 +148,7 @@ class SubsonicFolderCoverArtTest extends MockeryTestCase
         $responseHandler->shouldReceive('checkParameter')->andReturn('fo-' . self::ALBUM_FOLDER);
         $responseHandler->shouldNotReceive('errorOutput');
 
-        $subject = new OpenSubsonicStreamingHandler($responseHandler, $this->mock(OpenSubsonic_Json_Data::class), $this->mock(OpenSubsonic_Xml_Data::class), $this->mock(StreamProxyInterface::class));
+        $subject = new OpenSubsonicStreamingHandler($responseHandler, $this->mock(OpenSubsonic_Json_Data::class), $this->mock(OpenSubsonic_Xml_Data::class), $this->mock(StreamProxyInterface::class), $this->mock(ModelFactoryInterface::class));
         $user    = $this->mock(User::class);
         $user->shouldReceive('getId')->andReturn(-1);
 

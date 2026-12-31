@@ -38,11 +38,11 @@ $shareId = $this->getShareId(); ?>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Max Counter'); ?></td>
-                <td><input type="text" name="max_counter" value="<?php echo $this->e($this->getMaxCounter()); ?>" /></td>
+                <td><input type="text" name="max_counter" inputmode="numeric" value="<?php echo $this->e($this->getMaxCounter()); ?>" /></td>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"><?php echo T_('Expiry Days'); ?></td>
-                <td><input type="text" name="expire" value="<?php echo $this->e($this->getExpireDays()); ?>" /></td>
+                <td><input type="text" name="expire" inputmode="numeric" value="<?php echo $this->e($this->getExpireDays()); ?>" /></td>
             </tr>
             <tr>
                 <td class="edit_dialog_content_header"></td>

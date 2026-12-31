@@ -58,6 +58,17 @@ class ArtistMethodTest extends MockeryTestCase
     }
 
     /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function emptyFilterProvider(): array
+    {
+        return [
+            'api6' => [6, true],
+            'api8' => [8, false],
+        ];
+    }
+
+    /**
      * @return array<string, array{0: string|string[], 1: string[]}>
      */
     public static function includeProvider(): array
@@ -95,7 +106,7 @@ class ArtistMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
-        $artist->shouldReceive('isVisible')
+        $artist->shouldReceive('isShownTo')
             ->with($user)
             ->once()
             ->andReturnFalse();
@@ -138,18 +149,10 @@ class ArtistMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
-        $artist->shouldReceive('isVisible')
+        $artist->shouldReceive('isShownTo')
             ->with($user)
             ->once()
             ->andReturnTrue();
-        $artist->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn($objectId);
-        $user->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn(42);
 
         $output->shouldReceive('artists')
             ->with($apiVersion, [$objectId], $expected, $user, 'some-auth', false)
@@ -204,18 +207,10 @@ class ArtistMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
-        $artist->shouldReceive('isVisible')
+        $artist->shouldReceive('isShownTo')
             ->with($user)
             ->once()
             ->andReturnTrue();
-        $artist->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn($objectId);
-        $user->shouldReceive('getId')
-            ->withNoArgs()
-            ->once()
-            ->andReturn(42);
 
         // the resolved api version must reach the output untouched
         $output->shouldReceive('artists')
@@ -295,6 +290,29 @@ class ArtistMethodTest extends MockeryTestCase
             $output,
             ['filter' => (string) $objectId, 'api_format' => 'json', 'auth' => 'some-auth'],
             $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'emptyFilterProvider')]
+    public function testHandleTreatsEmptyFilterAsMissingBelowApi8(int $apiVersion, bool $missing): void
+    {
+        if ($missing) {
+            $this->expectException(\Ampache\Module\Api\Method\Exception\RequestParamMissingException::class);
+            $this->expectExceptionMessage('Bad Request: filter');
+        } else {
+            $item = $this->mock(\Ampache\Repository\Model\Artist::class);
+            $item->shouldReceive('isNew')->andReturnTrue();
+            $this->modelFactory->shouldReceive('createArtist')->with(0)->once()->andReturn($item);
+            $this->expectException(\Ampache\Module\Api\Method\Exception\ResultEmptyException::class);
+        }
+
+        $this->subject->handle(
+            $this->mock(\Ampache\Module\Api\Authentication\GatekeeperInterface::class),
+            $this->mock(\Psr\Http\Message\ResponseInterface::class),
+            $this->mock(\Ampache\Module\Api\Output\ApiOutputInterface::class),
+            ['filter' => '', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(\Ampache\Repository\Model\User::class),
             $apiVersion
         );
     }

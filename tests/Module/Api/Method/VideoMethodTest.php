@@ -136,6 +136,10 @@ class VideoMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $item->shouldReceive('isShownTo')
+            ->andReturnTrue();
+        $item->shouldReceive('getCatalogId')->andReturn(1);
+        $user->shouldReceive('getId')->andReturn(42);
 
         // the resolved api version must reach the output untouched
         $output->shouldReceive('videos')

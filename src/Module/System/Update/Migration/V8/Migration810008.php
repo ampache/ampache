@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Index the column every API request is looked up by
@@ -34,6 +35,15 @@ use Ampache\Module\System\Update\Migration\AbstractMigration;
 final class Migration810008 extends AbstractMigration
 {
     protected array $changelog = ['Add an index on `user`.`apikey`, which the API authenticates against on every request'];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 810008) {
+            return;
+        }
+
+        yield 'index user.apikey' => 'ALTER TABLE `user` ADD KEY `apikey` (`apikey`);';
+    }
 
     public function migrate(): void
     {

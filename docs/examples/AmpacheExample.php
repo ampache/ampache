@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace Ampache\Plugin;
 
+use Ahc\Cli\Input\Command;
+use Ahc\Cli\IO\Interactor;
 use Ampache\Repository\Model\User;
 
 /**
@@ -35,7 +37,7 @@ use Ampache\Repository\Model\User;
 class AmpacheExample extends AmpachePlugin
 {
     // avatar, geolocation, home, lyrics, metadata, preview, save_rating, scrobbling, share,
-    // shortener, slideshow, stats, stream_control, user, wanted
+    // shortener, slideshow, sonic_analysis, stats, stream_control, user, wanted
     public string $categories  = 'home';
     public string $description = 'Example Plugin';
     public string $max_ampache = '999999';
@@ -85,22 +87,46 @@ class AmpacheExample extends AmpachePlugin
      * external_share(string $url, string $text): string                           PluginExternalShareInterface
      * gather_arts(string $type, ?array $options = [], ?int $limit = 5): array      PluginGatherArtsInterface
      * get_avatar_url(User $user, ?int $size = 80): string                         PluginGetAvatarUrlInterface
+     * get_cli_commands(): list<Command|class-string<Command>>                     PluginCliInterface (named plugin:<name>:<action>)
      * get_external_metadata(library_item $object, string $object_type): bool      (no interface)
      * get_location_name(float $latitude, float $longitude): string                PluginLocationInterface
      * get_lyrics(Song $song): ?array                                              PluginGetLyricsInterface
      * get_metadata(array $gather_types, array $media_info): array                 PluginGetMetadataInterface
      * get_photos(string $search, string $category = 'concert'): array             (no interface)
+     * get_sonic_similar_songs(Song $song, int $limit): array                       PluginSonicAnalysisInterface (with get_sonic_path)
      * get_song_preview(string $track_mbid, string $artist_name, string $title): list<SongPreviewResult>  PluginSongPreviewInterface
+     * notify(User $user, string $subject, string $message): bool                  PluginNotifyInterface
      * process_wanted(Wanted $wanted): bool                                        PluginProcessWantedInterface
-     * save_mediaplay(Song $song): bool                                            PluginSaveMediaplayInterface
+     * save_mediaplay(Song $song, ?int $date = null): bool                         PluginSaveMediaplayInterface
      * save_rating(Rating $rating, int $new_rating): void                          (no interface)
      * set_flag(Song $song, bool $flagged): void                                   PluginSaveMediaplayInterface
      * shortener(string $url): ?string                                             PluginShortenerInterface
-     * stream_control(array $media_ids): bool                                      PluginStreamControlInterface
+     * stream_control(array $media_ids, ?string $ip = null, bool $isGuest = false): bool  PluginStreamControlInterface (with tracksIp)
      */
     public function PLUGIN_FUNCTION(): void
     {
         // usually you would do something here
+    }
+
+    /**
+     * get_cli_commands
+     * Adds `bin/cli` commands while the plugin is installed, each named `plugin:<plugin name>:<action>`.
+     * Build the command here for a self-contained plugin, or return a class name for the container to build.
+     * Reach services with `global $dic` inside the action, and do not make the closure static.
+     *
+     * @return list<Command>
+     */
+    public function get_cli_commands(): array
+    {
+        $command = new Command('plugin:example:run', 'Run the example plugin');
+        $command
+            ->option('-l|--limit', 'Most items in one run', 'intval', 20)
+            ->action(function (int $limit): void {
+                $io = new Interactor();
+                $io->green(sprintf('Ran with a limit of %d', $limit), true);
+            });
+
+        return [$command];
     }
 
     /**

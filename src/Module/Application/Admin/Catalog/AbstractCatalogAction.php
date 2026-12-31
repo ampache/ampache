@@ -41,7 +41,10 @@ abstract class AbstractCatalogAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
-        if ($gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER) === false) {
+        if (
+            check_http_referer() === false
+            || $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER) === false
+        ) {
             throw new AccessDeniedException();
         }
 
@@ -80,6 +83,12 @@ abstract class AbstractCatalogAction implements ApplicationActionInterface
                 }
 
                 $catalog->perform_ready();
+                if (!$catalog->isReady()) {
+                    // a refused attempt shows the form again with the reason rather than starting the action
+                    $catalog->show_ready_process();
+
+                    return null;
+                }
             }
         }
 

@@ -49,10 +49,10 @@ final class ExportArtCommand extends Command
             ->usage('<bold>  export:databaseArt</end> ## ' . T_('Export all database art to local_metadata_dir') . '<eol/>');
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -78,12 +78,16 @@ final class ExportArtCommand extends Command
                 $artExportException->getMessage(),
                 true
             );
+
+            return 1;
         }
 
         $interactor->info(
             T_('Art Dump Complete'),
             true
         );
+
+        return 0;
     }
 
     #[Override]

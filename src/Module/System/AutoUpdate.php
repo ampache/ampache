@@ -396,9 +396,9 @@ class AutoUpdate
         );
 
         if (!$api) {
-            echo T_('Updating dependencies with `' . $cmdComposer . '` ...') . '<br />';
-            echo T_('Updating dependencies with `' . $cmdNpm . '` ...') . '<br />';
-            echo T_('Updating npm build with `' . $cmdNpmBuild . '` ...') . '<br />';
+            echo sprintf(T_('Updating dependencies with `%s` ...'), $cmdComposer) . '<br />';
+            echo sprintf(T_('Updating dependencies with `%s` ...'), $cmdNpm) . '<br />';
+            echo sprintf(T_('Updating npm build with `%s` ...'), $cmdNpmBuild) . '<br />';
         }
 
         // node_modules, vendor and the generated asset directories are written by these commands, so a checkout
@@ -473,7 +473,7 @@ class AutoUpdate
         }
 
         if (!$api) {
-            echo T_('Updating Ampache sources with `' . $cmd . '` ...') . '<br />';
+            echo sprintf(T_('Updating Ampache sources with `%s` ...'), $cmd) . '<br />';
         }
 
         self::_flush_output();

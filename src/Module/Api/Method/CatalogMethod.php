@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
@@ -66,7 +67,7 @@ final class CatalogMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -75,7 +76,7 @@ final class CatalogMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $catalog = Catalog::create_from_id($objectId);
-        if ($catalog === null) {
+        if ($catalog === null || !Catalog::has_access($catalog->id, $user->getId())) {
             throw new ResultEmptyException((string) $objectId);
         }
 

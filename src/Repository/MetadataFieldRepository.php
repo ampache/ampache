@@ -53,7 +53,7 @@ final readonly class MetadataFieldRepository implements MetadataFieldRepositoryI
         try {
             $this->connection->query('DELETE FROM `metadata_field` USING `metadata_field` LEFT JOIN `metadata` ON `metadata`.`field` = `metadata_field`.`id` WHERE `metadata`.`id` IS NULL;');
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbage error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
@@ -109,9 +109,14 @@ final readonly class MetadataFieldRepository implements MetadataFieldRepositoryI
      *
      * @return Generator<int, string>
      */
-    public function getPropertyList(): Generator
+    public function getPropertyList(bool $publicOnly = false): Generator
     {
-        $result = $this->connection->query('SELECT `id`, `name` FROM `metadata_field`');
+        $sql = 'SELECT `id`, `name` FROM `metadata_field`';
+        if ($publicOnly) {
+            $sql .= ' WHERE `public` = 1';
+        }
+
+        $result = $this->connection->query($sql);
 
         while ($data = $result->fetch(PDO::FETCH_ASSOC)) {
             yield (int) $data['id'] => (string) ($data['name'] ?? '');

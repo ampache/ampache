@@ -65,7 +65,10 @@ final class ArtistSongs4Method implements MethodInterface
         }
 
         $artist  = $this->modelFactory->createArtist((int) ($input['filter'] ?? 0));
-        $results = $this->songRepository->getByArtist($artist->id);
+        $results = [];
+        if (!$artist->isNew() && $artist->isShownTo($user)) {
+            $results = $this->songRepository->getByArtist($artist->id);
+        }
         if ($results === []) {
             return $response;
         }

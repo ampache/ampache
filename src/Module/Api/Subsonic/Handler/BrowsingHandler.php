@@ -31,12 +31,11 @@ use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Api\Subsonic_Api;
 use Ampache\Module\Api\Subsonic_Json_Data;
 use Ampache\Module\Api\Subsonic_Xml_Data;
+use Ampache\Module\Api\SubsonicApiApplication;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Random;
 use Ampache\Module\Database\Query\Search;
-use Ampache\Module\Statistics\Rating;
-use Ampache\Module\Statistics\Stats;
-use Ampache\Module\Statistics\Userflag;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Module\Util\Recommendation;
 use Ampache\Repository\AlbumRepositoryInterface;
@@ -48,6 +47,7 @@ use Ampache\Repository\Model\Folder;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\Tag;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\Model\Video;
 use Ampache\Repository\SongRepositoryInterface;
 
 final class BrowsingHandler implements BrowsingHandlerInterface
@@ -75,6 +75,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         private readonly SongRepositoryInterface $songRepository,
         private readonly Subsonic_Json_Data $subsonicJsonData,
         private readonly Subsonic_Xml_Data $subsonicXmlData,
+        private readonly StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -296,7 +297,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
 
             return;
         } else {
-            $count             = (int) ($input['count'] ?? 20);
+            $count             = SubsonicApiApplication::pageSize($input, 'count', 20);
             $includeNotPresent = make_bool($input['includeNotPresent'] ?? false);
 
             $info     = Recommendation::get_artist_info($artist->getId());
@@ -339,7 +340,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
 
             return;
         } else {
-            $count             = (int) ($input['count'] ?? 20);
+            $count             = SubsonicApiApplication::pageSize($input, 'count', 20);
             $includeNotPresent = make_bool($input['includeNotPresent'] ?? false);
 
             $info     = Recommendation::get_artist_info($artist->getId());
@@ -422,8 +423,6 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         $catalogs        = $this->musicFolderResolver->musicFolders($input, $user);
 
         $lastmodified = 0;
-        $fcatalogs    = [];
-
         foreach ($catalogs as $catalogid) {
             $clastmodified = 0;
             $catalog       = Catalog::create_from_id($catalogid);
@@ -445,19 +444,20 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             if ($clastmodified > $lastmodified) {
                 $lastmodified = $clastmodified;
             }
-            if (!empty($ifModifiedSince) && $clastmodified > (((int) $ifModifiedSince) / 1000)) {
-                $fcatalogs[] = $catalogid;
-            }
         }
-        if (empty($ifModifiedSince)) {
-            $fcatalogs = $catalogs;
+
+        // a client caching the index gets all of it once anything changed, and no index when nothing did
+        if (!empty($ifModifiedSince) && $lastmodified <= (((int) $ifModifiedSince) / 1000)) {
+            $this->responseHandler->responseOutput($input, __FUNCTION__);
+
+            return;
         }
 
         // the folder tree only exists once a catalog has been scanned for folders; a catalog without one
         // (never scanned, or scanned outside a directory walk entirely) falls back to its own artists
         // rather than disappearing just because a sibling catalog in the same request has a folder tree
-        $catalogsWithFolders    = ($fcatalogs === []) ? [] : $this->folderRepository->getCatalogIdsWithFolderMap($fcatalogs);
-        $catalogsWithoutFolders = array_values(array_diff($fcatalogs, $catalogsWithFolders));
+        $catalogsWithFolders    = ($catalogs === []) ? [] : $this->folderRepository->getCatalogIdsWithFolderMap($catalogs);
+        $catalogsWithoutFolders = array_values(array_diff($catalogs, $catalogsWithFolders));
 
         $children = ($catalogsWithFolders === [])
             ? []
@@ -570,7 +570,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
      */
     public function getrandomsongs(array $input, User $user): void
     {
-        $size = (int) ($input['size'] ?? 10);
+        $size = SubsonicApiApplication::pageSize($input, 'size', 10);
 
         $genre         = $input['genre'] ?? '';
         $fromYear      = $input['fromYear'] ?? null;
@@ -654,7 +654,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         unset($user);
         if (!AmpConfig::get('show_similar')) {
             debug_event(self::class, $elementName . ': Enable: show_similar', 4);
-            $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_GENERIC, __FUNCTION__);
+            $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_APIVERSION_SERVER, __FUNCTION__);
 
             return;
         }
@@ -664,13 +664,18 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             return;
         }
         $object_id = Subsonic_Api::getAmpacheId($sub_id);
-        if (!$object_id) {
+        $object    = Subsonic_Api::getAmpacheObject((string) $sub_id);
+        if (
+            !$object_id
+            || !($object instanceof Artist || $object instanceof Album || $object instanceof Song)
+            || $object->isNew()
+        ) {
             $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;
         }
 
-        $count = (int) ($input['count'] ?? 50);
+        $count = SubsonicApiApplication::pageSize($input, 'count', 50);
         $songs = [];
         $type  = Subsonic_Api::getAmpacheType($sub_id);
         if ($type === 'artist') {
@@ -797,7 +802,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             return;
         }
 
-        $count         = (int) ($input['count'] ?? 0);
+        $count         = SubsonicApiApplication::pageSize($input, 'count', 10);
         $offset        = (int) ($input['offset'] ?? 0);
         $musicFolderId = $this->musicFolderResolver->musicFolderId($input, $user);
 
@@ -835,11 +840,8 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         }
 
         $artist = $this->artistRepository->findByName(urldecode((string) $name));
-        $count  = (int) ($input['count'] ?? 50);
+        $count  = SubsonicApiApplication::pageSize($input, 'count', 50);
         $songs  = [];
-        if ($count < 1) {
-            $count = 50;
-        }
         if ($artist) {
             $songs = $this->songRepository->getTopSongsByArtist(
                 $artist,
@@ -874,7 +876,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
         }
 
         $video_id = Subsonic_Api::getAmpacheId($sub_id);
-        if (!$video_id) {
+        if (!$video_id || (new Video($video_id))->isNew()) {
             $this->responseHandler->errorOutput($input, Subsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;
@@ -923,7 +925,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
      */
     private function albumList(array $input, User $user, string $type): ?array
     {
-        $size          = (int) ($input['size'] ?? 10);
+        $size          = SubsonicApiApplication::pageSize($input, 'size', 10);
         $offset        = (int) ($input['offset'] ?? 0);
         $musicFolderId = $this->musicFolderResolver->musicFolderId($input, $user);
         $catalogFilter = (AmpConfig::get('catalog_disable') || AmpConfig::get('catalog_filter'));
@@ -942,6 +944,7 @@ final class BrowsingHandler implements BrowsingHandlerInterface
             $catalogs = $this->musicFolderResolver->musicFolders($input, $user);
         }
         $albums = null;
+        // read as the caller, so a full page holds only albums of their catalogs
         switch ($type) {
             case 'random':
                 $albums = $this->albumRepository->getRandom(
@@ -951,19 +954,55 @@ final class BrowsingHandler implements BrowsingHandlerInterface
                 );
                 break;
             case 'newest':
-                $albums = Stats::get_newest('album', $size, $offset, $musicFolderId, $user);
+                $albums = $this->statsListBuilder->newest('album', $size, $offset, $musicFolderId, $user);
                 break;
             case 'highest':
-                $albums = Rating::get_highest('album', $size, $offset, $output_user?->id, $by_user, $musicFolderId);
+                $albums = $this->statsListBuilder->highest(
+                    'album',
+                    $size,
+                    $offset,
+                    $user->id,
+                    $by_user,
+                    $musicFolderId
+                );
                 break;
             case 'frequent':
-                $albums = Stats::get_top('album', $size, 0, $offset, $output_user, false, 0, 0, $by_user, $musicFolderId);
+                $albums = $this->statsListBuilder->top(
+                    'album',
+                    $size,
+                    0,
+                    $offset,
+                    $output_user,
+                    false,
+                    0,
+                    0,
+                    $by_user,
+                    $musicFolderId,
+                    $user
+                );
                 break;
             case 'recent':
-                $albums = Stats::get_recent('album', $size, $offset, $output_user, true, $musicFolderId);
+                $albums = $this->statsListBuilder->recent(
+                    'album',
+                    $size,
+                    $offset,
+                    $output_user,
+                    true,
+                    $musicFolderId,
+                    $user
+                );
                 break;
             case 'starred':
-                $albums = Userflag::get_latest('album', $output_user, $size, $offset, 0, 0, $by_user, $musicFolderId);
+                $albums = $this->statsListBuilder->flagged(
+                    'album',
+                    $user,
+                    $size,
+                    $offset,
+                    0,
+                    0,
+                    $by_user,
+                    $musicFolderId
+                );
                 break;
             case 'alphabeticalByName':
                 // an empty catalog list means everything to these calls, so a filtered request must bail out first

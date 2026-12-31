@@ -50,12 +50,13 @@ final class DaapApiApplication implements ApiApplicationInterface
         //$daapAccessIndex = $headers['Client-DAAP-Access-Index'];
         //$daapVersion = $headers['Client-DAAP-Version'];
         //$daapValidation = $headers['Client-DAAP-Validation']; // That's header hash, we don't care about it (only required by iTunes >= 7.0)
-        debug_event('daap/index', 'Request headers: ' . print_r($headers, true), 5);
+        // Authorization carries the daap password
+        debug_event('daap/index', 'Request headers: ' . print_r(array_diff_key($headers, ['Authorization' => true]), true), 5);
 
         // Get the list of possible methods for the daap API
         $methods = get_class_methods(Daap_Api::class);
         // Define list of internal functions that should be skipped
-        $internal_functions = ['apiOutput', 'create_dictionary', 'createError', 'output_body', 'output_header', 'follow_stream'];
+        $internal_functions = ['apiOutput', 'create_dictionary', 'createError'];
 
         Daap_Api::create_dictionary();
 

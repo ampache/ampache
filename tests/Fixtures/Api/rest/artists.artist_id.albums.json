@@ -56,7 +56,16 @@
             "averagerating": null,
             "mbid": "a6338959-2961-466f-8726-19264b3f7593",
             "mbid_group": "1677ac93-95cd-3df2-9201-fee3363fb888",
-            "catalog": "2"
+            "catalog": "2",
+            "addition_time": 1766102000,
+            "last_played": null,
+            "playcount": 0,
+            "skipcount": 0,
+            "original_year": 0,
+            "release_status": null,
+            "barcode": null,
+            "catalog_number": null,
+            "version": null
         }
     ]
 }

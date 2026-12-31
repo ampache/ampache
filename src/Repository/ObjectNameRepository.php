@@ -48,6 +48,7 @@ final readonly class ObjectNameRepository implements ObjectNameRepositoryInterfa
         // every branch is a literal, so no table or column name is ever built from the type
         $select = match ($type) {
             ObjectNameTypeEnum::ALBUM => "SELECT `album`.`id`, LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) AS `name` FROM `album` WHERE `id` IN ",
+            ObjectNameTypeEnum::ALBUM_DISK => "SELECT `album_disk`.`id`, CONCAT(LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)), IF(`album_disk`.`disk_count` > 1, CONCAT(' [Disk ', `album_disk`.`disk`, ']'), '')) AS `name` FROM `album_disk` INNER JOIN `album` ON `album`.`id` = `album_disk`.`album_id` WHERE `album_disk`.`id` IN ",
             ObjectNameTypeEnum::ARTIST,
             ObjectNameTypeEnum::ALBUM_ARTIST,
             ObjectNameTypeEnum::SONG_ARTIST => "SELECT `artist`.`id`, LTRIM(CONCAT(COALESCE(`artist`.`prefix`, ''), ' ', `artist`.`name`)) AS `name` FROM `artist` WHERE `id` IN ",
@@ -76,6 +77,11 @@ final readonly class ObjectNameRepository implements ObjectNameRepositoryInterfa
             ];
         }
 
+        if (!str_contains($sql, 'ORDER BY')) {
+            $position = array_flip(array_map(strval(...), $objectIds));
+            usort($names, static fn(array $a, array $b): int => ($position[(string) $a['id']] ?? 0) <=> ($position[(string) $b['id']] ?? 0));
+        }
+
         return $names;
     }
 
@@ -90,12 +96,12 @@ final readonly class ObjectNameRepository implements ObjectNameRepositoryInterfa
 
         $direction = ($order === 'DESC') ? 'DESC' : 'ASC';
 
+        // any other sort is a column of another table, so the ids keep the order the browse gave them
         return match ($sort) {
+            'name' => ' ORDER BY `name` ' . $direction . ';',
             'name_year' => ' ORDER BY `name` ' . $direction . ', `year` ' . $direction . ';',
             'name_original_year' => ' ORDER BY `name` ' . $direction . ', `original_year` ' . $direction . ';',
-            default => (preg_match('/^[a-z][a-z0-9_]*$/', $sort) === 1)
-                ? ' ORDER BY `' . $sort . '` ' . $direction . ';'
-                : ';',
+            default => ';',
         };
     }
 }

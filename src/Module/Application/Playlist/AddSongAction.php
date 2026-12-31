@@ -46,6 +46,10 @@ final readonly class AddSongAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $playlist_id = (int) $this->requestParser->getFromRequest('playlist_id');
         $playlist    = $this->modelFactory->createPlaylist($playlist_id);
         if (!$playlist->has_collaborate()) {

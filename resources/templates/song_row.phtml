@@ -94,7 +94,7 @@ $songId = $song->getId(); ?>
     }
 }
 if (!$this->isHideYear()) { ?>
-    <td data-label="<?php echo $this->e(T_('Year')); ?>" class="cel_year"><?php echo $this->e($song->getYear()); ?></td>
+    <td data-label="<?php echo $this->e(T_('Year')); ?>" class="cel_year"><?php echo $this->e($song->getYear() ?: '-'); ?></td>
 <?php }
 if ($this->isTableView()) {
     if (!$this->isHideGenre()) { ?>
@@ -108,7 +108,9 @@ if ($this->isTableView()) {
         <td data-label="<?php echo $this->e(T_('License')); ?>" class="cel_license"><?php echo $this->raw($song->getLicenseLink()); ?></td>
 <?php   }
     if ($config->isShowPlayedTimesEnabled()) { ?>
-        <td data-label="<?php echo $this->e(T_('Played')); ?>" class="cel_counter"><?php echo $this->e($song->getNumberPlayed()); ?></td>
+        <td data-label="<?php echo $this->e(T_('Played')); ?>" class="cel_counter"><?php if ($song->getNumberPlayed() > 0) { ?><a href="<?php echo $this->e($song->getPlayHistoryUrl()); ?>"><?php echo $this->e($song->getNumberPlayed()); ?></a><?php } else {
+            echo $this->e($song->getNumberPlayed());
+        } ?></td>
 <?php   }
     if ($config->isShowSkippedTimesEnabled()) { ?>
         <td data-label="<?php echo $this->e(T_('Skipped')); ?>" class="cel_counter"><?php echo $this->e($song->getNumberSkipped()); ?></td>
@@ -136,7 +138,6 @@ if ($this->isUsingRatings()) { ?>
             <div class="rating">
                 <span class="cel_rating" id="rating_<?php echo $songId; ?>_song"><?php echo $this->raw($song->getRating()); ?></span>
                 <span class="cel_userflag" id="userflag_<?php echo $songId; ?>_song"><?php echo $this->raw($song->getUserFlags()); ?></span>
-                <span class="cel_global_rating" id="global_rating_<?php echo $songId; ?>_song"><?php echo $this->raw($song->getGlobalRating()); ?></span>
             </div>
         </td>
 <?php } ?>

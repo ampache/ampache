@@ -134,9 +134,14 @@ class PodcastDeleteMethodTest extends TestCase
     #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleThrowsIfAccessIsDenied(int $apiVersion): void
     {
-        // a failed access-level check reports 4742/'account', not the 4703/'system' of a config gate
-        static::expectException(AccessFailedException::class);
-        static::expectExceptionMessage(sprintf('Require: %s', AccessLevelEnum::MANAGER->value));
+        // API6 reports 4703/'system', API8 reports 4742/'account'
+        if ($apiVersion === 6) {
+            static::expectException(AccessDeniedException::class);
+            static::expectExceptionMessage('Access denied');
+        } else {
+            static::expectException(AccessFailedException::class);
+            static::expectExceptionMessage(sprintf('Require: %s', AccessLevelEnum::MANAGER->value));
+        }
 
         $userId = 666;
 

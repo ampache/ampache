@@ -30,7 +30,6 @@ use Ampache\Module\Api\Jellyfin\JellyfinItemMapper;
 use Ampache\Module\Api\Jellyfin\JellyfinRequestBody;
 use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Random;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Userflag;
@@ -116,7 +115,7 @@ final class SimilarMethod implements JellyfinMethodInterface
     private function similarAlbums(int $albumId, int $limit, User $user): array
     {
         $seed = new Album($albumId);
-        if ($seed->isNew() || !Catalog::has_access($seed->getCatalogId(), $user->getId())) {
+        if ($seed->isNew() || !$seed->isShownTo($user)) {
             return [];
         }
 
@@ -133,6 +132,9 @@ final class SimilarMethod implements JellyfinMethodInterface
         Album::build_cache($ids);
         Rating::build_cache('album', $ids);
         Userflag::build_cache('album', $ids);
+
+        // an artist's albums include withdrawn ones
+        $ids = array_values(array_filter($ids, static fn(int $id): bool => new Album($id)->isShownTo($user)));
 
         return array_map(fn(int $id): array => $this->mapper->mapAlbum(new Album($id), $user), $ids);
     }
@@ -166,7 +168,7 @@ final class SimilarMethod implements JellyfinMethodInterface
     private function similarSongs(int $songId, int $limit, User $user): array
     {
         $seed = new Song($songId);
-        if ($seed->isNew() || !Catalog::has_access($seed->getCatalogId(), $user->getId())) {
+        if ($seed->isNew() || !$seed->isShownTo($user)) {
             return [];
         }
 
@@ -188,6 +190,9 @@ final class SimilarMethod implements JellyfinMethodInterface
         Rating::build_cache('song', $ids);
         Userflag::build_cache('song', $ids);
         Bookmark::build_cache('song', $ids, $user->getId());
+
+        // the recommendation and album sources also name songs the caller cannot see
+        $ids = array_values(array_filter($ids, static fn(int $id): bool => new Song($id)->isShownTo($user)));
 
         return array_map(fn(int $id): array => $this->mapper->mapSong(new Song($id), $user, []), $ids);
     }

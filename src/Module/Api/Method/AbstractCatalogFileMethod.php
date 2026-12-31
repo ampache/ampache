@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -85,7 +86,7 @@ abstract class AbstractCatalogFileMethod implements MethodInterface
      * Single file versions of catalog add, clean and verify.
      * Make sure you remember to urlencode those file names!
      *
-     * file    = (string) urlencode(FULL path to local file)
+     * file    = (string) urlencode(FULL path to a local file inside the catalog)
      * task    = (string) 'add', 'clean', 'verify', 'remove' (can be comma separated)
      * catalog = (integer) $catalog_id
      *
@@ -120,14 +121,14 @@ abstract class AbstractCatalogFileMethod implements MethodInterface
         }
 
         $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($filter === null) {
+        if ($filter === null || ($apiVersion < 8 && $filter === '')) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );
         }
 
         foreach (['file', 'task'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -144,13 +145,6 @@ abstract class AbstractCatalogFileMethod implements MethodInterface
         ) {
             throw new AccessDeniedException(
                 'Enable: delete_from_disk'
-            );
-        }
-
-        if (!file_exists($file) && !in_array('clean', $tasks)) {
-            throw new ResultEmptyException(
-                $file,
-                'file'
             );
         }
 
@@ -194,11 +188,28 @@ abstract class AbstractCatalogFileMethod implements MethodInterface
             return $response;
         }
 
+        // a path outside the catalog answers the same as a missing one, so nothing says what exists on the server
+        /** @var Catalog_local $catalog */
+        if (!$catalog->containsPath($file) || (!file_exists($file) && !in_array('clean', $tasks))) {
+            throw new ResultEmptyException(
+                $file,
+                'file'
+            );
+        }
+
         [$type, $media] = match ($catalog->gather_types) {
             'podcast' => ['podcast_episode', new Podcast_Episode(Catalog::get_id_from_file($file, 'podcast_episode'))],
             'video' => ['video', new Video(Catalog::get_id_from_file($file, 'video'))],
             default => ['song', new Song(Catalog::get_id_from_file($file, 'song'))],
         };
+
+        // another catalog's item is not this catalog's to change
+        if ($media->isNew() === false && $media->getCatalogId() !== $catalog->getId()) {
+            throw new ResultEmptyException(
+                $file,
+                'file'
+            );
+        }
 
         foreach ($tasks as $item) {
             switch ($item) {

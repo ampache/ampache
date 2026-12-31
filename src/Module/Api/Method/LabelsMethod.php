@@ -124,7 +124,7 @@ final class LabelsMethod implements MethodInterface
         $output->setLimit($apiVersion, $input['limit'] ?? 0);
 
         $response->getBody()->write(
-            $output->labels($apiVersion, $results, $user)
+            $output->labels($apiVersion, $results, $user, true, $input['auth'])
         );
 
         return $response;

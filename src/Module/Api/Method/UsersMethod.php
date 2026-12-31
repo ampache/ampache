@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -83,7 +84,16 @@ final class UsersMethod implements MethodInterface
 
         $browse->set_filter('disabled', 0);
 
-        $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
+        // only an admin may list users by access level or by the disabled flag
+        $cond = html_entity_decode((string) ($input['cond'] ?? ''));
+        if ($user->access < AccessLevelEnum::ADMIN->value) {
+            $cond = implode(';', array_filter(
+                explode(';', $cond),
+                static fn(string $part): bool => !in_array(strtolower(explode(',', $part)[0]), ['access', 'disabled'], true)
+            ));
+        }
+
+        $browse->set_conditions($cond);
 
         $results = $browse->get_objects();
         if ($results === []) {

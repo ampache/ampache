@@ -39,10 +39,10 @@ final class BroadcastCommand extends Command
         parent::__construct('run:broadcast', T_('Run a UPnP broadcast'));
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -66,7 +66,11 @@ final class BroadcastCommand extends Command
                 T_('UPnP backend disabled. Broadcast skipped.'),
                 true
             );
+
+            return 1;
         }
+
+        return 0;
     }
 
     #[Override]

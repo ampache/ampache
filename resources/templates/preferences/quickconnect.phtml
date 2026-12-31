@@ -34,7 +34,7 @@ use Ampache\Module\System\Core;
     <table class="tabledata">
         <tr>
             <td><?php echo T_('Code'); ?>:</td>
-            <td><input type="text" name="code" id="quickconnect_code" maxlength="6" autocomplete="off" inputmode="numeric" pattern="[0-9]*" required /></td>
+            <td><input type="text" name="code" id="quickconnect_code" maxlength="6" autocomplete="off" inputmode="numeric" pattern="[0-9]*" title="<?php echo scrub_out(T_('Digits only')); ?>" required /></td>
         </tr>
     </table>
     <div class="formValidation">

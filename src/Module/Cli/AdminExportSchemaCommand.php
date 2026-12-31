@@ -63,7 +63,7 @@ final class AdminExportSchemaCommand extends Command
             ->usage('<bold>  admin:exportSchema</end> <comment> ## Show what would be written</end><eol/>');
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         $interactor = $this->io();
         $execute    = $this->values()['execute'] === true;
@@ -74,7 +74,7 @@ final class AdminExportSchemaCommand extends Command
         if (!Dba::check_database()) {
             $interactor->error(T_('Database Connection') . ': ' . T_('Error'), true);
 
-            return;
+            return 1;
         }
 
         // Dumping a database that still has migrations waiting would bake a schema older than the recorded version into
@@ -85,7 +85,7 @@ final class AdminExportSchemaCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         $version = (int) $this->updateInfoRepository->getValueByKey(UpdateInfoEnum::DB_VERSION);
@@ -109,16 +109,18 @@ final class AdminExportSchemaCommand extends Command
         if (!$execute) {
             $interactor->info('Use -e|--execute to write the file', true);
 
-            return;
+            return 0;
         }
 
         if (file_put_contents($path, $this->buildDump($tables, $version)) === false) {
             $interactor->error(sprintf(T_('Unable to write to `%s`'), $path), true);
 
-            return;
+            return 1;
         }
 
         $interactor->ok(sprintf('Wrote %s', $path), true);
+
+        return 0;
     }
 
     #[Override]

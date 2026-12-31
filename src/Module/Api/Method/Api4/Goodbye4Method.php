@@ -30,7 +30,6 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Authorization\AccessTypeEnum;
-use Ampache\Module\System\Dba;
 use Ampache\Module\System\Session;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -64,12 +63,11 @@ final class Goodbye4Method implements MethodInterface
         if (!Api4::check_parameter($input, ['auth'], self::ACTION)) {
             return $response;
         }
-        debug_event(self::class, 'Goodbye Received from ' . $user->id . ' ' . filter_var($_SERVER['REMOTE_ADDR'], FILTER_VALIDATE_IP) . ' :: ' . $input['auth'], 5);
+        debug_event(self::class, 'Goodbye Received from ' . $user->id . ' ' . filter_var($_SERVER['REMOTE_ADDR'], FILTER_VALIDATE_IP), 5);
 
         // Check and see if we should destroy the api session (done if valid session is passed)
         if (Session::exists(AccessTypeEnum::API->value, $input['auth'])) {
-            $sql = "DELETE FROM `session` WHERE `id` = ? AND (`type` = ? OR `type` = ?);";
-            Dba::write($sql, [$input['auth'], AccessTypeEnum::API->value, 'api']);
+            Session::destroy_api($input['auth']);
 
             ob_end_clean();
             Api4::message('success', 'goodbye: ' . $input['auth'], null, $input['api_format']);

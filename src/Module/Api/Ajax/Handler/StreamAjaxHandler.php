@@ -73,8 +73,14 @@ final readonly class StreamAjaxHandler implements AjaxHandlerInterface
 
                 $current = AmpConfig::get('play_type');
 
-                // Go ahead and update their preference
-                if (Preference::update('play_type', (int) (Core::get_global('user')?->getId()), $new)) {
+                if (!$user->mayChangePreferences()) {
+                    // what this visitor picked is for this visitor only, so it stays in its session
+                    if (is_array($_SESSION['userdata']['preferences'] ?? null)) {
+                        $_SESSION['userdata']['preferences']['play_type'] = $new;
+                    }
+
+                    AmpConfig::set('play_type', $new, true);
+                } elseif (Preference::update('play_type', $user->getId(), $new)) {
                     AmpConfig::set('play_type', $new, true);
                 }
 
@@ -124,6 +130,16 @@ final readonly class StreamAjaxHandler implements AjaxHandlerInterface
                     $results['reloader'] = '<script>' . Core::get_reloadutil() . "('" . $web_path . "/util.php');</script>";
                 }
 
+                break;
+            case 'resume':
+                $_SESSION['iframe']['target'] = AmpConfig::get_web_path() . '/stream.php?action=resume' . (array_key_exists('client', $_REQUEST) ? '&client=' . rawurlencode((string) $_REQUEST['client']) : '');
+                unset($_SESSION['resume_queue']);
+                if (AmpConfig::get('playlist_method') == 'clear') {
+                    define('NO_SONGS', '1');
+                }
+
+                $results['rightbar']          = $this->ui->showRightbar();
+                $results['reloader']          = '<script>' . Core::get_reloadutil() . "('" . AmpConfig::get_web_path() . "/util.php');</script>";
                 break;
             case 'basket':
                 // Go ahead and see if we should clear the playlist here or not,

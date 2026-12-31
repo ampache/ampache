@@ -28,6 +28,7 @@ namespace Ampache\Repository;
 use Ampache\Module\Catalog\CountableTableEnum;
 use Ampache\Module\Database\Exception\DatabaseException;
 use Ampache\Module\Database\Exception\InsertIdInvalidException;
+use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\playlist_object;
 use PDO;
@@ -71,22 +72,21 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
      */
     public function addTracks(Playlist $playlist, array $rows): void
     {
-        if ($rows === []) {
-            return;
-        }
+        // a statement binds at most 65535 values, so a long list goes in as several inserts
+        foreach (array_chunk($rows, 5000) as $chunk) {
+            $params = [];
+            foreach ($chunk as $row) {
+                $params[] = $playlist->getId();
+                $params[] = $row[0];
+                $params[] = $row[1];
+                $params[] = $row[2];
+            }
 
-        $params = [];
-        foreach ($rows as $row) {
-            $params[] = $playlist->getId();
-            $params[] = $row[0];
-            $params[] = $row[1];
-            $params[] = $row[2];
+            $this->connection->query(
+                'REPLACE INTO `playlist_data` (`playlist`, `object_id`, `object_type`, `track`) VALUES ' . implode(', ', array_fill(0, count($chunk), '(?, ?, ?, ?)')),
+                $params
+            );
         }
-
-        $this->connection->query(
-            'REPLACE INTO `playlist_data` (`playlist`, `object_id`, `object_type`, `track`) VALUES ' . implode(', ', array_fill(0, count($rows), '(?, ?, ?, ?)')),
-            $params
-        );
     }
 
     /**
@@ -146,6 +146,7 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
 
         $this->connection->query('DELETE FROM `playlist_data` WHERE `playlist` = ?', $params);
         $this->connection->query('DELETE FROM `playlist` WHERE `id` = ?', $params);
+        $this->connection->query("DELETE FROM `playlist_folder_map` WHERE `object_type` = 'playlist' AND `object_id` = ?", $params);
 
         foreach (['object_count', 'object_count_summary', 'object_count_archive'] as $table) {
             $this->connection->query(
@@ -191,13 +192,14 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
     }
 
     /**
-     * Removes one entry by the id of the object it points at
+     * Removes one entry by the id and type of the object it points at
      */
-    public function deleteTrackByObjectId(Playlist $playlist, int $objectId): void
+    public function deleteTrackByObjectId(Playlist $playlist, int $objectId, string $objectType): void
     {
         $this->connection->query(
-            'DELETE FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? AND `playlist_data`.`object_id` = ? LIMIT 1',
-            [$playlist->getId(), $objectId]
+            'DELETE FROM `playlist_data` WHERE `playlist_data`.`playlist` = ? '
+            . 'AND `playlist_data`.`object_id` = ? AND `playlist_data`.`object_type` = ? LIMIT 1',
+            [$playlist->getId(), $objectId, $objectType]
         );
     }
 
@@ -207,12 +209,14 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
      *
      * @return list<int>
      */
-    public function findEditableIds(int $userId): array
+    public function findEditableIds(int $userId, bool $isAdmin = false): array
     {
-        $result = $this->connection->query(
-            'SELECT `id` FROM `playlist` WHERE `user` = ? OR FIND_IN_SET(?, `collaborate`) ORDER BY `name`',
-            [$userId, $userId]
-        );
+        $result = ($isAdmin)
+            ? $this->connection->query('SELECT `id` FROM `playlist` ORDER BY `name`')
+            : $this->connection->query(
+                'SELECT `id` FROM `playlist` WHERE `user` = ? OR FIND_IN_SET(?, `collaborate`) ORDER BY `name`',
+                [$userId, $userId]
+            );
 
         $playlistIds = [];
         while ($playlistId = $result->fetchColumn()) {
@@ -359,6 +363,27 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
         return $names;
     }
 
+    public function getCatalogIds(string $objectType, array $objectIds): array
+    {
+        // only the tables named here carry a `catalog` column, and the name is never taken from the caller
+        if (!in_array($objectType, ['song', 'video', 'podcast_episode'], true)) {
+            return [];
+        }
+
+        $catalogIds = [];
+        foreach (array_chunk($objectIds, 5000) as $chunk) {
+            $result = $this->connection->query(
+                sprintf('SELECT DISTINCT `catalog` FROM `%s` WHERE `id` IN (%s)', $objectType, implode(',', array_fill(0, count($chunk), '?'))),
+                $chunk
+            );
+            foreach ($result->fetchAll(PDO::FETCH_COLUMN) as $catalogId) {
+                $catalogIds[(int) $catalogId] = (int) $catalogId;
+            }
+        }
+
+        return array_values($catalogIds);
+    }
+
     /**
      * Reads the playlists holding media of one catalog, optionally only the ones with no original-size art
      *
@@ -418,6 +443,10 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
                     $params[] = $userId;
                 }
             }
+
+            if ($objectType === 'song') {
+                $sql = WithdrawnFilter::appendCondition(rtrim($sql), 'song', null, $userId) . ' ';
+            }
         } else {
             $sql      = 'SELECT `id`, `object_id`, `object_type`, `track`, 0 AS `time` FROM `playlist_data` WHERE `playlist` = ? AND `object_type` = ? ';
             $params[] = $objectType;
@@ -455,62 +484,38 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
     /**
      * Counts the entries of a playlist, honoring the catalog filter the user browses under
      */
-    public function getMediaCount(int $playlistId, string $type, int $userId, bool $catalogFilter): int
+    public function getMediaCount(int $playlistId, int $userId, bool $catalogFilter): int
     {
-        $params    = [$playlistId];
-        $allMedia  = ($type === '' || !in_array($type, self::MEDIA_TYPES, true));
-        $isSystem  = ($userId < 0);
+        $params   = [$playlistId];
+        $isSystem = ($userId < 0);
 
-        if ($allMedia) {
-            // empty or invalid type so check for all media types
-            $sql = 'SELECT COUNT(`playlist_data`.`id`) AS `list_count` FROM `playlist_data` ';
-            foreach (self::MEDIA_TYPES as $mediaType) {
-                $sql .= sprintf(
-                    "LEFT JOIN `%s` ON `playlist_data`.`object_id` = `%s`.`id` AND `playlist_data`.`object_type` = '%s' ",
-                    $mediaType,
-                    $mediaType,
-                    $mediaType
-                );
-            }
-
-            $sql .= 'WHERE `playlist_data`.`playlist` = ?  AND `playlist_data`.`object_type` IS NOT NULL ';
-        } else {
-            // check for a specific type of object
-            $sql = sprintf(
-                "SELECT COUNT(`playlist_data`.`id`) AS `list_count` FROM `playlist_data` INNER JOIN `%s` ON `playlist_data`.`object_id` = `%s`.`id` WHERE `playlist_data`.`playlist` = ? AND `playlist_data`.`object_type` = '%s' AND `object_id` IS NOT NULL ",
-                $type,
-                $type,
-                $type
+        $sql = 'SELECT COUNT(`playlist_data`.`id`) AS `list_count` FROM `playlist_data` ';
+        foreach (self::MEDIA_TYPES as $mediaType) {
+            $sql .= sprintf(
+                "LEFT JOIN `%s` ON `playlist_data`.`object_id` = `%s`.`id` AND `playlist_data`.`object_type` = '%s' ",
+                $mediaType,
+                $mediaType,
+                $mediaType
             );
         }
 
-        if ($catalogFilter) {
-            if ($allMedia) {
-                $clauses = [];
-                foreach (self::CATALOG_TYPES as $mediaType) {
-                    $clauses[] = sprintf(
-                        "`playlist_data`.`object_type` = '%s' AND `%s`.`catalog` IN (%s)",
-                        $mediaType,
-                        $mediaType,
-                        $this->getCatalogFilterSql($isSystem)
-                    );
-                    if (!$isSystem) {
-                        $params[] = $userId;
-                    }
-                }
+        $sql .= 'WHERE `playlist_data`.`playlist` = ?  AND `playlist_data`.`object_type` IS NOT NULL ';
 
-                $sql .= 'AND (' . implode(' OR ', $clauses) . ') ';
-            } else {
-                $sql .= sprintf(
-                    "AND `playlist_data`.`object_type` = '%s' AND `%s`.`catalog` IN (%s) ",
-                    $type,
-                    $type,
+        if ($catalogFilter) {
+            $clauses = [];
+            foreach (self::CATALOG_TYPES as $mediaType) {
+                $clauses[] = sprintf(
+                    "`playlist_data`.`object_type` = '%s' AND `%s`.`catalog` IN (%s)",
+                    $mediaType,
+                    $mediaType,
                     $this->getCatalogFilterSql($isSystem)
                 );
                 if (!$isSystem) {
                     $params[] = $userId;
                 }
             }
+
+            $sql .= 'AND (' . implode(' OR ', $clauses) . ') ';
         }
 
         return (int) $this->connection->fetchOne($sql . 'GROUP BY `playlist_data`.`playlist`;', $params);
@@ -672,20 +677,18 @@ final readonly class PlaylistRepository extends AbstractPlaylistObjectRepository
      */
     public function setTrackNumbers(array $tracksById): void
     {
-        if ($tracksById === []) {
-            return;
-        }
+        foreach (array_chunk($tracksById, 5000, true) as $chunk) {
+            $params = [];
+            foreach ($chunk as $trackId => $track) {
+                $params[] = $trackId;
+                $params[] = $track;
+            }
 
-        $params = [];
-        foreach ($tracksById as $trackId => $track) {
-            $params[] = $trackId;
-            $params[] = $track;
+            $this->connection->query(
+                'INSERT INTO `playlist_data` (`id`, `track`) VALUES ' . implode(', ', array_fill(0, count($chunk), '(?, ?)')) . ' ON DUPLICATE KEY UPDATE `track`=VALUES(`track`)',
+                $params
+            );
         }
-
-        $this->connection->query(
-            'INSERT INTO `playlist_data` (`id`, `track`) VALUES ' . implode(', ', array_fill(0, count($tracksById), '(?, ?)')) . ' ON DUPLICATE KEY UPDATE `track`=VALUES(`track`)',
-            $params
-        );
     }
 
     protected function collaborateKey(playlist_object $item): int

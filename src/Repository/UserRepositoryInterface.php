@@ -36,6 +36,21 @@ interface UserRepositoryInterface
     public function activateByUsername(string $username): void;
 
     /**
+     * Moves one stored counter by a known amount for every user, never below zero
+     */
+    public function adjustUserDataForAll(string $key, float|int $delta): void;
+
+    /**
+     * Moves one stored counter by a known amount for the users whose catalog filter group includes a catalog
+     */
+    public function adjustUserDataForCatalog(string $key, float|int $delta, int $catalogId): void;
+
+    /**
+     * Clears the email validation code and leaves the account's disabled state alone
+     */
+    public function clearValidationByUsername(string $username): void;
+
+    /**
      * Remove details for users that no longer exist.
      */
     public function collectGarbage(): void;

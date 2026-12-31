@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Repository;
 
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\QueryFailedException;
@@ -35,6 +36,7 @@ use PDO;
 use PDOStatement;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use SEEC\PhpUnit\Helper\ConsecutiveParams;
 
@@ -270,12 +272,19 @@ class SongRepositoryTest extends TestCase
 
     public function testGetByLicenseReturnsSongIds(): void
     {
+        // the withdrawn filter asks whether the caller may see disabled songs
+        $privilegeChecker = $this->createMock(PrivilegeCheckerInterface::class);
+        $container        = $this->createMock(ContainerInterface::class);
+        $container->method('get')->willReturn($privilegeChecker);
+        $previousDic    = $GLOBALS['dic'] ?? null;
+        $GLOBALS['dic'] = $container;
+
         $result = $this->createMock(PDOStatement::class);
 
         $this->connection->expects(static::once())
             ->method('query')
             ->with(
-                'SELECT `id` FROM `song` WHERE `song`.`license` = ?',
+                "SELECT `song`.`id` FROM `song` WHERE `song`.`license` = ? AND `song`.`enabled` = 1",
                 [42]
             )
             ->willReturn($result);
@@ -288,6 +297,8 @@ class SongRepositoryTest extends TestCase
             [666, 33],
             $this->subject->getByLicense(42)
         );
+
+        $GLOBALS['dic'] = $previousDic;
     }
 
     public function testGetEnabledIdsByCatalogOrdersOnlyWhenAsked(): void

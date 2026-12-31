@@ -29,10 +29,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\Util\UrlValidatorInterface;
-use Ampache\Module\Util\UtilityFactoryInterface;
 use Ampache\Module\Util\WebFetcher\Exception\FetchFailedException;
-use ArrayAccess;
-use Curl\Curl;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -47,7 +44,7 @@ final readonly class WebFetcher implements WebFetcherInterface
 
     public function __construct(
         private ConfigContainerInterface $config,
-        private UtilityFactoryInterface $utilityFactory,
+        private CurlClientInterface $curlClient,
         private LoggerInterface $logger,
         private UrlValidatorInterface $urlValidator,
     ) {}
@@ -62,31 +59,28 @@ final readonly class WebFetcher implements WebFetcherInterface
         for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
             $target = $this->assertFetchable($uri);
 
-            $curl = $this->setupCurl($target);
-
             $this->logger->debug(
                 sprintf('Fetching url: %s', $uri),
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 
-            $curl->get($uri);
-            $response = (string) $curl->rawResponse;
-            $error    = $curl->error;
-            $location = $this->getRedirect($curl, $uri);
-            $curl->close();
+            $result = $this->curlClient->execute(
+                $this->getOptions($target) + [CURLOPT_URL => $uri, CURLOPT_RETURNTRANSFER => true]
+            );
 
+            $location = $this->getRedirect($result);
             if ($location !== null) {
                 $uri = $location;
                 continue;
             }
 
-            if ($error) {
+            if ($result->error !== '') {
                 throw new FetchFailedException(
                     sprintf('Error fetching url: %s', $uri)
                 );
             }
 
-            return $response;
+            return $result->body;
         }
 
         throw new FetchFailedException(
@@ -103,39 +97,59 @@ final readonly class WebFetcher implements WebFetcherInterface
         string $uri,
         string $destinationFilePath,
     ): void {
+        // only a complete download takes the destination name, and a part left by a killed process is resumed
+        $partFilePath = $destinationFilePath . '.part';
+
         for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
             $target = $this->assertFetchable($uri);
 
-            $curl = $this->setupCurl($target);
-            $curl->setReferer($uri);
+            clearstatcache(true, $partFilePath);
+            $offset = is_file($partFilePath) ? (int) filesize($partFilePath) : 0;
+            $handle = @fopen($partFilePath, 'ab');
+            if ($handle === false) {
+                throw new FetchFailedException(
+                    sprintf('Error downloading to file: %s. Reason: the file cannot be written', $destinationFilePath)
+                );
+            }
 
-            $result       = $curl->download($uri, $destinationFilePath);
-            $errorMessage = (string) $curl->errorMessage;
-            $location     = $this->getRedirect($curl, $uri);
-            $curl->close();
+            $options = $this->getOptions($target) + [CURLOPT_URL => $uri, CURLOPT_REFERER => $uri, CURLOPT_FILE => $handle];
+            if ($offset > 0) {
+                $options[CURLOPT_RESUME_FROM] = $offset;
+            }
 
+            $result   = $this->curlClient->execute($options);
+            $location = $this->getRedirect($result);
             if ($location !== null) {
-                // the redirect body landed in the destination, so it goes before the next hop is tried
-                @unlink($destinationFilePath);
+                // the redirect body is not part of the file
+                ftruncate($handle, $offset);
+                fclose($handle);
                 $uri = $location;
                 continue;
             }
 
-            if (!$result) {
+            fclose($handle);
+
+            // a server that cannot resume gets asked for the whole file instead
+            if ($offset > 0 && $result->error !== '') {
+                @unlink($partFilePath);
+                continue;
+            }
+
+            if ($result->error !== '' || !@rename($partFilePath, $destinationFilePath)) {
+                @unlink($partFilePath);
+
                 throw new FetchFailedException(
-                    sprintf('Error downloading to file: %s. Reason: %s', $destinationFilePath, $errorMessage)
+                    sprintf('Error downloading to file: %s. Reason: %s', $destinationFilePath, $result->error)
                 );
             }
 
-            $this->logger->debug(
+            $this->logger->notice(
                 sprintf('Download to file completed: %s', $destinationFilePath),
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 
             return;
         }
-
-        @unlink($destinationFilePath);
 
         throw new FetchFailedException(
             sprintf('Too many redirects downloading url: %s', $uri)
@@ -168,75 +182,52 @@ final readonly class WebFetcher implements WebFetcherInterface
     }
 
     /**
-     * The absolute url a redirect response points at, or null when the response is not a redirect
-     *
-     * Redirects are followed by hand because curl would follow them without asking whether the target may be reached.
-     */
-    private function getRedirect(Curl $curl, string $uri): ?string
-    {
-        $status = (int) $curl->httpStatusCode;
-        if ($status < 300 || $status > 399) {
-            return null;
-        }
-
-        $headers  = $curl->getResponseHeaders();
-        $location = (is_array($headers) || $headers instanceof ArrayAccess)
-            ? (string) ($headers['Location'] ?? '')
-            : '';
-
-        if ($location === '') {
-            return null;
-        }
-
-        // a relative Location is resolved against the url that answered with it
-        if (parse_url($location, PHP_URL_SCHEME) === null) {
-            $base     = parse_url($uri);
-            $location = sprintf(
-                '%s://%s%s%s',
-                $base['scheme'] ?? 'http',
-                $base['host'] ?? '',
-                isset($base['port']) ? ':' . $base['port'] : '',
-                str_starts_with($location, '/') ? $location : '/' . $location
-            );
-        }
-
-        return $location;
-    }
-
-    /**
-     * Sets up the curl session with configured defaults
+     * The curl options shared by every request
      *
      * @param array{host: string, port: int, address: string} $target
+     * @return array<int, mixed>
      */
-    private function setupCurl(array $target): Curl
+    private function getOptions(array $target): array
     {
         $proxyHost = $this->config->get(ConfigurationKeyEnum::PROXY_HOST);
         $proxyPort = $this->config->get(ConfigurationKeyEnum::PROXY_PORT);
         $proxyUser = $this->config->get(ConfigurationKeyEnum::PROXY_USER);
         $proxyPass = $this->config->get(ConfigurationKeyEnum::PROXY_PASS);
 
-        $curl = $this->utilityFactory->createCurl();
-        // php pins these to http/https already; setting them keeps that true whatever the runtime allows
-        $curl->setProtocols(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->setRedirectProtocols(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->setTimeout(self::TIMEOUT);
-        $curl->setUserAgent(sprintf('Ampache/%s', $this->config->getVersion()));
-        // pins the connection to the address assertFetchable() already validated, so curl's own DNS lookup
-        // at connect time can't be answered differently than the check just above it was
-        $curl->setOpt(CURLOPT_RESOLVE, [sprintf('%s:%d:%s', $target['host'], $target['port'], $target['address'])]);
+        $options = [
+            // php pins these to http/https already; setting them keeps that true whatever the runtime allows
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_TIMEOUT => self::TIMEOUT,
+            CURLOPT_USERAGENT => sprintf('Ampache/%s', $this->config->getVersion()),
+            // pins the connection to the validated address, so curl's own DNS lookup can't be answered differently
+            CURLOPT_RESOLVE => [sprintf('%s:%d:%s', $target['host'], $target['port'], $target['address'])],
+        ];
 
         if ($proxyHost && $proxyPort) {
-            if ($proxyUser === '') {
-                $proxyUser = null;
-            }
+            $options[CURLOPT_PROXY]     = $proxyHost;
+            $options[CURLOPT_PROXYPORT] = (int) $proxyPort;
 
-            if ($proxyPass === '') {
-                $proxyPass = null;
+            if ((string) $proxyUser !== '' && (string) $proxyPass !== '') {
+                $options[CURLOPT_PROXYUSERPWD] = $proxyUser . ':' . $proxyPass;
             }
-
-            $curl->setProxy($proxyHost, $proxyPort, $proxyUser, $proxyPass);
         }
 
-        return $curl;
+        return $options;
+    }
+
+    /**
+     * The absolute url a redirect response points at, or null when the response is not a redirect
+     *
+     * Redirects are followed by hand because curl would follow them without asking whether the target may be reached.
+     */
+    private function getRedirect(CurlResult $result): ?string
+    {
+        if ($result->status < 300 || $result->status > 399 || $result->redirectUrl === '') {
+            return null;
+        }
+
+        return $result->redirectUrl;
     }
 }

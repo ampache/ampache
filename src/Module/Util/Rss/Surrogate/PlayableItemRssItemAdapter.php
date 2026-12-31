@@ -38,6 +38,7 @@ use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Generator;
@@ -83,6 +84,32 @@ final readonly class PlayableItemRssItemAdapter implements RssItemInterface
         return ($author !== '')
             ? $author
             : $this->getTitle();
+    }
+
+    /**
+     * The MusicBrainz artist url for the displayed author, when the library knows it.
+     */
+    public function getAuthorMusicBrainzUrl(): ?string
+    {
+        if ($this->playable instanceof Song && !empty($this->playable->artist_mbid)) {
+            return 'https://musicbrainz.org/artist/' . $this->playable->artist_mbid;
+        }
+
+        if ($this->playable instanceof Artist && !empty($this->playable->mbid)) {
+            return 'https://musicbrainz.org/artist/' . $this->playable->mbid;
+        }
+
+        if ($this->playable instanceof container_item) {
+            $parent = $this->playable->get_parent();
+            if ($parent !== null && $parent['object_type'] === LibraryItemEnum::ARTIST && $parent['object_id'] > 0) {
+                $artist = $this->libraryItemLoader->load(LibraryItemEnum::ARTIST, $parent['object_id'], [Artist::class]);
+                if ($artist instanceof Artist) {
+                    return $this->musicBrainzUrl($artist);
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -173,6 +200,10 @@ final readonly class PlayableItemRssItemAdapter implements RssItemInterface
                 $media_info['object_id'],
                 [Song::class, Podcast_Episode::class]
             );
+
+            if ($media instanceof ShownItemInterface && !$media->isShownTo($this->user)) {
+                continue;
+            }
 
             if ($media === null) {
                 continue;

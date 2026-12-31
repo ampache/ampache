@@ -60,6 +60,17 @@ class ArtistSongsMethodTest extends MockeryTestCase
         ];
     }
 
+    /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function emptyFilterProvider(): array
+    {
+        return [
+            'api6' => [6, true],
+            'api8' => [8, false],
+        ];
+    }
+
     #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsEmptyResult(int $apiVersion): void
     {
@@ -83,6 +94,10 @@ class ArtistSongsMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $parent->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnTrue();
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)
@@ -159,6 +174,10 @@ class ArtistSongsMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $parent->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnTrue();
 
         $this->browseFactory->shouldReceive('create')
             ->with(null, false)
@@ -240,6 +259,45 @@ class ArtistSongsMethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleThrowsIfParentIsHidden(int $apiVersion): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+        $parent     = $this->mock(Artist::class);
+
+        $objectId = 666;
+
+        $this->modelFactory->shouldReceive('createArtist')
+            ->with($objectId)
+            ->once()
+            ->andReturn($parent);
+
+        $parent->shouldReceive('isNew')
+            ->withNoArgs()
+            ->once()
+            ->andReturnFalse();
+        // withdrawn or outside the caller's catalogs answers like a missing id, not with an empty list
+        $parent->shouldReceive('isShownTo')
+            ->with($user)
+            ->once()
+            ->andReturnFalse();
+
+        $this->expectException(ResultEmptyException::class);
+        $this->expectExceptionMessage((string) $objectId);
+
+        $this->subject->handle(
+            $gatekeeper,
+            $response,
+            $output,
+            ['filter' => (string) $objectId, 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleThrowsIfParentIsNotFound(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
@@ -269,6 +327,29 @@ class ArtistSongsMethodTest extends MockeryTestCase
             $output,
             ['filter' => (string) $objectId, 'api_format' => 'json', 'auth' => 'some-auth'],
             $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'emptyFilterProvider')]
+    public function testHandleTreatsEmptyFilterAsMissingBelowApi8(int $apiVersion, bool $missing): void
+    {
+        if ($missing) {
+            $this->expectException(\Ampache\Module\Api\Method\Exception\RequestParamMissingException::class);
+            $this->expectExceptionMessage('Bad Request: filter');
+        } else {
+            $item = $this->mock(\Ampache\Repository\Model\Artist::class);
+            $item->shouldReceive('isNew')->andReturnTrue();
+            $this->modelFactory->shouldReceive('createArtist')->with(0)->once()->andReturn($item);
+            $this->expectException(\Ampache\Module\Api\Method\Exception\ResultEmptyException::class);
+        }
+
+        $this->subject->handle(
+            $this->mock(\Ampache\Module\Api\Authentication\GatekeeperInterface::class),
+            $this->mock(\Psr\Http\Message\ResponseInterface::class),
+            $this->mock(\Ampache\Module\Api\Output\ApiOutputInterface::class),
+            ['filter' => '', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(\Ampache\Repository\Model\User::class),
             $apiVersion
         );
     }

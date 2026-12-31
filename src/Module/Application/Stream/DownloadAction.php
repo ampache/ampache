@@ -96,16 +96,19 @@ final class DownloadAction extends AbstractStreamAction
             $mediaIds[0]['cache'] = scrub_in((string) $_REQUEST['cache']);
         }
 
-        $mediaIds[0]['format'] = array_key_exists('format', $_REQUEST) ? scrub_in((string) $_REQUEST['format']) : 'raw';
+        // a raw format ignores transcode_to, and without a format the url could swap it for the default target
+        $mediaIds[0]['format'] = 'raw';
+        if (array_key_exists('format', $_REQUEST)) {
+            $mediaIds[0]['format'] = scrub_in((string) $_REQUEST['format']);
+        } elseif (array_key_exists('transcode_to', $_REQUEST)) {
+            $mediaIds[0]['format'] = scrub_in((string) $_REQUEST['transcode_to']);
+        }
 
         if (array_key_exists('transcode_to', $_REQUEST)) {
             $mediaIds[0]['transcode_to'] = scrub_in((string) $_REQUEST['transcode_to']);
         }
 
-        return $this->stream(
-            $mediaIds,
-            [],
-            'download'
-        );
+        // a disabled song still goes on to its play url, which alone judges whether this user may download it
+        return $this->stream($mediaIds, [], 'download', withWithdrawn: true);
     }
 }

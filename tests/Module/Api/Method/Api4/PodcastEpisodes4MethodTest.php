@@ -32,6 +32,8 @@ use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Database\Query\Browse;
+use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\PodcastRepositoryInterface;
@@ -42,6 +44,7 @@ use Psr\Http\Message\StreamInterface;
 
 class PodcastEpisodes4MethodTest extends TestCase
 {
+    private BrowseFactoryInterface&MockObject $browseFactory;
     private ConfigContainerInterface&MockObject $configContainer;
     private GatekeeperInterface&MockObject $gatekeeper;
     private ApiOutputInterface&MockObject $output;
@@ -69,8 +72,28 @@ class PodcastEpisodes4MethodTest extends TestCase
             ->with($podcastId)
             ->willReturn($podcast);
 
-        $podcast->expects(static::once())
-            ->method('getEpisodeIds')
+        $browse = $this->createMock(Browse::class);
+        $this->browseFactory->expects(static::once())
+            ->method('create')
+            ->with(null, false)
+            ->willReturn($browse);
+        $browse->expects(static::once())
+            ->method('set_user_id')
+            ->with($this->user);
+        $browse->expects(static::once())
+            ->method('set_type')
+            ->with('podcast_episode');
+        $browse->expects(static::once())
+            ->method('set_sort_order')
+            ->with('title,ASC', ['pubdate', 'DESC']);
+        $browse->expects(static::once())
+            ->method('set_filter')
+            ->with('podcast', $podcastId);
+        $browse->expects(static::once())
+            ->method('set_conditions')
+            ->with('filter,test');
+        $browse->expects(static::once())
+            ->method('get_objects')
             ->willReturn([$episodeId]);
 
         $this->output->expects(static::once())
@@ -101,7 +124,7 @@ class PodcastEpisodes4MethodTest extends TestCase
                 $this->gatekeeper,
                 $this->response,
                 $this->output,
-                ['filter' => (string) $podcastId, 'auth' => 'string'],
+                ['filter' => (string) $podcastId, 'auth' => 'string', 'sort' => 'title,ASC', 'cond' => 'filter,test'],
                 $this->user,
                 4
             )
@@ -180,10 +203,12 @@ class PodcastEpisodes4MethodTest extends TestCase
 
     protected function setUp(): void
     {
+        $this->browseFactory     = $this->createMock(BrowseFactoryInterface::class);
         $this->configContainer   = $this->createMock(ConfigContainerInterface::class);
         $this->podcastRepository = $this->createMock(PodcastRepositoryInterface::class);
 
         $this->subject = new PodcastEpisodes4Method(
+            $this->browseFactory,
             $this->configContainer,
             $this->podcastRepository,
         );

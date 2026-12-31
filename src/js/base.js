@@ -220,12 +220,6 @@ export function initTabs()
     });
 }
 
-// flipField
-// Toggles the disabled property on the specifed field
-export function flipField(field) {
-    $(field).disabled = $(field).disabled === false;
-}
-
 // updateText
 // Changes the specified elements innards. Used for the catalog mojo fluff.
 export function updateText(field, value) {

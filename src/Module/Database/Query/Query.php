@@ -35,6 +35,7 @@ use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Dba;
+use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\TmpBrowseRepositoryInterface;
@@ -207,10 +208,10 @@ class Query
             'collection_items' => CollectionItemsQuery::FILTERS,
             'democratic' => DemocraticQuery::FILTERS,
             'folder' => FolderQuery::FILTERS,
-            'follower' => FollowerQuery::FILTERS,
             'label' => LabelQuery::FILTERS,
             'license', 'license_hidden' => LicenseQuery::FILTERS,
             'live_stream' => LiveStreamQuery::FILTERS,
+            'play_history' => PlayHistoryQuery::FILTERS,
             'playlist_folder', 'playlist_folder_hidden' => PlaylistFolderQuery::FILTERS,
             'playlist_localplay' => PlaylistLocalplayQuery::FILTERS,
             'playlist_media' => PlaylistMediaQuery::FILTERS,
@@ -298,7 +299,6 @@ class Query
             $results[] = $data;
         }
 
-        $results  = $this->_post_process($results);
         $filtered = [];
         foreach ($results as $data) {
             // Make sure that this object passes the logic filter
@@ -439,6 +439,14 @@ class Query
     }
 
     /**
+     * Whether the total stopped at the count limit, so the real number of rows is at least that many
+     */
+    public function is_total_capped(): bool
+    {
+        return $this->get_type() === 'play_history' && !$this->get_filter('count_all') && $this->get_total() >= PlayHistoryQuery::COUNT_LIMIT;
+    }
+
+    /**
      * reset
      * Reset everything, this should only be called when we are starting fresh
      */
@@ -545,8 +553,16 @@ class Query
     {
         foreach ((explode(';', $cond)) as $condition) {
             $filter = (explode(',', $condition));
-            if (!empty($filter[0])) {
-                $this->set_filter(strtolower($filter[0]), (($filter[1] ?? '') ?: null));
+            // a condition cannot swap the viewer a list is opened as
+            if (!empty($filter[0]) && !in_array(strtolower($filter[0]), ['collection_open', 'playlist_open'], true)) {
+                $key   = strtolower($filter[0]);
+                $value = (($filter[1] ?? '') ?: null);
+                // another user's activity is only listed when they share it; a refused user is swapped for an id no account has
+                if (in_array($key, ['flagged_by', 'played_by', 'rated_by'], true) && !$this->mayReadActivityOf((int) $value)) {
+                    $value = 2147483647;
+                }
+
+                $this->set_filter($key, $value);
             }
         }
     }
@@ -573,20 +589,38 @@ class Query
             case 'disabled':
             case 'disk':
             case 'enabled':
+            case 'flagged_by':
+            case 'flagged_gt':
+            case 'flagged_lt':
+            case 'flagged_lt':
+            case 'flagged':
             case 'folder':
             case 'int_id':
             case 'label':
             case 'license':
             case 'min_count':
+            case 'played_by':
+            case 'played_days':
+            case 'played_gt':
+            case 'played_lt':
+            case 'played':
             case 'playlist_open':
             case 'playlist_user':
             case 'podcast':
+            case 'rated_by':
+            case 'rated_gt':
+            case 'rated_lt':
+            case 'rated_gt':
+            case 'rated_lt':
             case 'rated':
             case 'season_eq':
             case 'season_gt':
             case 'season_lg':
             case 'season_lt':
             case 'song_artist':
+            case 'follow_user':
+            case 'followed_by':
+            case 'follower_of':
             case 'to_user':
             case 'top50':
             case 'unplayed':
@@ -595,6 +629,7 @@ class Query
             case 'user':
             case 'user_flag':
             case 'user_rating':
+            case 'wanted_status':
             case 'year_eq':
             case 'year_gt':
             case 'year_lg':
@@ -676,7 +711,7 @@ class Query
 
                 // warn about weird filters
                 if (!in_array($key, self::get_allowed_filters($type))) {
-                    debug_event(self::class, 'set_filter: UNKNOWN FILTER ' . $type . ': ' . $key, 5);
+                    debug_event(self::class, 'set_filter: UNKNOWN FILTER ' . $type . ': ' . $key, 3);
                 }
 
                 // string / unfiltered
@@ -946,9 +981,6 @@ class Query
             case 'folder':
                 $this->queryType = new FolderQuery();
                 break;
-            case 'follower':
-                $this->queryType = new FollowerQuery();
-                break;
             case 'label':
                 $this->queryType = new LabelQuery();
                 break;
@@ -958,6 +990,9 @@ class Query
                 break;
             case 'live_stream':
                 $this->queryType = new LiveStreamQuery();
+                break;
+            case 'play_history':
+                $this->queryType = new PlayHistoryQuery();
                 break;
             case 'playlist_folder':
             case 'playlist_folder_hidden':
@@ -1067,6 +1102,11 @@ class Query
             return 0;
         }
 
+        // a play history can hold millions of rows, so its count stops at a limit instead of reading them all
+        if ($this->get_type() === 'play_history' && !$this->get_filter('count_all')) {
+            $sql .= ' LIMIT ' . PlayHistoryQuery::COUNT_LIMIT;
+        }
+
         $row = Dba::fetch_row(Dba::read(sprintf('SELECT COUNT(*) FROM (%s) AS `count_query`', $sql), $this->_state['params']));
 
         return (int) ($row[0] ?? 0);
@@ -1079,7 +1119,19 @@ class Query
      */
     private function _get_base_sql(): string
     {
-        return str_replace("%%SELECT%%", $this->_get_select(), ($this->_state['base'] ?? ''));
+        $base = str_replace("%%SELECT%%", $this->_get_select(), ($this->_state['base'] ?? ''));
+
+        // one type of one kind of play reads newest first from the date index, where a long user list would send the planner to sort every play
+        if (
+            $this->_state['type'] === 'play_history'
+            && $this->get_filter('object_type') !== null
+            && $this->get_filter('count_type') !== null
+            && array_filter([$this->get_filter('user'), $this->get_filter('object_id'), $this->get_filter('album'), $this->get_filter('album_disk'), $this->get_filter('artist')], static fn(mixed $value): bool => $value !== null && $value !== '') === []
+        ) {
+            $base = str_replace('FROM `object_count` ', 'FROM `object_count` FORCE INDEX (`object_count_idx_count_type_date_id`) ', $base);
+        }
+
+        return $base;
     }
 
     /**
@@ -1116,10 +1168,8 @@ class Query
         }
 
         if (!$this->is_skip_catalog_check() && AmpConfig::get('catalog_disable') && in_array($type, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
-            // Add catalog enabled filter. ($this->_sql_filter( will add ' AND ' to the end of filters)
-            $sql .= ($sql === "WHERE")
-                ? ' ' . Catalog::get_enable_filter($type, '`' . $type . '`.`id`') . ' AND '
-                : Catalog::get_enable_filter($type, '`' . $type . '`.`id`') . ' AND ';
+            // the type's own catalog_enabled filter, which reads the catalog column on the row rather than checking each row against `catalog`
+            $sql .= $this->_sql_filter('catalog_enabled', 1);
         }
 
         if (!$this->is_skip_catalog_check() && AmpConfig::get('catalog_filter')) {
@@ -1150,6 +1200,12 @@ class Query
             }
         }
 
+        if ($type === 'play_history') {
+            $sql .= ($sql === "WHERE")
+                ? ' ' . PlayHistoryQuery::viewerCondition($this->user_id)
+                : PlayHistoryQuery::viewerCondition($this->user_id);
+        }
+
         // a browse that searches or names its items must still reach a low rated one, or it could never be un-rated
         if (
             in_array($type, ['album', 'album_disk', 'artist'], true)
@@ -1169,7 +1225,7 @@ class Query
 
         // a withdrawn item leaves every browse here, so no caller forgets it the way `album_songs` did
         if (
-            in_array($type, ['album', 'album_disk', 'artist', 'song'], true)
+            in_array($type, ['album', 'album_disk', 'artist', 'song', 'video', 'podcast_episode'], true)
             && !Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $this->user_id)
         ) {
             $enabled_sql = WithdrawnFilter::condition($type) . ' AND ';
@@ -1177,6 +1233,28 @@ class Query
             $sql .= ($sql === "WHERE")
                 ? ' ' . $enabled_sql
                 : $enabled_sql;
+        }
+
+        // a folder browse lists files of several types by their own ids
+        if ($type === 'folder') {
+            foreach (['song', 'video', 'podcast_episode'] as $mediaType) {
+                $media_sql = WithdrawnFilter::conditionFor($mediaType, '`folder`.`int_id`', $this->user_id);
+                if ($media_sql !== '') {
+                    $sql .= " (NOT `folder`.`object_type` <=> '" . $mediaType . "' OR " . $media_sql . ') AND ';
+                }
+            }
+        }
+
+        // a share belongs to its creator, so only a manager browses the shares of others
+        if (
+            $type === 'share'
+            && !Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $this->user_id)
+        ) {
+            $share_sql = '`share`.`user` = ' . ($this->user_id ?? -1) . ' AND ';
+
+            $sql .= ($sql === "WHERE")
+                ? ' ' . $share_sql
+                : $share_sql;
         }
 
         // each fragment ends in ' AND ', and a WHERE that collected no filters has to disappear completely
@@ -1336,8 +1414,6 @@ class Query
             // allow forcing a group by
             if (!empty($this->_get_group_sql())) {
                 $final_sql .= " GROUP BY " . $this->_get_group_sql() . " ";
-            } elseif ($this->get_type() === 'artist' || $this->get_type() === 'album') {
-                $final_sql .= " GROUP BY `" . $this->get_type() . "`.`name`, `" . $this->get_type() . "`.`id` ";
             }
 
             // the sort is built either way, because building it is what registers the joins it reaches through
@@ -1354,39 +1430,6 @@ class Query
     }
 
     /**
-     * _post_process
-     * This does some additional work on the results that we've received
-     * before returning them. TODO this is only for tags/genres? should do this in the select/return if possible
-     * @param array<int, array<string, mixed>> $data
-     * @return array<int, array<string, mixed>>
-     */
-    private function _post_process(array $data): array
-    {
-        $tags = $this->_state['filter']['tag'] ?? '';
-
-        if (!is_array($tags) || count($tags) < 2) {
-            return $data;
-        }
-
-        $tag_count = count($tags);
-        $count     = [];
-
-        foreach ($data as $row) {
-            ++$count[$row['id']];
-        }
-
-        $results = [];
-
-        foreach ($count as $key => $value) {
-            if ($value >= $tag_count) {
-                $results[] = ['id' => (int) $key];
-            }
-        }
-
-        return $results;
-    }
-
-    /**
      * _rebuild_joins
      * A query collects the joins it needs as its filter and sort SQL is built, so the set it holds belongs to the
      * filter and sort it was built for. Changing either drops that set and builds both again to collect the
@@ -1394,7 +1437,8 @@ class Query
      */
     private function _rebuild_joins(): void
     {
-        $this->_state['join'] = [];
+        $this->_state['join']  = [];
+        $this->_state['group'] = [];
         $this->_get_filter_sql();
         $this->_get_sort_sql();
     }
@@ -1577,5 +1621,12 @@ class Query
     private function _unserialize(string $data): mixed
     {
         return json_decode($data, true);
+    }
+
+    private function mayReadActivityOf(int $targetId): bool
+    {
+        return $targetId === $this->user_id
+            || Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN, $this->user_id)
+            || (bool) Preference::get_by_user($targetId, 'allow_personal_info_recent');
     }
 }

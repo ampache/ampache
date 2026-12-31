@@ -73,7 +73,10 @@
             "replaygain_track_gain": null,
             "replaygain_track_peak": null,
             "r128_album_gain": null,
-            "r128_track_gain": null
+            "r128_track_gain": null,
+            "addition_time": 1766102000,
+            "update_time": 1766102000,
+            "skipcount": 0
         },
         {
             "id": "1368200",
@@ -146,7 +149,10 @@
             "replaygain_track_gain": null,
             "replaygain_track_peak": null,
             "r128_album_gain": null,
-            "r128_track_gain": null
+            "r128_track_gain": null,
+            "addition_time": 1766102000,
+            "update_time": 1766102000,
+            "skipcount": 0
         }
     ]
 }

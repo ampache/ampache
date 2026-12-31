@@ -30,11 +30,60 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\MoodRepositoryInterface;
+use Ampache\Repository\TagRepositoryInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ServerRequestInterface;
 
 class ShowActionTest extends MockeryTestCase
 {
+    public function testGenreAndMoodRulesSuggestTheNamesInTheLibrary(): void
+    {
+        $requestParser = $this->mock(RequestParserInterface::class);
+        $requestParser->shouldReceive('getFromRequest')->with('type')->andReturn('song');
+
+        $search = $this->mock(Search::class);
+        $search->shouldReceive('get_rule_types')->andReturn([
+            ['name' => 'title'],
+            ['name' => 'genre'],
+            ['name' => 'album_genre'],
+            ['name' => 'mood'],
+            ['name' => 'no_genre'],
+        ]);
+        $search->shouldReceive('get_basetypes')->andReturn([]);
+
+        $modelFactory = $this->mock(ModelFactoryInterface::class);
+        $modelFactory->shouldReceive('createSearch')->andReturn($search);
+
+        $tagRepository = $this->mock(TagRepositoryInterface::class);
+        $tagRepository->shouldReceive('getTags')->once()->with(null, 0, 'name')->andReturn([
+            ['id' => 1, 'name' => 'Rock', 'is_hidden' => 0, 'count' => 3],
+            ['id' => 2, 'name' => 'Punk', 'is_hidden' => 0, 'count' => 1],
+        ]);
+
+        $moodRepository = $this->mock(MoodRepositoryInterface::class);
+        $moodRepository->shouldReceive('getMoods')->once()->with(null, 0, 'name')->andReturn([
+            ['id' => 1, 'name' => 'calm', 'count' => 2],
+        ]);
+
+        $subject = new ShowAction(
+            $requestParser,
+            new Psr17Factory(),
+            new Psr17Factory(),
+            $modelFactory,
+            $tagRepository,
+            $moodRepository,
+        );
+
+        $body = (string) $subject->run(
+            $this->mock(ServerRequestInterface::class),
+            $this->mock(GuiGatekeeperInterface::class)
+        )->getBody();
+
+        $this->assertStringContainsString('suggestionRules = {"genre":"tag","album_genre":"tag","mood":"mood"};', $body);
+        $this->assertStringContainsString('suggestionLists = {"tag":["Rock","Punk"],"mood":["calm"]};', $body);
+    }
+
     /**
      * `search.js`'s `SearchRow.addGroup()` builds its operator `<select>` and "add rule" link from these
      * globals -- if `run()` stops emitting one, a reconstructed group silently loses its label or its link
@@ -53,6 +102,8 @@ class ShowActionTest extends MockeryTestCase
             new Psr17Factory(),
             new Psr17Factory(),
             $modelFactory,
+            $this->mock(TagRepositoryInterface::class),
+            $this->mock(MoodRepositoryInterface::class),
         );
 
         $body = (string) $subject->run(
@@ -66,5 +117,8 @@ class ShowActionTest extends MockeryTestCase
         $this->assertStringContainsString('matchLabel = ', $body);
         $this->assertStringContainsString('matchAllLabel = ', $body);
         $this->assertStringContainsString('matchAnyLabel = ', $body);
+        // a label search has no genre or mood rule, so neither list is read
+        $this->assertStringContainsString('suggestionRules = {};', $body);
+        $this->assertStringContainsString('suggestionLists = {};', $body);
     }
 }

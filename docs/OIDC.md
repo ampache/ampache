@@ -113,8 +113,7 @@ oidc_email_claim    = "email"
 oidc_button_text = "Sign in with Microsoft"
 ```
 
-Do **not** put spaces in `auth_methods` — it is split on commas without trimming,
-so `"mysql, oidc"` would look for a method literally named `oidc`.
+Spaces around the commas in `auth_methods` are ignored.
 
 ### 6. Test
 
@@ -207,7 +206,7 @@ different protocol Ampache does not use here.
 in your config if it is wrong.
 
 **Logged in, then immediately logged out on the next page.** `oidc` is not in
-`auth_methods`, or `auth_methods` has a space in it. Sessions are filtered by
+`auth_methods`. Sessions are filtered by
 type against `auth_methods`, so the method name must be present and spelled
 exactly `oidc`.
 

@@ -59,7 +59,7 @@ declare(strict_types=1);
     <?php echo $this->raw($this->getErrorText()); ?>
 <?php if (!$this->hasUpdate()) { ?>
     <div class="content">
-        <p class="database-update">No Update Needed [<a href="<?php echo $this->e($this->getWebPath()); ?>">Return to main page</a>]</p>
+        <p class="database-update"><?php echo T_('No Update Needed'); ?> [<a href="<?php echo $this->e($this->getWebPath()); ?>"><?php echo T_('Return to main page'); ?></a>]</p>
     </div>
 <?php } else { ?>
     <div class="content">
@@ -70,7 +70,7 @@ declare(strict_types=1);
 <?php       if ($update['warning']) { ?>
                 <div>
                     <h4><?php echo T_('Warning'); ?></h4>
-                    Please consider using the CLI for this update (`php bin/cli admin:updateDatabase -e`) <a href="https://ampache.org/docs/help/cli-update-warning">Ampache Wiki</a>,
+                    <?php echo sprintf(T_('Please consider using the CLI for this update (%s)'), '<code>php bin/cli admin:updateDatabase -e</code>'); ?> <a href="https://ampache.org/docs/help/cli-update-warning"><?php echo T_('Ampache Wiki'); ?></a>
                 </div>
 <?php       } ?>
                 <ul>

@@ -54,9 +54,9 @@ final class AdminUpdateUserCommand extends Command
 
     public function execute(
         ?string $username,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor  = $this->io();
@@ -76,7 +76,7 @@ final class AdminUpdateUserCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         if ($user->access === 100) {
@@ -86,7 +86,7 @@ final class AdminUpdateUserCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         if ($apiKey) {
@@ -127,6 +127,7 @@ final class AdminUpdateUserCommand extends Command
             );
         }
 
+        $exitCode = 0;
         if ($subsonic !== '') {
             $secret = $this->symmetricEncrypter->encrypt($subsonic);
             if ($secret === null) {
@@ -134,6 +135,8 @@ final class AdminUpdateUserCommand extends Command
                     T_('Could not store the Subsonic password. Check that secret_key is set in your Ampache config'),
                     true
                 );
+
+                $exitCode = 1;
             } else {
                 $this->userRepository->updateSubsonicSecret($user->getId(), $secret);
 
@@ -159,6 +162,8 @@ final class AdminUpdateUserCommand extends Command
                 true
             );
         }
+
+        return $exitCode;
     }
 
     #[Override]

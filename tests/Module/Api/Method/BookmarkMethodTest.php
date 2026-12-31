@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\Model\Bookmark;
@@ -56,6 +57,17 @@ class BookmarkMethodTest extends MockeryTestCase
         ];
     }
 
+    /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function emptyFilterProvider(): array
+    {
+        return [
+            'api6' => [6, true],
+            'api8' => [8, false],
+        ];
+    }
+
     #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsEmptyIfNotFound(int $apiVersion): void
     {
@@ -67,6 +79,12 @@ class BookmarkMethodTest extends MockeryTestCase
 
         $result = 'empty-result';
 
+        // API8 answers 404 for a bookmark that is not there or not yours, as the other methods do
+        $answers = ($apiVersion === 8) ? 0 : 1;
+        if ($apiVersion === 8) {
+            $this->expectException(ResultEmptyException::class);
+        }
+
         $this->bookmarkRepository->shouldReceive('findById')
             ->with(666)
             ->once()
@@ -74,16 +92,16 @@ class BookmarkMethodTest extends MockeryTestCase
 
         $output->shouldReceive('writeEmpty')
             ->with($apiVersion, null)
-            ->once()
+            ->times($answers)
             ->andReturn($result);
 
         $response->shouldReceive('getBody')
             ->withNoArgs()
-            ->once()
+            ->times($answers)
             ->andReturn($stream);
         $stream->shouldReceive('write')
             ->with($result)
-            ->once();
+            ->times($answers);
 
         $this->assertSame(
             $response,
@@ -113,6 +131,12 @@ class BookmarkMethodTest extends MockeryTestCase
 
         $result = 'empty-result';
 
+        // API8 answers 404 for a bookmark that is not there or not yours, as the other methods do
+        $answers = ($apiVersion === 8) ? 0 : 1;
+        if ($apiVersion === 8) {
+            $this->expectException(ResultEmptyException::class);
+        }
+
         $this->bookmarkRepository->shouldReceive('findById')
             ->with(666)
             ->once()
@@ -125,16 +149,16 @@ class BookmarkMethodTest extends MockeryTestCase
 
         $output->shouldReceive('writeEmpty')
             ->with($apiVersion, null)
-            ->once()
+            ->times($answers)
             ->andReturn($result);
 
         $response->shouldReceive('getBody')
             ->withNoArgs()
-            ->once()
+            ->times($answers)
             ->andReturn($stream);
         $stream->shouldReceive('write')
             ->with($result)
-            ->once();
+            ->times($answers);
 
         $this->assertSame(
             $response,
@@ -225,6 +249,27 @@ class BookmarkMethodTest extends MockeryTestCase
             $output,
             ['api_format' => 'json', 'auth' => 'some-auth'],
             $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'emptyFilterProvider')]
+    public function testHandleTreatsEmptyFilterAsMissingBelowApi8(int $apiVersion, bool $missing): void
+    {
+        if ($missing) {
+            $this->expectException(RequestParamMissingException::class);
+            $this->expectExceptionMessage('Bad Request: filter');
+        } else {
+            $this->bookmarkRepository->shouldReceive('findById')->with(0)->once()->andReturnNull();
+            $this->expectException(ResultEmptyException::class);
+        }
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(User::class),
             $apiVersion
         );
     }

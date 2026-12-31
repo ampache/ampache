@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace Ampache\Repository;
 
+use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Catalog\CatalogCounterInterface;
 use Ampache\Module\Catalog\CountableTableEnum;
 use Ampache\Module\Database\DatabaseConnectionInterface;
@@ -31,6 +32,7 @@ use Ampache\Repository\Model\Playlist;
 use PDOStatement;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 
 class PlaylistRepositoryTest extends TestCase
 {
@@ -135,10 +137,25 @@ class PlaylistRepositoryTest extends TestCase
         $this->subject->delete($this->playlist(666));
     }
 
+    public function testDeleteRemovesTheFolderPlacement(): void
+    {
+        $queries = [];
+        $this->connection->method('query')
+            ->willReturnCallback(function (string $sql) use (&$queries): PDOStatement {
+                $queries[] = $sql;
+
+                return $this->createMock(PDOStatement::class);
+            });
+
+        $this->subject->delete($this->playlist(666));
+
+        self::assertContains("DELETE FROM `playlist_folder_map` WHERE `object_type` = 'playlist' AND `object_id` = ?", $queries);
+    }
+
     public function testDeleteRemovesTheListItsEntriesAndItsStats(): void
     {
-        // playlist_data, playlist, then the three object_count tables
-        $this->connection->expects(static::exactly(5))
+        // playlist_data, playlist, its folder placement, then the three object_count tables
+        $this->connection->expects(static::exactly(6))
             ->method('query')
             ->with(self::anything(), [666]);
 
@@ -152,6 +169,16 @@ class PlaylistRepositoryTest extends TestCase
             ->with(self::stringContains('`playlist_data`.`track` = ? LIMIT 1'), [666, 3]);
 
         $this->subject->deleteTrackByNumber($this->playlist(666), 3);
+    }
+
+    public function testDeleteTrackByObjectIdOnlyRemovesTheNamedType(): void
+    {
+        // a song and a video can share an id; removing one must leave the other in the list
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(self::stringContains('`playlist_data`.`object_type` = ? LIMIT 1'), [666, 21, 'video']);
+
+        $this->subject->deleteTrackByObjectId($this->playlist(666), 21, 'video');
     }
 
     public function testFindEditableIdsAsksForOwnedAndCollaboratedRows(): void
@@ -170,6 +197,20 @@ class PlaylistRepositoryTest extends TestCase
             ->willReturn($result);
 
         self::assertSame([7, 42], $this->subject->findEditableIds(666));
+    }
+
+    public function testFindEditableIdsReturnsEveryPlaylistForAnAdmin(): void
+    {
+        $result = $this->createMock(PDOStatement::class);
+        $result->method('fetchColumn')
+            ->willReturn('3', '7', '42', false);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with('SELECT `id` FROM `playlist` ORDER BY `name`')
+            ->willReturn($result);
+
+        self::assertSame([3, 7, 42], $this->subject->findEditableIds(666, true));
     }
 
     public function testFindOwnedSearchNamesBulkDoesNothingForNoUsers(): void
@@ -223,7 +264,10 @@ class PlaylistRepositoryTest extends TestCase
     {
         $this->connection->expects(static::once())
             ->method('query')
-            ->with(self::stringContains('`song`.`time` FROM `playlist_data`'))
+            ->with(self::logicalAnd(
+                self::stringContains('`song`.`time` FROM `playlist_data`'),
+                self::stringContains('AND `song`.`enabled` = 1 ORDER BY')
+            ))
             ->willReturn($this->createMock(PDOStatement::class));
 
         $this->subject->getItemsOfType(666, 'song', 42, false, true, false);
@@ -425,6 +469,11 @@ class PlaylistRepositoryTest extends TestCase
         $this->catalogCounter = $this->createMock(CatalogCounterInterface::class);
 
         $this->subject = new PlaylistRepository($this->connection, $this->catalogCounter);
+
+        // the withdrawn filter asks whether the caller may see disabled songs
+        $container = $this->createMock(ContainerInterface::class);
+        $container->method('get')->willReturn($this->createMock(PrivilegeCheckerInterface::class));
+        $GLOBALS['dic'] = $container;
     }
 
     private function playlist(int $playlistId): Playlist

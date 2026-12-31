@@ -57,6 +57,7 @@ final readonly class SearchRepository extends AbstractPlaylistObjectRepository i
     public function delete(Search $search): void
     {
         $this->connection->query('DELETE FROM `search` WHERE `id` = ?', [$search->getId()]);
+        $this->connection->query("DELETE FROM `playlist_folder_map` WHERE `object_type` = 'search' AND `object_id` = ?", [$search->getId()]);
 
         $this->catalogCounter->count(CountableTableEnum::SEARCH);
     }

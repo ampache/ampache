@@ -38,7 +38,7 @@ $flip    = $this->getFlipState(); ?>
 <td class="cel_lastclean"><?php echo $this->e($catalog->get_f_clean()); ?></td>
 <td class="cel_action cel_action_text">
 <?php if (!$this->isReady()) { ?>
-    <a href="<?php echo $this->e($this->getMakeReadyUrl()); ?>"><b><?php echo T_('Make it ready ..'); ?></b></a><br />
+    <a class="catalog-action-button" href="<?php echo $this->e($this->getMakeReadyUrl()); ?>"><?php echo $this->e(sprintf(T_('Connect to %s'), ucfirst($catalog->get_type()))); ?></a><br />
 <?php } ?>
 <form name="catalog_action_<?php echo $this->e($catalog->id); ?>" method="post" action="<?php echo $this->e($this->getActionUrl()); ?>">
     <label>

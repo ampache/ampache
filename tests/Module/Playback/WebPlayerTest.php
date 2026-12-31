@@ -33,6 +33,20 @@ class WebPlayerTest extends MockeryTestCase
     private const string SSID = 'e2d6acb460a2de459967bfc8f01efd4c04cb0c5a';
 
     /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function mediaTypeProvider(): array
+    {
+        return [
+            'aac radio' => ['live_stream', 'aac', 'm4a'],
+            'mp4 radio' => ['live_stream', 'mp4', 'm4a'],
+            'opus radio' => ['live_stream', 'opus', 'oga'],
+            'vorbis radio' => ['live_stream', 'vorbis', 'oga'],
+            'aac song' => ['song', 'aac', 'm4a'],
+        ];
+    }
+
+    /**
      * @return array<string, array{string, string}>
      */
     public static function playUrlProvider(): array
@@ -66,5 +80,14 @@ class WebPlayerTest extends MockeryTestCase
 
         self::assertIsArray($json);
         self::assertSame($expected, $json['url']);
+    }
+
+    // jPlayer is given no aac format, so an aac stream has to be announced as m4a or nothing plays it (#4086)
+    #[DataProvider('mediaTypeProvider')]
+    public function testGetMediaTypesNamesAFormatJplayerPlays(string $objectType, string $fileType, string $expected): void
+    {
+        $types = WebPlayer::get_media_types(['type' => $objectType], ['real' => 'mp3', 'player' => ''], $fileType, false);
+
+        self::assertSame($expected, $types['player']);
     }
 }

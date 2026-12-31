@@ -31,8 +31,8 @@ use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\User;
-use Ampache\Repository\UserFollowerRepositoryInterface;
 use Mockery\MockInterface;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,9 +45,9 @@ use Psr\Http\Message\StreamInterface;
  */
 class FollowingMethodTest extends MockeryTestCase
 {
+    private BrowseFactoryInterface|MockInterface|null $browseFactory;
     private ConfigContainerInterface|MockInterface|null $configContainer;
     private ?FollowingMethod $subject;
-    private MockInterface|UserFollowerRepositoryInterface|null $userFollowerRepository;
 
     /**
      * The same method serves both api versions; the version is only handed to the output
@@ -114,11 +114,11 @@ class FollowingMethodTest extends MockeryTestCase
     protected function setUp(): void
     {
         $this->configContainer        = $this->mock(ConfigContainerInterface::class);
-        $this->userFollowerRepository = $this->mock(UserFollowerRepositoryInterface::class);
+        $this->browseFactory          = $this->mock(BrowseFactoryInterface::class);
 
         $this->subject = new FollowingMethod(
             $this->configContainer,
-            $this->userFollowerRepository
+            $this->browseFactory
         );
     }
 }

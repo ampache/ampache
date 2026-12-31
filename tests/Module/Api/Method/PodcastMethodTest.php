@@ -84,6 +84,7 @@ class PodcastMethodTest extends MockeryTestCase
         $user       = $this->mock(User::class);
         $stream     = $this->mock(StreamInterface::class);
         $podcast    = $this->mock(Podcast::class);
+        $podcast->shouldReceive('isShownTo')->andReturnTrue();
 
         $objectId = 666;
         $result   = 'some-result';
@@ -186,6 +187,7 @@ class PodcastMethodTest extends MockeryTestCase
         $user       = $this->mock(User::class);
         $stream     = $this->mock(StreamInterface::class);
         $podcast    = $this->mock(Podcast::class);
+        $podcast->shouldReceive('isShownTo')->andReturnTrue();
 
         $objectId = 666;
         $result   = 'some-result';

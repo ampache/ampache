@@ -35,6 +35,11 @@ use Ampache\Repository\Model\User;
  */
 trait PlaylistFolderLoaderTrait
 {
+    /** the highest value of the signed int `sort_order` columns */
+    private const int SORT_ORDER_MAX = 2147483647;
+    /** the lowest value of the signed int `sort_order` columns */
+    private const int SORT_ORDER_MIN = -2147483648;
+
     /**
      * A filter made up of digits alone is a folder id; a name path always carries its separators
      */
@@ -137,6 +142,20 @@ trait PlaylistFolderLoaderTrait
         }
 
         return $this->loadFolder(['filter' => $filter], $user);
+    }
+
+    /**
+     * The requested `sort_order`, held to its column's range so a huge value cannot fail the write
+     *
+     * @param array<string, mixed> $input
+     */
+    private function readSortOrder(array $input): ?int
+    {
+        if (!isset($input['sort_order'])) {
+            return null;
+        }
+
+        return max(self::SORT_ORDER_MIN, min(self::SORT_ORDER_MAX, (int) $input['sort_order']));
     }
 
     /**

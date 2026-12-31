@@ -226,7 +226,7 @@ class LabelsMethodTest extends MockeryTestCase
             ->with($apiVersion, 0)
             ->once();
         $output->shouldReceive('labels')
-            ->with($apiVersion, $results, $user)
+            ->with($apiVersion, $results, $user, true, 'some-auth')
             ->once()
             ->andReturn($result);
 

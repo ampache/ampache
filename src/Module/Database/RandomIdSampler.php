@@ -38,23 +38,14 @@ final readonly class RandomIdSampler implements RandomIdSamplerInterface
             return [];
         }
 
-        $range = $this->connection->fetchRow(
-            sprintf('SELECT MIN(`%s`) AS `min_id`, MAX(`%s`) AS `max_id` FROM `%s` %s', $idColumn, $idColumn, $table, $whereSql),
-            $params
-        );
+        // the bounds ignore the filter so they come straight off the primary key, and a probe outside the filter just misses
+        $range = $this->connection->fetchRow(sprintf('SELECT MIN(`%s`) AS `min_id`, MAX(`%s`) AS `max_id` FROM `%s`', $idColumn, $idColumn, $table));
         if ($range === false || $range['min_id'] === null || $range['max_id'] === null) {
             return [];
         }
 
         $min = (int) $range['min_id'];
         $max = (int) $range['max_id'];
-
-        // probing can never reach $limit distinct ids when the pool itself is that small or smaller — every
-        // later probe would just re-hit one already found, burning the whole attempt budget for nothing
-        $total = (int) $this->connection->fetchOne(sprintf('SELECT COUNT(*) FROM `%s` %s', $table, $whereSql), $params);
-        if ($total <= $limit) {
-            return $this->allMatchingIdsShuffled($table, $idColumn, $whereSql, $params);
-        }
 
         $probeSql = sprintf('SELECT `%s` FROM `%s` %s AND `%s` = ? LIMIT 1', $idColumn, $table, $whereSql, $idColumn);
 
@@ -68,23 +59,25 @@ final readonly class RandomIdSampler implements RandomIdSamplerInterface
             }
         }
 
-        return array_values($ids);
+        return (count($ids) >= $limit)
+            ? array_values($ids)
+            : $this->randomMatchingIds($table, $idColumn, $whereSql, $params, $limit);
     }
 
     /**
+     * Probing fell short, so the pool is smaller than the limit or too sparse to hit, and the database picks from it
+     *
      * @param list<mixed> $params
      * @return list<int>
      */
-    private function allMatchingIdsShuffled(string $table, string $idColumn, string $whereSql, array $params): array
+    private function randomMatchingIds(string $table, string $idColumn, string $whereSql, array $params, int $limit): array
     {
-        $result = $this->connection->query(sprintf('SELECT `%s` FROM `%s` %s', $idColumn, $table, $whereSql), $params);
+        $result = $this->connection->query(sprintf('SELECT `%s` FROM `%s` %s ORDER BY RAND() LIMIT %d', $idColumn, $table, $whereSql, $limit), $params);
 
         $ids = [];
         while ($id = $result->fetchColumn()) {
             $ids[] = (int) $id;
         }
-
-        shuffle($ids);
 
         return $ids;
     }

@@ -27,7 +27,6 @@ namespace Ampache\Module\Util;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Repository\UserRepositoryInterface;
-use Curl\Curl;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -40,14 +39,6 @@ final readonly class UtilityFactory implements UtilityFactoryInterface
         private ConfigContainerInterface $configContainer,
         private LoggerInterface $logger,
     ) {}
-
-    /**
-     * Returns a new Curl instance
-     */
-    public function createCurl(): Curl
-    {
-        return new Curl();
-    }
 
     public function createMailer(): MailerInterface
     {

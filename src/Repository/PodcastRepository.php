@@ -278,6 +278,7 @@ final readonly class PodcastRepository implements PodcastRepositoryInterface
         $statements = [
             "UPDATE `podcast`, (SELECT SUM(`podcast_episode`.`total_count`) AS `total_count`, `podcast` FROM `podcast_episode` GROUP BY `podcast_episode`.`podcast`) AS `object_count` SET `podcast`.`total_count` = `object_count`.`total_count` WHERE `podcast`.`total_count` != `object_count`.`total_count` AND `podcast`.`id` = `object_count`.`podcast`;",
             "UPDATE `podcast`, (SELECT SUM(`podcast_episode`.`total_skip`) AS `total_skip`, `podcast` FROM `podcast_episode` GROUP BY `podcast_episode`.`podcast`) AS `object_count` SET `podcast`.`total_skip` = `object_count`.`total_skip` WHERE `podcast`.`total_skip` != `object_count`.`total_skip` AND `podcast`.`id` = `object_count`.`podcast`;",
+            'UPDATE `podcast` SET `total_count` = 0, `total_skip` = 0 WHERE (`total_count` > 0 OR `total_skip` > 0) AND NOT EXISTS (SELECT 1 FROM `podcast_episode` WHERE `podcast_episode`.`podcast` = `podcast`.`id`);',
         ];
 
         foreach ($statements as $sql) {

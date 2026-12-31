@@ -62,7 +62,7 @@ final class PreferencesSidebarView extends AbstractSidebarView
                 continue;
             }
 
-            $categories[] = ['tab' => $name, 'label' => T_(ucfirst($name))];
+            $categories[] = ['tab' => $name, 'label' => Preference::get_category_label($name)];
         }
 
         return $categories;
@@ -96,6 +96,11 @@ final class PreferencesSidebarView extends AbstractSidebarView
     public function showQuickConnect(): bool
     {
         return AmpConfig::get_bool('quickconnect_enable');
+    }
+
+    public function showWanted(): bool
+    {
+        return AmpConfig::get_bool('wanted');
     }
 
     #[Override]

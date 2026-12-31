@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -102,7 +103,7 @@ final class LiveStreamEditMethod implements MethodInterface
             );
         }
 
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -117,8 +118,8 @@ final class LiveStreamEditMethod implements MethodInterface
         }
 
         $name = $item->name;
-        if (isset($input['name']) && filter_var(urldecode($input['name']), FILTER_SANITIZE_SPECIAL_CHARS)) {
-            $name = (string) filter_var(urldecode($input['name']), FILTER_SANITIZE_SPECIAL_CHARS);
+        if (isset($input['name']) && trim(urldecode($input['name'])) !== '') {
+            $name = trim(urldecode($input['name']));
         }
 
         $url = $item->url;
@@ -167,7 +168,7 @@ final class LiveStreamEditMethod implements MethodInterface
         }
 
         $response->getBody()->write(
-            $output->liveStreams($apiVersion, [$results], $user, false)
+            $output->liveStreams($apiVersion, [$results], $user, false, $input['auth'])
         );
 
         return $response;

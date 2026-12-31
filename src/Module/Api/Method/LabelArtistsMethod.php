@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -99,7 +100,7 @@ final class LabelArtistsMethod implements MethodInterface
             return $response;
         }
 
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -136,21 +137,7 @@ final class LabelArtistsMethod implements MethodInterface
             return $response;
         }
 
-        $include = [];
-        if (array_key_exists('include', $input)) {
-            $includeInput = (is_array($input['include']))
-                ? $input['include']
-                : explode(',', html_entity_decode((string) $input['include']));
-
-            foreach ($includeInput as $item) {
-                if ($item === 'songs' || $item == '1') {
-                    $include[] = 'songs';
-                }
-                if ($item === 'albums' || $item == '1') {
-                    $include[] = 'albums';
-                }
-            }
-        }
+        $include = Api::includes($input, ['songs', 'albums']);
 
         $output->setOffset($apiVersion, $input['offset'] ?? 0);
         $output->setLimit($apiVersion, $input['limit'] ?? 0);

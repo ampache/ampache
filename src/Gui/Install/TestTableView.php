@@ -28,6 +28,7 @@ namespace Ampache\Gui\Install;
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\View\AbstractView;
 use Ampache\Module\System\Dba;
+use Ampache\Module\System\InstallationHelperInterface;
 use Ampache\Module\Util\EnvironmentInterface;
 use Override;
 use PDOStatement;
@@ -46,6 +47,7 @@ final class TestTableView extends AbstractView
         private readonly EnvironmentInterface $environment,
         private readonly string $configFile,
         private readonly bool $showConfigChecks = true,
+        private readonly ?InstallationHelperInterface $installationHelper = null,
     ) {}
 
     public function checkDatabase(): bool
@@ -84,6 +86,16 @@ final class TestTableView extends AbstractView
     public function getEnvironment(): EnvironmentInterface
     {
         return $this->environment;
+    }
+
+    /**
+     * Needs isConfigValid() first, which is what publishes the web path the installed rules carry.
+     *
+     * @return list<string>
+     */
+    public function getOutdatedHtaccessFiles(): array
+    {
+        return $this->installationHelper?->getOutdatedHtaccessFiles((string) AmpConfig::get('web_path', '')) ?? [];
     }
 
     public function isConfigReadable(): bool

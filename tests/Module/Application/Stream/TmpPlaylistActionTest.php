@@ -41,7 +41,7 @@ class TmpPlaylistActionTest extends TestCase
         $queue = $this->queue('someone-elses-session');
 
         $queue->expects(self::never())
-            ->method('get_items');
+            ->method('get_rows');
 
         $this->stream($queue);
     }
@@ -51,7 +51,7 @@ class TmpPlaylistActionTest extends TestCase
         $queue = $this->queue((string) session_id());
 
         $queue->expects(self::once())
-            ->method('get_items')
+            ->method('get_rows')
             ->willReturn([]);
 
         $this->stream($queue);

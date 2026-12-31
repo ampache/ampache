@@ -41,8 +41,6 @@ interface FolderViewAdapterInterface
 
     public function canShare(): bool;
 
-    public function canShowYear(): bool;
-
     public function getAddToPlaylistIcon(): string;
 
     public function getAddToTemporaryPlaylistButton(): string;
@@ -66,8 +64,6 @@ interface FolderViewAdapterInterface
     public function getDeletionUrl(): string;
 
     public function getDirectplayButton(): string;
-
-    public function getDisplayYear(): int;
 
     public function getEditButtonTitle(): string;
 

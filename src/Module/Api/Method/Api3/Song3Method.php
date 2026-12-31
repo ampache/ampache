@@ -28,6 +28,8 @@ namespace Ampache\Module\Api\Method\Api3;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -38,6 +40,7 @@ final class Song3Method implements MethodInterface
 
     public function __construct(
         private StreamFactoryInterface $streamFactory,
+        private ModelFactoryInterface $modelFactory,
     ) {}
 
     /**
@@ -59,13 +62,19 @@ final class Song3Method implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        $uid = scrub_in((string) $input['filter']);
+        $songId = (int) scrub_in((string) $input['filter']);
+
+        // a disabled or catalog-filtered song is left out, so nothing says it exists
+        $song    = $this->modelFactory->createSong($songId);
+        $results = (!$song->isNew() && $song->isVisible($user) && Catalog::has_access($song->getCatalogId(), $user->getId()))
+            ? [$songId]
+            : [];
 
         ob_end_clean();
 
         return $response->withBody(
             $this->streamFactory->createStream(
-                $output->songs($apiVersion, [(int) $uid], $user, $input['auth'])
+                $output->songs($apiVersion, $results, $user, $input['auth'])
             )
         );
     }

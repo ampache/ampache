@@ -25,11 +25,11 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -74,37 +74,19 @@ final class ArtistMethod implements MethodInterface
         int $apiVersion,
     ): ResponseInterface {
         $objectId = (int) ($input['filter'] ?? 0);
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
         }
 
         $artist = $this->modelFactory->createArtist($objectId);
-        if ($artist->isNew()) {
+        // a hidden artist is refused like an id that was never there, so nothing says it exists
+        if ($artist->isNew() || !$artist->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 
-        // a withdrawn or catalog-filtered artist is refused like an id that was never there, so nothing says it exists
-        if (!$artist->isVisible($user) || !Catalog::has_access_to_artist($artist->getId(), $user->getId())) {
-            throw new ResultEmptyException((string) $objectId);
-        }
-
-        $include = [];
-        if (array_key_exists('include', $input)) {
-            $includeInput = (is_array($input['include']))
-                ? $input['include']
-                : explode(',', html_entity_decode((string) $input['include']));
-
-            foreach ($includeInput as $item) {
-                if ($item === 'songs' || $item == '1') {
-                    $include[] = 'songs';
-                }
-                if ($item === 'albums' || $item == '1') {
-                    $include[] = 'albums';
-                }
-            }
-        }
+        $include = Api::includes($input, ['songs', 'albums']);
 
         $response->getBody()->write(
             $output->artists($apiVersion, [$objectId], $include, $user, $input['auth'], false)

@@ -73,6 +73,18 @@ class TmpPlaylistRepositoryTest extends TestCase
         $this->subject->addItems(666, range(1, 501), 'song');
     }
 
+    public function testAddRandomItemStoresWhatItPicksFrom(): void
+    {
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with(
+                "INSERT INTO `tmp_playlist_data` (`object_id`, `tmp_playlist`, `object_type`, `random_type`) VALUES (?, ?, 'random', ?)",
+                [12, 7, 'album']
+            );
+
+        $this->subject->addRandomItem(7, 'album', 12);
+    }
+
     public function testDeleteItemByRowIdIsScopedToTheOwnQueue(): void
     {
         // the row id alone used to be enough to drop another user's track, so the queue id is part of the where
@@ -89,9 +101,9 @@ class TmpPlaylistRepositoryTest extends TestCase
     public function testShuffleItemsDeletesAndReinsertsTheSameRows(): void
     {
         $rows = [
-            ['object_type' => 'song', 'id' => 1, 'object_id' => 21],
-            ['object_type' => 'song', 'id' => 2, 'object_id' => 33],
-            ['object_type' => 'album', 'id' => 3, 'object_id' => 5],
+            ['object_type' => 'song', 'id' => 1, 'object_id' => 21, 'random_type' => null],
+            ['object_type' => 'song', 'id' => 2, 'object_id' => 33, 'random_type' => null],
+            ['object_type' => 'album', 'id' => 3, 'object_id' => 5, 'random_type' => null],
         ];
 
         $calls = [];
@@ -113,14 +125,14 @@ class TmpPlaylistRepositoryTest extends TestCase
         self::assertSame([666], $deleteCall[1]);
 
         self::assertSame(
-            'INSERT INTO `tmp_playlist_data` (`object_id`, `tmp_playlist`, `object_type`) VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)',
+            'INSERT INTO `tmp_playlist_data` (`object_id`, `tmp_playlist`, `object_type`, `random_type`) VALUES (?, ?, ?, ?), (?, ?, ?, ?), (?, ?, ?, ?)',
             $insertCall[0]
         );
 
         // shuffle() randomizes the order, so compare the rows as a set rather than position by position
         self::assertEqualsCanonicalizing(
-            [[21, 666, 'song'], [33, 666, 'song'], [5, 666, 'album']],
-            array_chunk($insertCall[1], 3)
+            [[21, 666, 'song', null], [33, 666, 'song', null], [5, 666, 'album', null]],
+            array_chunk($insertCall[1], 4)
         );
     }
 
@@ -129,10 +141,33 @@ class TmpPlaylistRepositoryTest extends TestCase
         $this->connection->expects(static::once())
             ->method('query')
             ->willReturn($this->makeResultRows([
-                ['object_type' => 'song', 'id' => 1, 'object_id' => 21],
+                ['object_type' => 'song', 'id' => 1, 'object_id' => 21, 'random_type' => null],
             ]));
 
         $this->subject->shuffleItems(666);
+    }
+
+    public function testShuffleItemsKeepsWhatARandomItemPicksFrom(): void
+    {
+        $calls = [];
+        $this->connection->method('query')
+            ->willReturnCallback(function (string $sql, array $params = []) use (&$calls): PDOStatement {
+                $calls[] = [$sql, $params];
+
+                return str_starts_with($sql, 'SELECT')
+                    ? $this->makeResultRows([
+                        ['object_type' => 'random', 'id' => 1, 'object_id' => 12, 'random_type' => 'album'],
+                        ['object_type' => 'song', 'id' => 2, 'object_id' => 33, 'random_type' => null],
+                    ])
+                    : $this->createMock(PDOStatement::class);
+            });
+
+        $this->subject->shuffleItems(666);
+
+        self::assertEqualsCanonicalizing(
+            [[12, 666, 'random', 'album'], [33, 666, 'song', null]],
+            array_chunk($calls[2][1], 4)
+        );
     }
 
     protected function setUp(): void

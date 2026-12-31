@@ -243,11 +243,11 @@ class AmpacheDiscogs extends AmpachePlugin implements PluginGatherArtsInterface,
      */
     public function install(): bool
     {
-        if (!Preference::insert('discogs_api_key', T_('Discogs consumer key'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::insert('discogs_api_key', 'Discogs consumer key', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('discogs_secret_api_key', T_('Discogs secret'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('discogs_secret_api_key', 'Discogs secret', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
     }
 
     /**

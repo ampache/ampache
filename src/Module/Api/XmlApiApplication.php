@@ -65,7 +65,7 @@ final class XmlApiApplication implements ApiApplicationInterface
         // @todo add headers to response after all api methods have been modernized
         /* Set the correct headers */
         header(sprintf('Content-type: text/xml; charset=%s', $this->configContainer->get('site_charset')));
-        header('Content-Disposition: attachment; filename=information.xml');
+        header('Content-Disposition: inline; filename=information.xml');
 
         $request = $this->serverRequestCreator->fromGlobals();
         $post    = $this->parseRequestBody($request);

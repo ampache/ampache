@@ -65,8 +65,10 @@ final class ObjectTypeGate
 
     /**
      * Returns the error message of the config gate blocking this type, or null when it is allowed
+     *
+     * Versions below 8 never gated `label`, which they reject as an unknown type instead.
      */
-    public static function check(ConfigContainerInterface $configContainer, string $type): ?string
+    public static function check(ConfigContainerInterface $configContainer, string $type, int $apiVersion = 8): ?string
     {
         if ($type === 'video' && !$configContainer->get(ConfigurationKeyEnum::ALLOW_VIDEO)) {
             return 'Enable: video';
@@ -81,6 +83,10 @@ final class ObjectTypeGate
 
         if ($type === 'share' && !$configContainer->get(ConfigurationKeyEnum::SHARE)) {
             return 'Enable: share';
+        }
+
+        if ($apiVersion >= 8 && $type === 'label' && !$configContainer->get(ConfigurationKeyEnum::LABEL)) {
+            return 'Enable: label';
         }
 
         if ($type === 'live_stream' && !$configContainer->get(ConfigurationKeyEnum::RADIO)) {

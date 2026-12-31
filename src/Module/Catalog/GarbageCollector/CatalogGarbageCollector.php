@@ -37,11 +37,13 @@ use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\Statistics\Userflag;
 use Ampache\Module\Util\Recommendation;
+use Ampache\Plugin\PluginEnum;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\BroadcastRepositoryInterface;
 use Ampache\Repository\CatalogMapRepositoryInterface;
+use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\DeletedPodcastEpisodeRepositoryInterface;
 use Ampache\Repository\FolderRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
@@ -56,10 +58,13 @@ use Ampache\Repository\PodcastRepositoryInterface;
 use Ampache\Repository\SearchRepositoryInterface;
 use Ampache\Repository\ShoutRepositoryInterface;
 use Ampache\Repository\SongRepositoryInterface;
+use Ampache\Repository\UpdateInfoRepositoryInterface;
 use Ampache\Repository\UserActivityRepositoryInterface;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Ampache\Repository\VideoRepositoryInterface;
 use Ampache\Repository\WantedRepositoryInterface;
+use ReflectionClass;
 
 /**
  * This is a wrapper for all of the different database cleaning
@@ -92,6 +97,9 @@ final readonly class CatalogGarbageCollector implements CatalogGarbageCollectorI
         private ConfigContainerInterface $configContainer,
         private DeletedPodcastEpisodeRepositoryInterface $deletedPodcastEpisodeRepository,
         private CatalogMapRepositoryInterface $catalogMapRepository,
+        private CollectionRepositoryInterface $collectionRepository,
+        private UserPlaylistRepositoryInterface $userPlaylistRepository,
+        private UpdateInfoRepositoryInterface $updateInfoRepository,
     ) {}
 
     public function collect(): void
@@ -119,11 +127,19 @@ final readonly class CatalogGarbageCollector implements CatalogGarbageCollectorI
         $this->searchRepository->collectGarbage();
         $this->playlistFolderRepository->collectGarbage();
         $this->shoutRepository->collectGarbage();
+        $this->collectionRepository->collectGarbage();
+        $this->userPlaylistRepository->collectGarbage();
         Tag::garbage_collection();
         Mood::garbage_collection();
         Catalog::clear_catalog_cache();
         User::garbage_collection();
         $this->folderRepository->collectGarbage();
+
+        // the version row is keyed on the plugin's own name, which every plugin class declares as a default
+        $this->updateInfoRepository->removeUnknownPluginVersions(array_values(array_map(
+            static fn(string $class): string => (string) new ReflectionClass($class)->getProperty('name')->getDefaultValue(),
+            PluginEnum::LIST
+        )));
 
         $this->metadataManager->collectGarbage();
         $this->podcastEpisodeRepository->collectGarbage();

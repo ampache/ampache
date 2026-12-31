@@ -37,6 +37,7 @@ class InstallationHelperTest extends MockeryTestCase
 {
     private string $configFile = '';
     private string $file       = '';
+    private string $publicDir  = '';
     private InstallationHelper $subject;
 
     /**
@@ -135,6 +136,51 @@ class InstallationHelperTest extends MockeryTestCase
         ));
 
         self::assertSame([$expected], $lines);
+    }
+
+    public function testGetOutdatedHtaccessFilesIgnoresCommentsAndIndentation(): void
+    {
+        $this->writePublic('play', "# shipped\n    RewriteRule ^a$ /play/index.php [L]\n", "RewriteRule ^a$ /play/index.php [L]\n# mine\n");
+
+        self::assertSame([], $this->subject->getOutdatedHtaccessFiles('', $this->publicDir));
+    }
+
+    public function testGetOutdatedHtaccessFilesKeepsLinesOfTheInstallsOwn(): void
+    {
+        $this->writePublic(
+            '',
+            "# BOTS\n#RewriteRule (.*) - [F,L]\nRewriteRule ^a$ - [F,L]\n",
+            "RewriteRule (.*) - [F,L]\nRewriteRule ^a$ - [F,L]\nRewriteRule ^mine$ - [F,L]\n"
+        );
+
+        self::assertSame([], $this->subject->getOutdatedHtaccessFiles('', $this->publicDir));
+    }
+
+    public function testGetOutdatedHtaccessFilesReportsAChangedRule(): void
+    {
+        $this->writePublic('', "RewriteRule ^a$ - [F,L]\n", "RewriteRule ^a$ - [L]\n");
+        $this->writePublic('play', "RewriteRule ^a$ /play/index.php [N,QSA]\n", "RewriteRule ^a$ /play/index.php [L]\n");
+        $this->writePublic('rest', "RewriteRule ^a$ /rest/index.php [L]\n", "RewriteRule ^a$ /rest/index.php [L]\n");
+
+        self::assertSame(
+            ['public/.htaccess', 'public/play/.htaccess'],
+            $this->subject->getOutdatedHtaccessFiles('', $this->publicDir)
+        );
+    }
+
+    public function testGetOutdatedHtaccessFilesSkipsAMissingFile(): void
+    {
+        $this->writePublic('rss', "RewriteRule ^a$ /rss.php [L]\n", null);
+
+        self::assertSame([], $this->subject->getOutdatedHtaccessFiles('', $this->publicDir));
+    }
+
+    public function testGetOutdatedHtaccessFilesTakesAPrefixedOrPlainCopyAsCurrent(): void
+    {
+        $this->writePublic('play', "RewriteRule ^a$ /play/index.php [L]\n", "RewriteRule ^a$ /ampache/play/index.php [L]\n");
+        $this->writePublic('rest', "RewriteRule ^a$ /rest/index.php [L]\n", "RewriteRule ^a$ /rest/index.php [L]\n");
+
+        self::assertSame([], $this->subject->getOutdatedHtaccessFiles('/ampache', $this->publicDir));
     }
 
     /**
@@ -253,6 +299,14 @@ class InstallationHelperTest extends MockeryTestCase
         );
     }
 
+    public function testValidationFailsWhenTheDistChangedAFlag(): void
+    {
+        $file = $this->writeRules('RewriteRule ^a$ /ampache/a.php [L]');
+        file_put_contents($file . '.dist', 'RewriteRule ^a$ /a.php [L,QSA]');
+
+        self::assertFalse($this->subject->install_check_rewrite_rules($file, '/ampache'));
+    }
+
     public function testValidationFailsWhenTheFileHasNotBeenWrittenYet(): void
     {
         self::assertFalse(
@@ -314,6 +368,13 @@ class InstallationHelperTest extends MockeryTestCase
         if ($this->configFile !== '' && file_exists($this->configFile)) {
             unlink($this->configFile);
         }
+
+        if ($this->publicDir !== '') {
+            array_map(unlink(...), glob($this->publicDir . '/.htaccess*') ?: []);
+            array_map(unlink(...), glob($this->publicDir . '/*/.htaccess*') ?: []);
+            array_map(rmdir(...), glob($this->publicDir . '/*', GLOB_ONLYDIR) ?: []);
+            rmdir($this->publicDir);
+        }
     }
 
     private function writeConfig(string $contents): string
@@ -322,6 +383,24 @@ class InstallationHelperTest extends MockeryTestCase
         file_put_contents($this->configFile, $contents);
 
         return $this->configFile;
+    }
+
+    private function writePublic(string $folder, string $dist, ?string $installed): void
+    {
+        if ($this->publicDir === '') {
+            $this->publicDir = sys_get_temp_dir() . '/ampache-public-' . uniqid();
+            mkdir($this->publicDir);
+        }
+
+        $dir = ($folder === '') ? $this->publicDir : $this->publicDir . '/' . $folder;
+        if (!is_dir($dir)) {
+            mkdir($dir);
+        }
+
+        file_put_contents($dir . '/.htaccess.dist', $dist);
+        if ($installed !== null) {
+            file_put_contents($dir . '/.htaccess', $installed);
+        }
     }
 
     private function writeRules(string $rules): string

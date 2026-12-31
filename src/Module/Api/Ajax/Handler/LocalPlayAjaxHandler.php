@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Ajax\Handler;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\Form\LocalplayStatusView;
+use Ampache\Gui\Playback\LocalplayNowPlayingView;
 use Ampache\Gui\Sidebar\SidebarViewFactoryInterface;
 use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
@@ -35,6 +36,7 @@ use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Playback\Localplay\LocalPlay;
 use Ampache\Module\System\Preference;
 use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\User;
 
 final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
@@ -43,6 +45,7 @@ final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
         private RequestParserInterface $requestParser,
         private BrowseFactoryInterface $browseFactory,
         private SidebarViewFactoryInterface $sidebarViewFactory,
+        private UiInterface $ui,
     ) {}
 
     public function handle(User $user): void
@@ -60,13 +63,21 @@ final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
                     return;
                 }
 
+                // the instance and the play type are written to the guest row every visitor shares
+                if (!$user->mayChangePreferences()) {
+                    return;
+                }
+
                 $type = (isset($_REQUEST['instance'])) ? 'localplay' : 'stream';
 
                 $localplay = new LocalPlay(AmpConfig::get('localplay_controller', ''));
                 $localplay->set_active_instance((int) ($_REQUEST['instance'] ?? 0));
-                Preference::update('play_type', $user->getId(), $type);
+                if (Preference::update('play_type', $user->getId(), $type)) {
+                    AmpConfig::set('play_type', $type, true);
+                }
 
-                // the play type just changed, so the sidebar is rebuilt to match
+                // the play type just changed, so the sidebar and rightbar are rebuilt to match
+                $results['rightbar']        = $this->ui->showRightbar();
                 $results['sidebar-content'] = $this->sidebarViewFactory
                     ->createSidebarView((string) ($_SESSION['state']['sidebar_tab'] ?? 'home'))
                     ->render();
@@ -150,6 +161,30 @@ final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
                     )->render();
                 }
 
+                break;
+            case 'now_playing':
+                if (!Access::check(AccessTypeEnum::LOCALPLAY, AccessLevelEnum::from((int) AmpConfig::get('localplay_level', AccessLevelEnum::ADMIN->value)))) {
+                    return;
+                }
+
+                // an empty widget is hidden, so a page left open stops showing it once localplay is switched off
+                $results['localplay-nowplaying'] = '';
+                if (AmpConfig::get('play_type') !== 'localplay' || !AmpConfig::get_bool('show_localplay_player', true)) {
+                    break;
+                }
+
+                $localplay = new LocalPlay(AmpConfig::get('localplay_controller', ''));
+                $localplay->connect();
+                $results['localplay-nowplaying'] = new LocalplayNowPlayingView($localplay->status() ?? [])->render();
+                break;
+            case 'seek':
+                if (!Access::check(AccessTypeEnum::LOCALPLAY, AccessLevelEnum::from((int) AmpConfig::get('localplay_level', AccessLevelEnum::ADMIN->value)))) {
+                    return;
+                }
+
+                $localplay = new LocalPlay(AmpConfig::get('localplay_controller', ''));
+                $localplay->connect();
+                $localplay->seek((float) ($_REQUEST['pos'] ?? 0));
                 break;
             case 'delete_track':
                 if (!Access::check(AccessTypeEnum::LOCALPLAY, AccessLevelEnum::from((int) AmpConfig::get('localplay_level', AccessLevelEnum::ADMIN->value)))) {

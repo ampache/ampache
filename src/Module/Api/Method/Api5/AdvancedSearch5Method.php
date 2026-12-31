@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method\Api5;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -63,7 +64,7 @@ final class AdvancedSearch5Method implements MethodInterface
     public function checkRules(array $input): void
     {
         foreach (['rule_1', 'rule_1_operator', 'rule_1_input'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || Api::parameter_exists($input, [$parameter]) !== true) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -143,7 +144,7 @@ final class AdvancedSearch5Method implements MethodInterface
     ): ResponseInterface {
         $this->checkRules($input);
 
-        $type = (isset($input['type'])) ? (string) $input['type'] : 'song';
+        $type = (isset($input['type'])) ? strtolower((string) $input['type']) : 'song';
 
         $this->checkType($type);
 

@@ -31,6 +31,7 @@ use Ampache\Module\Api\OpenSubsonic\OpenSubsonicResponseHandlerInterface;
 use Ampache\Module\Api\OpenSubsonic_Api;
 use Ampache\Module\Api\OpenSubsonic_Json_Data;
 use Ampache\Module\Api\OpenSubsonic_Xml_Data;
+use Ampache\Module\Api\SubsonicApiApplication;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Catalog\CountableTableEnum;
@@ -112,7 +113,7 @@ final class PodcastHandler implements PodcastHandlerInterface
             $podcast    = ($podcast_id)
                 ? $this->podcastRepository->findById($podcast_id)
                 : null;
-            if ($podcast === null) {
+            if ($podcast === null || !$podcast->isShownTo($user)) {
                 $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
             } else {
                 $this->podcastDeleter->delete($podcast);
@@ -192,7 +193,7 @@ final class PodcastHandler implements PodcastHandlerInterface
     public function getnewestpodcasts(array $input, User $user): void
     {
         unset($user);
-        $count = (int) ($input['count'] ?? AmpConfig::get('podcast_new_download'));
+        $count = SubsonicApiApplication::pageSize($input, 'count', (int) AmpConfig::get('podcast_new_download'));
         if (!AmpConfig::get('podcast')) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
@@ -220,7 +221,6 @@ final class PodcastHandler implements PodcastHandlerInterface
      */
     public function getpodcastepisode(array $input, User $user): void
     {
-        unset($user);
         $sub_id = $this->responseHandler->checkParameter($input, 'id', __FUNCTION__);
         if ($sub_id === false) {
             return;
@@ -233,7 +233,7 @@ final class PodcastHandler implements PodcastHandlerInterface
             return;
         }
         $episode = new Podcast_Episode($episode_id);
-        if ($episode->isNew()) {
+        if ($episode->isNew() || !$episode->isShownTo($user)) {
             $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
             return;
@@ -271,7 +271,7 @@ final class PodcastHandler implements PodcastHandlerInterface
             : null;
         if ($podcast_id) {
             $podcast = $this->podcastRepository->findById($podcast_id);
-            if ($podcast === null) {
+            if ($podcast === null || !$podcast->isShownTo($user)) {
                 $this->responseHandler->errorOutput($input, OpenSubsonic_Api::SSERROR_DATA_NOTFOUND, __FUNCTION__);
 
                 return;

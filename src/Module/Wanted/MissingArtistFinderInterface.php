@@ -28,7 +28,7 @@ namespace Ampache\Module\Wanted;
 interface MissingArtistFinderInterface
 {
     /**
-     * @return list<array{mbid: string, name: string}>
+     * @return list<array{mbid: string, name: string, disambiguation: string}>
      */
     public function find(string $artistName): array;
 }

@@ -36,9 +36,6 @@ use Override;
 class Catalog_beetsremote extends Catalog
 {
     #[Override]
-    protected string $description = 'Beets Remote Catalog';
-
-    #[Override]
     protected string $listCommand = 'item/query';
 
     #[Override]
@@ -48,6 +45,15 @@ class Catalog_beetsremote extends Catalog
 
     #[Override]
     protected string $version = '000001';
+
+    public function __construct(?int $catalog_id = null)
+    {
+        parent::__construct($catalog_id);
+
+        if ($catalog_id) {
+            $this->uri = (string) ($this->get_info($catalog_id, static::DB_TABLENAME)['uri'] ?? '');
+        }
+    }
 
     /**
      * create_type
@@ -115,7 +121,12 @@ class Catalog_beetsremote extends Catalog
      */
     public function get_create_help(): string
     {
-        return "<ul><li>Install Beets web plugin: http://beets.readthedocs.org/en/latest/plugins/web.html</li><li>Start Beets web server</li><li>Specify URI including port (like http://localhost:8337). It will be shown when starting Beets web in console.</li></ul>";
+        return "<ul><li>" . sprintf(T_('Install Beets web plugin: %s'), 'http://beets.readthedocs.org/en/latest/plugins/web.html') . "</li><li>" . T_('Start Beets web server') . "</li><li>" . T_('Specify URI including port (like http://localhost:8337). It will be shown when starting Beets web in console.') . "</li></ul>";
+    }
+
+    public function get_description(): string
+    {
+        return T_('Beets Remote Catalog');
     }
 
     /**

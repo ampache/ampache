@@ -182,7 +182,7 @@ final class ArtistListRenderer extends AbstractBrowseListRenderer implements Sor
             $this->configContainer->get('directplay') && $mayAdd,
             $mayAdd,
             $anonymous && $this->configContainer->get('sociable'),
-            $anonymous && canEditArtist($artist, $gatekeeper->getUserId()),
+            $anonymous && $gatekeeper->mayEditUpload($artist->get_user_owner()),
             $anonymous && Catalog::can_remove($artist)
         )->render();
     }

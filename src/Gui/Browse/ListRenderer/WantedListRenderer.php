@@ -46,8 +46,11 @@ final class WantedListRenderer extends AbstractBrowseListRenderer
         return [
             ['class' => 'cel_album essential', 'label' => T_('Album'), 'sort' => 'name'],
             ['class' => 'cel_artist essential', 'label' => T_('Artist'), 'sort' => 'artist'],
+            ['class' => 'cel_type optional', 'label' => T_('Type'), 'sort' => null],
             ['class' => 'cel_year optional', 'label' => T_('Year'), 'sort' => 'year'],
             ['class' => 'cel_user optional', 'label' => T_('User'), 'sort' => 'user'],
+            ['class' => 'cel_status optional', 'label' => T_('Status'), 'sort' => 'accepted'],
+            ['class' => 'cel_date optional', 'label' => T_('Date Added'), 'sort' => 'date'],
             ['class' => 'cel_action essential', 'label' => T_('Actions'), 'sort' => null],
         ];
     }

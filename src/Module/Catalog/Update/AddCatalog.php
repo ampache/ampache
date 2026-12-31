@@ -46,9 +46,9 @@ final class AddCatalog extends AbstractCatalogUpdater implements AddCatalogInter
         string $mediaType,
         string $filePattern,
         string $folderPattern,
-    ): void {
+    ): bool {
         if ($this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::DEMO_MODE)) {
-            return;
+            return false;
         }
 
         ob_end_flush();
@@ -76,7 +76,7 @@ final class AddCatalog extends AbstractCatalogUpdater implements AddCatalogInter
                 true
             );
 
-            return;
+            return false;
         }
 
         // Add catalog to filter table
@@ -94,5 +94,7 @@ final class AddCatalog extends AbstractCatalogUpdater implements AddCatalogInter
             T_('Catalog created'),
             true
         );
+
+        return true;
     }
 }

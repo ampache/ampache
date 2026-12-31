@@ -29,6 +29,8 @@ use Ampache\Module\Api\Api4;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -42,6 +44,7 @@ final class Song4Method implements MethodInterface
 
     public function __construct(
         private StreamFactoryInterface $streamFactory,
+        private ModelFactoryInterface $modelFactory,
     ) {}
 
     /**
@@ -60,7 +63,13 @@ final class Song4Method implements MethodInterface
             return $response;
         }
 
-        $results = [(int) scrub_in((string) ($input['filter'] ?? ''))];
+        $songId = (int) scrub_in((string) ($input['filter'] ?? ''));
+
+        // a disabled or catalog-filtered song is left out, so nothing says it exists
+        $song    = $this->modelFactory->createSong($songId);
+        $results = (!$song->isNew() && $song->isVisible($user) && Catalog::has_access($song->getCatalogId(), $user->getId()))
+            ? [$songId]
+            : [];
 
         return $response->withBody(
             $this->streamFactory->createStream(

@@ -48,10 +48,15 @@ final class AdminUpdateDatabaseCommand extends Command
 
         $this
             ->option('-e|--execute', T_('Execute the update'), 'boolval', false)
-            ->usage('<bold>  admin:updateDatabase</end> <comment> ## ' . T_('Display database update information') . '</end><eol/>');
+            ->usage(
+                '<bold>  admin:updateDatabase</end> <comment> ## '
+                . T_('Display database update information') . '</end><eol/><comment>  '
+                . T_('Exit codes: 0 up to date, 1 error, 2 updates pending (use -e|--execute)')
+                . '</end><eol/>'
+            );
     }
 
-    public function execute(): void
+    public function execute(): int
     {
         $updated    = false;
         $interactor = $this->io();
@@ -76,7 +81,7 @@ final class AdminUpdateDatabaseCommand extends Command
             );
             $interactor->eol();
 
-            return;
+            return 1;
         }
 
         // an empty or partial schema has no version to migrate from, so the installer is the only way forward
@@ -87,7 +92,7 @@ final class AdminUpdateDatabaseCommand extends Command
             );
             $interactor->eol();
 
-            return;
+            return 1;
         }
 
         /* HINT: db version string (e.g. 5.2.0 Build: 006) */
@@ -96,11 +101,18 @@ final class AdminUpdateDatabaseCommand extends Command
             true
         );
 
+        // missing tables or columns left in place by a dry run are pending work, like a pending update
+        $exitCode = 0;
+
         // check tables
         try {
             $build   = (int) $this->updateInfoRepository->getValueByKey(UpdateInfoEnum::DB_VERSION);
             $missing = $this->updater->checkTables($execute, $build);
             if ($missing->valid()) {
+                if (!$execute) {
+                    $exitCode = 2;
+                }
+
                 $message = ($execute)
                     ? T_('Missing database tables have been created')
                     : T_('Your database is missing these tables. Use -e|--execute to recreate them');
@@ -116,6 +128,26 @@ final class AdminUpdateDatabaseCommand extends Command
                     );
                 }
             }
+
+            $missingSchema = $this->updater->checkSchema($execute, $build);
+            if ($missingSchema->valid()) {
+                if (!$execute) {
+                    $exitCode = 2;
+                }
+
+                $interactor->info(
+                    ($execute)
+                        ? T_('Missing database columns and indexes have been created')
+                        : T_('Your database is missing these columns or indexes. Use -e|--execute to recreate them'),
+                    true
+                );
+                foreach ($missingSchema as $schema_name) {
+                    $interactor->info(
+                        sprintf(T_('Missing: %s'), $schema_name),
+                        true
+                    );
+                }
+            }
         } catch (UpdateFailedException $updateFailedException) {
             $interactor->error(
                 sprintf(
@@ -125,7 +157,7 @@ final class AdminUpdateDatabaseCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         // Downgrade higher versions to the correct version
@@ -151,6 +183,8 @@ final class AdminUpdateDatabaseCommand extends Command
                         ),
                         true
                     );
+
+                    return 1;
                 }
             } else {
                 $interactor->error(
@@ -159,7 +193,7 @@ final class AdminUpdateDatabaseCommand extends Command
                 );
                 $interactor->eol();
 
-                return;
+                return 1;
             }
         }
 
@@ -173,13 +207,13 @@ final class AdminUpdateDatabaseCommand extends Command
                 $updated = true;
                 try {
                     $this->updater->update($interactor);
-                } catch (UpdateException) {
+                } catch (UpdateException $error) {
                     $interactor->error(
-                        "\n" . T_('Error'),
+                        "\n" . sprintf(T_('Update failed! %s'), $error->getMessage()),
                         true
                     );
 
-                    return;
+                    return 1;
                 }
             } else {
                 $interactor->warn(
@@ -225,7 +259,12 @@ final class AdminUpdateDatabaseCommand extends Command
                     );
                 }
             }
+
+            // a check run by a script tells pending updates apart from a database that is up to date
+            return 2;
         }
+
+        return $exitCode;
     }
 
     #[Override]

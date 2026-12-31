@@ -126,7 +126,7 @@ class OpenSubsonic_Json_Data
     {
         $json = [
             'notes' => htmlspecialchars(trim((string) $info['summary'])),
-            'musicBrainzId' => $album->mbid,
+            'musicBrainzId' => (string) $album->mbid,
         ];
 
         // Only present once last.fm has answered for this album; the field is optional so an unknown one is omitted
@@ -369,7 +369,11 @@ class OpenSubsonic_Json_Data
     {
         $json = ['bookmark' => []];
         foreach ($bookmarks as $bookmark) {
-            $json['bookmark'][] = $this->_getBookmark($bookmark);
+            $item = $this->_getBookmark($bookmark);
+            // a bookmark whose media is gone or disabled has nothing to resume
+            if (!empty($item['entry'])) {
+                $json['bookmark'][] = $item;
+            }
         }
 
         $response['subsonic-response']['bookmarks'] = (empty($json['bookmark'])) ? (object) [] : $json;
@@ -1092,7 +1096,7 @@ class OpenSubsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -1100,16 +1104,16 @@ class OpenSubsonic_Json_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $changedBy = $playQueue->client ?? '';
 
-            $json = ($current !== [])
-                ? [
-                    'current' => OpenSubsonic_Api::getSongSubId($current['object_id']),
-                    'position' => (string) ($current['current_time'] * 1000),
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                    'entry' => [],
-                ]
-                : [];
+            $json = [
+                'username' => $username,
+                'changed' => $date->format('c'),
+                'changedBy' => $changedBy,
+                'entry' => [],
+            ];
+            if ($current !== []) {
+                $json['current']  = OpenSubsonic_Api::getSongSubId($current['object_id']);
+                $json['position'] = (string) ($current['current_time'] * 1000);
+            }
 
             foreach ($items as $row) {
                 $song = new Song((int) $row['object_id']);
@@ -1146,7 +1150,7 @@ class OpenSubsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -1156,7 +1160,7 @@ class OpenSubsonic_Json_Data
 
             if ($current !== []) {
                 $json = [
-                    'currentIndex' => (int) $current['current_track'],
+                    'currentIndex' => 0,
                     'position' => (int) ($current['current_time'] > 0 ? $current['current_time'] * 1000 : 0),
                     'username' => $username,
                     'changed' => $date->format('c'),
@@ -1171,12 +1175,18 @@ class OpenSubsonic_Json_Data
                 ];
             }
 
+            // the index counts the entries sent, so a song left out does not shift it
+            $index = 0;
             foreach ($items as $row) {
                 $song = new Song((int) $row['object_id']);
                 if ($song->isNew() || !$song->enabled) {
                     continue;
                 }
+                if ((int) $row['current_track'] === 1) {
+                    $json['currentIndex'] = $index;
+                }
                 $json['entry'][] = $this->_getChildSong($song);
+                $index++;
             }
 
             if (empty($json['entry'])) {
@@ -2747,7 +2757,7 @@ class OpenSubsonic_Json_Data
             'parent' => $subParent,
             'title' => $album->get_fullname(),
             'album' => $album->get_fullname(),
-            'isDir' => false,
+            'isDir' => true,
             'isVideo' => false,
             'type' => 'music',
             'artistId' => $subParent,
@@ -3129,8 +3139,8 @@ class OpenSubsonic_Json_Data
         if (AmpConfig::get('transcode', 'default') != 'never') {
             $cache_path     = (string) AmpConfig::get('cache_path', '');
             $cache_target   = (string) AmpConfig::get('cache_target', '');
-            $file_target    = Catalog::get_cache_path($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
-            $transcode_type = ($file_target !== null && is_file($file_target))
+            $file_target    = Catalog::get_cached_file($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
+            $transcode_type = ($file_target !== null)
                 ? $cache_target
                 : Stream::get_transcode_format($song->type, null, 'api');
 
@@ -3735,7 +3745,7 @@ class OpenSubsonic_Json_Data
 
         $json['currentIndex'] = (int) $index;
         $json['playing']      = ($status['state'] == 'play');
-        $json['gain']         = (float) $status['volume'];
+        $json['gain']         = min(1.0, max(0.0, (float) $status['volume'] / 100));
         $json['position']     = 0; // TODO Not supported
 
         return $json;
@@ -3859,7 +3869,7 @@ class OpenSubsonic_Json_Data
             $json['coverArt'] = $sub_id;
         }
 
-        $json['readonly'] = $playlist->has_access($user);
+        $json['readonly'] = !$playlist->has_access($user);
 
         $allowed_users = $this->openSubsonicFields->allowedUsers($playlist);
         if ($allowed_users !== []) {
@@ -3872,7 +3882,7 @@ class OpenSubsonic_Json_Data
             $validUntil         = $date->format('c');
             $json['validUntil'] = $validUntil;
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
 
         if ($songs) {
@@ -3931,7 +3941,8 @@ class OpenSubsonic_Json_Data
             $json['coverArt'] = $sub_id;
         }
 
-        $json['readonly'] = false;
+        // updatePlaylist refuses a smartlist
+        $json['readonly'] = true;
 
         try {
             $date = new DateTime(date("Y-m-d H:i:s", time() + 300));
@@ -3939,7 +3950,7 @@ class OpenSubsonic_Json_Data
             $validUntil         = $date->format('c');
             $json['validUntil'] = $validUntil;
         } catch (Exception $error) {
-            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+            debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
         }
 
         if ($songs) {

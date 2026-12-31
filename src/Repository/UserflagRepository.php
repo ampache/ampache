@@ -43,6 +43,7 @@ final readonly class UserflagRepository implements UserflagRepositoryInterface
         'album',
         'artist',
         'catalog',
+        'collection',
         'folder',
         'label',
         'live_stream',
@@ -111,7 +112,7 @@ final readonly class UserflagRepository implements UserflagRepositoryInterface
             try {
                 $this->connection->query($statement[0], $statement[1]);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $statement[0],
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );

@@ -65,6 +65,13 @@ final class PlaylistDelete4Method implements MethodInterface
         }
         ob_end_clean();
         $playlist = new Playlist((int) $input['filter']);
+        // a missing playlist answers as an access failure
+        if ($playlist->isNew()) {
+            Api4::message('error', 'Access denied to this playlist', '401', $input['api_format']);
+
+            return $response;
+        }
+
         if (!$playlist->has_access($user)) {
             Api4::message('error', 'Access denied to this playlist', '401', $input['api_format']);
         } else {

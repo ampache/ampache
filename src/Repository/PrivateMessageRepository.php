@@ -38,6 +38,8 @@ use PDO;
  */
 final readonly class PrivateMessageRepository implements PrivateMessageRepositoryInterface
 {
+    public const int SUBJECT_MAX_LENGTH = 80;
+
     public function __construct(
         private ModelFactoryInterface $modelFactory,
         private DatabaseConnectionInterface $connection,
@@ -66,6 +68,11 @@ final readonly class PrivateMessageRepository implements PrivateMessageRepositor
         string $message,
     ): int {
         $toUserId = 0;
+
+        // the `subject` column holds 80 characters and a longer value is refused outright
+        if (mb_strlen($subject) > self::SUBJECT_MAX_LENGTH) {
+            $subject = mb_substr($subject, 0, self::SUBJECT_MAX_LENGTH - 1) . '…';
+        }
 
         if ($recipient instanceof User) {
             $toUserId = $recipient->getId();

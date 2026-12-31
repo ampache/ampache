@@ -29,6 +29,7 @@ use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Smartlist;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -89,6 +90,8 @@ class SmartlistDeleteMethodTest extends MockeryTestCase
             ->once()
             ->andReturn($smartlist);
 
+        $smartlist->shouldReceive('isNew')->andReturnFalse();
+
         $smartlist->shouldReceive('has_access')
             ->with($user)
             ->once()
@@ -121,6 +124,8 @@ class SmartlistDeleteMethodTest extends MockeryTestCase
             ->with($objectId, $user)
             ->once()
             ->andReturn($smartlist);
+
+        $smartlist->shouldReceive('isNew')->andReturnFalse();
 
         $smartlist->shouldReceive('has_access')
             ->with($user)
@@ -157,6 +162,27 @@ class SmartlistDeleteMethodTest extends MockeryTestCase
             $output,
             ['api_format' => 'json', 'auth' => 'some-auth'],
             $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleThrowsIfTheListDoesNotExist(int $apiVersion): void
+    {
+        $smartlist = $this->mock(Smartlist::class);
+        $smartlist->shouldReceive('isNew')->andReturnTrue();
+        $smartlist->shouldNotReceive('has_access');
+        $smartlist->shouldNotReceive('delete');
+        $this->modelFactory->shouldReceive('createSmartlist')->once()->andReturn($smartlist);
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '666', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
             $apiVersion
         );
     }

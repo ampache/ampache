@@ -58,6 +58,10 @@ final readonly class UpdateAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         if ($gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN) === false) {
             throw new AccessDeniedException();
         }
@@ -108,7 +112,7 @@ final readonly class UpdateAction implements ApplicationActionInterface
             } catch (UpdateFailedException) {
                 AmpError::add('general', T_('Update failed. Please check the logs for further information.'));
             } catch (VersionNotUpdatableException) {
-                echo '<p class="database-update">Database version too old, please upgrade to <a href="https://github.com/ampache/ampache/releases/download/3.8.2/ampache-3.8.2_all.zip">Ampache-3.8.2</a> first</p>';
+                echo '<p class="database-update">' . sprintf(T_('Database version too old, please upgrade to %s first'), '<a href="https://github.com/ampache/ampache/releases/download/3.8.2/ampache-3.8.2_all.zip">Ampache-3.8.2</a>') . '</p>';
             }
         }
 

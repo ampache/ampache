@@ -27,6 +27,7 @@ namespace Ampache\Gui\Admin;
 
 use Ampache\Gui\View\AbstractView;
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Catalog\Catalog_remote;
 use Override;
 
 /**
@@ -78,6 +79,11 @@ final class EditCatalogView extends AbstractView
         ];
     }
 
+    public function getRemoteUsername(): string
+    {
+        return ($this->catalog instanceof Catalog_remote) ? $this->catalog->username : '';
+    }
+
     /**
      * The catalog info is markup, so the name is escaped separately rather than the whole title.
      */
@@ -86,8 +92,13 @@ final class EditCatalogView extends AbstractView
         /* HINT: Catalog Name */
         return sprintf(
             T_('Settings for Catalog: %s'),
-            $this->e($this->catalog->name) . ' (' . $this->catalog->get_f_info() . ')'
+            $this->e($this->catalog->name) . ' (' . $this->e($this->catalog->get_f_info()) . ')'
         );
+    }
+
+    public function isRemote(): bool
+    {
+        return $this->catalog instanceof Catalog_remote;
     }
 
     #[Override]

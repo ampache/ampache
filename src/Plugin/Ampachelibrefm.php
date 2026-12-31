@@ -109,11 +109,11 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
      */
     public function install(): bool
     {
-        if (!Preference::insert('librefm_challenge', T_('Libre.FM Submit Challenge'), '', AccessLevelEnum::USER->value, 'string', 'internal', $this->name)) {
+        if (!Preference::insert('librefm_challenge', 'Libre.FM Submit Challenge', '', AccessLevelEnum::USER->value, 'string', 'internal', $this->name)) {
             return false;
         }
 
-        return Preference::insert('librefm_grant_link', T_('Libre.FM Grant URL'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('librefm_grant_link', 'Libre.FM Grant URL', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
     }
 
     /**
@@ -152,7 +152,7 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
 
         // Make sure there's actually a session before we keep going
         if (!$this->challenge) {
-            debug_event(self::class, 'Session key missing', 5);
+            debug_event(self::class, 'Session key missing', 3);
 
             return false;
         }
@@ -178,7 +178,7 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
             return false;
         }
 
-        debug_event(self::class, 'Submission Successful', 5);
+        debug_event(self::class, 'Submission Successful', 4);
 
         return true;
     }
@@ -191,7 +191,7 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
     {
         // Make sure there's actually a session before we keep going
         if (!$this->challenge) {
-            debug_event(self::class, 'Session key missing', 5);
+            debug_event(self::class, 'Session key missing', 3);
 
             return;
         }
@@ -204,7 +204,7 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
             return;
         }
 
-        debug_event(self::class, 'Sent Love Successfully', 5);
+        debug_event(self::class, 'Sent Love Successfully', 4);
     }
 
     /**
@@ -246,7 +246,7 @@ class Ampachelibrefm extends AmpachePlugin implements PluginSaveMediaplayInterfa
             Preference::delete('librefm_url');
             Preference::delete('librefm_host');
             Preference::delete('librefm_port');
-            Preference::insert('librefm_grant_link', T_('Libre.FM Grant URL'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+            Preference::insert('librefm_grant_link', 'Libre.FM Grant URL', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
         }
 
         return true;

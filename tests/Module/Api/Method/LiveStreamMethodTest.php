@@ -136,10 +136,12 @@ class LiveStreamMethodTest extends MockeryTestCase
             ->withNoArgs()
             ->once()
             ->andReturnFalse();
+        $item->shouldReceive('isShownTo')
+            ->andReturnTrue();
 
         // the resolved api version must reach the output untouched
         $output->shouldReceive('liveStreams')
-            ->with($apiVersion, [$objectId], $user, false)
+            ->with($apiVersion, [$objectId], $user, false, 'some-auth')
             ->once()
             ->andReturn($result);
 

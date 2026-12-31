@@ -265,11 +265,11 @@ class CollectionViewAdapterTest extends MockeryTestCase
         $this->assertSame('Mixed', $this->createSubject()->getTypeLabel());
     }
 
-    public function testGetTypeLabelReturnsThePinnedType(): void
+    public function testGetTypeLabelReturnsTheTranslatedPinnedType(): void
     {
         $this->collection->object_type = 'album';
 
-        $this->assertSame('album', $this->createSubject()->getTypeLabel());
+        $this->assertSame('Album', $this->createSubject()->getTypeLabel());
     }
 
     public function testIsEmptyReturnsValue(): void

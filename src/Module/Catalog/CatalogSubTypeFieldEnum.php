@@ -42,7 +42,6 @@ enum CatalogSubTypeFieldEnum: string
     case APIKEY         = 'apikey';
     case AUTHTOKEN      = 'authtoken';
     case BEETSDB        = 'beetsdb';
-    case GETCHUNK       = 'getchunk';
     case LIBRARY_NAME   = 'library_name';
     case PASSWORD       = 'password';
     case PATH           = 'path';

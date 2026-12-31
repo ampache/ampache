@@ -46,9 +46,9 @@ final class EnableCatalogCommand extends Command
 
     public function execute(
         string $catalogId,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -60,7 +60,7 @@ final class EnableCatalogCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         // The shared model setter gates on MANAGER access; the CLI runs as the privileged system user so elevate it
@@ -75,6 +75,8 @@ final class EnableCatalogCommand extends Command
             sprintf(T_('%s has been enabled'), $catalogId),
             true
         );
+
+        return 0;
     }
 
     #[Override]

@@ -57,6 +57,7 @@ if ($this->isIframed()) { ?>
 } ?>
 <script>
     window.jpDebug = <?php echo ($this->showDebug()) ? 'true' : 'false'; ?>;
+    window.jpByLabel = <?php echo $this->raw($this->getByLabelJs()); ?>;
 </script>
 <script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/modules/jplayer/jquery.jplayer.min.js')); ?>"></script>
 <script src="<?php echo $this->e($this->getWebPath() . Ui::asset_url('/lib/modules/jplayer/jplayer.playlist.min.js')); ?>"></script>

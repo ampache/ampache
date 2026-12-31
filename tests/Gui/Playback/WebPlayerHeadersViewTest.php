@@ -84,6 +84,12 @@ class WebPlayerHeadersViewTest extends MockeryTestCase
         $this->assertStringContainsString('jquery-editdialog.css', $html);
     }
 
+    // the playlist writes "Title by Artist" in the user's language
+    public function testThePlaylistGetsTheTranslatedByLabel(): void
+    {
+        $this->assertStringContainsString('window.jpByLabel = "by";', $this->render(embedded: false));
+    }
+
     protected function setUp(): void
     {
         foreach (['theme_path', 'theme_css_base', 'theme_color', 'cookie_secure', 'webplayer_debug', 'song_page_title', 'lang', 'version'] as $key) {

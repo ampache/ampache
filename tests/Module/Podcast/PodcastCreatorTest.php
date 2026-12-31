@@ -52,10 +52,9 @@ class PodcastCreatorTest extends TestCase
     private PodcastCreator $subject;
 
     /**
-     * Creating a new podcast must bump the server-wide podcast count and refresh every user's cached
-     * totals — count_table() used to recount CountableTableEnum::USER by mistake instead.
+     * Creating a new podcast must count the podcast table, and leave the per-user totals to the counter.
      */
-    public function testCreateCountsTheNewPodcastAndRefreshesUserCounts(): void
+    public function testCreateCountsTheNewPodcast(): void
     {
         $podcast = $this->createMock(Podcast::class);
         $podcast->method('getId')->willReturn(42);
@@ -98,7 +97,7 @@ class PodcastCreatorTest extends TestCase
         $catalogCounter->method('getStoredCounts')->willReturn([]);
 
         $userRepository = $this->createMock(UserRepositoryInterface::class);
-        $userRepository->expects(static::once())->method('getAllIds')->willReturn([]);
+        $userRepository->expects(static::never())->method('getAllIds')->willReturn([]);
 
         $dic = $this->createMock(ContainerInterface::class);
         $dic->method('get')->willReturnCallback(fn(string $id): object => match ($id) {

@@ -30,6 +30,7 @@ use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\User;
 
 final readonly class UserActivityRenderer implements UserActivityRendererInterface
@@ -59,7 +60,7 @@ final readonly class UserActivityRenderer implements UserActivityRendererInterfa
 
         $user = $this->modelFactory->createUser($useractivity->user);
 
-        $link = $this->getObjectLink($useractivity);
+        $link = $this->getObjectLink($useractivity, $viewer);
         if ($link === null) {
             return '';
         }
@@ -86,7 +87,7 @@ final readonly class UserActivityRenderer implements UserActivityRendererInterfa
     /**
      * Build the link to the object the activity was recorded against, or null when it can't be displayed.
      */
-    private function getObjectLink(Useractivity $useractivity): ?string
+    private function getObjectLink(Useractivity $useractivity, User $viewer): ?string
     {
         // a follow records another user, which is not a library item and cannot go through the loader
         if ($useractivity->object_type === 'user') {
@@ -103,7 +104,7 @@ final readonly class UserActivityRenderer implements UserActivityRendererInterfa
         }
 
         $libitem = $this->libraryItemLoader->load($objectType, $useractivity->object_id);
-        if (!$libitem instanceof displayable_item) {
+        if (!$libitem instanceof displayable_item || ($libitem instanceof ShownItemInterface && !$libitem->isShownTo($viewer))) {
             return null;
         }
 

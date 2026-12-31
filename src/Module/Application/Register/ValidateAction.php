@@ -60,7 +60,13 @@ final readonly class ValidateAction implements ApplicationActionInterface
         $userValidationCode = $this->userRepository->getValidationByUsername($username);
 
         if ($validation !== '' && $validation === $userValidationCode) {
-            $this->userRepository->activateByUsername($username);
+            // an account waiting on an admin stays disabled after the email is confirmed
+            if ($this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ADMIN_ENABLE_REQUIRED)) {
+                $this->userRepository->clearValidationByUsername($username);
+            } else {
+                $this->userRepository->activateByUsername($username);
+            }
+
             $validationResult = true;
         } else {
             $validationResult = false;

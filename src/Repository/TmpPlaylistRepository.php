@@ -69,6 +69,14 @@ final readonly class TmpPlaylistRepository implements TmpPlaylistRepositoryInter
         }
     }
 
+    public function addRandomItem(int $playlistId, string $randomType, int $objectId): void
+    {
+        $this->connection->query(
+            "INSERT INTO `tmp_playlist_data` (`object_id`, `tmp_playlist`, `object_type`, `random_type`) VALUES (?, ?, 'random', ?)",
+            [$objectId, $playlistId, $randomType]
+        );
+    }
+
     public function collectGarbage(): void
     {
         $statements = [
@@ -84,7 +92,7 @@ final readonly class TmpPlaylistRepository implements TmpPlaylistRepositoryInter
             try {
                 $this->connection->query($sql);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error: ' . $sql,
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -165,12 +173,12 @@ final readonly class TmpPlaylistRepository implements TmpPlaylistRepositoryInter
     }
 
     /**
-     * @return list<array{object_type: string, id: int, object_id: int}>
+     * @return list<array{object_type: string, id: int, object_id: int, random_type: ?string}>
      */
     public function getItems(int $playlistId, int $limit = 0): array
     {
         // filtering on `tmp_playlist` gets the order from the primary key InnoDB carries in every secondary index
-        $sql = 'SELECT `tmp_playlist_data`.`object_type`, `tmp_playlist_data`.`id`, `tmp_playlist_data`.`object_id` FROM `tmp_playlist_data` WHERE `tmp_playlist_data`.`tmp_playlist` = ? ORDER BY `id`';
+        $sql = 'SELECT `tmp_playlist_data`.`object_type`, `tmp_playlist_data`.`id`, `tmp_playlist_data`.`object_id`, `tmp_playlist_data`.`random_type` FROM `tmp_playlist_data` WHERE `tmp_playlist_data`.`tmp_playlist` = ? ORDER BY `id`';
         if ($limit > 0) {
             $sql .= ' LIMIT ' . $limit;
         }
@@ -183,6 +191,7 @@ final readonly class TmpPlaylistRepository implements TmpPlaylistRepositoryInter
                 'object_type' => (string) $row['object_type'],
                 'id' => (int) $row['id'],
                 'object_id' => (int) $row['object_id'],
+                'random_type' => ($row['random_type'] === null) ? null : (string) $row['random_type'],
             ];
         }
 
@@ -267,7 +276,7 @@ final readonly class TmpPlaylistRepository implements TmpPlaylistRepositoryInter
      * Order comes from a row's own primary key, so putting a queue's items in a given order means deleting
      * every row and reinserting them in that order, one INSERT per 500-item chunk.
      *
-     * @param list<array{object_type: string, id: int, object_id: int}> $items
+     * @param list<array{object_type: string, id: int, object_id: int, random_type: ?string}> $items
      */
     private function replaceItemsInOrder(int $playlistId, array $items): void
     {
@@ -279,11 +288,12 @@ final readonly class TmpPlaylistRepository implements TmpPlaylistRepositoryInter
                 $params[] = $item['object_id'];
                 $params[] = $playlistId;
                 $params[] = $item['object_type'];
+                $params[] = $item['random_type'];
             }
 
             $this->connection->query(
-                'INSERT INTO `tmp_playlist_data` (`object_id`, `tmp_playlist`, `object_type`) VALUES '
-                . implode(', ', array_fill(0, count($chunk), '(?, ?, ?)')),
+                'INSERT INTO `tmp_playlist_data` (`object_id`, `tmp_playlist`, `object_type`, `random_type`) VALUES '
+                . implode(', ', array_fill(0, count($chunk), '(?, ?, ?, ?)')),
                 $params
             );
         }

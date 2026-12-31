@@ -28,6 +28,7 @@ namespace Ampache\Module\Wanted;
 use Ampache\MockeryTestCase;
 use Mockery;
 use Mockery\MockInterface;
+use MusicBrainz\Entities\Artist;
 use MusicBrainz\Filters\ArtistFilter;
 use MusicBrainz\MusicBrainz;
 use Override;
@@ -40,8 +41,8 @@ class MissingArtistFinderTest extends MockeryTestCase
     public function testFindReturnsFinds(): void
     {
         $artistName    = 'some-artist-name';
-        $musicBrainzId = 'some-mbid';
-        $name          = 'some-name';
+        $musicBrainzId = '0ac6ba2d-3e5d-4e2b-a2b8-6b6fd0c0b5c6';
+        $name          = 'Ghost';
 
         $this->musicBrainz->shouldReceive('setFilterByString')
             ->with('artist', ['artist' => $artistName])
@@ -55,10 +56,16 @@ class MissingArtistFinderTest extends MockeryTestCase
         $this->musicBrainz->shouldReceive('search')
             ->with(Mockery::type(ArtistFilter::class))
             ->once()
-            ->andReturn([(object) ['id' => $musicBrainzId, 'name' => $name]]);
+            ->andReturn([
+                new Artist(['id' => $musicBrainzId, 'name' => $name, 'disambiguation' => 'Swedish metal band'], $this->musicBrainz),
+                new Artist(['id' => '1ac6ba2d-3e5d-4e2b-a2b8-6b6fd0c0b5c6', 'name' => $name], $this->musicBrainz),
+            ]);
 
         $this->assertSame(
-            [['mbid' => $musicBrainzId, 'name' => $name]],
+            [
+                ['mbid' => $musicBrainzId, 'name' => $name, 'disambiguation' => 'Swedish metal band'],
+                ['mbid' => '1ac6ba2d-3e5d-4e2b-a2b8-6b6fd0c0b5c6', 'name' => $name, 'disambiguation' => ''],
+            ],
             $this->subject->find($artistName)
         );
     }

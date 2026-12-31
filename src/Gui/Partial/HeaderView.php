@@ -42,6 +42,7 @@ use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\VisibleItemInterface;
 use Ampache\Repository\PrivateMessageRepositoryInterface;
@@ -375,7 +376,10 @@ final class HeaderView extends AbstractView
                 $item = $this->libraryItemLoader->load(LibraryItemEnum::from($type), $object_id);
                 // an item you cannot see must not name itself in the tab title either, only the site: that
                 // covers a private list and, since they are refused the same way, a withdrawn release
-                if ($item instanceof VisibleItemInterface && !$item->isVisible($this->currentUser)) {
+                if (
+                    ($item instanceof VisibleItemInterface && !$item->isVisible($this->currentUser))
+                    || ($item instanceof ShownItemInterface && !$item->isShownTo($this->currentUser))
+                ) {
                     continue;
                 }
 

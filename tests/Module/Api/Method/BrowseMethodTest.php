@@ -71,6 +71,17 @@ class BrowseMethodTest extends MockeryTestCase
     }
 
     /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function emptyBrowseFilterProvider(): array
+    {
+        return [
+            'api6' => [6, true],
+            'api8' => [8, false],
+        ];
+    }
+
+    /**
      * Every type the browse resolves through a parent object, so none of them addresses a catalog itself
      *
      * @return array<string, array{0: string}>
@@ -195,6 +206,40 @@ class BrowseMethodTest extends MockeryTestCase
             $user,
             $apiVersion
         );
+    }
+
+    #[DataProvider(methodName: 'emptyBrowseFilterProvider')]
+    public function testHandleTreatsEmptyFilterAsMissingBelowApi8(int $apiVersion, bool $missing): void
+    {
+        $browse   = $this->mock(Browse::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+        $response = $this->mock(ResponseInterface::class);
+
+        $this->browseFactory->shouldReceive('create')->with(null, false)->andReturn($browse);
+        $browse->shouldReceive('set_user_id');
+
+        if ($missing) {
+            $this->expectException(RequestParamMissingException::class);
+            $this->expectExceptionMessage('Bad Request: filter');
+        } else {
+            $output->shouldReceive('error')
+                ->with(8, ErrorCodeEnum::BAD_REQUEST, 'Bad Request: album', 'browse', 'type')
+                ->once()
+                ->andReturn('type-error');
+            $response->shouldReceive('getBody')->andReturn($stream);
+            $stream->shouldReceive('write')->with('type-error')->once();
+        }
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['type' => 'album', 'filter' => '', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(User::class),
+            $apiVersion
+        );
+        $this->addToAssertionCount(1);
     }
 
     #[Override]

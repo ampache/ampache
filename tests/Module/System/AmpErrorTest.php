@@ -30,6 +30,20 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 class AmpErrorTest extends MockeryTestCase
 {
+    #[RunInSeparateProcess]
+    public function testDisplayEscapesTheMessageAndKeepsTheBreaksBetweenMessages(): void
+    {
+        $_SESSION = [];
+
+        AmpError::add('file', '<img src=x onerror=alert(1)>.mp3');
+        AmpError::add('file', 'second');
+
+        $this->assertSame(
+            "<p class=\"alert alert-danger\">&lt;img src=x onerror=alert(1)&gt;.mp3<br />\nsecond</p>",
+            AmpError::display('file')
+        );
+    }
+
     /**
      * The client renders this SSE message with jQuery .text(), which never decodes entities, so a message a
      * caller already ran through scrub_out() for the html display() sink must be decoded back to plain text here.

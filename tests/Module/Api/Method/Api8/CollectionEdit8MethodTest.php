@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Method\Api8;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\Collection;
@@ -82,6 +83,36 @@ class CollectionEdit8MethodTest extends MockeryTestCase
                 $user,
                 8
             )
+        );
+    }
+
+    /**
+     * A member that does not exist fails the request before any earlier pair in it is applied.
+     */
+    public function testHandleRefusesAMemberThatDoesNotExistBeforeReplacingAnyTrack(): void
+    {
+        $user       = $this->mock(User::class);
+        $collection = $this->mock(Collection::class);
+
+        $this->collectionRepository->shouldReceive('findById')->with(5)->andReturn($collection);
+        $collection->shouldReceive('isVisible')->with($user)->andReturn(true);
+        $collection->shouldReceive('has_collaborate')->with($user)->andReturn(true);
+        $collection->shouldReceive('has_access')->with($user)->andReturn(true);
+
+        $this->collectionRepository->shouldReceive('objectExists')->with('song', 1)->andReturnTrue();
+        $this->collectionRepository->shouldReceive('objectExists')->with('song', 999)->andReturnFalse();
+        $collection->shouldNotReceive('set_by_track_number');
+        $collection->shouldNotReceive('regenerate_track_numbers');
+
+        $this->expectException(ResultEmptyException::class);
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $this->mock(ResponseInterface::class),
+            $this->mock(ApiOutputInterface::class),
+            ['filter' => '5', 'items' => 'song:1,song:999', 'tracks' => '1,2', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $user,
+            8
         );
     }
 

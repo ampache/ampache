@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Add a maintained `last_played` column to every table that carries a play counter
@@ -51,6 +52,18 @@ final class Migration800029 extends AbstractMigration
     ];
 
     protected array $changelog = ['Add a maintained `last_played` column to the tables carrying a play counter'];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800029) {
+            return;
+        }
+
+        foreach (self::PLAY_TABLES as $table) {
+            yield 'column ' . $table . '.last_played' => sprintf('ALTER TABLE `%s` ADD COLUMN `last_played` int(11) UNSIGNED DEFAULT NULL;', $table);
+            yield 'index ' . $table . '.' . $table . '_last_played_IDX' => sprintf('ALTER TABLE `%1$s` ADD KEY `%1$s_last_played_IDX` (`last_played`);', $table);
+        }
+    }
 
     public function migrate(): void
     {

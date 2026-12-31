@@ -222,7 +222,8 @@ $(function() {
     // Legacy hash bookmarks (/index.php#browse.php?action=album) still resolve, and upgrade
     // themselves to the real url. Same single extra fetch these bookmarks have always cost.
     var legacy = window.location.hash.substring(1);
-    if (legacy && legacy.indexOf(".php") > -1) {
+    // only a ui page is upgraded: the fragment is anyone's to write, and api or media urls must not be loaded into the document
+    if (legacy && /^(admin\/)?[a-z_]+\.php(\?|$)/i.test(legacy)) {
         var legacyTarget = ampacheUrl(jsWebPath + "/" + legacy);
         if (legacyTarget) {
             history.replaceState(null, "", legacyTarget.href);
@@ -331,16 +332,43 @@ export function ajaxState(url, input) {
      });
 } // ajaxState
 
+// syncRowState
+// A swapped fragment may carry data-row-enabled (0 or 1) and data-row-label, which the row around it follows.
+function syncRowState() {
+    var $row     = $(this).closest("tr");
+    var disabled = $(this).attr("data-row-enabled") === "0";
+    var label    = $(this).attr("data-row-label") || "";
+
+    $row.toggleClass("withdrawn", disabled);
+    if (disabled) {
+        $row.attr({ "title": label, "data-withdrawn": label });
+    } else {
+        $row.removeAttr("title").removeAttr("data-withdrawn");
+    }
+} // syncRowState
+
+// markNowPlaying
+// Highlights the rows of the song the web player is on, in song lists as well as playlists and collections.
+export function markNowPlaying() {
+    $("tr.now-playing").removeClass("now-playing");
+    if (window.AmpacheNowPlayingSong) {
+        var songId = window.AmpacheNowPlayingSong;
+        $("tr#song_" + songId + ", tr[data-object-type='song'][data-object-id='" + songId + "']").addClass("now-playing");
+    }
+} // markNowPlaying
+
 // processContents
 // Iterate over a response and do any updates we received.
 export function processContents(data) {
     $(data).find("content").each(function () {
         // use id attribute selector as workaround for multiple identical IDs (e.g. rating)
         $("[id=" + $(this).attr("div")).html($(this).text());
+        $("[id=" + $(this).attr("div")).find("[data-row-enabled]").each(syncRowState);
     });
     // One response, several target elements, but only the first fragment to use an icon carries its
     // definition -- park them all somewhere no later update can delete.
     hoistMaterialSymbols();
+    markNowPlaying();
 } // processContents
 
 /* global jsWebPath */
@@ -387,6 +415,7 @@ export function loadContentData(data, status, jqXHR)
     });
     initTabs();
     scrollToHash();
+    markNowPlaying();
 }
 
 // The browser scrolls to a fragment on a real navigation, but an ajax swap replaces the content after
@@ -415,6 +444,11 @@ export function loadContentPage(url)
         .find("#guts")
         .fadeOut(200, function() {
             $.get(url, function (data, status, jqXHR) {
+                // a response that is not a page is never parsed as one
+                if ((jqXHR.getResponseHeader("Content-Type") || "").indexOf("text/html") !== 0) {
+                    window.location.href = url;
+                    return;
+                }
                 loadContentData(data, status, jqXHR);
             }, "html");
         });
@@ -446,10 +480,10 @@ export function sse_worker(url) {
             }
         };
         sseSource.onopen = function() {
-            displayNotification("Connected through Server-Sent Events, processing...", 5000);
+            displayNotification(jsSseConnected, 5000);
         };
         sseSource.onerror = function() {
-            displayNotification("Server-Sent Events connection error. Re-connection...", 5000);
+            displayNotification(jsSseError, 5000);
         };
     } else {
         // Server-Sent Events not supported, call the update in ajax and the output result
@@ -467,5 +501,5 @@ export function stop_sse_worker() {
 }
 
 export function display_sse_error(error) {
-    displayNotification("ERROR: " + error, 10000);
+    displayNotification(jsErrorTitle + ": " + error, 10000);
 }

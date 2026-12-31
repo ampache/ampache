@@ -26,10 +26,13 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api8;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
+use Ampache\Module\Api\Method\Exception\AccessDeniedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
+use Ampache\Module\Api\Method\ObjectTypeGate;
 use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\Query\Random;
 use Ampache\Repository\Model\ModelFactoryInterface;
@@ -46,6 +49,7 @@ final class Random8Method implements MethodInterface
     public const string ACTION = 'random';
 
     public function __construct(
+        private ConfigContainerInterface $configContainer,
         private ModelFactoryInterface $modelFactory,
         private PodcastEpisodeRepositoryInterface $podcastEpisodeRepository,
         private VideoRepositoryInterface $videoRepository,
@@ -64,7 +68,7 @@ final class Random8Method implements MethodInterface
      *      favorite: 1 (or omitted) = flagged, 0 = not flagged
      *      rating:   1-5 = that many stars or more, 0 = unrated, omitted = any rated song
      * filter = (string) $object_id of the album, artist, playlist, search or podcast to pick from //optional
-     * bitrate = (integer) max bitrate for transcoding in bytes (e.g 192000=192Kb) //optional SONG ONLY
+     * bitrate = (integer) max bitrate for transcoding in bits per second (e.g. 192000 = 192 kbps) //optional SONG ONLY
      * format = (string) 'mp3', 'ogg', etc use 'raw' to skip transcoding //optional SONG ONLY
      * offset = (integer) time offset in seconds //optional
      * stats = (integer) 0,1, if false disable stat recording when playing the object (default: 1) //optional
@@ -94,6 +98,11 @@ final class Random8Method implements MethodInterface
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'type')
             );
+        }
+
+        $gate = ObjectTypeGate::check($this->configContainer, $object_type);
+        if ($gate !== null) {
+            throw new AccessDeniedException($gate);
         }
 
         $object_id = $input['filter'] ?? null;

@@ -43,6 +43,9 @@ Ui::show_box_top(T_('Missing Artists'), 'info-box'); ?>
         <tr id="wartist_<?php echo $this->e($artist['mbid']); ?>">
             <td class="cel_artist">
                 <a href="<?php echo $this->e($this->getArtistUrl($artist['mbid'])); ?>"><?php echo $this->e($artist['name']); ?></a>
+                <?php if ($artist['disambiguation'] !== '') {
+                    echo $this->e('(' . $artist['disambiguation'] . ')');
+                } ?>
             </td>
         </tr>
         <?php } ?>

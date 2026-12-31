@@ -27,6 +27,7 @@ namespace Ampache\Module\Application\Playlist;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Module\Application\ApplicationActionInterface;
+use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -45,6 +46,10 @@ final readonly class RefreshPlaylistAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $userId     = $request->getQueryParams()['user_id'] ?? null;
         $playlistId = $request->getQueryParams()['playlist_id'] ?? null;
         $searchId   = $request->getQueryParams()['search_id'] ?? null;

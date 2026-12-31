@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -92,7 +93,7 @@ final class BookmarkEditMethod implements MethodInterface
         int $apiVersion,
     ): ResponseInterface {
         foreach (['filter', 'type', 'position'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
@@ -100,7 +101,7 @@ final class BookmarkEditMethod implements MethodInterface
         }
 
         $objectId = (int) $input['filter'];
-        $type     = (string) $input['type'];
+        $type     = strtolower((string) $input['type']);
         $position = (int) filter_var($input['position'], FILTER_SANITIZE_NUMBER_INT);
         $comment  = (isset($input['client'])) ? scrub_in((string) $input['client']) : null;
         $time     = (isset($input['date'])) ? (int) $input['date'] : time();

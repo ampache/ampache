@@ -123,6 +123,14 @@ final readonly class UpdateInfoRepository implements UpdateInfoRepositoryInterfa
     }
 
     /**
+     * Deletes one stored value by its key
+     */
+    public function removeByKey(string $key): void
+    {
+        $this->connection->query('DELETE FROM `update_info` WHERE `key` = ?', [$key]);
+    }
+
+    /**
      * Drops the stored version of one plugin, which is what marks it uninstalled
      */
     public function removePluginVersion(string $pluginName): void
@@ -130,6 +138,19 @@ final readonly class UpdateInfoRepository implements UpdateInfoRepositoryInterfa
         $this->connection->query(
             'DELETE FROM `update_info` WHERE `key` = ?',
             ['Plugin_' . $pluginName]
+        );
+    }
+
+    public function removeUnknownPluginVersions(array $pluginNames): void
+    {
+        // an empty list would match every plugin, so it is refused rather than wiping the installed versions
+        if ($pluginNames === []) {
+            return;
+        }
+
+        $this->connection->query(
+            "DELETE FROM `update_info` WHERE `key` LIKE 'Plugin\\_%' AND `key` NOT IN (" . implode(', ', array_fill(0, count($pluginNames), '?')) . ')',
+            array_map(static fn(string $name): string => 'Plugin_' . $name, $pluginNames)
         );
     }
 

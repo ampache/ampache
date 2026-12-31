@@ -20,7 +20,10 @@
             "rating": null,
             "averagerating": null,
             "catalog": "7",
-            "podcast_episode": []
+            "podcast_episode": [],
+            "episodecount": 0,
+            "playcount": 0,
+            "skipcount": 0
         },
         {
             "id": "64",
@@ -40,7 +43,10 @@
             "rating": null,
             "averagerating": null,
             "catalog": "7",
-            "podcast_episode": []
+            "podcast_episode": [],
+            "episodecount": 0,
+            "playcount": 0,
+            "skipcount": 0
         }
     ]
 }

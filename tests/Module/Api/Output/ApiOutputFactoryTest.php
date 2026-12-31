@@ -36,6 +36,7 @@ use Ampache\Module\Api\Xml5_Data;
 use Ampache\Module\Api\Xml6_Data;
 use Ampache\Module\Api\Xml8_Data;
 use Ampache\Repository\AlbumRepositoryInterface;
+use Ampache\Repository\ApiChildRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
 use Ampache\Repository\LabelRepositoryInterface;
 use Ampache\Repository\LicenseRepositoryInterface;
@@ -43,10 +44,24 @@ use Ampache\Repository\PlaylistFolderRepositoryInterface;
 use Ampache\Repository\PodcastRepositoryInterface;
 use Ampache\Repository\SongRepositoryInterface;
 use Override;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 class ApiOutputFactoryTest extends MockeryTestCase
 {
     private ApiOutputFactory $subject;
+
+    /**
+     * @return array<string, array{0: int, 1: ?int}>
+     */
+    public static function errorVersionProvider(): array
+    {
+        return [
+            'api8 reports the code' => [8, 4704],
+            'api6 stays a 200' => [6, null],
+            'api5 stays a 200' => [5, null],
+        ];
+    }
 
     public function testCreateJsonOutputReturnsInstance(): void
     {
@@ -62,6 +77,19 @@ class ApiOutputFactoryTest extends MockeryTestCase
             XmlOutput::class,
             $this->subject->createXmlOutput()
         );
+    }
+
+    #[DataProvider('errorVersionProvider')]
+    #[RunInSeparateProcess]
+    public function testOutputsRememberOnlyAnApi8Error(int $apiVersion, ?int $expected): void
+    {
+        foreach ([$this->subject->createJsonOutput(), $this->subject->createXmlOutput()] as $output) {
+            static::assertNull($output->getErrorCode());
+
+            $output->error($apiVersion, 4704, 'Not Found', 'song', 'filter');
+
+            static::assertSame($expected, $output->getErrorCode());
+        }
     }
 
     #[Override]
@@ -117,6 +145,7 @@ class ApiOutputFactoryTest extends MockeryTestCase
             $this->mock(LicenseRepositoryInterface::class),
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         ];
     }
 
@@ -148,6 +177,7 @@ class ApiOutputFactoryTest extends MockeryTestCase
             $this->mock(PlaylistFolderRepositoryInterface::class),
             $this->mock(PodcastRepositoryInterface::class),
             $this->mock(SongRepositoryInterface::class),
+            $this->mock(ApiChildRepositoryInterface::class),
         ];
     }
 }

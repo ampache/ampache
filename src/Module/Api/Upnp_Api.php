@@ -203,7 +203,7 @@ final class Upnp_Api
             }
             $useRes     = false;
             $ndRes      = $xmlDoc->createElement('res');
-            $ndRes_text = $xmlDoc->createTextNode($item['res']);
+            $ndRes_text = $xmlDoc->createTextNode((string) ($item['res'] ?? ''));
             $ndRes->appendChild($ndRes_text);
 
             /**
@@ -216,67 +216,67 @@ final class Upnp_Api
                 // Handle attributes. Better solution?
                 switch ($key) {
                     case 'id':
-                        $ndItem->setAttribute('id', $value);
+                        $ndItem->setAttribute('id', (string) $value);
                         break;
                     case 'parentID':
-                        $ndItem->setAttribute('parentID', $value);
+                        $ndItem->setAttribute('parentID', (string) $value);
                         break;
                     case 'childCount':
-                        $ndItem->setAttribute('childCount', $value);
+                        $ndItem->setAttribute('childCount', (string) $value);
                         break;
                     case 'restricted':
-                        $ndItem->setAttribute('restricted', $value);
+                        $ndItem->setAttribute('restricted', (string) $value);
                         break;
                     case 'searchable':
-                        $ndItem->setAttribute('searchable', $value);
+                        $ndItem->setAttribute('searchable', (string) $value);
                         break;
                     case 'res':
                         break;
                     case 'duration':
                         if (self::isinFilter($filterValue, true, $key)) {
-                            $ndRes->setAttribute('duration', $value);
+                            $ndRes->setAttribute('duration', (string) $value);
                             $useRes = true;
                         }
                         break;
                     case 'size':
                         if (self::isinFilter($filterValue, true, $key)) {
-                            $ndRes->setAttribute('size', $value);
+                            $ndRes->setAttribute('size', (string) $value);
                             $useRes = true;
                         }
                         break;
                     case 'bitrate':
                         if (self::isinFilter($filterValue, true, $key)) {
-                            $ndRes->setAttribute('bitrate', $value);
+                            $ndRes->setAttribute('bitrate', (string) $value);
                             $useRes = true;
                         }
                         break;
                     case 'protocolInfo':
                         if (self::isinFilter($filterValue, true, $key)) {
-                            $ndRes->setAttribute('protocolInfo', $value);
+                            $ndRes->setAttribute('protocolInfo', (string) $value);
                             $useRes = true;
                         }
                         break;
                     case 'resolution':
                         if (self::isinFilter($filterValue, true, $key)) {
-                            $ndRes->setAttribute('resolution', $value);
+                            $ndRes->setAttribute('resolution', (string) $value);
                             $useRes = true;
                         }
                         break;
                     case 'colorDepth':
                         if (self::isinFilter($filterValue, true, $key)) {
-                            $ndRes->setAttribute('colorDepth', $value);
+                            $ndRes->setAttribute('colorDepth', (string) $value);
                             $useRes = true;
                         }
                         break;
                     case 'sampleFrequency':
                         if (self::isinFilter($filterValue, true, $key)) {
-                            $ndRes->setAttribute('sampleFrequency', $value);
+                            $ndRes->setAttribute('sampleFrequency', (string) $value);
                             $useRes = true;
                         }
                         break;
                     case 'nrAudioChannels':
                         if (self::isinFilter($filterValue, true, $key)) {
-                            $ndRes->setAttribute('nrAudioChannels', $value);
+                            $ndRes->setAttribute('nrAudioChannels', (string) $value);
                             $useRes = true;
                         }
                         break;
@@ -285,8 +285,8 @@ final class Upnp_Api
                             $ndTag = $xmlDoc->createElement($key);
                             $ndItem->appendChild($ndTag);
                             // check if string is already utf-8 encoded
-                            $xvalue     = str_replace("&", "&amp;", $value);
-                            $ndTag_text = $xmlDoc->createTextNode((mb_detect_encoding($xvalue, 'auto') == 'UTF-8') ? $xvalue : utf8_encode($xvalue));
+                            $xvalue     = str_replace("&", "&amp;", (string) $value);
+                            $ndTag_text = $xmlDoc->createTextNode((mb_detect_encoding($xvalue, 'auto') == 'UTF-8') ? $xvalue : mb_convert_encoding($xvalue, 'UTF-8', 'ISO-8859-1'));
                             $ndTag->appendChild($ndTag_text);
                         }
                 }
@@ -544,7 +544,7 @@ final class Upnp_Api
         $reader = new XMLReader();
         $result = $reader->XML($prmRequest);
         if (!$result) {
-            debug_event(self::class, 'XML reader class setup failed', 5);
+            debug_event(self::class, 'XML reader class setup failed', 2);
         }
 
         while ($reader->read()) {
@@ -720,7 +720,7 @@ final class Upnp_Api
             array_shift($pathreq);
         }
 
-        switch ($pathreq[0]) {
+        switch ($pathreq[0] ?? '') {
             case 'videos':
                 // Get videos list
                 if (count($pathreq) == 1) {
@@ -758,7 +758,7 @@ final class Upnp_Api
         }
 
         $meta = null;
-        switch ($pathreq[0]) {
+        switch ($pathreq[0] ?? '') {
             case 'clips':
                 switch (count($pathreq)) {
                     case 1:
@@ -1322,14 +1322,14 @@ final class Upnp_Api
 
         $parent    = 'amp://music' . $prmPath;
         $pathreq   = explode('/', $prmPath);
-        $pathcount = count($pathreq);
         if ($pathreq[0] == '') {
             array_shift($pathreq);
         }
-        debug_event(self::class, 'MusicChilds4: [' . $pathreq[0] . ']', 5);
+        $pathcount = count($pathreq);
+        debug_event(self::class, 'MusicChilds4: [' . ($pathreq[0] ?? '') . ']', 5);
         $counts = Catalog::get_server_counts(0);
 
-        switch ($pathreq[0]) {
+        switch ($pathreq[0] ?? '') {
             case 'artists':
                 switch ($pathcount) {
                     case 1: // Get artists list
@@ -1541,7 +1541,7 @@ final class Upnp_Api
         $meta   = null;
         $counts = Catalog::get_server_counts(0);
 
-        switch ($pathreq[0]) {
+        switch ($pathreq[0] ?? '') {
             case 'artists':
                 switch (count($pathreq)) {
                     case 1:

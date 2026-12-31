@@ -60,6 +60,14 @@ final class AdminUpdateConfigFileCommand extends Command
             );
         }
 
+        // an upgrade replaces the .dist files but never the installed copies, so their new rules go unnoticed
+        if ($this->installationHelper->getOutdatedHtaccessFiles($this->configContainer->getWebPath()) !== []) {
+            $interactor->warn(
+                "\n" . T_('Some .htaccess files are out of date, run admin:checkHtaccess to list them'),
+                true
+            );
+        }
+
         if ($dryRun) {
             $interactor->info(
                 "\n" . T_('Running in Test Mode. Use -e|--execute to update'),

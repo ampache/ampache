@@ -76,7 +76,7 @@ final readonly class BrowseAjaxHandler implements AjaxHandlerInterface
 
         // hide some of the useless columns in a browse
         if (array_key_exists('hide', $_REQUEST)) {
-            $argument = ['hide' => explode(',', scrub_in((string) $_REQUEST['hide']))];
+            $argument = ['hide' => explode(',', str_replace(['\'', '"', '\\'], '', scrub_in((string) $_REQUEST['hide'])))];
         }
 
         // the filter box builds its own browse links, so it needs the argument this browse was rendered with
@@ -237,11 +237,6 @@ final readonly class BrowseAjaxHandler implements AjaxHandlerInterface
                 $browse->show_objects(null, $argument, true);
                 $results[$browse->get_content_div()] = ob_get_clean();
                 break;
-            case 'show_art':
-                ob_start();
-                $browse->show_objects(null, $argument, true);
-                $results[$browse->get_content_div()] = ob_get_clean();
-                break;
             case 'get_filters':
                 // the box shows a catalog picker, and picking one narrows the browse from here on
                 $selectedCatalogId = (int) ($_SESSION['catalog'] ?? 0);
@@ -295,6 +290,11 @@ final readonly class BrowseAjaxHandler implements AjaxHandlerInterface
 
                         $value = ($value == 'true');
                         $browse->set_grid_view($value);
+                        break;
+                    case 'count_all':
+                        $browse->set_filter('count_all', ($value == 'true') ? 1 : 0);
+                        $browse->set_start(0);
+                        $filter = true;
                         break;
                     case 'use_select':
                         $browse->set_use_select($value == 'true');

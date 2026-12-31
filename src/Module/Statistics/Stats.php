@@ -26,11 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Statistics;
 
 use Ampache\Config\AmpConfig;
-use Ampache\Module\Authorization\Access;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
-use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\LegacyLogger;
@@ -61,6 +57,7 @@ use RuntimeException;
  */
 final class Stats
 {
+    public const int CONSOLIDATE_BATCH_SIZE = 250000;
     /**
      * Tables carrying a `weight` column; playing, rating and flagging bump it, other types must not be handed to it.
      */
@@ -78,22 +75,6 @@ final class Stats
      * Stats::restore() rebuilds them from the archived media rows.
      */
     private const array DERIVED_TYPES = ['album', 'album_disk', 'artist', 'podcast'];
-
-    /**
-     * The table carrying an indexed `last_played`, keyed by the type asked for
-     *
-     * @var array<string, string>
-     */
-    private const array LAST_PLAYED_TABLES = [
-        'album' => 'album',
-        'album_artist' => 'artist',
-        'album_disk' => 'album_disk',
-        'artist' => 'artist',
-        'podcast_episode' => 'podcast_episode',
-        'song' => 'song',
-        'song_artist' => 'artist',
-        'video' => 'video',
-    ];
 
     /** @var array<string, ?string> Memoized lookups for the current request, keyed by coordinate pair */
     private static array $place_name_cache = [];
@@ -123,7 +104,7 @@ final class Stats
      * consolidate
      *
      * Consolidate play history older than $older_than days into `object_count_summary` and delete the detail rows,
-     * inside a transaction.
+     * in batches of `$batch_size` rows, each in its own transaction.
      *
      * Stored counters stay exact: the rebuild queries (Album/Artist::update_table_counts,
      * Video::update_video_counts, Stats::clear) combine both tables, all-time readers (Stats::get_object_count,
@@ -139,7 +120,7 @@ final class Stats
      *
      * @return array{rows: int, groups: int, executed: bool}
      */
-    public static function consolidate(int $older_than, ?string $count_type = null, bool $dry_run = true): array
+    public static function consolidate(int $older_than, ?string $count_type = null, bool $dry_run = true, int $batch_size = self::CONSOLIDATE_BATCH_SIZE): array
     {
         $threshold = time() - ($older_than * 86400);
         $where     = "`date` < ? AND `count_type` IS NOT NULL";
@@ -158,28 +139,40 @@ final class Stats
             return ['rows' => $rows, 'groups' => $groups, 'executed' => false];
         }
 
-        // archive, aggregate then purge inside a transaction so an interruption cannot double count rows on the
-        // next run. VALUES() is deprecated on MySQL 8 but its replacement isn't in MariaDB (as in Playlist::update_map)
-        $dbh            = Dba::dbh();
-        $in_transaction = ($dbh instanceof PDO && $dbh->beginTransaction());
-        $archive        = Dba::write("INSERT INTO `object_count_archive` (`object_type`, `object_id`, `date`, `user`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `count_type`) SELECT `object_type`, `object_id`, `date`, `user`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `count_type` FROM `object_count` WHERE " . $where . " AND `object_type` NOT IN (" . self::_derivedTypeList() . ");", $params);
-        $insert         = ($archive instanceof PDOStatement)
-            ? Dba::write("INSERT INTO `object_count_summary` (`object_type`, `object_id`, `user`, `count_type`, `count`, `date_from`, `date_to`) SELECT `object_type`, `object_id`, `user`, `count_type`, COUNT(*), MIN(`date`), MAX(`date`) FROM `object_count` WHERE " . $where . " GROUP BY `object_type`, `object_id`, `user`, `count_type` ON DUPLICATE KEY UPDATE `count` = `object_count_summary`.`count` + VALUES(`count`), `date_from` = LEAST(`object_count_summary`.`date_from`, VALUES(`date_from`)), `date_to` = GREATEST(`object_count_summary`.`date_to`, VALUES(`date_to`));", $params)
-            : null;
-        $delete = ($insert instanceof PDOStatement)
-            ? Dba::write("DELETE FROM `object_count` WHERE " . $where . ";", $params)
-            : null;
-        if (!$archive instanceof PDOStatement || !$insert instanceof PDOStatement || !$delete instanceof PDOStatement) {
-            if ($in_transaction && $dbh->inTransaction()) {
-                $dbh->rollBack();
+        // each batch is archived, aggregated and purged in its own transaction, so an interruption leaves whole batches done
+        // VALUES() is deprecated on MySQL 8 but its replacement isn't in MariaDB (as in Playlist::update_map)
+        $dbh = Dba::dbh();
+        do {
+            $batch_where  = $where;
+            $batch_params = $params;
+            $edge         = Dba::fetch_row(Dba::read("SELECT `date` FROM `object_count` WHERE " . $where . " ORDER BY `date` LIMIT 1 OFFSET " . (max(1, $batch_size) - 1) . ";", $params));
+            $edge         = ($edge === []) ? null : $edge;
+            if (is_array($edge)) {
+                // every row sharing the last date goes in too, so a batch is never empty
+                $batch_where .= " AND `date` <= ?";
+                $batch_params[] = (int) $edge[0];
             }
 
-            throw new RuntimeException('Stats consolidation failed and was rolled back');
-        }
+            $in_transaction = ($dbh instanceof PDO && $dbh->beginTransaction());
+            $archive        = Dba::write("INSERT INTO `object_count_archive` (`object_type`, `object_id`, `date`, `user`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `count_type`) SELECT `object_type`, `object_id`, `date`, `user`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `count_type` FROM `object_count` WHERE " . $batch_where . " AND `object_type` NOT IN (" . self::_derivedTypeList() . ");", $batch_params);
+            $insert         = ($archive instanceof PDOStatement)
+                ? Dba::write("INSERT INTO `object_count_summary` (`object_type`, `object_id`, `user`, `count_type`, `count`, `date_from`, `date_to`) SELECT `object_type`, `object_id`, `user`, `count_type`, COUNT(*), MIN(`date`), MAX(`date`) FROM `object_count` WHERE " . $batch_where . " GROUP BY `object_type`, `object_id`, `user`, `count_type` ON DUPLICATE KEY UPDATE `count` = `object_count_summary`.`count` + VALUES(`count`), `date_from` = LEAST(`object_count_summary`.`date_from`, VALUES(`date_from`)), `date_to` = GREATEST(`object_count_summary`.`date_to`, VALUES(`date_to`));", $batch_params)
+                : null;
+            $delete = ($insert instanceof PDOStatement)
+                ? Dba::write("DELETE FROM `object_count` WHERE " . $batch_where . ";", $batch_params)
+                : null;
+            if (!$archive instanceof PDOStatement || !$insert instanceof PDOStatement || !$delete instanceof PDOStatement) {
+                if ($in_transaction && $dbh->inTransaction()) {
+                    $dbh->rollBack();
+                }
 
-        if ($in_transaction && $dbh->inTransaction()) {
-            $dbh->commit();
-        }
+                throw new RuntimeException('Stats consolidation failed and was rolled back');
+            }
+
+            if ($in_transaction && $dbh->inTransaction()) {
+                $dbh->commit();
+            }
+        } while (is_array($edge));
 
         return ['rows' => $rows, 'groups' => $groups, 'executed' => true];
     }
@@ -210,7 +203,7 @@ final class Stats
             case 'song':
             case 'video':
                 $sql = ($takesAPlayBack)
-                    ? "UPDATE `$type` SET `weight` = `weight` - 1, `total_count` = CASE WHEN `total_count` > 0 THEN `total_count` - 1 ELSE `total_count` END" . $skip . " WHERE `id` = ?;"
+                    ? "UPDATE `$type` SET `weight` = GREATEST(`weight` - 1, 0), `total_count` = CASE WHEN `total_count` > 0 THEN `total_count` - 1 ELSE `total_count` END" . $skip . " WHERE `id` = ?;"
                     : "UPDATE `$type` SET `total_count` = `total_count` + 1, `weight` = `weight` + 1" . $played . " WHERE `id` = ?;";
                 Dba::write($sql, [$object_id]);
                 // update the folder the object lives in AND every ancestor folder
@@ -229,7 +222,7 @@ final class Stats
             case 'artist':
             case 'podcast':
                 $sql = ($takesAPlayBack)
-                    ? sprintf('UPDATE `%s` SET `weight` = `weight` - 1, `total_count` = CASE WHEN `total_count` > 0 THEN `total_count` - 1 ELSE `total_count` END%s WHERE `id` = ?;', $type, $skip)
+                    ? sprintf('UPDATE `%s` SET `weight` = GREATEST(`weight` - 1, 0), `total_count` = CASE WHEN `total_count` > 0 THEN `total_count` - 1 ELSE `total_count` END%s WHERE `id` = ?;', $type, $skip)
                     : sprintf('UPDATE `%s` SET `total_count` = `total_count` + 1, `weight` = `weight` + 1%s WHERE `id` = ?;', $type, $played);
                 Dba::write($sql, [$object_id]);
                 break;
@@ -262,7 +255,7 @@ final class Stats
                 };
 
                 if ($mode !== null) {
-                    $sql        = "SELECT `object_id`, `object_type` FROM `object_count` WHERE `object_count`.`date` = ? AND `object_count`.`user` = ? AND `object_count`.`agent` = ? AND `object_count`.`count_type` = ?";
+                    $sql        = "SELECT `object_id`, `object_type` FROM `object_count` WHERE `object_count`.`date` = ? AND `object_count`.`user` = ? AND `object_count`.`agent` <=> ? AND `object_count`.`count_type` = ?";
                     $db_results = Dba::read($sql, $params);
                     while ($row = Dba::fetch_assoc($db_results)) {
                         // reduce the counts for these objects too
@@ -273,7 +266,7 @@ final class Stats
                 }
 
                 // delete the row and all related activities
-                $sql = "DELETE FROM `object_count` WHERE `object_count`.`date` = ? AND `object_count`.`user` = ? AND `object_count`.`agent` = ? AND `object_count`.`count_type` = ?";
+                $sql = "DELETE FROM `object_count` WHERE `object_count`.`date` = ? AND `object_count`.`user` = ? AND `object_count`.`agent` <=> ? AND `object_count`.`count_type` = ?";
                 Dba::write($sql, $params);
             }
         }
@@ -311,7 +304,7 @@ final class Stats
      */
     public static function garbage_collection(): void
     {
-        foreach (['album', 'artist', 'song', 'playlist', 'tag', 'live_stream', 'video', 'podcast', 'podcast_episode'] as $object_type) {
+        foreach (['album', 'album_disk', 'artist', 'song', 'playlist', 'tag', 'live_stream', 'video', 'podcast', 'podcast_episode'] as $object_type) {
             Dba::write(sprintf("DELETE FROM `object_count` WHERE `object_type` = '%s' AND `object_count`.`object_id` NOT IN (SELECT `%s`.`id` FROM `%s`);", $object_type, $object_type, $object_type));
             Dba::write(sprintf("DELETE FROM `object_count_summary` WHERE `object_type` = '%s' AND `object_count_summary`.`object_id` NOT IN (SELECT `%s`.`id` FROM `%s`);", $object_type, $object_type, $object_type));
             Dba::write(sprintf("DELETE FROM `object_count_archive` WHERE `object_type` = '%s' AND `object_count_archive`.`object_id` NOT IN (SELECT `%s`.`id` FROM `%s`);", $object_type, $object_type, $object_type));
@@ -398,163 +391,6 @@ final class Stats
             'date' => $row['date'] ?? 0,
             'count_type' => $row['count_type'] ?? ''
         ];
-    }
-
-    /**
-     * get_newest
-     * This returns an array of the newest artists/albums/whatever in this Ampache instance
-     * @return int[]
-     */
-    public static function get_newest(
-        string $input_type,
-        int $count = 0,
-        int $offset = 0,
-        int $catalog_id = 0,
-        ?User $user = null,
-    ): array {
-        if ($count === 0) {
-            $count = AmpConfig::get_int('popular_threshold', 10);
-        }
-
-        if ($count === -1) {
-            $count  = 0;
-            $offset = 0;
-        }
-
-        $sql   = self::get_newest_sql($input_type, $catalog_id, $user);
-        $limit = ($offset < 1)
-            ? $count
-            : $offset . "," . $count;
-        if ($limit > 0) {
-            $sql .= 'LIMIT ' . $limit;
-        }
-
-        //debug_event(self::class, 'get_newest ' . $sql, 5);
-        $db_results = Dba::read($sql);
-        $results    = [];
-        while ($row = Dba::fetch_row($db_results)) {
-            $results[] = (int) $row[0];
-        }
-
-        return $results;
-    }
-
-    /**
-     * get_newest_sql
-     * This returns the get_newest sql
-     */
-    public static function get_newest_sql(
-        string $input_type,
-        ?int   $catalog_id = 0,
-        ?User  $user = null,
-    ): string {
-        $type = self::validate_type($input_type);
-        // all objects could be filtered
-        $catalog_filter = (AmpConfig::get('catalog_filter'));
-
-        // add playlists to mashup browsing
-        if ($type === 'playlist') {
-            return ($catalog_filter && $user instanceof User)
-                ? "SELECT `playlist`.`id`, `playlist`.`last_update` AS `real_atime` FROM `playlist` WHERE" . Catalog::get_user_filter($type, $user->getId()) . "ORDER BY `real_atime` DESC "
-                : "SELECT `playlist`.`id`, `playlist`.`last_update` AS `real_atime` FROM `playlist` ORDER BY `real_atime` DESC ";
-        }
-
-        // a collection has no catalog of its own, so it is ordered by when it was made like a playlist
-        if ($type === 'collection') {
-            return "SELECT `collection`.`id`, `collection`.`date` AS `real_atime` FROM `collection` ORDER BY `real_atime` DESC ";
-        }
-
-        $base_type      = 'song';
-        $group_by       = '';
-        $where          = [];
-        $catalog_column = null;
-        // everything else
-        if ($type === 'song') {
-            $sql            = "SELECT `song`.`id` AS `id`, `song`.`addition_time` AS `real_atime` FROM `song` ";
-            $sql_type       = "`song`.`id`";
-            $catalog_column = "`song`.`catalog`";
-        } elseif ($type === 'album') {
-            $base_type      = 'album';
-            $sql            = "SELECT `album`.`id` AS `id`, `album`.`addition_time` AS `real_atime` FROM `album` ";
-            $sql_type       = "`album`.`id`";
-            $catalog_column = "`album`.`catalog`";
-        } elseif ($type === 'album_disk') {
-            $base_type      = 'album';
-            $sql            = "SELECT `album_disk`.`id` AS `id`, `album`.`addition_time` AS `real_atime` FROM `album_disk` LEFT JOIN `album` ON `album`.`id` = `album_disk`.`album_id` ";
-            $sql_type       = "`album_disk`.`id`";
-            $catalog_column = "`album_disk`.`catalog`";
-        } elseif ($type === 'video') {
-            $base_type      = 'video';
-            $sql            = "SELECT `video`.`id` AS `id`, `video`.`addition_time` AS `real_atime` FROM `video` ";
-            $sql_type       = "`video`.`id`";
-            $catalog_column = "`video`.`catalog`";
-        } elseif ($input_type === 'artist') {
-            $base_type = 'artist';
-            $sql       = "SELECT `artist`.`id` AS `id`, `artist`.`addition_time` AS `real_atime` FROM `artist` ";
-            $sql_type  = '`artist`.`id`';
-        } elseif ($input_type === 'song_artist' || $input_type === 'album_artist') {
-            $base_type = 'artist';
-            $sql       = "SELECT `artist`.`id` AS `id`, `artist`.`addition_time` AS `real_atime` FROM `artist` ";
-            $sql_type  = '`artist`.`id`';
-            $type      = 'artist';
-            $map_type  = ($input_type === 'song_artist') ? 'song' : 'album';
-            $where[]   = "EXISTS (SELECT 1 FROM `artist_map` WHERE `artist_map`.`artist_id` = `artist`.`id` AND `artist_map`.`object_type` = '" . $map_type . "')";
-        } elseif ($type === 'podcast') {
-            $base_type      = 'podcast';
-            $sql            = "SELECT `podcast`.`id` AS `id`, `podcast`.`lastsync` AS `real_atime` FROM `podcast` ";
-            $sql_type       = "`podcast`.`id`";
-            $catalog_column = "`podcast`.`catalog`";
-        } elseif ($type === 'podcast_episode') {
-            $base_type      = 'podcast_episode';
-            $sql            = "SELECT `podcast_episode`.`id` AS `id`, `podcast_episode`.`addition_time` AS `real_atime` FROM `podcast_episode` ";
-            $sql_type       = "`podcast_episode`.`id`";
-            $catalog_column = "`podcast_episode`.`catalog`";
-        } elseif ($type === 'tag') {
-            // a genre has no date of its own, so it is only as new as the newest song carrying it
-            $sql            = "SELECT `tag_map`.`tag_id` AS `id`, MAX(`song`.`addition_time`) AS `real_atime` FROM `tag_map` INNER JOIN `song` ON `song`.`id` = `tag_map`.`object_id` ";
-            $sql_type       = "`tag_map`.`tag_id`";
-            $catalog_column = "`song`.`catalog`";
-            $group_by       = "GROUP BY `tag_map`.`tag_id` ";
-            $where[]        = "`tag_map`.`object_type` = 'song'";
-        } elseif ($type === 'live_stream') {
-            // a stream is never scanned so it has no addition_time; the id is the order it was added in
-            $base_type      = 'live_stream';
-            $sql            = "SELECT `live_stream`.`id` AS `id`, `live_stream`.`id` AS `real_atime` FROM `live_stream` ";
-            $sql_type       = "`live_stream`.`id`";
-            $catalog_column = "`live_stream`.`catalog`";
-        } else {
-            $sql            = "SELECT `song`.`id` AS `id`, `song`.`addition_time` AS `real_atime` FROM `song` ";
-            $sql_type       = "`song`.`id`";
-            $catalog_column = "`song`.`catalog`";
-        }
-
-        $catalogs = ((int) $catalog_id !== 0)
-            ? [(int) $catalog_id]
-            : Catalog::get_catalogs('', $user?->getId(), true);
-        if ($catalogs === []) {
-            $where[] = '1 = 0';
-        } elseif ($catalog_column === null) {
-            $where[] = "EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_id` = " . $sql_type . " AND `catalog_map`.`object_type` = '" . $base_type . "' AND `catalog_map`.`catalog_id` IN (" . implode(',', $catalogs) . "))";
-        } else {
-            $where[] = $catalog_column . " IN (" . implode(',', array_diff($catalogs, [0])) . ")";
-        }
-
-        $rating_filter = AmpConfig::get_rating_filter();
-        $user_id       = (int) (Core::get_global('user')?->getId());
-        if ($rating_filter > 0 && $rating_filter <= 5 && $user_id > 0) {
-            $where[] = $sql_type . " NOT IN (SELECT `object_id` FROM `rating` WHERE `rating`.`object_type` = '" . $type . "' AND `rating`.`rating` <=" . $rating_filter . " AND `rating`.`user` = " . $user_id . ")";
-        }
-
-        // the newest lists reach the home page and the feeds without going through a browse, so the
-        // withdrawn items have to be dropped here as well
-        $withdrawn = WithdrawnFilter::conditionFor($base_type, null, $user?->getId());
-        if ($withdrawn !== '') {
-            $where[] = $withdrawn;
-        }
-
-        //debug_event(self::class, 'get_newest_sql ' . $sql, 5);
-
-        return $sql . ('WHERE ' . implode(' AND ', $where) . ' ' . $group_by . 'ORDER BY `real_atime` DESC ');
     }
 
     /**
@@ -670,228 +506,6 @@ final class Stats
     }
 
     /**
-     * get_recent
-     * This returns the recent X for type Y
-     * @return int[]
-     */
-    public static function get_recent(
-        string $input_type,
-        int $count = 0,
-        int $offset = 0,
-        ?User $user = null,
-        bool $newest = true,
-        int $catalog_id = 0,
-    ): array {
-        if ($count === 0) {
-            $count = AmpConfig::get_int('popular_threshold', 10);
-        }
-
-        if ($count === -1) {
-            $count  = 0;
-            $offset = 0;
-        }
-
-        $sql   = self::get_recent_sql($input_type, $user, $newest, $catalog_id, $offset + $count);
-        $limit = ($offset < 1)
-            ? $count
-            : $offset . "," . $count;
-        if ($limit > 0) {
-            $sql .= ' LIMIT ' . $limit;
-        }
-
-        //debug_event(self::class, 'get_recent ' . $sql, 5);
-        $db_results = Dba::read($sql);
-        $results    = [];
-        while ($row = Dba::fetch_assoc($db_results)) {
-            $results[] = (int) $row['id'];
-        }
-
-        return $results;
-    }
-
-    /**
-     * get_recent_sql
-     * This returns the get_recent sql
-     *
-     * `$limit` is how many rows the caller is going to ask for; a positive one takes the bounded form below.
-     */
-    public static function get_recent_sql(string $input_type, ?User $user = null, bool $newest = true, int $catalog_id = 0, int $limit = 0): string
-    {
-        // `object_count` keeps one row per play and is pruned as it ages, so grouping it reads half a million
-        // rows to rebuild a date each of these tables already stores, indexed, and keeps when the history goes
-        if (!$user instanceof User && array_key_exists($input_type, self::LAST_PLAYED_TABLES)) {
-            return self::_get_last_played_sql($input_type, $newest, $catalog_id);
-        }
-
-        $type           = self::validate_type($input_type);
-        $ordersql       = ($newest) ? 'DESC' : 'ASC';
-        $user_sql       = ($user instanceof User) ? " AND `object_count`.`user` = '" . $user->getId() . "'" : '';
-        $catalog_filter = (AmpConfig::get('catalog_filter'));
-        $filter_user    = ($user ?? Core::get_global('user'));
-
-        $id_column = "`object_count`.`object_id`";
-        $body      = " FROM `object_count` WHERE `object_type` = '" . $type . "' AND `count_type` = 'stream'" . $user_sql;
-        if ($input_type === 'album_disk') {
-            $id_column = "`album_disk`.`id`";
-            $body      = " FROM `object_count` LEFT JOIN `album_disk` ON `album_disk`.`album_id` = `object_id` AND `object_type` = 'album' WHERE `object_type` = 'album' AND `count_type` = 'stream'" . $user_sql;
-        }
-
-        if ($input_type === 'album_artist') {
-            $body = " FROM `object_count` LEFT JOIN `artist` ON `artist`.`id` = `object_id` AND `object_type` = 'artist' WHERE `artist`.`album_count` > 0 AND `object_type` = 'artist' AND `count_type` = 'stream'" . $user_sql;
-        }
-
-        if (AmpConfig::get('catalog_disable') && in_array($type, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
-            $body .= " AND " . Catalog::get_enable_filter($type, '`object_id`');
-        }
-
-        if ($catalog_filter && in_array($type, ['video', 'artist', 'album_artist', 'album', 'album_disk', 'song'], true) && $filter_user instanceof User) {
-            $body .= " AND" . Catalog::get_user_filter('object_count_' . $type, $filter_user->getId());
-        }
-
-        // the recent widgets and the api hand these ids to a renderer as they are, so nothing filters them later
-        $body = WithdrawnFilter::appendCondition(
-            $body,
-            ($input_type === 'album_disk') ? 'album' : $type,
-            '`object_count`.`object_id`',
-            ($filter_user instanceof User) ? $filter_user->getId() : null
-        );
-
-        // album_disk rows are keyed on the joined table, everything else filters the object_count id directly
-        $catalog_sql = Catalog::get_catalog_id_filter($input_type, $id_column, $catalog_id);
-        if ($catalog_sql !== '') {
-            $body .= " AND " . $catalog_sql;
-        }
-
-        $rating_filter = AmpConfig::get_rating_filter();
-        if ($rating_filter > 0 && $rating_filter <= 5 && $user instanceof User) {
-            $body .= " AND `object_id` NOT IN (SELECT `object_id` FROM `rating` WHERE `rating`.`object_type` = '" . $type . "' AND `rating`.`rating` <=" . $rating_filter . " AND `rating`.`user` = " . $user->getId() . ")";
-        }
-
-        if ($newest && $limit > 0) {
-            // grouping the whole table is not bounded by the LIMIT; the index is in date order, so the newest rows are read first and grouped after
-            $window = max(1000, $limit * 50);
-            $sql    = "SELECT `id`, MAX(`date`) AS `date` FROM (SELECT " . $id_column . " AS `id`, `object_count`.`date`" . $body . " ORDER BY `object_count`.`date` DESC LIMIT " . $window . ") AS `recent` GROUP BY `id` ORDER BY `date` DESC, `id` ";
-        } else {
-            $sql = "SELECT " . $id_column . " AS `id`, MAX(`date`) AS `date`" . $body . " GROUP BY " . $id_column . " ORDER BY MAX(`date`) " . $ordersql . ", " . $id_column . " ";
-        }
-
-        // playlists aren't the same as other objects so change the sql
-        if ($type === 'playlist') {
-            $sql = "SELECT `id`, `last_update` AS `date` FROM `playlist`";
-            if ($user instanceof User) {
-                $sql .= " WHERE `user` = '" . $user->getId() . "'";
-                if ($catalog_filter) {
-                    $sql .= " AND" . Catalog::get_user_filter($type, $user->getId());
-                }
-            }
-
-            $sql .= " ORDER BY `last_update` " . $ordersql;
-        }
-
-        //debug_event(self::class, 'get_recent_sql ' . $sql, 5);
-
-        return $sql;
-    }
-
-    /**
-     * get_recently_played
-     * This function returns the last X played media objects ('live_stream','podcast_episode','song','video')
-     * It uses the popular threshold to figure out how many to pull it will only return unique object
-     * @return array<int, array{
-     *     object_id: int,
-     *     catalog_id: int,
-     *     user: int,
-     *     object_type: string,
-     *     date: int,
-     *     agent: string,
-     *     geo_latitude: ?float,
-     *     geo_longitude: ?float,
-     *     geo_name: ?string,
-     *     user_recent: int,
-     *     user_time: int,
-     *     activity_id: int
-     * }>
-     */
-    public static function get_recently_played(?int $user_id, string $count_type = 'stream', ?string $object_type = null, bool $user_only = false): array
-    {
-        $limit         = AmpConfig::get_int('popular_threshold', 10);
-        $geolocation   = AmpConfig::get('geolocation', false);
-        $access100     = Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN);
-        $object_string = (in_array($object_type, [null, '', '0'], true) || !in_array($object_type, ['album', 'album_disk', 'artist', 'catalog', 'tag', 'label', 'live_stream', 'playlist', 'podcast', 'podcast_episode', 'search', 'song', 'user', 'video'], true))
-            ? "'song', 'live_stream', 'podcast_episode', 'video'"
-            : sprintf("'%s'", $object_type);
-
-        $results = [];
-        // catalog_id is resolved via a scalar subquery (not a JOIN) so a single play can't multiply into several
-        // result rows just because its object is mapped to more than one catalog; this keeps the query limit-friendly
-        $sql = sprintf("SELECT `object_count`.`object_id`, (SELECT MIN(`catalog_map`.`catalog_id`) FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id`) AS `catalog_id`, `object_count`.`user`, `object_count`.`object_type`, `date`, `agent`, `geo_latitude`, `geo_longitude`, `geo_name`, `pref_recent`.`value` AS `user_recent`, `pref_time`.`value` AS `user_time`, `object_count`.`id` AS `activity_id` FROM `object_count` LEFT JOIN `user_preference` AS `pref_recent` ON `pref_recent`.`name`='allow_personal_info_recent' AND `pref_recent`.`user` = `object_count`.`user` AND `pref_recent`.`value`='1' LEFT JOIN `user_preference` AS `pref_time` ON `pref_time`.`name`='allow_personal_info_time' AND `pref_time`.`user` = `object_count`.`user` AND `pref_time`.`value`='1' WHERE `object_count`.`object_type` IN (%s) AND `object_count`.`count_type` = '%s' ", $object_string, $count_type);
-        // check for valid catalogs
-        $sql .= (AmpConfig::get('catalog_filter'))
-            ? "AND EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = `object_count`.`object_type` AND `catalog_map`.`object_id` = `object_count`.`object_id` AND `catalog_map`.`catalog_id` IN (" . implode(',', Catalog::get_catalogs('', $user_id, true)) . ")) "
-            : "";
-
-        if ((int) $user_id > 0 || !$access100) {
-            // resolving the sharers first keeps the filter on `object_count`, so a row is discarded before the joins are paid for rather than after
-            $shared  = self::_getSharedHistoryUsers();
-            $allowed = ($user_only)
-                ? array_values(array_intersect($shared, [(int) $user_id]))
-                : array_values(array_unique(array_merge($shared, [(int) $user_id])));
-            $sql .= ($allowed === [])
-                ? "AND 1 = 0 "
-                : "AND `object_count`.`user` IN (" . implode(', ', $allowed) . ") ";
-        }
-
-        // the type varies row by row here, so each flag is asked for only of the rows that carry that type
-        $viewer = Core::get_global('user');
-        foreach (['album', 'album_disk', 'artist', 'song'] as $withdrawnType) {
-            if (!str_contains($object_string, sprintf("'%s'", $withdrawnType))) {
-                continue;
-            }
-
-            $withdrawn = WithdrawnFilter::conditionFor(
-                $withdrawnType,
-                '`object_count`.`object_id`',
-                ($viewer instanceof User) ? $viewer->getId() : null
-            );
-            if ($withdrawn !== '') {
-                $sql .= sprintf("AND (`object_count`.`object_type` <> '%s' OR %s) ", $withdrawnType, $withdrawn);
-            }
-        }
-
-        $sql .= "ORDER BY `date` DESC LIMIT " . $limit;
-        //debug_event(self::class, 'get_recently_played ' . $sql, 5);
-
-        $db_results = Dba::read($sql);
-        while ($row = Dba::fetch_assoc($db_results)) {
-            if (
-                $geolocation
-                && empty($row['geo_name'])
-                && (float) $row['geo_latitude'] !== 0.0
-                && (float) $row['geo_longitude'] !== 0.0
-            ) {
-                $row['geo_name'] = Stats::get_cached_place_name((float) $row['geo_latitude'], (float) $row['geo_longitude']);
-            }
-
-            $results[] = [
-                'object_id' => $row['object_id'],
-                'catalog_id' => $row['catalog_id'],
-                'user' => $row['user'],
-                'object_type' => $row['object_type'],
-                'date' => $row['date'],
-                'agent' => $row['agent'],
-                'geo_latitude' => $row['geo_latitude'] ?? null,
-                'geo_longitude' => $row['geo_longitude'] ?? null,
-                'geo_name' => $row['geo_name'] ?? null,
-                'user_recent' => $row['user_recent'],
-                'user_time' => $row['user_time'],
-                'activity_id' => $row['activity_id'],
-            ];
-        }
-
-        return $results;
-    }
-
-    /**
      * get_time
      *
      * get the time for the object (song, video, podcast_episode)
@@ -908,222 +522,6 @@ final class Stats
         $results    = Dba::fetch_assoc($db_results);
 
         return (int) ($results['time'] ?? 0);
-    }
-
-    /**
-     * get_top
-     * This returns the top X for type Y from the
-     * last stats_threshold days
-     * @return int[]
-     */
-    public static function get_top(
-        string $input_type,
-        int $count,
-        int|string $threshold = 0,
-        int $offset = 0,
-        ?User $user = null,
-        bool $random = false,
-        int $since = 0,
-        int $before = 0,
-        bool $by_user = false,
-        int $catalog_id = 0,
-    ): array {
-        if ($count === 0) {
-            $count = AmpConfig::get_int('popular_threshold', 10);
-        }
-
-        if ($count === -1) {
-            $count  = 0;
-            $offset = 0;
-        }
-
-        $sql   = self::get_top_sql($input_type, (int) $threshold, 'stream', $user, $random, $since, $before, false, $by_user, $catalog_id);
-        $limit = ($offset < 1)
-            ? $count
-            : $offset . "," . $count;
-        if ($limit > 0) {
-            $sql .= ' LIMIT ' . $limit;
-        }
-
-        //debug_event(self::class, 'get_top ' . $sql, 5);
-        $db_results = Dba::read($sql);
-        $results    = [];
-        while ($row = Dba::fetch_assoc($db_results)) {
-            $results[] = (int) $row['id'];
-        }
-
-        return $results;
-    }
-
-    /**
-     * get_top_sql
-     * This returns the get_top sql
-     */
-    public static function get_top_sql(
-        string $input_type,
-        int $threshold = 0,
-        string $count_type = 'stream',
-        ?User $user = null,
-        bool $random = false,
-        int $since = 0,
-        int $before = 0,
-        bool $addAdditionalColumns = false,
-        bool $by_user = false,
-        int $catalog_id = 0,
-    ): string {
-        $type           = self::validate_type($input_type);
-        $date           = $since ?: time() - (86400 * $threshold);
-        $catalog_filter = (AmpConfig::get('catalog_filter'));
-        $filter_user    = ($user ?? Core::get_global('user'));
-        if ($type === 'playlist' && !$addAdditionalColumns) {
-            $sql = "SELECT `id` FROM `playlist`";
-            if ($threshold > 0) {
-                $sql .= " WHERE `last_update` >= '" . $date . "' ";
-            }
-
-            if ($catalog_filter && $filter_user instanceof User) {
-                $sql .= ($threshold > 0)
-                    ? " AND" . Catalog::get_user_filter($type, $filter_user->getId())
-                    : " WHERE" . Catalog::get_user_filter($type, $filter_user->getId());
-            }
-
-            // playlist is now available in object_count too
-            $sql .= "UNION SELECT `object_id` FROM `object_count` WHERE `object_type` = 'playlist'";
-            if ($by_user && $filter_user?->id > 0) {
-                $sql .= sprintf(" AND `object_count`.`user` = '%s'", $filter_user->id);
-            }
-
-            if ($threshold > 0) {
-                $sql .= " AND `date` >= '" . $date . "' ";
-            }
-
-            if ($catalog_filter && $filter_user instanceof User) {
-                $sql .= " AND" . Catalog::get_user_filter("object_count_" . $type, $filter_user->getId());
-            }
-
-            //debug_event(self::class, 'get_top_sql ' . $sql, 5);
-
-            return $sql;
-        }
-
-        if (
-            !$user instanceof User
-            && $catalog_id === 0
-            && AmpConfig::get('cron_cache')
-            && !$addAdditionalColumns
-            && in_array($type, ['album', 'album_disk', 'artist', 'song', 'genre', 'catalog', 'live_stream', 'video', 'podcast', 'podcast_episode', 'playlist'], true)
-        ) {
-            $sql = "SELECT `object_id` AS `id`, MAX(`count`) AS `count` FROM `cache_object_count` WHERE `object_type` = '" . $type . "' AND `count_type` = '" . $count_type . "' AND `threshold` = '" . $threshold . "'";
-            $sql = WithdrawnFilter::appendCondition($sql, $type, '`cache_object_count`.`object_id`', $filter_user?->getId());
-
-            $sql .= " GROUP BY `object_id`, `object_type`";
-            $group = '`object_id`';
-        } else {
-            $is_podcast = ($type === 'podcast');
-            $select_sql = ($is_podcast)
-                ? "`podcast_episode`.`podcast`"
-                : "`object_count`.`object_id`";
-            // Select Top objects counting by # of rows for you only
-            $sql   = sprintf('SELECT %s AS `id`, COUNT(*) AS `count`', $select_sql);
-            $group = '`object_count`.`object_id`';
-            // Add additional columns to use the select query as insert values directly
-            if ($addAdditionalColumns) {
-                $sql .= ($is_podcast)
-                    ? ", 'podcast' AS `object_type`, `count_type`, " . $threshold . " AS `threshold`"
-                    : ", `object_type`, `count_type`, " . $threshold . " AS `threshold`";
-            }
-
-            $sql .= " FROM `object_count`";
-            if ($is_podcast) {
-                $group = '`podcast_episode`.`podcast`';
-                $type  = 'podcast_episode';
-                $sql .= " LEFT JOIN `podcast_episode` ON `podcast_episode`.`id` = `object_count`.`object_id` AND `object_count`.`object_type` = 'podcast_episode'";
-            }
-
-            if ($input_type === 'album_artist' || $input_type === 'song_artist') {
-                $sql .= " LEFT JOIN `artist` ON `artist`.`id` = `object_count`.`object_id` AND `object_count`.`object_type` = 'artist'";
-            }
-
-            if ($input_type === 'album_disk') {
-                // a disk is counted through its songs; the count_type is applied at the end, so pinning the join to one made every row fail it
-                $sql = ($addAdditionalColumns)
-                    ? "SELECT `album_disk`.`id` AS `id`, COUNT(*) AS `count`, 'album_disk' AS `object_type`, `count_type`, " . $threshold . " AS `threshold` FROM `album_disk` LEFT JOIN `song` ON `song`.`album` = `album_disk`.`album_id` AND `song`.`disk` = `album_disk`.`disk` LEFT JOIN `object_count` ON `object_count`.`object_id` = `song`.`id` AND `object_count`.`object_type` = 'song'"
-                    : "SELECT `album_disk`.`id` AS `id`, COUNT(*) AS `count` FROM `album_disk` LEFT JOIN `song` ON `song`.`album` = `album_disk`.`album_id` AND `song`.`disk` = `album_disk`.`disk` LEFT JOIN `object_count` ON `object_count`.`object_id` = `song`.`id` AND `object_count`.`object_type` = 'song'";
-                $group = '`album_disk`.`id`';
-                $type  = 'song';
-            }
-
-            if ($user instanceof User) {
-                $sql .= " WHERE `object_count`.`object_type` = '" . $type . "' AND `object_count`.`user` = " . $user->getId();
-            } else {
-                $sql .= " WHERE `object_count`.`object_type` = '" . $type . "' ";
-            }
-
-            // `$type` is rewritten above, and the cache written here is read by everybody afterwards
-            if (!$addAdditionalColumns) {
-                $sql = ($input_type === 'album_disk')
-                    ? WithdrawnFilter::appendCondition($sql, 'album', '`album_disk`.`album_id`', $filter_user?->getId())
-                    : WithdrawnFilter::appendCondition($sql, $type, '`object_count`.`object_id`', $filter_user?->getId());
-            }
-
-            if ($by_user && $filter_user?->id > 0) {
-                $sql .= sprintf(" AND `object_count`.`user` = '%s'", $filter_user->id);
-            }
-
-            if ($threshold > 0) {
-                $sql .= " AND `object_count`.`date` >= '" . $date . "'";
-                if ($before > 0) {
-                    $sql .= " AND `object_count`.`date` <= '" . $before . "'";
-                }
-            }
-
-            if ($input_type === 'album_artist') {
-                $sql .= " AND `artist`.`album_count` > 0";
-            }
-
-            if ($input_type === 'song_artist') {
-                $sql .= " AND `artist`.`song_count` > 0";
-            }
-
-            if (AmpConfig::get('catalog_disable') && in_array($type, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
-                $sql .= " AND " . Catalog::get_enable_filter($type, '`object_id`');
-            }
-
-            if ($catalog_filter && in_array($type, ['artist', 'album', 'album_disk', 'podcast_episode', 'song', 'video'], true) && $filter_user instanceof User) {
-                $sql .= " AND" . Catalog::get_user_filter('object_count_' . $type, $filter_user->getId());
-            }
-
-            // album_disk rows are keyed on the joined table, everything else filters the object_count id directly
-            $catalog_column = ($input_type === 'album_disk')
-                ? '`album_disk`.`id`'
-                : '`object_count`.`object_id`';
-            $catalog_sql = Catalog::get_catalog_id_filter($input_type, $catalog_column, $catalog_id);
-            if ($catalog_sql !== '') {
-                $sql .= " AND " . $catalog_sql;
-            }
-
-            $rating_filter = AmpConfig::get_rating_filter();
-            if ($rating_filter > 0 && $rating_filter <= 5 && $user instanceof User) {
-                $sql .= " AND `object_id` NOT IN (SELECT `object_id` FROM `rating` WHERE `rating`.`object_type` = '" . $type . "' AND `rating`.`rating` <=" . $rating_filter . " AND `rating`.`user` = " . $user->getId() . ")";
-            }
-
-            // object_type and count_type are constants here, so they only need grouping when they are selected
-            $group_by = ($addAdditionalColumns)
-                ? $group . ", `object_count`.`object_type`, `object_count`.`count_type`"
-                : $group;
-            $sql .= " AND `count_type` = '" . $count_type . "' GROUP BY " . $group_by;
-        }
-
-        if ($random) {
-            $sql .= " ORDER BY RAND() DESC ";
-        } else {
-            // equal counts have to break on the grouped id or a LIMIT returns a different set each run
-            $sql .= " ORDER BY `count` DESC, " . $group . " ";
-        }
-
-        //debug_event(self::class, 'get_top_sql ' . $sql, 5);
-
-        return $sql;
     }
 
     /**
@@ -1172,7 +570,8 @@ final class Stats
         $sql    = "UPDATE IGNORE `object_count` SET `object_id` = ? WHERE `object_type` = ? AND `object_id` = ?";
         $params = [$new_object_id, $object_type, $old_object_id];
         if ($child_id > 0) {
-            $sql .= " AND `date` IN (SELECT `date` FROM (SELECT `date` FROM `object_count` WHERE `object_type` = 'song' AND `object_id` = ?) AS `song_date`)";
+            // a play is told apart by time, user, agent and type, as two songs may be played in one second
+            $sql .= " AND EXISTS (SELECT 1 FROM (SELECT `date`, `user`, `agent`, `count_type` FROM `object_count` WHERE `object_type` = 'song' AND `object_id` = ?) AS `song_play` WHERE `song_play`.`date` = `object_count`.`date` AND `song_play`.`user` = `object_count`.`user` AND `song_play`.`agent` <=> `object_count`.`agent` AND `song_play`.`count_type` <=> `object_count`.`count_type`)";
             $params[] = $child_id;
         }
 
@@ -1409,64 +808,6 @@ final class Stats
     }
 
     /**
-     * Reads what a whole server played last, from the column each play already updates
-     */
-    private static function _get_last_played_sql(string $input_type, bool $newest, int $catalog_id): string
-    {
-        $type     = self::validate_type($input_type);
-        $table    = self::LAST_PLAYED_TABLES[$input_type];
-        $column   = sprintf('`%s`.`last_played`', $table);
-        $idColumn = sprintf('`%s`.`id`', $table);
-        $where    = [$column . ' > 0'];
-
-        // an album artist is an artist credited on an album, the same guard the play history carries
-        if ($input_type === 'album_artist') {
-            $where[] = '`artist`.`album_count` > 0';
-        }
-
-        if (AmpConfig::get('catalog_disable') && in_array($type, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
-            // the album_disk enable filter correlates on the parent album id, not the disk id
-            $enableColumn = ($type === 'album_disk') ? '`album_disk`.`album_id`' : $idColumn;
-            $where[]      = Catalog::get_enable_filter($type, $enableColumn);
-        }
-
-        $filter_user = Core::get_global('user');
-        if (
-            AmpConfig::get('catalog_filter')
-            && in_array($type, ['video', 'artist', 'album', 'album_disk', 'song'], true)
-            && $filter_user instanceof User
-        ) {
-            $where[] = Catalog::get_user_filter($type, $filter_user->getId());
-        }
-
-        $catalog_sql = Catalog::get_catalog_id_filter($input_type, $idColumn, $catalog_id);
-        if ($catalog_sql !== '') {
-            $where[] = $catalog_sql;
-        }
-
-        // the widget hands these ids straight to a browse renderer, which never filters them again
-        $withdrawn = WithdrawnFilter::conditionFor(
-            ($input_type === 'album_disk') ? 'album' : $type,
-            ($input_type === 'album_disk') ? '`album_disk`.`album_id`' : null,
-            ($filter_user instanceof User) ? $filter_user->getId() : null
-        );
-        if ($withdrawn !== '') {
-            $where[] = $withdrawn;
-        }
-
-        return sprintf(
-            'SELECT %s AS `id`, %s AS `date` FROM `%s` WHERE %s ORDER BY %s %s, %s',
-            $idColumn,
-            $column,
-            $table,
-            implode(' AND ', $where),
-            $column,
-            ($newest) ? 'DESC' : 'ASC',
-            $idColumn
-        );
-    }
-
-    /**
      * Collect the folder an object lives in as well as every ancestor folder above it.
      * `folder`.`path` is the comma separated chain of parent ids, so the tree is resolved without recursing.
      *
@@ -1488,23 +829,6 @@ final class Stats
         }
 
         return array_values(array_unique($results));
-    }
-
-    /**
-     * The users who let everyone else see what they have been playing.
-     *
-     * @return list<int>
-     */
-    private static function _getSharedHistoryUsers(): array
-    {
-        $results    = [];
-        // reach the rows through `preference`.`id`; no key starts with `user_preference`.`name`, so filtering on it reads the whole table
-        $db_results = Dba::read("SELECT `user_preference`.`user` FROM `preference` INNER JOIN `user_preference` ON `user_preference`.`preference` = `preference`.`id` WHERE `preference`.`name` = 'allow_personal_info_recent' AND `user_preference`.`value` = '1';");
-        while ($row = Dba::fetch_row($db_results)) {
-            $results[] = (int) $row[0];
-        }
-
-        return $results;
     }
 
     /**
@@ -1597,7 +921,7 @@ final class Stats
         }
 
         // when the difference between recordings is too short, the previous object has been skipped, so note that
-        if (($diff < $skip_time || ($diff < $skip_time && $last_time > $skip_time))) {
+        if ($diff < $skip_time) {
             $this->logger->warning('Last ' . $previous['object_type'] . ' played within skip limit (' . $diff . '/' . $skip_time . 's). Skipping {' . $previous['object_id'] . '}', [LegacyLogger::CONTEXT_TYPE => self::class]);
             self::skip_last_play($previous['date'], $previous['agent'], $previous['user'], $previous['object_id'], $previous['object_type']);
             // delete song, podcast_episode and video from user_activity to keep stats in line

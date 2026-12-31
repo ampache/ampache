@@ -109,7 +109,7 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
             try {
                 $this->connection->query($sql);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectGarbage error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
@@ -118,12 +118,9 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
 
         try {
             // left over garbage, keyed on catalog like `unique_album_disk` so a disk left behind by a move goes too
-            $result = $this->connection->query("SELECT `album_disk`.`id` FROM `album_disk` LEFT JOIN `album` ON `album`.`id` = `album_disk`.`album_id` WHERE NOT (`album`.`catalog` = 0 AND `album_disk`.`catalog` = 0) AND NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `album_disk`.`album_id` AND `song`.`disk` = `album_disk`.`disk` AND `song`.`catalog` = `album_disk`.`catalog`);");
-            while ($albumDiskId = $result->fetchColumn()) {
-                $this->connection->query('DELETE FROM `album_disk` WHERE `id` = ?;', [$albumDiskId], true);
-            }
+            $this->connection->query("DELETE `album_disk` FROM `album_disk` LEFT JOIN `album` ON `album`.`id` = `album_disk`.`album_id` WHERE NOT (`album`.`catalog` = 0 AND `album_disk`.`catalog` = 0) AND NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `album_disk`.`album_id` AND `song`.`disk` = `album_disk`.`disk` AND `song`.`catalog` = `album_disk`.`catalog`);");
         } catch (DatabaseException) {
-            $this->logger->debug(
+            $this->logger->error(
                 'collectGarbage error',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
@@ -146,28 +143,32 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
 
     /**
      * Removes the album_map rows whose album, artist or song has gone, leaving the albums themselves alone
+     *
+     * @param list<int>|null $albumIds only sweep these albums, or every album when null
      */
-    public function collectOrphanedAlbumMaps(): void
+    public function collectOrphanedAlbumMaps(?array $albumIds = null): void
     {
+        // the scanner sweeps only the albums a song touched, garbage collection sweeps them all
+        $scope   = ($albumIds === null) ? '' : ' AND `album_map`.`album_id` IN (' . implode(',', array_map(intval(...), $albumIds)) . ')';
         $queries = [
-            "DELETE FROM `album_map` WHERE `object_type` = 'album' AND `album_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL)",
-            'DELETE FROM `album_map` WHERE `object_id` NOT IN (SELECT `id` FROM `artist`)',
-            'DELETE FROM `album_map` WHERE `album_map`.`album_id` NOT IN (SELECT DISTINCT `song`.`album` FROM `song`)',
-            "DELETE FROM `album_map` WHERE `album_map`.`album_id` IN (SELECT `album_id` FROM (SELECT DISTINCT `album_map`.`album_id` FROM `album_map` LEFT JOIN `artist_map` ON `artist_map`.`object_type` = `album_map`.`object_type` AND `artist_map`.`artist_id` = `album_map`.`object_id` AND `artist_map`.`object_id` = `album_map`.`album_id` WHERE `artist_map`.`artist_id` IS NULL AND `album_map`.`object_type` = 'album') AS `null_album`)",
+            "DELETE FROM `album_map` WHERE `object_type` = 'album' AND `album_id` IN (SELECT `id` FROM `album` WHERE `album_artist` IS NULL)" . $scope,
+            'DELETE FROM `album_map` WHERE `object_id` NOT IN (SELECT `id` FROM `artist`)' . $scope,
+            'DELETE FROM `album_map` WHERE `album_map`.`album_id` NOT IN (SELECT DISTINCT `song`.`album` FROM `song`)' . $scope,
+            "DELETE FROM `album_map` WHERE `album_map`.`album_id` IN (SELECT `album_id` FROM (SELECT DISTINCT `album_map`.`album_id` FROM `album_map` LEFT JOIN `artist_map` ON `artist_map`.`object_type` = `album_map`.`object_type` AND `artist_map`.`artist_id` = `album_map`.`object_id` AND `artist_map`.`object_id` = `album_map`.`album_id` WHERE `artist_map`.`artist_id` IS NULL AND `album_map`.`object_type` = 'album'" . $scope . ") AS `null_album`)",
         ];
 
         foreach ($queries as $sql) {
             try {
                 $this->connection->query($sql);
             } catch (DatabaseException) {
-                $this->logger->debug(
+                $this->logger->error(
                     'collectOrphanedAlbumMaps error',
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
             }
         }
 
-        $this->forgetCachedArtists();
+        $this->forgetCachedArtists($albumIds);
     }
 
     /**
@@ -254,6 +255,17 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
                 );
             }
         }
+    }
+
+    public function deleteIfEmpty(int $albumId): bool
+    {
+        if ($this->connection->fetchOne('SELECT 1 FROM `song` WHERE `album` = ? LIMIT 1', [$albumId]) !== false) {
+            return false;
+        }
+
+        $this->deleteEmpty($albumId);
+
+        return true;
     }
 
     /**
@@ -1142,7 +1154,7 @@ final readonly class AlbumRepository implements AlbumRepositoryInterface
             "UPDATE `album` SET `album`.`artist_count` = 0 WHERE `album_artist` IS NULL;",
             "UPDATE `album`, (SELECT COUNT(DISTINCT(`album_map`.`object_id`)) AS `artist_count`, `album_id` FROM `album_map` LEFT JOIN `album` ON `album`.`id` = `album_map`.`album_id` LEFT JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` WHERE `album_map`.`object_type` = 'album' AND `catalog`.`enabled` = '1' GROUP BY `album_id`) AS `album_map` SET `album`.`artist_count` = `album_map`.`artist_count` WHERE `album`.`artist_count` != `album_map`.`artist_count` AND `album`.`id` = `album_map`.`album_id` AND `album`.`album_artist` IS NOT NULL;",
             "UPDATE `album`, (SELECT COUNT(DISTINCT(`album_map`.`object_id`)) AS `artist_count`, `album_id` FROM `album_map` LEFT JOIN `album` ON `album`.`id` = `album_map`.`album_id` LEFT JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` WHERE `album_map`.`object_type` = 'song' AND `catalog`.`enabled` = '1' GROUP BY `album_id`) AS `album_map` SET `album`.`song_artist_count` = `album_map`.`artist_count` WHERE `album`.`song_artist_count` != `album_map`.`artist_count` AND `album`.`id` = `album_map`.`album_id`;",
-            "INSERT IGNORE INTO `album_disk` (`album_id`, `disk`, `catalog`, `disksubtitle`) SELECT DISTINCT `song`.`album` AS `album_id`, `song`.`disk` AS `disk`, `song`.`catalog` AS `catalog`, NULLIF(`song_data`.`disksubtitle`, '') AS `disksubtitle` FROM `song` LEFT JOIN `song_data` ON `song_data`.`song_id` = `song`.`id`;",
+            "INSERT IGNORE INTO `album_disk` (`album_id`, `disk`, `catalog`, `disksubtitle`) SELECT `pairs`.`album`, `pairs`.`disk`, `pairs`.`catalog`, NULLIF(`song_data`.`disksubtitle`, '') FROM (SELECT `album`, `disk`, `catalog`, MIN(`id`) AS `song_id` FROM `song` GROUP BY `album`, `disk`, `catalog`) AS `pairs` LEFT JOIN `album_disk` ON `album_disk`.`album_id` = `pairs`.`album` AND `album_disk`.`disk` = `pairs`.`disk` AND `album_disk`.`catalog` = `pairs`.`catalog` LEFT JOIN `song_data` ON `song_data`.`song_id` = `pairs`.`song_id` WHERE `album_disk`.`id` IS NULL;",
             "UPDATE `album`, (SELECT COUNT(DISTINCT `album_disk`.`disk`) AS `disk_count`, `album_id` FROM `album_disk` GROUP BY `album_disk`.`album_id`) AS `album_disk` SET `album`.`disk_count` = `album_disk`.`disk_count` WHERE `album`.`disk_count` != `album_disk`.`disk_count` AND `album`.`id` = `album_disk`.`album_id`;",
             "UPDATE `album_disk`, (SELECT `disk_count`, `id` FROM `album`) AS `album` SET `album_disk`.`disk_count` = `album`.`disk_count` WHERE `album`.`disk_count` != `album_disk`.`disk_count` AND `album`.`id` = `album_disk`.`album_id`;",
             "UPDATE `album_disk`, (SELECT SUM(`time`) AS `time`, `album`, `disk` FROM `song` GROUP BY `album`, `disk`) AS `song` SET `album_disk`.`time` = `song`.`time` WHERE (`album_disk`.`time` != `song`.`time` OR `album_disk`.`time` IS NULL) AND `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk`;",

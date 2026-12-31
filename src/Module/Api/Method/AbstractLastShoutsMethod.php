@@ -95,8 +95,10 @@ abstract class AbstractLastShoutsMethod implements MethodInterface
             );
         }
 
-        $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($filter === null) {
+        $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? '';
+
+        // api version 6 requires the user, versions 5 and 8 list every shout without it
+        if ($apiVersion === 6 && $filter === '') {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );

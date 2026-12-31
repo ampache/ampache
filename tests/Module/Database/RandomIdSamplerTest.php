@@ -34,44 +34,53 @@ class RandomIdSamplerTest extends TestCase
     private DatabaseConnectionInterface&MockObject $connection;
     private RandomIdSampler $subject;
 
-    public function testBoundParametersAreForwardedToEveryQuery(): void
+    public function testAPoolNoBiggerThanTheLimitIsReturnedWhole(): void
+    {
+        $this->connection->method('fetchRow')->willReturn(['min_id' => 1, 'max_id' => 16]);
+        $this->connection->method('fetchOne')->willReturn(false);
+        $this->connection->expects(self::once())
+            ->method('query')
+            ->with('SELECT `id` FROM `song` WHERE 1=1 ORDER BY RAND() LIMIT 25')
+            ->willReturn($this->idsResult(range(1, 16)));
+
+        $ids = $this->subject->sample('song', 'id', 'WHERE 1=1', [], 25);
+
+        sort($ids);
+        self::assertSame(range(1, 16), $ids);
+    }
+
+    public function testBoundParametersAreForwardedToTheProbes(): void
     {
         $this->connection->expects(self::once())
             ->method('fetchRow')
-            ->with(self::anything(), [42])
+            ->with(self::stringContains('SELECT MIN(`id`) AS `min_id`, MAX(`id`) AS `max_id` FROM `song`'))
             ->willReturn(['min_id' => 5, 'max_id' => 5]);
 
-        $this->connection->expects(self::exactly(2))
+        $this->connection->expects(self::once())
             ->method('fetchOne')
-            ->willReturnCallback(function (string $sql, array $params) {
-                if (str_starts_with($sql, 'SELECT COUNT(*)')) {
-                    self::assertSame([42], $params);
-
-                    return 5000;
-                }
-
-                self::assertSame([42, 5], $params);
-
-                return 5;
-            });
+            ->with(self::anything(), [42, 5])
+            ->willReturn(5);
 
         self::assertSame([5], $this->subject->sample('song', 'id', 'WHERE `catalog` = ?', [42], 1));
     }
 
-    public function testDuplicateProbeHitsAreNotDoubleCounted(): void
+    public function testDuplicateProbeHitsAreNotDoubleCountedSoTheDatabaseFillsTheRest(): void
     {
         $this->connection->method('fetchRow')->willReturn(['min_id' => 1, 'max_id' => 1]);
-        $this->connection->method('fetchOne')
-            ->willReturnCallback(fn(string $sql) => str_starts_with($sql, 'SELECT COUNT(*)') ? 5 : 1);
+        $this->connection->method('fetchOne')->willReturn(1);
+        $this->connection->expects(self::once())
+            ->method('query')
+            ->with('SELECT `id` FROM `song` WHERE 1=1 ORDER BY RAND() LIMIT 2')
+            ->willReturn($this->idsResult([1, 2]));
 
-        self::assertSame([1], $this->subject->sample('song', 'id', 'WHERE 1=1', [], 1));
+        self::assertSame([1, 2], $this->subject->sample('song', 'id', 'WHERE 1=1', [], 2));
     }
 
-    public function testGivesUpAndReturnsFewerThanTheLimitWhenNothingElseMatches(): void
+    public function testGivesUpAndReturnsNothingWhenNothingMatches(): void
     {
         $this->connection->method('fetchRow')->willReturn(['min_id' => 1, 'max_id' => 1000000]);
-        $this->connection->method('fetchOne')
-            ->willReturnCallback(fn(string $sql) => str_starts_with($sql, 'SELECT COUNT(*)') ? 1000000 : false);
+        $this->connection->method('fetchOne')->willReturn(false);
+        $this->connection->method('query')->willReturn($this->idsResult([]));
 
         self::assertSame([], $this->subject->sample('song', 'id', 'WHERE 1=1', [], 5));
     }
@@ -85,51 +94,21 @@ class RandomIdSamplerTest extends TestCase
         self::assertSame([], $this->subject->sample('song', 'id', 'WHERE 1=1', [], 0));
     }
 
-    public function testNoMatchingRowsReturnsEmpty(): void
+    public function testNoRowsAtAllReturnsEmpty(): void
     {
         $this->connection->method('fetchRow')->willReturn(false);
 
         self::assertSame([], $this->subject->sample('song', 'id', 'WHERE 1=1', [], 5));
     }
 
-    /**
-     * The pool being no bigger than what was asked for is exactly the case that used to burn the whole
-     * probe budget: every id that exists is already found, so every further probe re-hits a duplicate.
-     */
-    public function testPoolNoBiggerThanTheLimitIsReturnedDirectlyWithoutProbing(): void
+    public function testProbesTheRangeReturnedByMinMaxWhenTheProbesFillTheLimit(): void
     {
-        $this->connection->method('fetchRow')->willReturn(['min_id' => 1, 'max_id' => 16]);
-        $this->connection->method('fetchOne')
-            ->with(self::stringContains('SELECT COUNT(*) FROM `song`'))
-            ->willReturn(16);
-
-        $result = $this->createMock(PDOStatement::class);
-        $result->method('fetchColumn')->willReturnOnConsecutiveCalls(...[...range(1, 16), false]);
-
-        $this->connection->expects(self::once())
-            ->method('query')
-            ->with('SELECT `id` FROM `song` WHERE 1=1')
-            ->willReturn($result);
-
-        $ids = $this->subject->sample('song', 'id', 'WHERE 1=1', [], 25);
-
-        sort($ids);
-        self::assertSame(range(1, 16), $ids);
-    }
-
-    public function testProbesTheRangeReturnedByMinMaxWhenThePoolIsLargerThanTheLimit(): void
-    {
-        $this->connection->method('fetchRow')
-            ->with(self::stringContains('SELECT MIN(`id`) AS `min_id`, MAX(`id`) AS `max_id` FROM `song` WHERE 1=1'), [])
-            ->willReturn(['min_id' => 10, 'max_id' => 12]);
+        $this->connection->method('fetchRow')->willReturn(['min_id' => 10, 'max_id' => 12]);
+        $this->connection->expects(self::never())->method('query');
 
         $probeResults = [10, 11, 12];
         $this->connection->method('fetchOne')
             ->willReturnCallback(function (string $sql) use (&$probeResults) {
-                if (str_starts_with($sql, 'SELECT COUNT(*)')) {
-                    return 100;
-                }
-
                 self::assertStringContainsString('SELECT `id` FROM `song` WHERE 1=1 AND `id` = ? LIMIT 1', $sql);
 
                 return array_shift($probeResults);
@@ -141,9 +120,31 @@ class RandomIdSamplerTest extends TestCase
         self::assertSame([10, 11, 12], $result);
     }
 
+    public function testTheBoundsDoNotCarryTheFilter(): void
+    {
+        $this->connection->expects(self::once())
+            ->method('fetchRow')
+            ->with(self::logicalNot(self::stringContains('WHERE')))
+            ->willReturn(['min_id' => 1, 'max_id' => 1]);
+        $this->connection->method('fetchOne')->willReturn(1);
+
+        $this->subject->sample('song', 'id', 'WHERE `catalog` IN (1,2)', [], 1);
+    }
+
     protected function setUp(): void
     {
         $this->connection  = $this->createMock(DatabaseConnectionInterface::class);
         $this->subject     = new RandomIdSampler($this->connection);
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    private function idsResult(array $ids): PDOStatement
+    {
+        $result = $this->createMock(PDOStatement::class);
+        $result->method('fetchColumn')->willReturnOnConsecutiveCalls(...[...$ids, false]);
+
+        return $result;
     }
 }

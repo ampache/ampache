@@ -72,7 +72,7 @@ final class SongSorter implements SongSorterInterface
 
         if ($various_artist_override !== null) {
             $interactor->info(
-                T_(sprintf('Setting Various Artists name to: %s', $various_artist_override)),
+                sprintf(T_('Setting Various Artists name to: %s'), $various_artist_override),
                 true
             );
 
@@ -114,7 +114,7 @@ final class SongSorter implements SongSorterInterface
                     sprintf(T_('Catalog Block: %s'), $chunk . '/' . $chunks),
                     true
                 );
-                $songs = $this->catalog?->get_songs(($chunk - 1) * $page_size, $page_size) ?? [];
+                $songs = $this->catalog->get_songs(($chunk - 1) * $page_size, $page_size);
                 // Foreach through each file and find it a home!
                 foreach ($songs as $song) {
                     $this->processMedia($song, $interactor);
@@ -247,12 +247,12 @@ final class SongSorter implements SongSorterInterface
         };
 
         $interactor->info(
-            T_(sprintf('Sort: %s', $path)),
+            sprintf(T_('Sort: %s'), $path),
             true
         );
 
         foreach ($file_ids as $file_id) {
-            $media = match ($this->catalog?->gather_types) {
+            $media = match ($this->catalog->gather_types) {
                 'music' => $this->modelFactory->createSong($file_id),
                 default => null,
             };

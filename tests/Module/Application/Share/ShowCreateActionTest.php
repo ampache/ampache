@@ -34,12 +34,51 @@ use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
+use Ampache\Repository\Model\ModelFactoryInterface;
+use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\Podcast_Episode;
+use Ampache\Repository\Model\User;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 
 class ShowCreateActionTest extends TestCase
 {
+    // the form would name another user's private playlist, which share.php shows to anyone who asks
+    public function testTheFormIsNotShownForAnotherUsersPrivatePlaylist(): void
+    {
+        $configContainer = $this->createStub(ConfigContainerInterface::class);
+        $configContainer->method('isFeatureEnabled')
+            ->willReturn(true);
+
+        $requestParser = $this->createStub(RequestParserInterface::class);
+        $requestParser->method('getFromRequest')
+            ->willReturnMap([['type', 'playlist'], ['id', '7']]);
+
+        $viewer   = $this->createStub(User::class);
+        $playlist = $this->createMock(Playlist::class);
+        $playlist->method('isNew')->willReturn(false);
+        $playlist->expects(static::once())->method('isVisible')->with($viewer)->willReturn(false);
+
+        $libraryItemLoader = $this->createStub(LibraryItemLoaderInterface::class);
+        $libraryItemLoader->method('load')->willReturn($playlist);
+        $modelFactory = $this->createStub(ModelFactoryInterface::class);
+        $modelFactory->method('createPlaylist')->willReturn($playlist);
+        $gatekeeper = $this->createStub(GuiGatekeeperInterface::class);
+        $gatekeeper->method('getUser')->willReturn($viewer);
+
+        $this->expectOutputString('');
+
+        new ShowCreateAction(
+            $requestParser,
+            $configContainer,
+            $this->createStub(UiInterface::class),
+            $this->createStub(PasswordGeneratorInterface::class),
+            $this->createStub(ZipHandlerInterface::class),
+            $libraryItemLoader,
+            $modelFactory,
+        )->run($this->createStub(ServerRequestInterface::class), $gatekeeper);
+    }
+
     // the artist page offers the advanced share, so its form loads an artist instead of staying empty
     public function testTheFormLoadsAnArtist(): void
     {
@@ -64,6 +103,7 @@ class ShowCreateActionTest extends TestCase
             $this->createStub(PasswordGeneratorInterface::class),
             $this->createStub(ZipHandlerInterface::class),
             $libraryItemLoader,
+            $this->createStub(ModelFactoryInterface::class),
         )->run($this->createStub(ServerRequestInterface::class), $this->createStub(GuiGatekeeperInterface::class));
     }
 
@@ -91,6 +131,7 @@ class ShowCreateActionTest extends TestCase
             $this->createStub(PasswordGeneratorInterface::class),
             $this->createStub(ZipHandlerInterface::class),
             $libraryItemLoader,
+            $this->createStub(ModelFactoryInterface::class),
         )->run($this->createStub(ServerRequestInterface::class), $this->createStub(GuiGatekeeperInterface::class));
     }
 }

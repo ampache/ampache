@@ -29,7 +29,9 @@ use Ampache\Config\AmpConfig;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Playback\Stream_Url;
+use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -40,6 +42,7 @@ final class UrlToSong3Method implements MethodInterface
 
     public function __construct(
         private StreamFactoryInterface $streamFactory,
+        private ModelFactoryInterface $modelFactory,
     ) {}
 
     /**
@@ -69,8 +72,24 @@ final class UrlToSong3Method implements MethodInterface
 
         return $response->withBody(
             $this->streamFactory->createStream(
-                $output->songs($apiVersion, [(int) ($url_data['id'] ?? 0)], $user, $input['auth'])
+                $output->songs($apiVersion, $this->visibleIds($url_data, $user), $user, $input['auth'])
             )
         );
+    }
+
+    /**
+     * A disabled or catalog-filtered song is left out, so nothing says it exists.
+     *
+     * @param array<string, mixed> $urlData
+     * @return list<int>
+     */
+    private function visibleIds(array $urlData, User $user): array
+    {
+        $songId = (int) ($urlData['id'] ?? 0);
+        $song   = $this->modelFactory->createSong($songId);
+
+        return ($songId > 0 && !$song->isNew() && $song->isVisible($user) && Catalog::has_access($song->getCatalogId(), $user->getId()))
+            ? [$songId]
+            : [];
     }
 }

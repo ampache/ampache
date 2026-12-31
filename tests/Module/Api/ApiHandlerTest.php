@@ -26,13 +26,19 @@ declare(strict_types=1);
 namespace Ampache\Module\Api;
 
 use Ampache\Config\ConfigContainerInterface;
+use Ampache\Module\Api\Exception\ApiException;
+use Ampache\Module\Api\Method\Exception\AccessDeniedException;
+use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
+use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\LoggerInterface;
+use ReflectionMethod;
 
 /**
  * NOTE: only covers normalizeAction()/normalizeType(), which are pure
@@ -162,6 +168,35 @@ class ApiHandlerTest extends TestCase
         ];
     }
 
+    /**
+     * @return array<string, array{0: ApiException, 1: int, 2: int}>
+     */
+    public static function legacyErrorCodeProvider(): array
+    {
+        return [
+            'api3 not found' => [new ResultEmptyException('1'), 3, 404],
+            'api4 not found' => [new ResultEmptyException('1'), 4, 404],
+            'api3 missing parameter' => [new RequestParamMissingException('Bad Request: id'), 3, 400],
+            'api4 missing parameter' => [new RequestParamMissingException('Bad Request: id'), 4, 401],
+            'api4 access denied' => [new AccessDeniedException('Access Denied'), 4, 400],
+        ];
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: ApiException, 2: int|null}>
+     */
+    public static function mediaFailureProvider(): array
+    {
+        return [
+            'stream not found' => ['stream', new ResultEmptyException('1'), 404],
+            'download not found' => ['download', new ResultEmptyException('1'), 404],
+            'stream missing parameter' => ['stream', new RequestParamMissingException('Bad Request: id'), 400],
+            'get_art missing parameter' => ['get_art', new RequestParamMissingException('Bad Request: id'), 400],
+            'get_art not found keeps 200' => ['get_art', new ResultEmptyException('1'), null],
+            'other action keeps 200' => ['song', new ResultEmptyException('1'), null],
+        ];
+    }
+
     public static function shareableTypeProvider(): array
     {
         return [
@@ -174,6 +209,28 @@ class ApiHandlerTest extends TestCase
             'song' => ['song'],
             'video' => ['video'],
         ];
+    }
+
+    #[DataProvider('legacyErrorCodeProvider')]
+    public function testLegacyVersionsKeepTheirThreeDigitErrorCodes(ApiException $error, int $apiVersion, int $expected): void
+    {
+        $method = new ReflectionMethod(ApiHandler::class, 'legacyErrorCode');
+
+        static::assertSame($expected, $method->invoke($this->subject, $error, $apiVersion));
+    }
+
+    #[DataProvider('mediaFailureProvider')]
+    public function testMediaFailuresCarryTheirStatus(string $action, ApiException $error, ?int $status): void
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->expects($status === null ? static::never() : static::once())
+            ->method('withStatus')
+            ->with($status)
+            ->willReturnSelf();
+
+        $method = new ReflectionMethod(ApiHandler::class, 'withMediaFailureStatus');
+
+        static::assertSame($response, $method->invoke($this->subject, $response, $action, $error));
     }
 
     #[DataProvider(methodName: 'dashedActionProvider')]
@@ -247,6 +304,12 @@ class ApiHandlerTest extends TestCase
             $expected,
             $this->subject->normalizeAction($action, $type, $hasFilter)
         );
+    }
+
+    public function testNormalizeActionRoutesAnEpisodeSyncToItsOwnAction(): void
+    {
+        self::assertSame('podcast_episode_update', $this->subject->normalizeAction('sync', 'podcast_episode', true));
+        self::assertSame('sync', $this->subject->normalizeAction('sync', 'podcast', true));
     }
 
     #[DataProvider(methodName: 'catalogTaskProvider')]

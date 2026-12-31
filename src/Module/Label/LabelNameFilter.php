@@ -27,6 +27,7 @@ namespace Ampache\Module\Label;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\System\LegacyLogger;
 
 /**
  * Recognizes the placeholder text that tagging tools write into the publisher field
@@ -45,7 +46,34 @@ final readonly class LabelNameFilter implements LabelNameFilterInterface
      */
     public const string DEFAULT_PATTERN = '^\[no label\]|^not on label\b|^\[fwd:|^self[\s-]*released?\b|\(self[\s-]*released?\)|^[^\p{L}\p{N}]*[\p{L}\p{N}]?[^\p{L}\p{N}]*$';
 
+    public const int NAME_LENGTH = 80;
+
     public function __construct(private ConfigContainerInterface $configContainer) {}
+
+    /**
+     * Splits a publisher tag on `;` into label names, cut to the `label`.`name` column and logged when cut.
+     *
+     * @return list<string>
+     */
+    public static function split(?string $publisher): array
+    {
+        $names = [];
+        foreach (explode(';', (string) $publisher) as $name) {
+            $name = trim($name);
+            if ($name === '') {
+                continue;
+            }
+
+            if (mb_strlen($name) > self::NAME_LENGTH) {
+                debug_event(self::class, sprintf('Label name is longer than %d characters and was cut, fix the tag: %s', self::NAME_LENGTH, $name), LegacyLogger::LOG_LEVEL_ERROR);
+                $name = mb_substr($name, 0, self::NAME_LENGTH);
+            }
+
+            $names[] = $name;
+        }
+
+        return $names;
+    }
 
     public function filter(array $labelNames): array
     {

@@ -80,7 +80,8 @@ class PodcastSyncerTest extends TestCase
 
         $this->podcastEpisodeDownloader->expects(static::once())
             ->method('fetch')
-            ->with($episode);
+            ->with($episode)
+            ->willReturn(true);
 
         $this->podcastEpisodeRepository->expects(static::once())
             ->method('getEpisodesEligibleForDeletion')
@@ -105,6 +106,22 @@ class PodcastSyncerTest extends TestCase
             ->method('save');
 
         $this->subject->addEpisodes($podcast, $episodes, null, true);
+    }
+
+    public function testAddEpisodesKeepsOldEpisodesWhenEveryDownloadFails(): void
+    {
+        $podcast = $this->createMock(Podcast::class);
+        $episode = $this->createMock(Podcast_Episode::class);
+
+        $this->configContainer->method('getInt')->willReturn(5);
+        $this->podcastEpisodeRepository->method('getEpisodesEligibleForDownload')
+            ->willReturn(new ArrayIterator([$episode]));
+        $this->podcastEpisodeDownloader->expects(static::once())->method('fetch')->willReturn(false);
+
+        $this->podcastEpisodeRepository->expects(static::never())->method('getEpisodesEligibleForDeletion');
+        $this->podcastDeleter->expects(static::never())->method('deleteEpisode');
+
+        $this->subject->addEpisodes($podcast, new SimpleXMLElement('<items></items>'), null, true);
     }
 
     /**
@@ -204,9 +221,10 @@ class PodcastSyncerTest extends TestCase
 
         $this->podcastEpisodeDownloader->expects(static::once())
             ->method('fetch')
-            ->with($episode);
+            ->with($episode)
+            ->willReturn(true);
 
-        $this->subject->syncEpisode($episode);
+        self::assertTrue($this->subject->syncEpisode($episode));
     }
 
     public function testSyncForCatalogsDownloadsUpToTheConfiguredLimit(): void
@@ -271,6 +289,44 @@ class PodcastSyncerTest extends TestCase
         self::assertSame(3, $this->subject->syncForCatalogs([$catalog]));
     }
 
+    /**
+     * A full sync must refresh every user's cached totals too, not just the server-wide ones
+     * addEpisodes() already touches.
+     */
+    public function testSyncLeavesUserTotalsToTheCounter(): void
+    {
+        $feedUrl = 'https://feed.example/rss';
+
+        $podcast = $this->createMock(Podcast::class);
+        $podcast->method('getFeedUrl')->willReturn($feedUrl);
+        $podcast->method('getLastSyncDate')->willReturn(new DateTimeImmutable());
+
+        $this->webFetcher->method('fetch')
+            ->with($feedUrl)
+            ->willReturn('<rss><channel></channel></rss>');
+        $this->configContainer->method('getInt')
+            ->with(ConfigurationKeyEnum::PODCAST_NEW_DOWNLOAD)
+            ->willReturn(-1);
+
+        $catalogCounter = $this->createMock(CatalogCounterInterface::class);
+        $catalogCounter->method('count')->willReturn(0);
+        $catalogCounter->method('getStoredCounts')->willReturn([]);
+
+        $userRepository = $this->createMock(UserRepositoryInterface::class);
+        $userRepository->expects(static::never())->method('getAllIds')->willReturn([]);
+
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturnCallback(fn(string $id): object => match ($id) {
+            CatalogMapRepositoryInterface::class => $this->catalogMapRepository,
+            CatalogCounterInterface::class => $catalogCounter,
+            UserRepositoryInterface::class => $userRepository,
+            default => $this->createMock(LoggerInterface::class),
+        });
+        $GLOBALS['dic'] = $dic;
+
+        self::assertTrue($this->subject->sync($podcast));
+    }
+
     public function testSyncParsesFeedAndDelegatesToAddEpisodes(): void
     {
         $feedUrl = 'https://feed.example/rss';
@@ -296,42 +352,23 @@ class PodcastSyncerTest extends TestCase
         self::assertTrue($this->subject->sync($podcast));
     }
 
-    /**
-     * A full sync must refresh every user's cached totals too, not just the server-wide ones
-     * addEpisodes() already touches.
-     */
-    public function testSyncRefreshesEveryUsersCachedCounts(): void
+    public function testSyncPendingDownloadsEveryPendingEpisodeIgnoringTheLimit(): void
     {
-        $feedUrl = 'https://feed.example/rss';
-
         $podcast = $this->createMock(Podcast::class);
-        $podcast->method('getFeedUrl')->willReturn($feedUrl);
-        $podcast->method('getLastSyncDate')->willReturn(new DateTimeImmutable());
+        $podcast->method('getEpisodeIds')
+            ->with(PodcastEpisodeStateEnum::PENDING)
+            ->willReturn([100, 101, 102]);
 
-        $this->webFetcher->method('fetch')
-            ->with($feedUrl)
-            ->willReturn('<rss><channel></channel></rss>');
-        $this->configContainer->method('getInt')
-            ->with(ConfigurationKeyEnum::PODCAST_NEW_DOWNLOAD)
-            ->willReturn(-1);
+        $this->configContainer->expects(static::never())->method('getInt');
 
-        $catalogCounter = $this->createMock(CatalogCounterInterface::class);
-        $catalogCounter->method('count')->willReturn(0);
-        $catalogCounter->method('getStoredCounts')->willReturn([]);
+        $this->modelFactory->method('createPodcastEpisode')
+            ->willReturn($this->createMock(Podcast_Episode::class));
 
-        $userRepository = $this->createMock(UserRepositoryInterface::class);
-        $userRepository->expects(static::once())->method('getAllIds')->willReturn([]);
+        $this->podcastEpisodeDownloader->expects(static::exactly(3))
+            ->method('fetch')
+            ->willReturnOnConsecutiveCalls(true, false, true);
 
-        $dic = $this->createMock(ContainerInterface::class);
-        $dic->method('get')->willReturnCallback(fn(string $id): object => match ($id) {
-            CatalogMapRepositoryInterface::class => $this->catalogMapRepository,
-            CatalogCounterInterface::class => $catalogCounter,
-            UserRepositoryInterface::class => $userRepository,
-            default => $this->createMock(LoggerInterface::class),
-        });
-        $GLOBALS['dic'] = $dic;
-
-        self::assertTrue($this->subject->sync($podcast));
+        self::assertSame(2, $this->subject->syncPending($podcast));
     }
 
     public function testSyncReturnsFalseForEmptyFeedUrl(): void

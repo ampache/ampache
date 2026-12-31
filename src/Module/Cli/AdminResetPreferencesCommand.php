@@ -49,9 +49,9 @@ final class AdminResetPreferencesCommand extends Command
 
     public function execute(
         string $username,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -94,7 +94,11 @@ final class AdminResetPreferencesCommand extends Command
                 "\n" . T_('Error'),
                 true
             );
+
+            return 1;
         }
+
+        return 0;
     }
 
     #[Override]

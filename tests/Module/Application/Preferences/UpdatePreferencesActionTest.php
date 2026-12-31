@@ -144,7 +144,7 @@ class UpdatePreferencesActionTest extends MockeryTestCase
         $this->updater->shouldReceive('update')->with(User::INTERNAL_SYSTEM_USER_ID)->once();
 
         $this->viewFactory->shouldReceive('create')->once()->andReturn(
-            new PreferencesView('/amp', PreferenceSubject::serverPreferences($this->operator()), [], 'system', true, false, new PreferenceInputRenderer())
+            new PreferencesView('/amp', '/amp/admin', PreferenceSubject::serverPreferences($this->operator()), [], 'system', true, false, new PreferenceInputRenderer())
         );
         $this->ui->shouldReceive('showHeader')->once();
         $this->ui->shouldReceive('showQueryStats')->once();

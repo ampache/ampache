@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Output\ApiOutputInterface;
@@ -73,7 +74,7 @@ abstract class AbstractSearchSongsMethod implements MethodInterface
         User $user,
         int $apiVersion,
     ): ResponseInterface {
-        if (!static::ALIAS_SATISFIES_FILTER && !array_key_exists('filter', $input)) {
+        if (!static::ALIAS_SATISFIES_FILTER && (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true))) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );

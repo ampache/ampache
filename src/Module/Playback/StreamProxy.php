@@ -57,6 +57,32 @@ final readonly class StreamProxy implements StreamProxyInterface
         private ConfigContainerInterface $configContainer,
     ) {}
 
+    /**
+     * The header line safe to pass on from a remote response, or null; a non-media content type is replaced so it never renders as a page
+     */
+    public function filterResponseHeader(string $header): ?string
+    {
+        $parts = explode(':', $header, 2);
+        if (count($parts) < 2) {
+            return null;
+        }
+
+        $name  = strtolower(trim($parts[0]));
+        $value = trim($parts[1]);
+
+        if (in_array($name, ['content-length', 'content-range', 'accept-ranges', 'last-modified'], true) || str_starts_with($name, 'icy-')) {
+            return $parts[0] . ': ' . $value;
+        }
+
+        if ($name !== 'content-type') {
+            return null;
+        }
+
+        $isMedia = preg_match('~^(audio|video)/[\w.+-]+\s*(;|$)|^(application/ogg|application/octet-stream|binary/octet-stream)\s*(;|$)~i', $value) === 1;
+
+        return 'Content-Type: ' . ($isMedia ? $value : 'application/octet-stream');
+    }
+
     public function getRequestHeaders(): array
     {
         // $_SERVER names a header whatever its casing, so an HTTP/2 client's `range` is still forwarded
@@ -74,10 +100,10 @@ final readonly class StreamProxy implements StreamProxyInterface
         return $reqheaders;
     }
 
-    public function proxy(string $url): bool
+    public function proxy(string $url, bool $hasCredentials = false, array $authHeaders = []): bool
     {
         // some hosts kill a long-running php process, so an admin can force every caller back to a redirect
-        if (!$this->configContainer->getBool(ConfigurationKeyEnum::STREAM_PROXY, true)) {
+        if (!$hasCredentials && !$this->configContainer->getBool(ConfigurationKeyEnum::STREAM_PROXY, true)) {
             return false;
         }
 
@@ -93,20 +119,28 @@ final readonly class StreamProxy implements StreamProxyInterface
         // literal null/false it holds at the point the closures are defined; one instance lives for the
         // whole call, so a reconnect after a drop still knows the client already has a response open
         $redirect = new StreamRedirect();
+        $origin   = [parse_url($url, PHP_URL_SCHEME), parse_url($url, PHP_URL_HOST), parse_url($url, PHP_URL_PORT)];
+
+        // only a catalog server holding a login is verified, many radio stations have a broken certificate chain
+        $verify = $hasCredentials && !$this->configContainer->getBool(ConfigurationKeyEnum::SUBSONIC_DISABLE_SSL_VERIFY);
 
         // the url comes from a stored live_stream/remote row, so it is refetched from the network on every
         // play; each hop is followed by hand below rather than left to curl, so its own address can be
         // validated and pinned before connecting instead of curl re-resolving the hostname unchecked
         for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
-            $target = $this->urlValidator->resolvePinnedTarget($url);
+            $target = $this->urlValidator->resolvePinnedTarget($url, $hasCredentials);
             if ($target === null) {
                 $this->logger->warning(
-                    'Stream proxy refusing url: ' . $url,
+                    'Stream proxy refusing url: ' . $this->redact($url),
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
 
                 return false;
             }
+
+            $headers = ($origin === [parse_url($url, PHP_URL_SCHEME), parse_url($url, PHP_URL_HOST), parse_url($url, PHP_URL_PORT)])
+                ? $authHeaders
+                : [];
 
             for ($attempt = 0; $attempt <= self::MAX_RETRIES; $attempt++) {
                 $curl = curl_init($url);
@@ -115,7 +149,7 @@ final readonly class StreamProxy implements StreamProxyInterface
                 }
 
                 $this->logger->debug(
-                    'Stream proxy: ' . $url,
+                    'Stream proxy: ' . $this->redact($url),
                     [LegacyLogger::CONTEXT_TYPE => self::class]
                 );
 
@@ -125,7 +159,7 @@ final readonly class StreamProxy implements StreamProxyInterface
                     $curl,
                     [
                         CURLOPT_FAILONERROR => true,
-                        CURLOPT_HTTPHEADER => $this->getRequestHeaders(),
+                        CURLOPT_HTTPHEADER => array_merge($this->getRequestHeaders(), $headers),
                         CURLOPT_HEADER => false,
                         CURLOPT_RETURNTRANSFER => false,
                         CURLOPT_FOLLOWLOCATION => false,
@@ -145,10 +179,12 @@ final readonly class StreamProxy implements StreamProxyInterface
 
                             return strlen($data);
                         },
-                        CURLOPT_HEADERFUNCTION => fn(CurlHandle $curl, string $header): int => $this->captureHeader($curl, $header, $redirect),
-                        // Default trusted chain is crap anyway and currently no custom CA option
-                        CURLOPT_SSL_VERIFYPEER => false,
-                        CURLOPT_SSL_VERIFYHOST => 0,
+                        // a catalog server answers a refused login with a document rather than a status, which is not a stream
+                        CURLOPT_HEADERFUNCTION => fn(CurlHandle $curl, string $header): int => ($hasCredentials && preg_match('~^content-type:\s*(application/json|(text|application)/xml)~i', $header) === 1)
+                            ? 0
+                            : $this->captureHeader($curl, $header, $redirect),
+                        CURLOPT_SSL_VERIFYPEER => $verify,
+                        CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
                         // a radio station never ends, so the transfer must not time out
                         CURLOPT_TIMEOUT => 0,
                     ]
@@ -188,11 +224,79 @@ final readonly class StreamProxy implements StreamProxyInterface
         }
 
         $this->logger->warning(
-            'Stream proxy: too many redirects fetching ' . $url,
+            'Stream proxy: too many redirects fetching ' . $this->redact($url),
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
 
         return false;
+    }
+
+    public function relay(string $url, ?array $requestHeaders = null): void
+    {
+        set_time_limit(0);
+        ob_end_clean();
+
+        if ($requestHeaders === null) {
+            header('Access-Control-Allow-Origin: *');
+            $requestHeaders = $this->getRequestHeaders();
+        }
+
+        // fetching it here rather than redirecting suits the clients that fail to follow a redirect
+        $this->logger->debug(
+            'Stream relay: ' . $url,
+            [LegacyLogger::CONTEXT_TYPE => self::class]
+        );
+
+        $curl = curl_init($url);
+        if ($curl === false) {
+            return;
+        }
+
+        curl_setopt_array(
+            $curl,
+            [
+                CURLOPT_FAILONERROR => true,
+                CURLOPT_HTTPHEADER => $requestHeaders,
+                CURLOPT_HEADER => false,
+                CURLOPT_RETURNTRANSFER => false,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_WRITEFUNCTION => static function (CurlHandle $curl, string $data): int {
+                    unset($curl);
+                    echo $data;
+                    if (ob_get_level() > 0) {
+                        ob_flush();
+                    }
+
+                    flush();
+
+                    return strlen($data);
+                },
+                CURLOPT_HEADERFUNCTION => static function (CurlHandle $curl, string $header): int {
+                    $rheader = trim($header);
+                    $rhpart  = explode(':', $rheader);
+                    if (count($rhpart) > 1) {
+                        if ($rhpart[0] !== 'Transfer-Encoding') {
+                            header($rheader);
+                        }
+                    } elseif (str_starts_with($header, 'HTTP/')) {
+                        http_response_code(curl_getinfo($curl, CURLINFO_HTTP_CODE));
+                    }
+
+                    return strlen($header);
+                },
+                // Default trusted chain is crap anyway and currently no custom CA option
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYHOST => 0,
+                CURLOPT_TIMEOUT => 0,
+            ]
+        );
+
+        if (curl_exec($curl) === false) {
+            $this->logger->error(
+                'Stream relay error: ' . curl_error($curl),
+                [LegacyLogger::CONTEXT_TYPE => self::class]
+            );
+        }
     }
 
     /**
@@ -218,11 +322,24 @@ final readonly class StreamProxy implements StreamProxyInterface
 
         // a reconnect's headers reach here too, but the client's response is already committed to the first
         // attempt's, and PHP would only warn that headers are already sent for no effect
-        if ($rheader !== '' && count($rhpart) > 1 && $rhpart[0] !== 'Transfer-Encoding' && !$redirect->started) {
-            header($rheader);
+        if (!$redirect->started) {
+            $forward = $this->filterResponseHeader($rheader);
+            if ($forward !== null) {
+                header($forward);
+                header('X-Content-Type-Options: nosniff');
+                header("Content-Security-Policy: sandbox; default-src 'none'");
+            }
         }
 
         return strlen($header);
+    }
+
+    /**
+     * The url with any login or session values masked, so it can be logged
+     */
+    private function redact(string $url): string
+    {
+        return (string) preg_replace('/([?&](?:u|p|t|s|apiKey|ssid)=)[^&]*/', '$1***', $url);
     }
 
     /**

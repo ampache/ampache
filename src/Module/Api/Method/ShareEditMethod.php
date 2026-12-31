@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -94,7 +95,7 @@ final class ShareEditMethod implements MethodInterface
             );
         }
 
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -112,9 +113,9 @@ final class ShareEditMethod implements MethodInterface
             );
         }
 
-        $description = (isset($input['description'])) ? htmlspecialchars((string) $input['description']) : $share->description;
-        $stream      = (isset($input['stream'])) ? filter_var($input['stream'], FILTER_SANITIZE_NUMBER_INT) : $share->allow_stream;
-        $download    = (isset($input['download'])) ? filter_var($input['download'], FILTER_SANITIZE_NUMBER_INT) : $share->allow_download;
+        $description = (isset($input['description'])) ? trim((string) $input['description']) : $share->description;
+        $stream      = (isset($input['stream'])) ? (int) make_bool($input['stream']) : $share->allow_stream;
+        $download    = (isset($input['download'])) ? (int) make_bool($input['download']) : $share->allow_download;
         $expires     = (isset($input['expires'])) ? filter_var($input['expires'], FILTER_SANITIZE_NUMBER_INT) : $share->expire_days;
 
         $data = [

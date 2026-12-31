@@ -134,7 +134,7 @@ class LabelMethodTest extends MockeryTestCase
 
         // the resolved api version must reach the output untouched
         $output->shouldReceive('labels')
-            ->with($apiVersion, [$objectId], $user, false)
+            ->with($apiVersion, [$objectId], $user, false, 'some-auth')
             ->once()
             ->andReturn($result);
 

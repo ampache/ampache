@@ -51,8 +51,8 @@ final class AddCatalogCommand extends Command
         string $mediaType,
         string $filePattern,
         string $folderPattern,
-    ): void {
-        $this->addCatalog->add(
+    ): int {
+        $created = $this->addCatalog->add(
             $this->io(),
             $catalogName,
             $catalogPath,
@@ -61,6 +61,11 @@ final class AddCatalogCommand extends Command
             $filePattern,
             $folderPattern
         );
+        if (!$created) {
+            return 1;
+        }
+
+        return 0;
     }
 
     #[Override]

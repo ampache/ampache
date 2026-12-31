@@ -147,7 +147,7 @@ final class ControlReplyApplication implements ApiApplicationInterface
                         $items[]              = $this->upnpApi->musicMetadata('');
                         $items[]              = Upnp_Api::videoMetadata('');
                         [$totMatches, $items] = Upnp_Api::slice($items, $upnpRequest['startingindex'], $upnpRequest['requestedcount']);
-                        debug_event('control-reply', 'Root items returning' . $items[0] . $items[1], 5);
+                        debug_event('control-reply', 'Root items returning ' . count($items), 5);
                         //debug_event('control-reply', 'Root items detail ' . var_export($items, true), 5);
                         //debug_event('control-reply', 'Root items sort   ' . $upnpRequest['sortcriteria'], 5);
                     }
@@ -184,7 +184,7 @@ final class ControlReplyApplication implements ApiApplicationInterface
                                             $upnpRequest['startingindex'],
                                             $upnpRequest['requestedcount']
                                         );
-                                        debug_event('control-reply', 'non-root items sort ' . $upnpRequest['sortcriteria'], 5);
+                                        debug_event('control-reply', 'non-root items sort ' . ($upnpRequest['sortcriteria'] ?? ''), 5);
                                         //debug_event('control-reply', 'Listrequest '. (string) $upnpRequest['startingindex'] . ':' . (string) $upnpRequest['requestedcount'] . ':' . $totMatches, 5);
                                     }
 

@@ -577,12 +577,6 @@ class Tag extends database_object implements library_item, displayable_item, con
         $tagRepository = self::getTagRepository();
         $tagRepository->removeAllMaps($object_type, $object_id, $user_id);
 
-        // only the four counted types have a column to put back in step; the rest never had one to begin with
-        $countType = TagCountTypeEnum::tryFrom($object_type);
-        if ($countType instanceof TagCountTypeEnum) {
-            $tagRepository->recountType($countType);
-        }
-
         self::_forget_object_tags($object_type, $object_id);
 
         return true;

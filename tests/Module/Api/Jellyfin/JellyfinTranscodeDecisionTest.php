@@ -28,6 +28,7 @@ namespace Ampache\Module\Api\Jellyfin;
 use Ampache\Config\AmpConfig;
 use Ampache\MockeryTestCase;
 use Ampache\Repository\Model\Song;
+use Override;
 
 class JellyfinTranscodeDecisionTest extends MockeryTestCase
 {
@@ -41,6 +42,16 @@ class JellyfinTranscodeDecisionTest extends MockeryTestCase
 
         $this->assertTrue($decision->transcode);
         $this->assertSame('wav', $decision->format);
+    }
+
+    public function testResolveServesTheOriginalWhenNoTranscoderIsConfigured(): void
+    {
+        AmpConfig::set('transcode', 'default', true);
+        AmpConfig::set('transcode_cmd', '', true);
+
+        $decision = JellyfinTranscodeDecision::resolve($this->songOf('flac_no_cmd_case', 900000), 'mp3', 64000, 0);
+
+        $this->assertFalse($decision->transcode);
     }
 
     /**
@@ -127,6 +138,15 @@ class JellyfinTranscodeDecisionTest extends MockeryTestCase
 
         $this->assertTrue($decision->transcode);
         $this->assertSame('opus', $decision->format);
+    }
+
+    #[Override]
+    protected function setUp(): void
+    {
+        AmpConfig::set('transcode_cmd', 'ffmpeg', true);
+        foreach (['wav', 'mp3', 'opus', 'mp3_downsample_case'] as $format) {
+            AmpConfig::set('encode_args_' . $format, '-f ' . $format . ' pipe:1', true);
+        }
     }
 
     private function songOf(string $type, int $bitrate): Song

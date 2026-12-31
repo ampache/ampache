@@ -158,6 +158,7 @@ final class CollectionEdit8Method implements MethodInterface
                 return $response;
             }
 
+            $pairs = [];
             foreach ($items as $index => $item) {
                 $parts = explode(':', trim($item));
                 if (count($parts) !== 2) {
@@ -172,6 +173,15 @@ final class CollectionEdit8Method implements MethodInterface
                     continue;
                 }
 
+                // a member that does not exist fails the request before any track is replaced
+                if (!$this->collectionRepository->objectExists($memberType, $memberId)) {
+                    throw new ResultEmptyException((string) $memberId, 'items');
+                }
+
+                $pairs[] = [$memberId, $memberType, $track];
+            }
+
+            foreach ($pairs as [$memberId, $memberType, $track]) {
                 $collection->set_by_track_number($memberId, $memberType, $track);
                 $changeMade = true;
             }

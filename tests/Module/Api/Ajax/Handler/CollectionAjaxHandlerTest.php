@@ -26,48 +26,66 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Ajax\Handler;
 
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
-use Ampache\Module\Database\Query\Smartlist;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\Collection;
-use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use PHPUnit\Framework\TestCase;
 
 class CollectionAjaxHandlerTest extends TestCase
 {
-    private Smartlist $smartlist;
-
-    // a smartlist id is a plain request value, so resolving a private one copies someone else's songs
-    public function testAppendingAPrivateSmartlistAddsNothing(): void
+    public function testAppendingASmartlistStoresTheSmartlistItself(): void
     {
-        $collection = $this->appendSmartlist(false);
+        $collection = $this->appendSmartlist(true);
 
-        $collection->expects(self::never())
-            ->method('add_item');
+        $collection->expects(self::once())
+            ->method('add_item')
+            ->with(9, 'smartlist')
+            ->willReturn(false);
 
         $this->handle($collection);
     }
 
-    public function testAppendingAVisibleSmartlistAddsItsSongs(): void
+    public function testAppendingTheContentsOfAnAlbumAddsItsSongs(): void
     {
         $collection = $this->appendSmartlist(true);
+        $collection->method('expandContents')->with('album', 9)->willReturn([['object_id' => 3, 'object_type' => 'song']]);
+
+        $collection->expects(self::once())
+            ->method('add_item')
+            ->with(3, 'song')
+            ->willReturn(false);
+
+        $this->handle($collection, '1', 'album');
+    }
+
+    public function testAppendingTheContentsOfASmartlistAddsItsSongs(): void
+    {
+        $collection = $this->appendSmartlist(true);
+        $collection->method('expandContents')->with('smartlist', 9)->willReturn([['object_id' => 7, 'object_type' => 'song']]);
 
         $collection->expects(self::once())
             ->method('add_item')
             ->with(7, 'song')
             ->willReturn(false);
 
-        $this->handle($collection);
+        $this->handle($collection, '1');
+    }
+
+    // a smartlist id is a plain request value, so resolving a private one copies someone else's songs
+    public function testAppendingThePrivateContentsOfASmartlistAddsNothing(): void
+    {
+        $collection = $this->appendSmartlist(false);
+        $collection->method('expandContents')->willReturn([]);
+
+        $collection->expects(self::never())
+            ->method('add_item');
+
+        $this->handle($collection, '1');
     }
 
     private function appendSmartlist(bool $visible): Collection
     {
-        $this->smartlist = $this->createMock(Smartlist::class);
-        $this->smartlist->method('isNew')->willReturn(false);
-        $this->smartlist->method('isVisible')->willReturn($visible);
-        $this->smartlist->method('get_medias')->willReturn([['object_id' => 7, 'object_type' => 'song']]);
-
         $collection = $this->createMock(Collection::class);
         $collection->method('has_collaborate')->willReturn(true);
         $collection->method('acceptsType')->willReturn(true);
@@ -75,26 +93,24 @@ class CollectionAjaxHandlerTest extends TestCase
         return $collection;
     }
 
-    private function handle(Collection $collection): void
+    private function handle(Collection $collection, string $contents = '', string $itemType = 'search'): void
     {
         $requestParser = $this->createMock(RequestParserInterface::class);
         $requestParser->method('getFromRequest')->willReturnMap([
             ['action', 'append_item'],
             ['collection_id', '3'],
-            ['item_type', 'search'],
+            ['item_type', $itemType],
             ['item_id', '9'],
+            ['contents', $contents],
         ]);
         $collectionRepository = $this->createMock(CollectionRepositoryInterface::class);
         $collectionRepository->method('findById')->willReturn($collection);
         $collectionRepository->method('objectExists')->willReturn(true);
-        $modelFactory = $this->createMock(ModelFactoryInterface::class);
-        $modelFactory->method('createSmartlist')->with(9)->willReturn($this->smartlist);
 
         $subject = new CollectionAjaxHandler(
             $requestParser,
             $collectionRepository,
             $this->createMock(BrowseFactoryInterface::class),
-            $modelFactory,
         );
 
         ob_start();

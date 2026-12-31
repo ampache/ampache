@@ -32,6 +32,7 @@ use Ampache\Module\Application\Exception\AccessDeniedException;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
+use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\PrivateMessageInterface;
 use Ampache\Repository\PrivateMessageRepositoryInterface;
@@ -43,6 +44,7 @@ class ConfirmDeleteActionTest extends MockeryTestCase
 {
     private ConfigContainerInterface&MockInterface $configContainer;
     private PrivateMessageRepositoryInterface&MockInterface $pmRepository;
+    private RequestParserInterface&MockInterface $requestParser;
     private ConfirmDeleteAction $subject;
     private UiInterface&MockInterface $ui;
 
@@ -73,6 +75,10 @@ class ConfirmDeleteActionTest extends MockeryTestCase
             ->with(ConfigurationKeyEnum::DEMO_MODE)
             ->once()
             ->andReturnFalse();
+        $this->requestParser->shouldReceive('verifyForm')
+            ->with('delete_message')
+            ->once()
+            ->andReturnTrue();
         $this->configContainer->shouldReceive('getWebPath')
             ->withNoArgs()
             ->once()
@@ -186,6 +192,10 @@ class ConfirmDeleteActionTest extends MockeryTestCase
             ->with(ConfigurationKeyEnum::DEMO_MODE)
             ->once()
             ->andReturnFalse();
+        $this->requestParser->shouldReceive('verifyForm')
+            ->with('delete_message')
+            ->once()
+            ->andReturnTrue();
 
         $request->shouldReceive('getQueryParams')
             ->withNoArgs()
@@ -225,16 +235,48 @@ class ConfirmDeleteActionTest extends MockeryTestCase
         $this->subject->run($request, $gatekeeper);
     }
 
+    public function testRunThrowsExceptionIfTheFormTokenIsNotValid(): void
+    {
+        $this->expectException(AccessDeniedException::class);
+
+        $request    = $this->mock(ServerRequestInterface::class);
+        $gatekeeper = $this->mock(GuiGatekeeperInterface::class);
+
+        $gatekeeper->shouldReceive('mayAccess')
+            ->with(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)
+            ->once()
+            ->andReturnTrue();
+
+        $this->configContainer->shouldReceive('isFeatureEnabled')
+            ->with(ConfigurationKeyEnum::SOCIABLE)
+            ->once()
+            ->andReturnTrue();
+        $this->configContainer->shouldReceive('isFeatureEnabled')
+            ->with(ConfigurationKeyEnum::DEMO_MODE)
+            ->once()
+            ->andReturnFalse();
+        $this->requestParser->shouldReceive('verifyForm')
+            ->with('delete_message')
+            ->once()
+            ->andReturnFalse();
+
+        $this->pmRepository->shouldNotReceive('delete');
+
+        $this->subject->run($request, $gatekeeper);
+    }
+
     #[Override]
     protected function setUp(): void
     {
         $this->configContainer = $this->mock(ConfigContainerInterface::class);
         $this->ui              = $this->mock(UiInterface::class);
         $this->pmRepository    = $this->mock(PrivateMessageRepositoryInterface::class);
+        $this->requestParser   = $this->mock(RequestParserInterface::class);
 
         $this->subject = new ConfirmDeleteAction(
             $this->configContainer,
             $this->ui,
+            $this->requestParser,
             $this->pmRepository
         );
     }

@@ -34,7 +34,6 @@ use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
-use Ampache\Repository\Model\User;
 use Ampache\Repository\PodcastEpisodeRepositoryInterface;
 use Ampache\Repository\PodcastRepositoryInterface;
 use Generator;
@@ -59,7 +58,7 @@ final readonly class PodcastDeleter implements PodcastDeleterInterface
     public function delete(
         Podcast $podcast,
     ): void {
-        $this->logger->debug(
+        $this->logger->notice(
             sprintf('Removing podcast %s', $podcast->getId()),
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
@@ -78,7 +77,6 @@ final readonly class PodcastDeleter implements PodcastDeleterInterface
 
         Catalog::count_table(CountableTableEnum::PODCAST);
         Catalog::count_table(CountableTableEnum::PODCAST_EPISODE);
-        User::update_counts();
     }
 
     /**
@@ -91,7 +89,6 @@ final readonly class PodcastDeleter implements PodcastDeleterInterface
         $this->removeEpisodes($episodes);
 
         Catalog::count_table(CountableTableEnum::PODCAST_EPISODE);
-        User::update_counts();
     }
 
     /**
@@ -100,7 +97,7 @@ final readonly class PodcastDeleter implements PodcastDeleterInterface
     private function removeEpisodes(iterable $episodes): void
     {
         foreach ($episodes as $episode) {
-            $this->logger->debug(
+            $this->logger->notice(
                 sprintf('Removing podcast episode %s', $episode->getId()),
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );

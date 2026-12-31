@@ -27,7 +27,6 @@ namespace Ampache\Module\Application\Album;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\MockeryTestCase;
-use Ampache\Module\Album\Edit\AlbumEditabilityCheckerInterface;
 use Ampache\Module\Authorization\Check\FunctionCheckerInterface;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
@@ -48,7 +47,6 @@ class ShowActionTest extends MockeryTestCase
     private MockInterface|AlbumRepositoryInterface $albumRepository;
     private BrowseFactoryInterface&MockInterface $browseFactory;
     private ConfigContainerInterface&MockInterface $configContainer;
-    private AlbumEditabilityCheckerInterface&MockInterface $editabilityChecker;
     private FunctionCheckerInterface&MockInterface $functionChecker;
     private LoggerInterface&MockInterface $logger;
     private ModelFactoryInterface&MockInterface $modelFactory;
@@ -56,11 +54,6 @@ class ShowActionTest extends MockeryTestCase
     private UiInterface&MockInterface $ui;
     private ZipHandlerInterface&MockInterface $zipHandler;
 
-    /**
-     * Both album pages are views now, and rendering either reaches `Art` and `Ajax`, which resolve from the
-     * DI container the unit bootstrap has none of. What the action decides is covered elsewhere: the
-     * editability rule by `AlbumEditabilityCheckerTest`, and the rendered markup over http.
-     */
     /**
      * A scraper stores the `embed=1` url once and keeps asking for it, long after the player was switched
      * off or the album taken down. Falling through to the page put the whole site in a 420 pixel frame.
@@ -167,7 +160,6 @@ class ShowActionTest extends MockeryTestCase
         $this->browseFactory      = $this->mock(BrowseFactoryInterface::class);
         $this->ui                 = $this->mock(UiInterface::class);
         $this->logger             = $this->mock(LoggerInterface::class);
-        $this->editabilityChecker = $this->mock(AlbumEditabilityCheckerInterface::class);
         $this->functionChecker    = $this->mock(FunctionCheckerInterface::class);
         $this->configContainer    = $this->mock(ConfigContainerInterface::class);
         $this->zipHandler         = $this->mock(ZipHandlerInterface::class);
@@ -180,7 +172,6 @@ class ShowActionTest extends MockeryTestCase
             $this->configContainer,
             $this->zipHandler,
             $this->browseFactory,
-            $this->editabilityChecker,
             $this->functionChecker,
             $this->albumRepository
         );

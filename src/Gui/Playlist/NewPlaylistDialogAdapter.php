@@ -101,27 +101,7 @@ final class NewPlaylistDialogAdapter extends AbstractView implements NewPlaylist
             return [];
         }
 
-        $accepted = $this->acceptedTypes();
-
-        $collections = [];
-        foreach ($this->collectionRepository->getByUser($user) as $collectionId) {
-            $collection = $this->collectionRepository->findById($collectionId);
-            // A pinned collection only appears when it accepts every type being added, so picking it cannot
-            // half-work; a mixed one accepts anything valid.
-            if (!$collection instanceof Collection || !$collection->has_collaborate($user)) {
-                continue;
-            }
-
-            foreach ($accepted as $objectType) {
-                if (!$collection->acceptsType($objectType)) {
-                    continue 2;
-                }
-            }
-
-            $collections[] = $collection;
-        }
-
-        return $collections;
+        return $this->collectionsAccepting($user, $this->acceptedTypes());
     }
 
     /**
@@ -133,6 +113,57 @@ final class NewPlaylistDialogAdapter extends AbstractView implements NewPlaylist
         return AmpConfig::get('show_collection')
             && $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER)
             && $this->acceptedTypes() !== [];
+    }
+
+    /**
+     * Collections that can take the media inside the containers being added, offered beside the containers themselves
+     *
+     * @return list<Collection>
+     */
+    public function getContentsCollections(): array
+    {
+        $user = $this->gatekeeper->getUser();
+        if (!$this->getContentsEnabled() || !$user instanceof User) {
+            return [];
+        }
+
+        // what each container hands over; a collection is offered when it takes at least one of those for every container
+        $held = array_map(
+            static fn(string $objectType): array => match ($objectType) {
+                'artist' => [(AmpConfig::get_bool('album_group')) ? 'album' : 'album_disk'],
+                'folder' => ['folder', 'song', 'podcast_episode', 'video'],
+                'label' => ['artist'],
+                'podcast' => ['podcast_episode'],
+                default => ['song'],
+            },
+            $this->requestedTypes()
+        );
+
+        $collections = [];
+        foreach ($this->collectionsAccepting($user, []) as $collection) {
+            if (array_all($held, static fn(array $types): bool => array_any($types, $collection->acceptsType(...)))) {
+                $collections[] = $collection;
+            }
+        }
+
+        return $collections;
+    }
+
+    /**
+     * Only a container has media to take apart, so anything else being added drops this group.
+     */
+    public function getContentsEnabled(): bool
+    {
+        $types = $this->requestedTypes();
+
+        return $this->getCollectionsEnabled()
+            && $types !== []
+            && array_all($types, static fn(string $objectType): bool => in_array($objectType, Collection::CONTAINER_TYPES, true));
+    }
+
+    public function getContentsHeading(): string
+    {
+        return T_('Collection Items');
     }
 
     public function getNewCollectionTitle(): string
@@ -176,7 +207,8 @@ final class NewPlaylistDialogAdapter extends AbstractView implements NewPlaylist
     public function getPlaylists(): array
     {
         return $this->playlistLoader->loadByUserId(
-            $this->gatekeeper->getUserId()
+            $this->gatekeeper->getUserId(),
+            $this->gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::ADMIN)
         );
     }
 
@@ -215,6 +247,33 @@ final class NewPlaylistDialogAdapter extends AbstractView implements NewPlaylist
     }
 
     /**
+     * @param list<string> $accepted
+     * @return list<Collection>
+     */
+    private function collectionsAccepting(User $user, array $accepted): array
+    {
+        $collections = [];
+        foreach ($this->collectionRepository->getByUser($user) as $collectionId) {
+            $collection = $this->collectionRepository->findById($collectionId);
+            // A pinned collection only appears when it accepts every type being added, so picking it cannot
+            // half-work; a mixed one accepts anything valid.
+            if (!$collection instanceof Collection || !$collection->has_collaborate($user)) {
+                continue;
+            }
+
+            foreach ($accepted as $objectType) {
+                if (!$collection->acceptsType($objectType)) {
+                    continue 2;
+                }
+            }
+
+            $collections[] = $collection;
+        }
+
+        return $collections;
+    }
+
+    /**
      * The types this dialog is being asked to add
      *
      * @return list<string>
@@ -235,14 +294,6 @@ final class NewPlaylistDialogAdapter extends AbstractView implements NewPlaylist
 
         // The interface names a genre after its table, so it arrives as `tag` and has to be spelled the way a collection stores it before anything is checked against `VALID_TYPES`
         $types = array_map(Collection::denormalizeType(...), $types);
-
-        // A smartlist is never stored as itself; take the songs it resolves to so it's offered wherever a song can go
-        $types = array_map(
-            static fn(string $objectType): string => ($objectType === 'search')
-                ? 'song'
-                : $objectType,
-            $types
-        );
 
         return array_values(array_unique($types));
     }

@@ -55,7 +55,7 @@ final class BasketAction extends AbstractStreamAction
         $user = Core::get_global('user');
 
         // Pull in our items (multiple types)
-        $mediaIds = $user->playlist?->get_items() ?? [];
+        $rows = $user->playlist?->get_rows() ?? [];
 
         // Check to see if 'clear' was passed if it was then we need to reset the basket
         if (
@@ -65,10 +65,6 @@ final class BasketAction extends AbstractStreamAction
             $user->getPlaylist()->clear();
         }
 
-        return $this->stream(
-            $mediaIds,
-            [],
-            $this->configContainer->get(ConfigurationKeyEnum::PLAY_TYPE)
-        );
+        return $this->streamQueue($rows, $this->configContainer->get(ConfigurationKeyEnum::PLAY_TYPE));
     }
 }

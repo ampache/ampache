@@ -35,8 +35,10 @@ interface CatalogCounterInterface
 {
     /**
      * Applies a known change to a table's totals without reading anything
+     *
+     * The catalog the rows lived in lets a filtered server move only the `user_data` of the users who see it.
      */
-    public function adjust(CountableTableEnum $table, int $items, int $time = 0, float $size = 0.0): void;
+    public function adjust(CountableTableEnum $table, int $items, int $time = 0, float $size = 0.0, int $catalogId = 0): void;
 
     /**
      * Counts the whole table and refreshes its cached total
@@ -94,6 +96,13 @@ interface CatalogCounterInterface
      * Recounts every media table and every list table, and stores the totals the server reports
      */
     public function refreshServerCounts(bool $skipDisabledCatalogs): void;
+
+    /**
+     * Rewrites the per-user totals in `user_data` for the given tables, or for every table when none are named
+     *
+     * @param list<CountableTableEnum> $tables
+     */
+    public function refreshUserCounts(array $tables = []): void;
 
     /**
      * Stores one cached total, keeping the in-process read cache in step with it

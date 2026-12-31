@@ -149,39 +149,23 @@ final class FolderSearch implements SearchInterface
 
             switch ($rule[0]) {
                 case 'title':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`folder`.`name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`folder`.`name` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`folder`.`name`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'path':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`folder`.`path_name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`folder`.`path_name` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`folder`.`path_name`', $operator_sql);
 
                     $parameters[] = $input;
                     break;
                 case 'parent_name':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`folder_parent`.`name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`folder_parent`.`name` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`folder_parent`.`name`', $operator_sql);
 
                     $parameters[]   = $input;
                     $join['parent'] = true;
                     break;
                 case 'parent_path':
-                    if ($operator_sql === 'NOT SOUNDS LIKE') {
-                        $where[] = "NOT (`folder_parent`.`path_name` SOUNDS LIKE ?)";
-                    } else {
-                        $where[] = sprintf('`folder_parent`.`path_name` %s ?', $operator_sql);
-                    }
+                    $where[] = SetFilter::columnMatch('`folder_parent`.`path_name`', $operator_sql);
 
                     $parameters[]   = $input;
                     $join['parent'] = true;
@@ -193,7 +177,10 @@ final class FolderSearch implements SearchInterface
                     $parameters[] = $input;
                     break;
                 case 'parent_id':
-                    $where[]      = sprintf('`folder`.`parent` %s ?', $operator_sql);
+                    // a folder with no parent is not the parent that was named
+                    $where[]      = ($operator_sql === '<>')
+                        ? '(`folder`.`parent` <> ? OR `folder`.`parent` IS NULL)'
+                        : sprintf('`folder`.`parent` %s ?', $operator_sql);
                     $parameters[] = $input;
                     break;
                 case 'time':
@@ -249,9 +236,9 @@ final class FolderSearch implements SearchInterface
                     break;
                 case 'rating':
                     // average ratings only
-                    $where[]          = sprintf('IFNULL(`average_rating`.`avg`, 0) %s ?', $operator_sql);
+                    $where[]          = sprintf('IFNULL(ROUND(`average_rating`.`average`), 0) %s ?', $operator_sql);
                     $parameters[]     = $input;
-                    $table['average'] = "LEFT JOIN (SELECT `object_id`, ROUND(AVG(IFNULL(`rating`.`rating`,0))) AS `avg` FROM `rating` WHERE `rating`.`object_type`='folder' GROUP BY `object_id`) AS `average_rating` ON `average_rating`.`object_id` = `folder`.`id`";
+                    $table['average'] = "LEFT JOIN `rating_average` AS `average_rating` ON `average_rating`.`object_type` = 'folder' AND `average_rating`.`object_id` = `folder`.`id` ";
                     break;
                 case 'myrating':
                     if ($input == 0 && $operator_sql == '>=') {
@@ -270,52 +257,23 @@ final class FolderSearch implements SearchInterface
 
                     $where[]      = "IFNULL(`rating_folder_" . $search_user_id . sprintf('`.`rating`, 0) %s ?', $operator_sql);
                     $parameters[] = $input;
-                    // rating once per user
-                    if (!array_key_exists('rating', $table)) {
-                        $table['rating'] = '';
-                    }
-
-                    $table['rating'] .= (strpos($table['rating'], "rating_folder_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `rating` FROM `rating` WHERE `user` = " . $search_user_id . " AND `object_type` = 'folder') AS `rating_folder_" . $search_user_id . "` ON `rating_folder_" . $search_user_id . "`.`object_id` = `folder`.`id`";
+                    SetFilter::joinOnce($table, 'rating', "rating_folder_" . $search_user_id, "LEFT JOIN (SELECT `object_id`, `object_type`, `rating` FROM `rating` WHERE `user` = " . $search_user_id . " AND `object_type` = 'folder') AS `rating_folder_" . $search_user_id . "` ON `rating_folder_" . $search_user_id . "`.`object_id` = `folder`.`id`");
                     break;
                 case 'my_flagged_folder':
                     $operator_sql = ((int) $operator_sql === 0) ? 'IS NULL' : 'IS NOT NULL';
-                    // flagged once per user
-                    if (!array_key_exists('my_flagged_', $table)) {
-                        $table['my_flagged_'] = '';
-                    }
-
-                    $table['my_flagged_'] .= (strpos($table['my_flagged_'], "my_flagged__folder_" . $search_user_id))
-                        ? ""
-                        : "LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user_flag`.`object_type` = 'folder' AND `user_flag`.`user` = " . $search_user_id . " GROUP BY `object_id`, `object_type`, `user`) AS `my_flagged__folder_" . $search_user_id . "` ON `folder`.`id` = `my_flagged__folder_" . $search_user_id . "`.`object_id` AND `my_flagged__folder_" . $search_user_id . "`.`object_type` = 'folder'";
+                    SetFilter::joinMyFlagged($table, '`folder`.`id`', 'folder', $search_user_id);
                     $where[] = "`my_flagged__folder_" . $search_user_id . ('`.`object_id` ' . $operator_sql);
                     break;
                 case 'other_user':
                     $other_userid = (int) $input;
                     if ($operator_sql == 'userflag') {
-                        $where[] = sprintf("`favorite_folder_%s`.`user` = %s AND `favorite_folder_%s`.`object_type` = 'folder'", $other_userid, $other_userid, $other_userid);
-                        // flag once per user
-                        if (!array_key_exists('favorite', $table)) {
-                            $table['favorite'] = '';
-                        }
-
-                        $table['favorite'] .= (strpos($table['favorite'], 'favorite_folder_' . $other_userid))
-                            ? ""
-                            : sprintf("LEFT JOIN (SELECT `object_id`, `object_type`, `user` FROM `user_flag` WHERE `user` = %s) AS `favorite_folder_%s` ON `folder`.`id` = `favorite_folder_%s`.`object_id` AND `favorite_folder_%s`.`object_type` = 'folder'", $other_userid, $other_userid, $other_userid, $other_userid);
+                        $where[] = SetFilter::joinFavorite($table, '`folder`.`id`', 'folder', $other_userid);
                     } else {
                         $unrated = ($operator_sql == 'unrated');
                         $where[] = ($unrated)
                             ? "`folder`.`id` NOT IN (SELECT `object_id` FROM `rating` WHERE `rating`.`object_type` = 'folder' AND `rating`.`user` = " . $other_userid . ")"
                             : "`rating_folder_" . $other_userid . sprintf('`.%s AND `rating_folder_', $operator_sql) . $other_userid . "`.`user` = " . $other_userid . " AND `rating_folder_" . $other_userid . "`.`object_type` = 'folder'";
-                        // rating once per user
-                        if (!array_key_exists('rating', $table)) {
-                            $table['rating'] = '';
-                        }
-
-                        $table['rating'] .= (strpos($table['rating'], "rating_folder_" . $other_userid))
-                            ? ""
-                            : "LEFT JOIN `rating` AS `rating_folder_" . $other_userid . "` ON `rating_folder_" . $other_userid . "`.`object_type` = 'folder' AND `rating_folder_" . $other_userid . "`.`object_id` = `folder`.`id` AND `rating_folder_" . $other_userid . "`.`user` = " . $other_userid;
+                        SetFilter::joinOnce($table, 'rating', "rating_folder_" . $other_userid, "LEFT JOIN `rating` AS `rating_folder_" . $other_userid . "` ON `rating_folder_" . $other_userid . "`.`object_type` = 'folder' AND `rating_folder_" . $other_userid . "`.`object_id` = `folder`.`id` AND `rating_folder_" . $other_userid . "`.`user` = " . $other_userid);
                     }
 
                     break;

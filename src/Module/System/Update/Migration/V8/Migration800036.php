@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Restore columns that `resources/sql/ampache.sql` was missing.
@@ -36,6 +37,24 @@ final class Migration800036 extends AbstractMigration
     protected array $changelog = [
         'Restore `album`.`subtitle`, `folder`.`playable`, `folder`.`weight` and the `folder_map` name/catalog/path columns on databases installed from a stale ampache.sql',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 800036) {
+            return;
+        }
+
+        $collation = AmpConfig::get('database_collation', 'utf8mb4_unicode_ci');
+        $charset   = AmpConfig::get('database_charset', 'utf8mb4');
+
+        yield 'column album.subtitle' => "ALTER TABLE `album` ADD COLUMN `subtitle` varchar(64) CHARACTER SET $charset COLLATE $collation DEFAULT NULL AFTER `catalog_number`;";
+        yield 'column folder.playable' => 'ALTER TABLE `folder` ADD COLUMN `playable` tinyint(1) UNSIGNED NOT NULL DEFAULT 0 AFTER `addition_time`;';
+        yield 'column folder_map.name' => "ALTER TABLE `folder_map` ADD COLUMN `name` varchar(255) CHARACTER SET $charset COLLATE $collation DEFAULT NULL;";
+        yield 'column folder_map.catalog' => 'ALTER TABLE `folder_map` ADD COLUMN `catalog` int(11) NOT NULL DEFAULT 0;';
+        yield 'column folder_map.path_name' => "ALTER TABLE `folder_map` ADD COLUMN `path_name` varchar(512) CHARACTER SET $charset COLLATE $collation DEFAULT NULL;";
+        yield 'index folder.folder_catalog_IDX' => 'ALTER TABLE `folder` ADD KEY `folder_catalog_IDX` (`catalog`,`path_name`);';
+        yield 'index folder_map.folder_catalog_IDX' => 'ALTER TABLE `folder_map` ADD KEY `folder_catalog_IDX` (`catalog`,`path_name`);';
+    }
 
     public function migrate(): void
     {

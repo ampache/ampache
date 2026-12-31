@@ -29,7 +29,6 @@ use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
@@ -72,7 +71,7 @@ final class Artist3Method implements MethodInterface
         }
 
         // a withdrawn or catalog-filtered artist is refused like an id that was never there, so nothing says it exists
-        if (!$artist->isVisible($user) || !Catalog::has_access_to_artist($artist->getId(), $user->getId())) {
+        if (!$artist->isShownTo($user)) {
             throw new ResultEmptyException($uid);
         }
 

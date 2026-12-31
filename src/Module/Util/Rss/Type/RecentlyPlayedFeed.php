@@ -25,7 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Util\Rss\Type;
 
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Generator;
@@ -34,6 +34,7 @@ final readonly class RecentlyPlayedFeed extends AbstractGenericRssFeed
 {
     public function __construct(
         private ?User $user,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -52,7 +53,7 @@ final readonly class RecentlyPlayedFeed extends AbstractGenericRssFeed
     {
         $userId = $this->user?->getId();
 
-        $data = Stats::get_recently_played($userId, 'stream', 'song');
+        $data = $this->statsListBuilder->plays($this->user, 'stream', 'song');
 
         foreach ($data as $item) {
             $client = new User($item['user']);
@@ -73,13 +74,13 @@ final readonly class RecentlyPlayedFeed extends AbstractGenericRssFeed
                     'description' => sprintf(
                         '<p>%s: %s</p><p>%s: %s</p><p>%s: %s</p><p>%s: %s</p><p>%s: %s</p>',
                         T_('User'),
-                        $client->username,
+                        scrub_out($client->username),
                         T_('Title'),
-                        $song->get_fullname(),
+                        scrub_out($song->get_fullname()),
                         T_('Artist'),
-                        $song->get_parent_fullname(),
+                        scrub_out($song->get_parent_fullname()),
                         T_('Album'),
-                        $song->get_album_fullname(),
+                        scrub_out($song->get_album_fullname()),
                         T_('Play date'),
                         get_datetime($item['date'])
                     ),

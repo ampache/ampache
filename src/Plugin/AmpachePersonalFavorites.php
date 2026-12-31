@@ -184,19 +184,19 @@ class AmpachePersonalFavorites extends AmpachePlugin implements PluginDisplayHom
      */
     public function install(): bool
     {
-        if (!Preference::insert('personalfav_display', T_('Personal favorites on the homepage'), '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name)) {
+        if (!Preference::insert('personalfav_display', 'Personal favorites on the homepage', '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('personalfav_playlist', T_('Favorite Playlists'), '', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('personalfav_playlist', 'Favorite Playlists', '', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('personalfav_smartlist', T_('Favorite Smartlists'), '', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('personalfav_smartlist', 'Favorite Smartlists', '', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('personalfav_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+        return Preference::insert('personalfav_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
     }
 
     /**
@@ -244,7 +244,7 @@ class AmpachePersonalFavorites extends AmpachePlugin implements PluginDisplayHom
         }
 
         if ($from_version < (int) $this->version) {
-            Preference::insert('personalfav_order', T_('Plugin CSS order'), '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
+            Preference::insert('personalfav_order', 'Plugin CSS order', '0', AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name);
         }
 
         return true;

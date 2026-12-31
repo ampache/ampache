@@ -62,6 +62,7 @@ final class PluginEnum
         'popularvariety' => AmpachePopularVariety::class,
         'rssview' => AmpacheRSSView::class,
         'shouthome' => AmpacheShoutHome::class,
+        'slskd' => AmpacheSlskd::class,
         'streambandwidth' => AmpacheStreamBandwidth::class,
         'streamhits' => AmpacheStreamHits::class,
         'streamtime' => AmpacheStreamTime::class,

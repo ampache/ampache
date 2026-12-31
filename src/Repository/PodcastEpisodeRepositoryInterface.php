@@ -81,7 +81,7 @@ interface PodcastEpisodeRepositoryInterface
      * @param null|PodcastEpisodeStateEnum $stateFilter Return only items with this state
      * @return list<int>
      */
-    public function getEpisodes(Podcast $podcast, ?PodcastEpisodeStateEnum $stateFilter = null): array;
+    public function getEpisodes(Podcast $podcast, ?PodcastEpisodeStateEnum $stateFilter = null, ?int $viewerId = null): array;
 
     /**
      * Returns all podcast episodes which are eligible for deletion

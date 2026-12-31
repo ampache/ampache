@@ -726,7 +726,9 @@ final class VaInfo implements VaInfoInterface
         preg_match_all('/\%\w/', $pattern, $elements);
 
         // Mangle the pattern by turning the codes into regex captures
-        $pattern = preg_replace('/\%d/', '(\d?)', $pattern);
+        // The disk number and the text up to the next code are optional, but never across a folder, or the other codes shift
+        $pattern = preg_replace('/\%d([^%\/]+)/', '(?:(\d+)$1)?', $pattern);
+        $pattern = preg_replace('/\%d/', '(\d?)', (string) $pattern);
         $pattern = preg_replace('/\%[TyY]/', '(\d+?)', (string) $pattern);
         $pattern = preg_replace('/\%\w/', '(.+?)', (string) $pattern);
         $pattern = str_replace('/', '\/', (string) $pattern);

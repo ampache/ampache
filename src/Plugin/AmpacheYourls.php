@@ -76,15 +76,15 @@ class AmpacheYourls extends AmpachePlugin implements PluginShortenerInterface
      */
     public function install(): bool
     {
-        if (!Preference::insert('yourls_domain', T_('YOURLS domain name'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::insert('yourls_domain', 'YOURLS domain name', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('yourls_use_idn', T_('YOURLS use IDN'), '0', AccessLevelEnum::MANAGER->value, 'boolean', 'plugins', $this->name)) {
+        if (!Preference::insert('yourls_use_idn', 'YOURLS use IDN', '0', AccessLevelEnum::MANAGER->value, 'boolean', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('yourls_api_key', T_('YOURLS API key'), '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('yourls_api_key', 'YOURLS API key', '', AccessLevelEnum::MANAGER->value, 'string', 'plugins', $this->name);
     }
 
     /**
@@ -142,15 +142,14 @@ class AmpacheYourls extends AmpachePlugin implements PluginShortenerInterface
             // yourls_domain is admin-configured, but validated the same as any other outbound fetch
             $shorturl = $this->webFetcher->fetch($apiurl);
             if ($this->yourls_use_idn) {
-                // WARNING: idn_to_utf8 requires php-idn module.
-                // WARNING: http_build_url requires php-pecl-http module.
-                $purl = parse_url($shorturl);
-                if (
-                    is_array($purl)
-                    && array_key_exists('host', $purl)
-                ) {
-                    $purl['host'] = (string) idn_to_utf8($purl['host']);
-                    $shorturl     = http_build_url($purl);
+                // only the host, a path can hold the same letters; a host idn cannot read is kept as it is
+                $host = parse_url($shorturl, PHP_URL_HOST);
+                if (is_string($host)) {
+                    $unicode = idn_to_utf8($host);
+                    if ($unicode !== false) {
+                        $start    = (int) strpos($shorturl, $host);
+                        $shorturl = substr_replace($shorturl, $unicode, $start, strlen($host));
+                    }
                 }
             }
         } catch (FetchFailedException $fetchFailedException) {

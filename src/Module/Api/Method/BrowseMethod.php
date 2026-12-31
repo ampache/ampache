@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessDeniedException;
@@ -106,7 +107,7 @@ final class BrowseMethod implements MethodInterface
     ): ResponseInterface {
         $catalogId  = (isset($input['catalog'])) ? (int) $input['catalog'] : null;
         $objectId   = (isset($input['filter'])) ? (int) $input['filter'] : null;
-        $objectType = $input['type'] ?? 'root';
+        $objectType = strtolower((string) ($input['type'] ?? 'root'));
 
         if (!$objectId && $objectType === 'catalog') {
             $objectId = $catalogId;
@@ -198,7 +199,7 @@ final class BrowseMethod implements MethodInterface
             $browse->set_filter('gather_type', $gatherType);
             $browse->set_filter('catalog', $catalog->id);
         } else {
-            if (!array_key_exists('filter', $input)) {
+            if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', 'filter')
                 );
@@ -207,7 +208,7 @@ final class BrowseMethod implements MethodInterface
             // The catalog narrows the children rather than addressing the parent, so api 8 treats it as an
             // optional filter and browses every catalog the user can see when it is absent. Api 6 is served
             // by Ampache7 as well and requires it, so that version keeps the parameter mandatory.
-            if ($apiVersion < 8 && !array_key_exists('catalog', $input)) {
+            if ($apiVersion < 8 && Api::parameter_exists($input, ['catalog']) !== true) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', 'catalog')
                 );

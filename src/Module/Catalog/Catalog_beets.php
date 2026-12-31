@@ -40,9 +40,6 @@ class Catalog_beets extends Catalog
     protected string $beetsdb = '';
 
     #[Override]
-    protected string $description = 'Beets Catalog';
-
-    #[Override]
     protected string $listCommand = 'ls';
 
     #[Override]
@@ -50,6 +47,15 @@ class Catalog_beets extends Catalog
 
     #[Override]
     protected string $version = '000001';
+
+    public function __construct(?int $catalog_id = null)
+    {
+        parent::__construct($catalog_id);
+
+        if ($catalog_id) {
+            $this->beetsdb = (string) ($this->get_info($catalog_id, static::DB_TABLENAME)['beetsdb'] ?? '');
+        }
+    }
 
     /**
      * create_type
@@ -120,7 +126,12 @@ class Catalog_beets extends Catalog
      */
     public function get_create_help(): string
     {
-        return "<ul><li>Fetch songs from beets command over CLI.</li><li>You have to ensure that the beets command ( beet ), the music directories and the Database file are accessible by the Webserver.</li></ul>";
+        return "<ul><li>" . T_('Fetch songs from beets command over CLI.') . "</li><li>" . T_('You have to ensure that the beets command ( beet ), the music directories and the Database file are accessible by the Webserver.') . "</li></ul>";
+    }
+
+    public function get_description(): string
+    {
+        return T_('Beets Catalog');
     }
 
     /**

@@ -55,6 +55,10 @@ final readonly class UpdatePlaylistAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
+        if (!check_http_referer()) {
+            throw new AccessDeniedException();
+        }
+
         $playlist = $this->modelFactory->createSmartlist(
             (int) ($request->getQueryParams()['playlist_id'] ?? 0)
         );

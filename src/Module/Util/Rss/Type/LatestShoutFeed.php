@@ -29,6 +29,7 @@ use Ampache\Module\Art\Art;
 use Ampache\Module\Shout\ShoutObjectLoaderInterface;
 use Ampache\Repository\Model\displayable_item;
 use Ampache\Repository\Model\Shoutbox;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\ShoutRepositoryInterface;
 use Generator;
 
@@ -47,7 +48,7 @@ final readonly class LatestShoutFeed extends AbstractGenericRssFeed
         foreach ($shouts as $shout) {
             $object = $this->shoutObjectLoader->loadByShout($shout);
 
-            if ($object instanceof displayable_item) {
+            if ($object instanceof displayable_item && (!$object instanceof ShownItemInterface || $object->isShownTo(null))) {
                 $user = $shout->getUser();
                 if ($user === null) {
                     continue;
@@ -56,7 +57,7 @@ final readonly class LatestShoutFeed extends AbstractGenericRssFeed
                 yield [
                     'title' => sprintf(T_('%s on %s'), $user->getUsername(), $object->get_fullname()),
                     'link' => $object->get_link(),
-                    'description' => $shout->getText(),
+                    'description' => scrub_out($shout->getText()),
                     'comments' => '',
                     'pubDate' => $shout->getDate()->format(DATE_RFC2822),
                     'guid' => 'shout-' . $shout->getId(),

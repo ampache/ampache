@@ -54,6 +54,8 @@ class FeedTextTest extends TestCase
             ['&#8220;quoted&#8221;', '“quoted”'],
             // feeds that encoded their markup a second time
             ['&lt;p&gt;first&lt;/p&gt;&lt;p&gt;second&lt;/p&gt;', "first\nsecond"],
+            // an attribute holding its own entity does not hide an encoded tag
+            ['a &lt;img src=x onerror=alert(1) x=&quot;&amp;&quot;&gt;b', 'a b'],
             // ... but a lone escaped bracket is text the feed meant to write
             ['5 &lt; 6', '5 < 6'],
             // whitespace is tidied up

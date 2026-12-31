@@ -37,6 +37,7 @@ use Ampache\Module\Api\Output\ApiOutputInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
@@ -122,6 +123,94 @@ class StatsMethodTest extends MockeryTestCase
         $this->assertSame(
             $results,
             $method->invoke($this->subject, 'playlist', $user, $targetId, $viewerId, 10, [])
+        );
+    }
+
+    public function testHandleListsOnlyTheFlagsOfTheUserTheRequestIsAbout(): void
+    {
+        $viewer   = $this->mock(User::class);
+        $response = $this->mock(ResponseInterface::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+        $builder  = $this->mock(StatsListBuilderInterface::class);
+        $builder->shouldReceive('shownTo')->with('song', \Mockery::any(), $viewer)->andReturnUsing(static fn(string $type, array $objectIds): array => $objectIds);
+
+        $viewer->shouldReceive('getId')->andReturn(1);
+        $viewer->shouldReceive('isNew')->andReturnFalse();
+        $this->configContainer->shouldReceive('getInt')->with(ConfigurationKeyEnum::POPULAR_THRESHOLD)->andReturn(10);
+
+        $builder->shouldReceive('flagged')
+            ->with('song', $viewer, 10, 0, 0, 0, true)
+            ->once()
+            ->andReturn([]);
+
+        $output->shouldReceive('writeEmpty')->with(8, 'song')->andReturn('empty-result');
+        $response->shouldReceive('getBody')->andReturn($stream);
+        $stream->shouldReceive('write')->with('empty-result')->once();
+
+        $subject = new StatsMethod(
+            $this->albumRepository,
+            $this->artistRepository,
+            $this->configContainer,
+            $this->modelFactory,
+            $this->browseFactory,
+            $builder
+        );
+
+        $subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['type' => 'song', 'filter' => 'flagged', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $viewer,
+            8
+        );
+    }
+
+    public function testHandleRendersAnotherUsersPlaylistsAsTheCallerSeesThem(): void
+    {
+        $response = $this->mock(ResponseInterface::class);
+        $output   = $this->mock(ApiOutputInterface::class);
+        $viewer   = $this->mock(User::class);
+        $target   = $this->mock(User::class);
+        $stream   = $this->mock(StreamInterface::class);
+        $builder  = $this->createStub(StatsListBuilderInterface::class);
+        $builder->method('shownTo')->willReturnArgument(1);
+        $builder->method('flagged')->willReturn([5]);
+
+        // the target shares recent activity, so the request goes through to the output
+        AmpConfig::set('memory_cache', true, true);
+        new ReflectionProperty(database_object::class, '_enabled')->setValue(null, null);
+        Preference::add_to_cache('get_by_user-allow_personal_info_recent', 7, [1]);
+
+        $viewer->shouldReceive('getId')->andReturn(1);
+        $target->shouldReceive('getId')->andReturn(7);
+        $target->shouldReceive('isNew')->andReturnFalse();
+        $this->modelFactory->shouldReceive('createUser')->with(7)->once()->andReturn($target);
+        $this->configContainer->shouldReceive('getInt')->with(ConfigurationKeyEnum::POPULAR_THRESHOLD)->andReturn(10);
+
+        // rendered for the target, the visibility check would let their private playlists through
+        $output->shouldReceive('setCount', 'setOffset', 'setLimit');
+        $output->shouldReceive('playlists')->with(8, [5], $viewer, 'some-auth')->once()->andReturn('playlists');
+        $response->shouldReceive('getBody')->andReturn($stream);
+        $stream->shouldReceive('write')->with('playlists')->once();
+
+        $subject = new StatsMethod(
+            $this->albumRepository,
+            $this->artistRepository,
+            $this->configContainer,
+            $this->modelFactory,
+            $this->browseFactory,
+            $builder
+        );
+
+        $subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['type' => 'playlist', 'user_id' => '7', 'filter' => 'flagged', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $viewer,
+            8
         );
     }
 
@@ -293,12 +382,17 @@ class StatsMethodTest extends MockeryTestCase
         $this->modelFactory      = $this->mock(ModelFactoryInterface::class);
         $this->browseFactory     = $this->mock(BrowseFactoryInterface::class);
 
+        // what the caller may see is checked against the database, so these lists pass as they are
+        $statsListBuilder = $this->createStub(StatsListBuilderInterface::class);
+        $statsListBuilder->method('shownTo')->willReturnArgument(1);
+
         $this->subject = new StatsMethod(
             $this->albumRepository,
             $this->artistRepository,
             $this->configContainer,
             $this->modelFactory,
-            $this->browseFactory
+            $this->browseFactory,
+            $statsListBuilder
         );
     }
 }

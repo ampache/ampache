@@ -36,6 +36,7 @@ use Psr\Http\Message\ServerRequestInterface;
 /**
  * POST /QuickConnect/Initiate — no prior auth; the device identifies itself via the same `Authorization`
  * header every other request carries. A rate-limited device gets 503 too, the spec's only other code here.
+ * No device id is a 400: a client that sent one lost it to a web server that drops `Authorization`.
  */
 final class QuickConnectInitiateMethod implements JellyfinMethodInterface
 {
@@ -54,6 +55,11 @@ final class QuickConnectInitiateMethod implements JellyfinMethodInterface
             $request->getHeaderLine('Authorization'),
             $request->getHeaderLine('X-Emby-Authorization'),
         );
+        if ($header->deviceId === null || $header->deviceId === '') {
+            debug_event(self::class, 'QuickConnect /Initiate without a device id: under PHP-FPM or CGI the web server must pass the Authorization header, see docs/CONFIGURATION.md', 3);
+
+            return JellyfinResponse::badRequest('No device id: the Authorization header did not reach the server');
+        }
 
         $row = $this->service->initiate(
             (string) $header->deviceId,

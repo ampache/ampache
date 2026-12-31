@@ -35,7 +35,7 @@ final class FeedText
     /** Tags that break a line, opener and closer alike */
     private const string BLOCK_TAGS = '#<\s*/?\s*(?:br|p|div|ul|ol|li|tr|h[1-6]|blockquote|section)\b[^>]*>#i';
     /** An escaped tag such as "&lt;p&gt;", meaning the markup was encoded a second time */
-    private const string ESCAPED_TAG = '#&lt;\s*/?\s*[a-z][a-z0-9]*(?:\s[^&]*)?/?\s*&gt;#i';
+    private const string ESCAPED_TAG = '#&lt;\s*/?\s*[a-z][a-z0-9]*(?:\s(?:(?!&gt;).)*)?/?\s*&gt;#is';
 
     /**
      * Convert a feed value to plain text, keeping the breaks of the markup

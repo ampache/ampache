@@ -51,6 +51,14 @@ class AdvancedSearch5MethodTest extends MockeryTestCase
         $this->subject->checkRules([]);
     }
 
+    public function testCheckRulesTreatsEmptyRuleInputAsMissing(): void
+    {
+        $this->expectException(RequestParamMissingException::class);
+        $this->expectExceptionMessage('Bad Request: rule_1_input');
+
+        $this->subject->checkRules(['rule_1' => 'title', 'rule_1_operator' => '0', 'rule_1_input' => '']);
+    }
+
     /**
      * album_disk is searchable but api version 5 has no formatter for it, so it used to fall through
      * to the song output and hand back album disk ids as song ids

@@ -57,6 +57,14 @@ class ShareTest extends TestCase
         self::assertTrue(Share::build_cache([666]));
     }
 
+    public function testGetUrlEncodesTheSecret(): void
+    {
+        self::assertStringEndsWith(
+            '/share.php?id=666&secret=%22%3E%3Cscript%3E%26x%3D1',
+            Share::get_url(666, '"><script>&x=1')
+        );
+    }
+
     /**
      * Sharing a private list is the whole point of the link: the visitor on the other end has no account, so
      * asking whether they may see the list would refuse every one of them.
@@ -129,6 +137,29 @@ class ShareTest extends TestCase
 
         self::assertFalse($subject->is_valid('0e000000', ''));
         self::assertTrue($subject->is_valid('0e123456', ''));
+    }
+
+    /**
+     * Rows stored before the secret was encoded still hold it raw in `public_url`
+     */
+    public function testShowActionButtonsEscapesTheStoredUrl(): void
+    {
+        $user         = $this->createMock(User::class);
+        $user->method('has_access')->willReturn(true);
+        $GLOBALS['user'] = $user;
+
+        $subject                 = new Share();
+        $subject->id             = 666;
+        $subject->user           = 1;
+        $subject->allow_download = true;
+        $subject->public_url     = 'http://localhost/share.php?id=666&secret="><script>';
+
+        ob_start();
+        $subject->show_action_buttons();
+        $output = (string) ob_get_clean();
+
+        self::assertStringNotContainsString('<script>', $output);
+        self::assertStringContainsString('secret=&quot;&gt;&lt;script&gt;&amp;action=download', $output);
     }
 
     public function testUpdateAppliesTheDataAndPersists(): void

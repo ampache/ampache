@@ -125,8 +125,12 @@ class NewPlaylistDialogAdapterTest extends MockeryTestCase
             ->once()
             ->andReturn($userId);
 
+        $this->gatekeeper->shouldReceive('mayAccess')
+            ->once()
+            ->andReturn(true);
+
         $this->playlistLoader->shouldReceive('loadByUserId')
-            ->with($userId)
+            ->with($userId, true)
             ->once()
             ->andReturn([$playlist]);
 

@@ -33,6 +33,7 @@ use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
 use Ampache\Module\Api\Output\ApiOutputInterface;
+use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\PodcastRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -46,6 +47,7 @@ final class PodcastEpisodes4Method implements MethodInterface
     public const string ACTION = 'podcast_episodes';
 
     public function __construct(
+        private BrowseFactoryInterface $browseFactory,
         private ConfigContainerInterface $configContainer,
         private PodcastRepositoryInterface $podcastRepository,
     ) {}
@@ -59,9 +61,13 @@ final class PodcastEpisodes4Method implements MethodInterface
      * filter = (string) UID of podcast
      * offset = (integer) //optional
      * limit = (integer) //optional
+     * cond = (string) Apply additional filters to the browse using ';' separated comma string pairs (e.g. 'filter1,value1;filter2,value2') //optional
+     * sort = (string) sort name or comma separated key pair. Order default 'ASC' (e.g. 'name,ASC' and 'name' are the same) //optional
      *
      * @param array{
      *     filter?: string,
+     *     cond?: string,
+     *     sort?: string,
      *     offset?: string,
      *     limit?: string,
      *     api_format: string,
@@ -95,7 +101,14 @@ final class PodcastEpisodes4Method implements MethodInterface
             throw new ResultEmptyException((string) $podcastId);
         }
 
-        $results = $podcast->getEpisodeIds();
+        $browse = $this->browseFactory->create(null, false);
+        $browse->set_user_id($user);
+        $browse->set_type('podcast_episode');
+        $browse->set_sort_order(html_entity_decode((string) ($input['sort'] ?? '')), ['pubdate', 'DESC']);
+        $browse->set_filter('podcast', $podcastId);
+        $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
+
+        $results = $browse->get_objects();
 
         $output->setOffset($apiVersion, $input['offset'] ?? 0);
         $output->setLimit($apiVersion, $input['limit'] ?? 0);

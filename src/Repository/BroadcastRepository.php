@@ -60,7 +60,7 @@ final readonly class BroadcastRepository implements BroadcastRepositoryInterface
                 "UPDATE `broadcast` SET `started` = 0, `song` = 0, `listeners` = 0 WHERE `started` = 1 AND (`key` IS NULL OR `key` = '')"
             );
         } catch (DatabaseException) {
-            $this->logger->debug('collectGarbage error', [LegacyLogger::CONTEXT_TYPE => self::class]);
+            $this->logger->error('collectGarbage error', [LegacyLogger::CONTEXT_TYPE => self::class]);
         }
     }
 

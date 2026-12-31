@@ -216,9 +216,9 @@ final readonly class ArtCleanup implements ArtCleanupInterface
     {
         $metadata_dir = $this->configContainer->get(ConfigurationKeyEnum::LOCAL_METADATA_DIR);
         if ($metadata_dir) {
-            // Now check for orhpaned art files
+            // Now check for orphaned art files
             $interactor->info(
-                'Checking for orhpaned art files',
+                'Checking for orphaned art files',
                 true
             );
 

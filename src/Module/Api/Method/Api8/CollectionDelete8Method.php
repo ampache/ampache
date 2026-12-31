@@ -26,7 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Api\Method\Api8;
 
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
-use Ampache\Module\Api\Method\Exception\AccessDeniedException;
+use Ampache\Module\Api\Method\Exception\AccessFailedException;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
 use Ampache\Module\Api\Method\Exception\ResultEmptyException;
 use Ampache\Module\Api\Method\MethodInterface;
@@ -66,7 +66,7 @@ final class CollectionDelete8Method implements MethodInterface
      *     auth: string,
      * } $input
      *
-     * @throws AccessDeniedException
+     * @throws AccessFailedException
      * @throws RequestParamMissingException
      * @throws ResultEmptyException
      */
@@ -82,7 +82,7 @@ final class CollectionDelete8Method implements MethodInterface
 
         // Deleting is the owner's call alone: a collaborator may curate the contents but not destroy the list.
         if (!$collection->has_access($user)) {
-            throw new AccessDeniedException(
+            throw new AccessFailedException(
                 sprintf('Require: %s', 'collection owner')
             );
         }

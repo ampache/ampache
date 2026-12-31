@@ -26,7 +26,6 @@ declare(strict_types=1);
 namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\System\Preference;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 
 final class Migration810012 extends AbstractMigration
@@ -35,7 +34,7 @@ final class Migration810012 extends AbstractMigration
 
     public function migrate(): void
     {
-        Preference::insert('musicbrainz_server', 'MusicBrainz server URL, empty for musicbrainz.org', '', AccessLevelEnum::ADMIN->value, 'string', 'plugins', 'MusicBrainz');
-        Preference::insert('musicbrainz_throttle', 'Hundredths of a second to wait between MusicBrainz calls, 0 to disable for your own mirror', '100', AccessLevelEnum::ADMIN->value, 'integer', 'plugins', 'MusicBrainz');
+        $this->insertPreference('musicbrainz_server', 'MusicBrainz server URL, empty for musicbrainz.org', '', AccessLevelEnum::ADMIN->value, 'string', 'plugins', 'MusicBrainz');
+        $this->insertPreference('musicbrainz_throttle', 'Hundredths of a second to wait between MusicBrainz calls, 0 to disable for your own mirror', '100', AccessLevelEnum::ADMIN->value, 'integer', 'plugins', 'MusicBrainz');
     }
 }

@@ -74,7 +74,7 @@ final class ConfirmDeleteAction extends AbstractUserAction
             $this->ui->showConfirmation(
                 T_('No Problem'),
                 /* HINT: Username (Short Name) */
-                sprintf(T_('%s has been deleted'), $user->getUsername()),
+                sprintf(T_('%s has been deleted'), scrub_out($user->getUsername())),
                 $redirectUrl
             );
         } else {

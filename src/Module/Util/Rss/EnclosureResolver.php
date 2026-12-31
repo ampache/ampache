@@ -51,9 +51,9 @@ final class EnclosureResolver
         ) {
             $cache_path  = (string) AmpConfig::get('cache_path', '');
             $file_target = ($cache_path !== '')
-                ? Catalog::get_cache_path($media->id, $media->catalog, $cache_path, $cache_target)
+                ? Catalog::get_cached_file($media->id, $media->catalog, $cache_path, $cache_target)
                 : null;
-            if ($file_target !== null && is_file($file_target)) {
+            if ($file_target !== null) {
                 return [
                     '&format=' . $cache_target,
                     Song::type_to_mime($cache_target),

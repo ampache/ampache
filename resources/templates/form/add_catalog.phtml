@@ -89,27 +89,28 @@ foreach (Catalog::CATALOG_TYPES as $type => $className) {
 
     if ($catalog->is_installed()) {
         $seltypes .= '<option value="' . $type . '">' . $type . '</option>';
-        echo "type_fields['" . $type . "'] = \"";
         $fields = $catalog->catalog_fields();
         $help   = $catalog->get_create_help();
+        $rows   = '';
         if (!empty($help)) {
-            echo "<tr><td></td><td>" . $help . "</td></tr>";
+            $rows .= "<tr><td></td><td>" . $help . "</td></tr>";
         }
         foreach ($fields as $key => $field) {
-            echo "<tr><td class='catalog-field-label'>" . $field['description'] . ":</td><td>";
+            $rows .= "<tr><td class='catalog-field-label'>" . $field['description'] . ":</td><td>";
             $value = (array_key_exists('value', $field)) ? $field['value'] : '';
 
             switch ($field['type']) {
                 case 'checkbox':
-                    echo "<input type='checkbox' name='" . $key . "' value='1' " . ((!empty($value)) ? 'checked' : '') . "/>";
+                    $rows .= "<input type='checkbox' name='" . $key . "' value='1' " . ((!empty($value)) ? 'checked' : '') . "/>";
                     break;
                 default:
-                    echo "<input type='" . $field['type'] . "' name='" . $key . "' value='" . $value . "' />";
+                    $rows .= "<input type='" . $field['type'] . "' name='" . $key . "' value='" . $value . "' />";
                     break;
             }
-            echo "</td></tr>";
+            $rows .= "</td></tr>";
         }
-        echo "\";";
+        // json keeps a quote or a line break from a translation from ending the script early
+        echo "type_fields['" . $type . "'] = " . json_encode($rows, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) . ";";
     }
 }
 
@@ -119,11 +120,11 @@ echo "function catalogTypeChanged() {var sel = document.getElementById('catalog_
         </tr>
         <tr>
             <td><?php echo T_('Filename Pattern'); ?>: </td>
-            <td><input type="text" name="rename_pattern" value="<?php echo $default_rename; ?>" /></td>
+            <td><input type="text" name="rename_pattern" autocapitalize="none" spellcheck="false" value="<?php echo $default_rename; ?>" /></td>
         </tr>
         <tr>
             <td><?php echo T_('Folder Pattern'); ?>:<br /><?php echo T_("(no leading or ending '/')"); ?></td>
-            <td><input type="text" name="sort_pattern" value="<?php echo $default_sort; ?>" /></td>
+            <td><input type="text" name="sort_pattern" autocapitalize="none" spellcheck="false" value="<?php echo $default_sort; ?>" /></td>
         </tr>
         <tr>
             <td><?php echo T_('Gather Art'); ?>:</td>

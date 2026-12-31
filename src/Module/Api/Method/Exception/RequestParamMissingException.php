@@ -33,4 +33,14 @@ final class RequestParamMissingException extends ApiMethodException
     protected $code = ErrorCodeEnum::BAD_REQUEST;
 
     protected string $type = 'system';
+
+    /**
+     * The parameter the message names, which API8 reports as the error type
+     */
+    public function getParameter(): string
+    {
+        $position = strrpos($this->getMessage(), ': ');
+
+        return ($position === false) ? $this->type : substr($this->getMessage(), $position + 2);
+    }
 }

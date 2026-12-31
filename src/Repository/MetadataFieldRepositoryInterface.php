@@ -50,9 +50,10 @@ interface MetadataFieldRepositoryInterface
      *
      * Key is the primary key, value the name
      *
+     * @param bool $publicOnly leaves out the fields that are not public
      * @return Traversable<int, string>
      */
-    public function getPropertyList(): Traversable;
+    public function getPropertyList(bool $publicOnly = false): Traversable;
 
     /**
      * Saves the item

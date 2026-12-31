@@ -39,6 +39,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\GarbageCollector\CatalogGarbageCollectorInterface;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\Exception\DatabaseException;
+use Ampache\Module\Label\LabelNameFilter;
 use Ampache\Module\Label\LabelNameFilterInterface;
 use Ampache\Module\Metadata\MetadataEnabledInterface;
 use Ampache\Module\Metadata\MetadataManagerInterface;
@@ -54,6 +55,7 @@ use Ampache\Module\System\Plugin\Plugin;
 use Ampache\Module\System\Plugin\PluginTypeEnum;
 use Ampache\Module\System\Session;
 use Ampache\Module\User\Activity\Useractivity;
+use Ampache\Module\Util\MusicBrainz\MusicBrainzStatus;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Module\Util\Recommendation;
 use Ampache\Module\Util\Ui;
@@ -85,7 +87,6 @@ use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\Metadata;
 use Ampache\Repository\Model\Mood;
 use Ampache\Repository\Model\ObjectNameTypeEnum;
-use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\Podcast;
 use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
@@ -101,11 +102,13 @@ use Ampache\Repository\ShareRepositoryInterface;
 use Ampache\Repository\ShoutRepositoryInterface;
 use Ampache\Repository\SongRepositoryInterface;
 use Ampache\Repository\TagRepositoryInterface;
+use Ampache\Repository\UpdateInfoRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Ampache\Repository\VideoRepositoryInterface;
 use Ampache\Repository\WantedRepositoryInterface;
 use DateTime;
 use Exception;
+use FilesystemIterator;
 use Generator;
 use Override;
 use RecursiveDirectoryIterator;
@@ -159,6 +162,18 @@ abstract class Catalog extends database_object
     private ?string $f_link = null;
 
     /**
+     * A SQL condition that an artist is mapped to one of these catalogs, `$mapType` being the quoted `catalog_map` object type
+     *
+     * @param list<int> $ids
+     */
+    public static function artist_catalog_filter(string $mapType, array $ids): string
+    {
+        return ($ids === [])
+            ? ' 1 = 0 '
+            : sprintf(' EXISTS (SELECT 1 FROM `catalog_map` WHERE `catalog_map`.`object_type` = %s AND `catalog_map`.`object_id` = `artist`.`id` AND `catalog_map`.`catalog_id` IN (%s)) ', $mapType, implode(',', $ids));
+    }
+
+    /**
      * build_cache
      * This attempts to reduce # of queries by asking for everything in the
      * browse all at once and storing it in the cache
@@ -191,6 +206,7 @@ abstract class Catalog extends database_object
     {
         $cache_path   = (string) AmpConfig::get('cache_path', '');
         $cache_target = (string) AmpConfig::get('cache_target', '');
+        $cache_age    = AmpConfig::get_int('cache_age', 0);
         // need a destination and target filetype
         if (is_dir($cache_path) && Core::is_readable($cache_path)) {
             $catalogs = self::get_all_catalogs('music');
@@ -229,6 +245,38 @@ abstract class Catalog extends database_object
                         break;
                     }
 
+                    // only walk this catalog's own cache directory
+                    $catalog_cache_dir = rtrim(trim($cache_path), '/') . '/' . $catalogid;
+
+                    // a plain named file is a transcode at the default rate, so rename it unless that rate already exists
+                    if ($catalog instanceof Catalog_local && is_dir($catalog_cache_dir)) {
+                        $plain_files = [];
+                        $plain_regex = new RegexIterator(
+                            new RecursiveIteratorIterator(new RecursiveDirectoryIterator($catalog_cache_dir, FilesystemIterator::SKIP_DOTS)),
+                            '/\/\d+\.' . preg_quote($cache_target, '/') . '$/'
+                        );
+                        foreach ($plain_regex as $plain_file) {
+                            $plain_files[] = (string) $plain_file;
+                        }
+
+                        foreach ($plain_files as $plain_file) {
+                            $song_id = (int) pathinfo($plain_file, PATHINFO_FILENAME);
+                            $media   = new Song($song_id);
+                            if ($media->isNew()) {
+                                continue;
+                            }
+
+                            $renamed = self::get_cache_path($song_id, $catalogid, $cache_path, $cache_target, Stream::get_cache_bitrate($media, $cache_target));
+                            if ($renamed !== null && $renamed !== $plain_file && !is_file($renamed) && rename($plain_file, $renamed)) {
+                                debug_event(self::class, 'cache_catalogs: renamed {' . $plain_file . '} to {' . $renamed . '}', 4);
+                                $interactor?->info(
+                                    sprintf('cache_catalogs: renamed {%s} to {%s}', $plain_file, $renamed),
+                                    true
+                                );
+                            }
+                        }
+                    }
+
                     // don't cache everything when cleaning
                     if ($cleanup === false) {
                         debug_event(self::class, 'cache_catalogs: ' . $catalogid, 5);
@@ -240,8 +288,6 @@ abstract class Catalog extends database_object
                         $catalog->cache_catalog_proc();
                     }
 
-                    // only walk this catalog's own cache directory
-                    $catalog_cache_dir = rtrim(trim($cache_path), '/') . '/' . $catalogid;
                     if (!is_dir($catalog_cache_dir)) {
                         continue;
                     }
@@ -302,6 +348,31 @@ abstract class Catalog extends database_object
                             continue;
                         }
 
+                        // a transcode is cached per rate, so a plain name is from before that and is rebuilt
+                        if (!$remote_catalog && preg_match('/^\d+_\d+$/', $pathinfo['filename']) !== 1) {
+                            unlink($file);
+                            debug_event(self::class, 'cache_catalogs: removed (no bitrate in name) {' . $file . '}', 4);
+                            $interactor?->info(
+                                sprintf('cache_catalogs: removed (no bitrate in name) {%s}', $file),
+                                true
+                            );
+                            continue;
+                        }
+
+                        // only a clean run drops files nobody has played or changed for cache_age days
+                        if ($cache_age > 0 && $cleanup) {
+                            $last_used = max((int) filemtime($file), (int) fileatime($file));
+                            if ($last_used < time() - ($cache_age * 86400)) {
+                                unlink($file);
+                                debug_event(self::class, 'cache_catalogs: removed (not used for ' . $cache_age . ' days) {' . $file . '}', 4);
+                                $interactor?->info(
+                                    sprintf('cache_catalogs: removed (not used for %d days) {%s}', $cache_age, $file),
+                                    true
+                                );
+                                continue;
+                            }
+                        }
+
                         if ($remote_catalog && $remote_cache === false) {
                             unlink($file);
                             debug_event(self::class, 'cache_catalogs: removed (cache_remote) {' . $file . '}', 4);
@@ -312,10 +383,7 @@ abstract class Catalog extends database_object
                             continue;
                         }
 
-                        if (
-                            $extension
-                            && !(AmpConfig::get('cache_' . $extension, false))
-                        ) {
+                        if (!(AmpConfig::get('cache_' . $extension, false))) {
                             unlink($file);
                             debug_event(self::class, 'cache_catalogs: removed (cache_' . $extension . ' ' . $song_file . ') {' . $file . '}', 4);
                             $interactor?->info(
@@ -331,19 +399,20 @@ abstract class Catalog extends database_object
 
     /**
      * cache_remote_file
+     * @param list<string> $headers
      */
-    public static function cache_remote_file(string $file_target, string $remote_url): bool
+    public static function cache_remote_file(string $file_target, string $remote_url, array $headers = []): bool
     {
         try {
             $filehandle = fopen($file_target, 'w');
             if (!is_resource($filehandle)) {
-                debug_event(self::class, 'Could not open file: ' . $file_target, 5);
+                debug_event(self::class, 'Could not open file: ' . $file_target, 2);
 
                 return false;
             }
 
             if ($remote_url === '' || !filter_var($remote_url, FILTER_VALIDATE_URL)) {
-                debug_event(self::class, 'Invalid URL: ' . $remote_url, 5);
+                debug_event(self::class, 'Invalid URL: ' . $remote_url, 3);
 
                 return false;
             }
@@ -357,6 +426,7 @@ abstract class Catalog extends database_object
                     CURLOPT_TIMEOUT => 0,
                     CURLOPT_PIPEWAIT => true,
                     CURLOPT_URL => $remote_url,
+                    CURLOPT_HTTPHEADER => $headers,
                 ]
             );
             curl_exec($curl);
@@ -364,7 +434,7 @@ abstract class Catalog extends database_object
 
             return true;
         } catch (Exception $exception) {
-            debug_event(self::class, 'CURL error: ' . $exception->getMessage(), 5);
+            debug_event(self::class, 'CURL error: ' . $exception->getMessage(), 2);
 
             return false;
         }
@@ -544,8 +614,7 @@ abstract class Catalog extends database_object
      *     beetsdb?: string,
      *     apikey?: ?string,
      *     secret?: ?string,
-     *     authtoken?: ?string,
-     *     getchunk?: string|int|null,
+     *     dropbox_code?: ?string,
      * } $data
      */
     public static function create(array $data): int
@@ -585,8 +654,12 @@ abstract class Catalog extends database_object
 
         if (!$create_type) {
             $catalogRepository->deleteRow($insert_id);
-            $insert_id = 0;
+
+            return 0;
         }
+
+        // a catalog missing from the default group is hidden from everyone while catalog_filter is on
+        self::getCatalogFilterRepository()->addMissingCatalogsToDefaultGroup();
 
         return $insert_id;
     }
@@ -684,6 +757,10 @@ abstract class Catalog extends database_object
 
         // Next Remove the Catalog Entry it's self
         $catalogRepository->deleteRow($catalog_id);
+
+        if ($catalog instanceof Catalog_subsonic) {
+            self::getUpdateInfoRepository()->removeByKey(Catalog_subsonic::AUTH_KEY . $catalog_id);
+        }
 
         // everything the catalog held went with it, so the stored totals follow
         $counter = self::getCatalogCounter();
@@ -832,10 +909,12 @@ abstract class Catalog extends database_object
         $results['album_mbid']       = $results['mb_albumid'] ?? null;
         $results['album_mbid_group'] = $results['mb_albumid_group'] ?? null;
         $results['release_type']     = self::_check_length($results['release_type'], 32);
-        if (empty($results['album'])) {
-            $results['album_id'] = ($song?->album > 0)
-                ? $song->album
-                : Album::check($song->catalog ?? 0, '', $song->year ?? 0, null, null, $song?->get_album_artist() ?? $song->artist ?? null);
+        // a new song gets an album named after its uploader from Song::insert, so none is looked up here
+        if (empty($results['album']) && $song instanceof Song) {
+            $results['album_id'] = $song->album;
+            if ($results['album_id'] < 1) {
+                $results['album_id'] = Album::check($song->catalog, '', $song->year, null, null, $song->get_album_artist() ?? $song->artist);
+            }
         }
 
         $results['albumartist'] = ($results['albumartist'])
@@ -861,7 +940,7 @@ abstract class Catalog extends database_object
             }
         }
 
-        if (empty($results['albumartist']) && $results['albumartist_id'] > 0) {
+        if (empty($results['albumartist']) && ($results['albumartist_id'] ?? 0) > 0) {
             $results['albumartist'] = Artist::get_fullname_by_id($results['albumartist_id']);
         }
 
@@ -966,7 +1045,8 @@ abstract class Catalog extends database_object
             // Pull the string representation from the source
             $image = Art::get_from_source($result, $type);
             if (strlen($image) > '5') {
-                $inserted = $art->insert($image, $result['mime']);
+                // art a search finds stays out of the song files, only an image a user uploads or picks goes in
+                $inserted = $art->insert($image, $result['mime'], false);
                 if ($inserted === true) {
                     break;
                 }
@@ -1082,7 +1162,7 @@ abstract class Catalog extends database_object
     /**
      * Return full path of the cached music file.
      */
-    public static function get_cache_path(int $object_id, int $catalog_id, string $path = '', string $target = ''): ?string
+    public static function get_cache_path(int $object_id, int $catalog_id, string $path = '', string $target = '', int $bitrate = 0): ?string
     {
         // need a destination and target filetype
         if (!is_dir($path) || empty($target)) {
@@ -1100,7 +1180,29 @@ abstract class Catalog extends database_object
             mkdir($path, 0775, true);
         }
 
-        return rtrim(trim($path), '/') . '/' . $object_id . '.' . $target;
+        return rtrim(trim($path), '/') . '/' . $object_id . ($bitrate > 0 ? '_' . $bitrate : '') . '.' . $target;
+    }
+
+    /**
+     * The existing cache file of an item: the one at this rate, or any rate when the bitrate is 0.
+     */
+    public static function get_cached_file(int $object_id, int $catalog_id, string $path = '', string $target = '', int $bitrate = 0): ?string
+    {
+        $dir = rtrim(trim($path), '/') . '/' . $catalog_id . '/' . substr((string) $object_id, -1, 1) . '/' . substr((string) $object_id, -2, 1);
+        if ($target === '' || !is_dir($dir)) {
+            return null;
+        }
+
+        $pattern = ($bitrate > 0)
+            ? '/^' . $object_id . '_' . $bitrate . '\.' . preg_quote($target, '/') . '$/'
+            : '/^' . $object_id . '(_\d+)?\.' . preg_quote($target, '/') . '$/';
+        foreach (scandir($dir) ?: [] as $file) {
+            if (preg_match($pattern, $file) === 1) {
+                return $dir . '/' . $file;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -1222,6 +1324,18 @@ abstract class Catalog extends database_object
         }
 
         return $sql;
+    }
+
+    /**
+     * The ids of the enabled catalogs, which leaves out the orphan catalog 0
+     *
+     * @return list<int>
+     */
+    public static function get_enabled_catalog_ids(): array
+    {
+        static $cache = null;
+
+        return $cache ??= array_map(intval(...), self::getCatalogRepository()->getIds('', true));
     }
 
     /**
@@ -1408,6 +1522,29 @@ abstract class Catalog extends database_object
     }
 
     /**
+     * The catalog ids a user may browse, or an empty list when there are none
+     *
+     * @return list<int>
+     */
+    public static function get_user_catalog_ids(int $user_id): array
+    {
+        static $cache = [];
+        $key          = max($user_id, 0);
+        if (!isset($cache[$key])) {
+            $sql = ($key === 0)
+                ? "SELECT `catalog_id` FROM `catalog_filter_group_map` WHERE `catalog_filter_group_map`.`group_id` = 0 AND `catalog_filter_group_map`.`enabled`=1"
+                : "SELECT `catalog_id` FROM `catalog_filter_group_map` INNER JOIN `user` ON `user`.`catalog_filter_group` = `catalog_filter_group_map`.`group_id` WHERE `user`.`id` = " . $key . " AND `catalog_filter_group_map`.`enabled`=1";
+            $cache[$key] = [];
+            $db_results  = Dba::read($sql);
+            while ($row = Dba::fetch_row($db_results)) {
+                $cache[$key][] = (int) $row[0];
+            }
+        }
+
+        return $cache[$key];
+    }
+
+    /**
      * Get filter_user sql filter;
      */
     public static function get_user_filter(string $type, int $user_id): string
@@ -1416,21 +1553,21 @@ abstract class Catalog extends database_object
         switch ($type) {
             case 'album_disk':
             case 'album':
-            case 'folder':
-            case 'folder_map':
             case 'live_stream':
             case 'podcast_episode':
             case 'podcast':
             case 'song':
             case 'video':
+                $sql = self::id_list_filter(sprintf('`%s`.`catalog`', $type), self::get_user_catalog_ids($user_id));
+                break;
+            case 'folder':
+            case 'folder_map':
                 $sql = ($system)
                     ? sprintf(' `%s`.`catalog` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` WHERE `catalog_filter_group_map`.`group_id` = 0 AND `catalog_filter_group_map`.`enabled`=1) ', $type)
                     : sprintf(' `%s`.`catalog` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` INNER JOIN `user` ON `user`.`catalog_filter_group` = `catalog_filter_group_map`.`group_id` WHERE `user`.`id` = %d AND `catalog_filter_group_map`.`enabled`=1) ', $type, $user_id);
                 break;
             case 'artist':
-                $sql = ($system)
-                    ? sprintf(" `artist`.`id` IN (SELECT `catalog_map`.`object_id` FROM `catalog_map` LEFT JOIN `catalog` ON `catalog_map`.`catalog_id` = `catalog`.`id` WHERE `catalog_map`.`object_type` = '%s' AND `catalog`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` WHERE `catalog_filter_group_map`.`group_id` = 0 AND `catalog_filter_group_map`.`enabled`=1) GROUP BY `catalog_map`.`object_id`) ", $type)
-                    : sprintf(" `artist`.`id` IN (SELECT `catalog_map`.`object_id` FROM `catalog_map` LEFT JOIN `catalog` ON `catalog_map`.`catalog_id` = `catalog`.`id` WHERE `catalog_map`.`object_type` = '%s' AND `catalog`.`id` IN (SELECT `catalog_id` FROM `catalog_filter_group_map` INNER JOIN `user` ON `user`.`catalog_filter_group` = `catalog_filter_group_map`.`group_id` WHERE `user`.`id` = %d AND `catalog_filter_group_map`.`enabled`=1) GROUP BY `catalog_map`.`object_id`) ", $type, $user_id);
+                $sql = self::artist_catalog_filter("'artist'", self::get_user_catalog_ids($user_id));
                 break;
             case 'song_artist':
             case 'song_album':
@@ -1693,6 +1830,18 @@ abstract class Catalog extends database_object
 
         return self::has_access($folder->getCatalogId(), Core::get_global('user')?->getId() ?? -1)
             && $folder->has_children($name);
+    }
+
+    /**
+     * A SQL condition for a column that must be one of these catalog ids
+     *
+     * @param list<int> $ids
+     */
+    public static function id_list_filter(string $column, array $ids): string
+    {
+        return ($ids === [])
+            ? ' 1 = 0 '
+            : sprintf(' %s IN (%s) ', $column, implode(',', $ids));
     }
 
     /**
@@ -2262,11 +2411,6 @@ abstract class Catalog extends database_object
      */
     public static function update_enabled(bool $new_enabled, int $catalog_id): bool
     {
-        /* Check them Rights! */
-        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER)) {
-            return false;
-        }
-
         return self::_update_item(CatalogFieldEnum::ENABLED, (($new_enabled) ? 1 : 0), $catalog_id);
     }
 
@@ -2316,6 +2460,8 @@ abstract class Catalog extends database_object
         array $gather_types = ['music'],
     ): array {
         $array   = [];
+        $status  = self::getMusicBrainzStatus();
+        $failed  = $status->getFailures();
         $catalog = self::create_from_id($media->catalog);
         if (!$catalog instanceof \Ampache\Module\Catalog\Catalog) {
             debug_event(self::class, 'update_media_from_tags: Error loading catalog ' . $media->catalog, 2);
@@ -2360,6 +2506,15 @@ abstract class Catalog extends database_object
             if ($catalog instanceof Catalog_Seafile) {
                 $catalog->clean_tmp_file($streamConfiguration['file_path']);
             }
+        }
+
+        // the tags are not complete, an update would remove what came from MusicBrainz before (e.g. genres).
+        if ($media instanceof Song && $status->getFailures() > $failed) {
+            $status->recordSkippedFile();
+            debug_event(self::class, 'update_media_from_tags: MusicBrainz lookup failed, skipped ' . $media->file, 2);
+            $array['error'] = true;
+
+            return $array;
         }
 
         return match (true) {
@@ -2657,6 +2812,18 @@ abstract class Catalog extends database_object
         global $dic;
 
         return $dic->get(FolderRepositoryInterface::class);
+    }
+
+    /**
+     * Shared with the http adapter.
+     *
+     * @deprecated inject dependency
+     */
+    protected static function getMusicBrainzStatus(): MusicBrainzStatus
+    {
+        global $dic;
+
+        return $dic->get(MusicBrainzStatus::class);
     }
 
     /**
@@ -3120,7 +3287,7 @@ abstract class Catalog extends database_object
 
         // read the label from the file tags, not the database, or a label added to a file is never picked up
         $label_names = ($new_song->label && AmpConfig::get('label'))
-            ? self::getLabelNameFilter()->filter(array_filter(array_map(trim(...), explode(';', $new_song->label))))
+            ? self::getLabelNameFilter()->filter(LabelNameFilter::split($new_song->label))
             : [];
         if ($label_names !== []) {
             $labelRepository = self::getLabelRepository();
@@ -3218,12 +3385,12 @@ abstract class Catalog extends database_object
 
         if ($artist_change) {
             debug_event(self::class, "delete bad artist_map rows", 5);
-            self::getArtistRepository()->collectOrphanedMaps();
+            self::getArtistRepository()->collectOrphanedMaps([$song->album, $new_song->album]);
         }
 
         if ($album_change) {
             debug_event(self::class, "delete bad album_map rows", 5);
-            self::getAlbumRepository()->collectOrphanedAlbumMaps();
+            self::getAlbumRepository()->collectOrphanedAlbumMaps([$song->album, $new_song->album]);
         }
 
         if ($map_change) {
@@ -3450,19 +3617,10 @@ abstract class Catalog extends database_object
         if ($old_object_id !== $new_object_id) {
             debug_event(self::class, sprintf('migrate %d %s: {%d} to {%d}', $song_id, $object_type, $old_object_id, $new_object_id), 4);
 
+            // only what belongs to this song follows it, the ratings, shares and tags stay with the object it left
             $migrations = [
-                'rating' => static fn() => Rating::migrate($object_type, $old_object_id, $new_object_id),
-                'userflag' => static fn() => Userflag::migrate($object_type, $old_object_id, $new_object_id),
                 'stats' => static fn() => Stats::migrate($object_type, $old_object_id, $new_object_id, $song_id),
-                'useractivity' => static fn() => Useractivity::migrate($object_type, $old_object_id, $new_object_id),
-                'recommendation' => static fn() => Recommendation::migrate($object_type, $old_object_id),
-                'share' => static fn() => self::getShareRepository()->migrate($object_type, $old_object_id, $new_object_id),
-                'shout' => static fn() => self::getShoutRepository()->migrate($object_type, $old_object_id, $new_object_id),
-                'tag' => static fn() => Tag::migrate($object_type, $old_object_id, $new_object_id),
-                'mood' => static fn() => Mood::migrate($object_type, $old_object_id, $new_object_id),
                 'art' => static fn() => Art::duplicate($object_type, $old_object_id, $new_object_id),
-                'playlist' => static fn() => Playlist::migrate($object_type, $old_object_id, $new_object_id),
-                'label' => static fn() => Label::migrate($object_type, $old_object_id, $new_object_id),
             ];
             foreach ($migrations as $name => $migration) {
                 try {
@@ -3482,9 +3640,15 @@ abstract class Catalog extends database_object
             }
 
             if ($object_type === 'album') {
-                self::clean_empty_albums(false);
+                // only the album the song left can have become empty, and an empty one has no counts to update
+                if (self::getAlbumRepository()->deleteIfEmpty($old_object_id)) {
+                    self::getCatalogMapRepository()->deleteForObject('album', $old_object_id);
+                    debug_event(self::class, 'clean_empty_albums deleted ' . $old_object_id, 5);
+                } else {
+                    Album::update_album_count($old_object_id);
+                }
+
                 Album::update_album_count($new_object_id);
-                Album::update_album_count($old_object_id);
                 self::update_map($catalog_id, 'album', $new_object_id);
                 self::getCatalogMapRepository()->collectGarbageForObject(CatalogMapTableEnum::ALBUM, $old_object_id);
             }
@@ -3726,6 +3890,16 @@ abstract class Catalog extends database_object
     }
 
     /**
+     * @deprecated inject dependency
+     */
+    private static function getUpdateInfoRepository(): UpdateInfoRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(UpdateInfoRepositoryInterface::class);
+    }
+
+    /**
      * @deprecated Inject by constructor
      */
     private static function getUserRepository(): UserRepositoryInterface
@@ -3756,7 +3930,7 @@ abstract class Catalog extends database_object
             debug_event(self::class, sprintf('Catalog %d is already being processed, skipping', $catalog_id), 3);
             if (defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
                 $name = $catalogRepository->findName($catalog_id) ?: (string) $catalog_id;
-                Ui::update_text($name, T_('Skipping catalog, already being processed'), 10000);
+                Ui::update_text($name, T_('Skipping catalog, already being processed'), 0);
             }
 
             return;
@@ -3824,7 +3998,7 @@ abstract class Catalog extends database_object
             'Starting clean on ' . $this->name,
             true
         );
-        debug_event(self::class, 'Starting clean on ' . $this->name, 5);
+        debug_event(self::class, 'Starting clean on ' . $this->name, 4);
 
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             echo new CatalogProgressView(CatalogProgressTypeEnum::CLEAN, $this->getId(), $this->name)->render();
@@ -3854,7 +4028,7 @@ abstract class Catalog extends database_object
         Ui::update_text(
             T_("Catalog Cleaned"),
             sprintf(nT_("%d file removed.", "%d files removed.", $dead_total), $dead_total),
-            10000
+            0
         );
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_bottom();
@@ -3956,7 +4130,7 @@ abstract class Catalog extends database_object
         }
 
         // One last time for good measure
-        Ui::update_text(T_('Searched'), $search_count, 10000);
+        Ui::update_text(T_('Searched'), $search_count, 0);
 
         return true;
     }
@@ -3994,7 +4168,7 @@ abstract class Catalog extends database_object
         }
 
         // One last time for good measure
-        Ui::update_text(T_('Updated'), $search_count, 10000);
+        Ui::update_text(T_('Updated'), $search_count, 0);
     }
 
     /**
@@ -4613,7 +4787,7 @@ abstract class Catalog extends database_object
         Ui::update_text(
             T_("Catalog Verified"),
             sprintf(nT_('%d file updated.', '%d files updated.', $verified), $verified),
-            10000
+            0
         );
         if (!defined('SSE_OUTPUT') && !defined('CLI') && !defined('API')) {
             Ui::show_box_bottom();
@@ -4686,7 +4860,6 @@ abstract class Catalog extends database_object
      *     secret?: string,
      *     library_name?: string,
      *     authtoken?: string,
-     *     getchunk?: bool,
      *     username?: string,
      *     password?: string
      * }
@@ -4704,7 +4877,7 @@ abstract class Catalog extends database_object
 
         $sub_type_id = self::getCatalogRepository()->findSubTypeId($type, $object_id);
         if ($sub_type_id !== null) {
-            /** @var array{id?: int, catalog_id?: int, beetsdb?: string, uri?: string, server_uri?: string, path?: string, apikey?:string, secret?: string, authtoken?: string, getchunk?: bool, username?: string, password?: string, api_key?: string, api_call_delay?: int|null, secret?: string, library_name?: string} $info_type */
+            /** @var array{id?: int, catalog_id?: int, beetsdb?: string, uri?: string, server_uri?: string, path?: string, apikey?:string, secret?: string, authtoken?: string, username?: string, password?: string, api_key?: string, api_call_delay?: int|null, secret?: string, library_name?: string} $info_type */
             $info_type = parent::get_info($sub_type_id, $type->tableName());
             foreach ($info_type as $key => $value) {
                 if (!array_key_exists($key, $info) || !$info[$key]) {

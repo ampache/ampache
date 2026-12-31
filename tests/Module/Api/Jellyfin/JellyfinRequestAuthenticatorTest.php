@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Jellyfin;
 
+use Ampache\Config\ConfigContainerInterface;
+use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UpdateInfoRepositoryInterface;
@@ -36,6 +38,7 @@ use Psr\Http\Message\ServerRequestInterface;
 class JellyfinRequestAuthenticatorTest extends TestCase
 {
     private DatabaseConnectionInterface&MockObject $databaseConnection;
+    private bool $networkAllowed = true;
     private UserRepositoryInterface&MockObject $userRepository;
 
     public function testADisabledUserIsRefused(): void
@@ -55,6 +58,19 @@ class JellyfinRequestAuthenticatorTest extends TestCase
         $this->databaseConnection->expects(static::never())->method('query');
 
         self::assertNull($this->subject()->authenticate($this->requestWithToken('')));
+    }
+
+    public function testATokenFromAnAddressOutsideTheApiAccessListIsRefused(): void
+    {
+        $this->networkAllowed = false;
+
+        $user           = $this->createMock(User::class);
+        $user->disabled = false;
+
+        $this->userRepository->method('findByApiSessionToken')->willReturn($user);
+        $this->databaseConnection->expects(static::never())->method('query');
+
+        self::assertNull($this->subject()->authenticate($this->requestWithToken('some-token')));
     }
 
     public function testAValidTokenIsExtendedOnUse(): void
@@ -108,6 +124,11 @@ class JellyfinRequestAuthenticatorTest extends TestCase
         $serverId      = new JellyfinServerId($this->createMock(UpdateInfoRepositoryInterface::class));
         $sessionMinter = new JellyfinSessionMinter($this->databaseConnection, $serverId);
 
-        return new JellyfinRequestAuthenticator($this->userRepository, $sessionMinter);
+        $configContainer = $this->createMock(ConfigContainerInterface::class);
+        $configContainer->method('isFeatureEnabled')->willReturn(true);
+        $networkChecker = $this->createMock(NetworkCheckerInterface::class);
+        $networkChecker->method('check')->willReturn($this->networkAllowed);
+
+        return new JellyfinRequestAuthenticator($this->userRepository, $sessionMinter, $configContainer, $networkChecker);
     }
 }

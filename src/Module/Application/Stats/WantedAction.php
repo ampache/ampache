@@ -31,7 +31,6 @@ use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\User;
-use Ampache\Repository\WantedRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -42,7 +41,6 @@ final readonly class WantedAction implements ApplicationActionInterface
     public function __construct(
         private UiInterface $ui,
         private BrowseFactoryInterface $browseFactory,
-        private WantedRepositoryInterface $wantedRepository,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
@@ -51,26 +49,34 @@ final readonly class WantedAction implements ApplicationActionInterface
 
         define('TABLE_RENDERED', 1);
 
-        // Temporary workaround to avoid sorting on custom base requests
-        define('NO_BROWSE_SORTING', true);
+        $this->ui->showBoxTop(T_('Wanted Albums'));
 
-        $this->ui->showBoxTop(T_('Information'));
-
+        // a manager sees every account's albums unless the sidebar link asked for their own
+        $mine = ($_GET['mine'] ?? '') === '1';
         $user = $gatekeeper->getUser();
         if (
-            $user instanceof User
+            !$mine
+            && $user instanceof User
             && $user->has_access(AccessLevelEnum::MANAGER)
         ) {
             $user = null;
         }
 
-        $object_ids = $this->wantedRepository->findAll($user);
-
         $browse = $this->browseFactory->create();
         $browse->set_type('wanted');
-        $browse->set_static_content(true);
-        $browse->save_objects($object_ids);
-        $browse->show_objects($object_ids);
+        if ($user instanceof User) {
+            $browse->set_filter('user', $user->getId());
+        } else {
+            $browse->clear_filter('user');
+        }
+
+        // newest first until a column is chosen
+        if (($browse->get_sort()['name'] ?? null) === null) {
+            $browse->set_sort('date', 'DESC');
+        }
+
+        // a browse that was never saved holds no rows until the query has run
+        $browse->show_objects($browse->get_objects());
         $browse->store();
 
         $this->ui->showBoxBottom();

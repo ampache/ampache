@@ -46,9 +46,9 @@ final class AdminMailUsersCommand extends Command
 
     public function execute(
         string $group,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -59,27 +59,31 @@ final class AdminMailUsersCommand extends Command
         if ($subject === '') {
             $interactor->error(T_('Subject is required'), true);
 
-            return;
+            return 1;
         }
 
         if ($message === '') {
             $interactor->error(sprintf('%s: %s', T_('Message'), T_('required')), true);
 
-            return;
+            return 1;
         }
 
         // isEnabled() is false when mail is unconfigured or the instance is in demo mode, covering the DEMO_MODE guard
         if (!$this->bulkMailer->isEnabled()) {
             $interactor->error(T_('Mail is not enabled'), true);
 
-            return;
+            return 1;
         }
 
         if ($this->bulkMailer->sendToGroup($group, $subject, $message)) {
             $interactor->ok(sprintf('%s: %s', T_('Your e-mail has been sent'), $group), true);
         } else {
             $interactor->error(T_('Your e-mail has not been sent'), true);
+
+            return 1;
         }
+
+        return 0;
     }
 
     #[Override]

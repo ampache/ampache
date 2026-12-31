@@ -121,39 +121,39 @@ class AmpacheRatingMatch extends AmpachePlugin implements PluginSaveMediaplayInt
      */
     public function install(): bool
     {
-        if (!Preference::insert('ratingmatch_stars', T_('Minimum star rating to match'), 0, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
+        if (!Preference::insert('ratingmatch_stars', 'Minimum star rating to match', 0, AccessLevelEnum::USER->value, 'integer', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('ratingmatch_flags', T_('When you love a track, flag the album and artist'), 0, AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name)) {
+        if (!Preference::insert('ratingmatch_flags', 'When you love a track, flag the album and artist', 0, AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::exists('ratingmatch_star1_rule') && !Preference::insert('ratingmatch_star1_rule', T_('Match rule for 1 Star ($play,$skip)'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::exists('ratingmatch_star1_rule') && !Preference::insert('ratingmatch_star1_rule', 'Match rule for 1 Star ($play,$skip)', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::exists('ratingmatch_star2_rule') && !Preference::insert('ratingmatch_star2_rule', T_('Match rule for 2 Stars'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::exists('ratingmatch_star2_rule') && !Preference::insert('ratingmatch_star2_rule', 'Match rule for 2 Stars', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::exists('ratingmatch_star3_rule') && !Preference::insert('ratingmatch_star3_rule', T_('Match rule for 3 Stars'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::exists('ratingmatch_star3_rule') && !Preference::insert('ratingmatch_star3_rule', 'Match rule for 3 Stars', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::exists('ratingmatch_star4_rule') && !Preference::insert('ratingmatch_star4_rule', T_('Match rule for 4 Stars'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::exists('ratingmatch_star4_rule') && !Preference::insert('ratingmatch_star4_rule', 'Match rule for 4 Stars', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::exists('ratingmatch_star5_rule') && !Preference::insert('ratingmatch_star5_rule', T_('Match rule for 5 Stars'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::exists('ratingmatch_star5_rule') && !Preference::insert('ratingmatch_star5_rule', 'Match rule for 5 Stars', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        if (!Preference::insert('ratingmatch_flag_rule', T_('Match rule for Flags'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::insert('ratingmatch_flag_rule', 'Match rule for Flags', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('ratingmatch_write_tags', T_('Save ratings to file tags when changed'), '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+        return Preference::insert('ratingmatch_write_tags', 'Save ratings to file tags when changed', '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
     }
 
     /**
@@ -418,20 +418,20 @@ class AmpacheRatingMatch extends AmpachePlugin implements PluginSaveMediaplayInt
         }
 
         if ($from_version < 2) {
-            Preference::insert('ratingmatch_flags', T_('When you love a track, flag the album and artist'), 0, AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+            Preference::insert('ratingmatch_flags', 'When you love a track, flag the album and artist', 0, AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
         }
 
         if ($from_version < 3) {
-            Preference::insert('ratingmatch_star1_rule', T_('Match rule for 1 Star ($play,$skip)'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
-            Preference::insert('ratingmatch_star2_rule', T_('Match rule for 2 Stars'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
-            Preference::insert('ratingmatch_star3_rule', T_('Match rule for 3 Stars'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
-            Preference::insert('ratingmatch_star4_rule', T_('Match rule for 4 Stars'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
-            Preference::insert('ratingmatch_star5_rule', T_('Match rule for 5 Stars'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
-            Preference::insert('ratingmatch_flag_rule', T_('Match rule for Flags'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+            Preference::insert('ratingmatch_star1_rule', 'Match rule for 1 Star ($play,$skip)', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+            Preference::insert('ratingmatch_star2_rule', 'Match rule for 2 Stars', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+            Preference::insert('ratingmatch_star3_rule', 'Match rule for 3 Stars', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+            Preference::insert('ratingmatch_star4_rule', 'Match rule for 4 Stars', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+            Preference::insert('ratingmatch_star5_rule', 'Match rule for 5 Stars', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+            Preference::insert('ratingmatch_flag_rule', 'Match rule for Flags', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
         }
 
         if ($from_version < 4) {
-            Preference::insert('ratingmatch_write_tags', T_('Save ratings to file tags when changed'), '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
+            Preference::insert('ratingmatch_write_tags', 'Save ratings to file tags when changed', '0', AccessLevelEnum::USER->value, 'boolean', 'plugins', $this->name);
         }
 
         return true;

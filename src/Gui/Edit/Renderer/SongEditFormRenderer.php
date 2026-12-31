@@ -144,6 +144,19 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
         return (int) $this->getItem()->user_upload;
     }
 
+    /**
+     * Content managers choose from every artist and album; an uploader only from the ones they own.
+     */
+    public function getParentOwnerId(): ?int
+    {
+        $user = Core::get_global('user');
+        if (!$user instanceof User || $this->mayManage()) {
+            return null;
+        }
+
+        return $user->getId();
+    }
+
     public function getSongId(): int
     {
         return $this->getItem()->getId();
@@ -178,25 +191,11 @@ final class SongEditFormRenderer extends AbstractEditFormRenderer
     }
 
     /**
-     * The artist, album and owner controls need manage rights; the MusicBrainz id asks for more.
+     * A content manager fixes the MusicBrainz id and the owner, and files the song under any artist or album.
      */
-    public function mayEdit(): bool
-    {
-        $user = Core::get_global('user');
-
-        return $user instanceof User && Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER, $user->getId());
-    }
-
-    public function mayEditMbid(): bool
+    public function mayManage(): bool
     {
         return Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER);
-    }
-
-    public function mayReassign(): bool
-    {
-        $user = Core::get_global('user');
-
-        return $this->mayEdit() || ($user instanceof User && $user->getId() === $this->getItem()->get_user_owner());
     }
 
     public function showAdditionalArtists(): bool

@@ -68,15 +68,6 @@ class WebDavDirectory extends Collection
 
     /**
      * @param string $name
-     */
-    #[Override]
-    public function childExists($name): bool
-    {
-        return $this->libitem->has_children($name);
-    }
-
-    /**
-     * @param string $name
      * @throws NotFound
      */
     #[Override]
@@ -88,7 +79,8 @@ class WebDavDirectory extends Collection
             return new WebDavDirectory($folder);
         }
 
-        if ($folder !== null) {
+        // asked by name, a disabled song would still give away its size and tag to a PROPFIND
+        if ($folder !== null && !WebDavFile::isHeldBack($folder)) {
             return new WebDavFile($folder);
         }
 

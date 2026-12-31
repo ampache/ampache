@@ -31,6 +31,7 @@ use Ampache\Module\Api\OpenSubsonic_Api;
 use Ampache\Module\Api\OpenSubsonic_Json_Data;
 use Ampache\Module\Api\OpenSubsonic_Xml_Data;
 use Ampache\Module\Statistics\Rating;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Statistics\Userflag;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\User;
@@ -42,6 +43,7 @@ final class RatingHandler implements RatingHandlerInterface
         private readonly OpenSubsonicResponseHandlerInterface $responseHandler,
         private readonly OpenSubsonic_Json_Data $openSubsonicJsonData,
         private readonly OpenSubsonic_Xml_Data $openSubsonicXmlData,
+        private readonly StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     /**
@@ -54,15 +56,14 @@ final class RatingHandler implements RatingHandlerInterface
     public function getstarred(array $input, User $user, string $elementName = 'starred'): void
     {
         // hide ratings and flags for other users if single user data is enabled
-        $by_user     = (bool) Preference::get_by_user($user->id, 'subsonic_single_user_data') === true;
-        $output_user = ($by_user)
-            ? $user
-            : null;
+        $by_user = (bool) Preference::get_by_user($user->id, 'subsonic_single_user_data') === true;
 
-        $musicFolderId = $this->musicFolderResolver->musicFolderId($input, $user);
-        $artists       = Userflag::get_latest('artist', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
-        $albums        = Userflag::get_latest('album', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
-        $songs         = Userflag::get_latest('song', $output_user, 10000, 0, 0, 0, $by_user, $musicFolderId);
+        $folderId = $this->musicFolderResolver->musicFolderId($input, $user);
+
+        // read as the caller, so everyone's flags keep to the caller's catalogs
+        $artists = $this->statsListBuilder->flagged('artist', $user, 10000, 0, 0, 0, $by_user, $folderId);
+        $albums  = $this->statsListBuilder->flagged('album', $user, 10000, 0, 0, 0, $by_user, $folderId);
+        $songs   = $this->statsListBuilder->flagged('song', $user, 10000, 0, 0, 0, $by_user, $folderId);
 
         $format = (string) ($input['f'] ?? 'xml');
         if ($format === 'xml') {

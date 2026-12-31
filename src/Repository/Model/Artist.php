@@ -28,9 +28,6 @@ namespace Ampache\Repository\Model;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Artist\Tag\ArtistTagUpdaterInterface;
-use Ampache\Module\Authorization\Access;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\database_object;
 use Ampache\Module\Database\DatabaseLockInterface;
@@ -47,6 +44,7 @@ use Ampache\Repository\SongRepositoryInterface;
 use Ampache\Repository\UserActivityRepositoryInterface;
 
 class Artist extends database_object implements
+    ShownItemInterface,
     library_item,
     VisibleItemInterface,
     WithdrawableInterface,
@@ -66,24 +64,24 @@ class Artist extends database_object implements
     public int $album_disk_count    = 0;
     public bool $enabled            = true;
     public int $id                  = 0;
-    public int $last_update;
-    public ?string $lastfm_url  = null;
-    public ?string $link        = null;
-    public bool $manual_update;
-    public ?string $mbid        = null; // MusicBrainz ID
-    public ?string $name        = null;
-    public ?string $placeformed = null;
-    public ?string $prefix      = null;
-    public int $song_count      = 0;
-    public ?string $summary     = null;
-    public ?int $time           = null;
-    public int $total_count     = 0;
-    public int $total_skip      = 0;
-    public ?int $user           = null;
-    public ?int $yearformed     = null;
-    private ?string $f_link     = null;
-    private ?string $f_name     = null; // Prefix + Name, generated
-    private ?bool $has_art      = null;
+    public int $last_update         = 0;
+    public ?string $lastfm_url      = null;
+    public ?string $link            = null;
+    public bool $manual_update      = false;
+    public ?string $mbid            = null; // MusicBrainz ID
+    public ?string $name            = null;
+    public ?string $placeformed     = null;
+    public ?string $prefix          = null;
+    public int $song_count          = 0;
+    public ?string $summary         = null;
+    public ?int $time               = null;
+    public int $total_count         = 0;
+    public int $total_skip          = 0;
+    public ?int $user               = null;
+    public ?int $yearformed         = null;
+    private ?string $f_link         = null;
+    private ?string $f_name         = null; // Prefix + Name, generated
+    private ?bool $has_art          = null;
 
     /** @var array<int, array{id: int, name: string, user: int, count: int}> $moods */
     private ?array $moods = null;
@@ -614,10 +612,6 @@ class Artist extends database_object implements
      */
     public static function update_enabled(bool $new_enabled, int $artist_id): void
     {
-        if (!Access::check(AccessTypeEnum::INTERFACE, AccessLevelEnum::MANAGER)) {
-            return;
-        }
-
         $artistRepository = self::getArtistRepository();
         $artistRepository->setField($artist_id, ArtistFieldEnum::ENABLED, ($new_enabled) ? 1 : 0);
         $artistRepository->setChildrenEnabled($artist_id, $new_enabled);
@@ -961,6 +955,11 @@ class Artist extends database_object implements
         return $this->getId() === 0;
     }
 
+    public function isShownTo(?User $user): bool
+    {
+        return $this->isVisible($user) && Catalog::has_access_to_artist($this->getId(), $user?->getId() ?? User::INTERNAL_SYSTEM_USER_ID);
+    }
+
     /**
      * update
      * This takes a key'd array of data and updates the current artist
@@ -976,22 +975,31 @@ class Artist extends database_object implements
      *     add_to_childs?: string,
      *     edit_tags?: string,
      *     edit_moods?: string,
-     *     edit_labels?: string
+     *     edit_labels?: string,
+     *     song_owner?: int
      * } $data
      */
     public function update(array $data): int
     {
         //debug_event(self::class, "update: " . print_r($data, true), 5);
-        // Save our current ID
-        $full_name   = $data['name'] ?? '';
+        // a missing or blank name keeps the current one, as an empty name is the shared orphan artist
+        $full_name = trim((string) ($data['name'] ?? ''));
+        if ($full_name === '') {
+            $full_name = (string) $this->get_fullname();
+        }
         $prefix      = Catalog::trim_prefix($full_name)['prefix'];
         $name        = Catalog::trim_prefix($full_name)['string'];
-        $mbid        = $data['mbid'] ?? null;
         $summary     = $data['summary'] ?? null;
         $placeformed = $data['placeformed'] ?? null;
         $yearformed  = is_numeric($data['yearformed'] ?? null) ? (int) $data['yearformed'] : null;
         $user        = is_numeric($data['user'] ?? null) ? (int) $data['user'] : null;
         $current_id  = $this->id;
+
+        // a save that does not send the mbid keeps the one it has
+        $mbid = $this->mbid;
+        if (array_key_exists('mbid', $data)) {
+            $mbid = $data['mbid'];
+        }
 
         // the form always carries the menu, so the cascade only runs when the state actually moved: a save
         // that only fixed a typo must not sweep away a song someone had turned back on by hand
@@ -1000,8 +1008,8 @@ class Artist extends database_object implements
         }
 
         // Check if name is different than the current name
+        $updated = false;
         if ($this->prefix != $prefix || $this->name != $name) {
-            $updated   = false;
             $artist_id = (int) self::check($name, $mbid, $user, true);
 
             // If you couldn't find an artist OR you found the current one, just rename it and move on
@@ -1015,8 +1023,13 @@ class Artist extends database_object implements
                 debug_event(self::class, "updated: " . $current_id . "  to: " . $artist_id, 5);
                 $time  = time();
                 $songs = $this->getSongRepository()->getByArtist($this->id);
+                // `song_owner` limits the move to the songs that user uploaded
+                if (isset($data['song_owner'])) {
+                    $songs = array_filter($songs, fn(int $song_id): bool => $this->getSongRepository()->findOwnerId($song_id) === (int) $data['song_owner']);
+                }
+
                 foreach ($songs as $song_id) {
-                    Song::update_artist($artist_id, $song_id, $this->id, false);
+                    Song::update_artist($artist_id, $song_id, $this->id);
                     Song::update_utime($song_id, $time);
                 }
 
@@ -1037,7 +1050,10 @@ class Artist extends database_object implements
                 $this->getUseractivityRepository()->collectGarbage();
                 self::update_table_counts();
             } // if updated
-        } elseif ($this->mbid != $mbid) {
+        }
+
+        // a rename keeps the mbid sent with it, only a merge into another artist leaves that one's own
+        if (!$updated && $this->mbid != $mbid) {
             self::getArtistRepository()->setField($current_id, ArtistFieldEnum::MBID, $mbid);
         }
 

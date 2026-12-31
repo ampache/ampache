@@ -37,23 +37,6 @@ class HeaderChipTest extends TestCase
         );
     }
 
-    public function testGenresLinksEachTagAndSkipsNamelessOnes(): void
-    {
-        $chips = HeaderChip::genres(
-            [
-                ['id' => 3, 'name' => 'Electro'],
-                ['id' => 4, 'name' => ''],
-                ['id' => '5', 'name' => 'Rock'],
-            ],
-            '/browse.php?action=tag&type=artist&show_tag='
-        );
-
-        self::assertCount(2, $chips);
-        self::assertSame('/browse.php?action=tag&type=artist&show_tag=3', $chips[0]->url);
-        self::assertSame('Rock', $chips[1]->text);
-        self::assertTrue($chips[0]->genre);
-    }
-
     public function testListOfFlattensSkipsEmptyAndWrapsScalars(): void
     {
         $kept = new HeaderChip('kept');
@@ -67,5 +50,22 @@ class HeaderChipTest extends TestCase
         );
 
         self::assertSame(['2007', 'kept'], array_map(static fn(HeaderChip $chip): string => $chip->text, $chips));
+    }
+
+    public function testTagsLinksEachTagAndSkipsNamelessOnes(): void
+    {
+        $chips = HeaderChip::tags(
+            [
+                ['id' => 3, 'name' => 'Electro'],
+                ['id' => 4, 'name' => ''],
+                ['id' => '5', 'name' => 'Rock'],
+            ],
+            '/browse.php?action=tag&type=artist&show_tag='
+        );
+
+        self::assertCount(2, $chips);
+        self::assertSame('/browse.php?action=tag&type=artist&show_tag=3', $chips[0]->url);
+        self::assertSame('Rock', $chips[1]->text);
+        self::assertTrue($chips[0]->genre);
     }
 }

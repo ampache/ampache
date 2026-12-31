@@ -125,9 +125,9 @@ final readonly class AlbumDeleter implements AlbumDeleterInterface
 
             // every enabled song in this album held its totals; album_disk still needs a real recount since
             // its count query carries no enabled filter to move by a known delta
-            $this->catalogCounter->adjust(CountableTableEnum::ALBUM, ($enabledDelta < 0) ? -1 : 0);
+            $this->catalogCounter->adjust(CountableTableEnum::ALBUM, ($enabledDelta < 0) ? -1 : 0, catalogId: $album->catalog);
             $this->catalogCounter->count(CountableTableEnum::ALBUM_DISK);
-            $this->catalogCounter->adjust(CountableTableEnum::SONG, $enabledDelta, $enabledTime, $enabledSizeMb);
+            $this->catalogCounter->adjust(CountableTableEnum::SONG, $enabledDelta, $enabledTime, $enabledSizeMb, $album->catalog);
         }
     }
 }

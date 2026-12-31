@@ -55,8 +55,21 @@ class UserMethodTest extends MockeryTestCase
         ];
     }
 
-    #[DataProvider(methodName: 'apiVersionProvider')]
-    public function testHandleReturnsErrorIfUserNotFound(int $apiVersion): void
+    /**
+     * API8 names the parameter the caller sent; API6 keeps reporting `username`
+     *
+     * @return array<string, array{0: int, 1: string}>
+     */
+    public static function notFoundTypeProvider(): array
+    {
+        return [
+            'api6' => [6, 'username'],
+            'api8' => [8, 'filter'],
+        ];
+    }
+
+    #[DataProvider(methodName: 'notFoundTypeProvider')]
+    public function testHandleReturnsErrorIfUserNotFound(int $apiVersion, string $errorType): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);
         $response   = $this->mock(ResponseInterface::class);
@@ -77,7 +90,7 @@ class UserMethodTest extends MockeryTestCase
                 ErrorCodeEnum::NOT_FOUND,
                 'Not Found: nobody',
                 UserMethod::ACTION,
-                'username'
+                $errorType
             )
             ->once()
             ->andReturn($result);

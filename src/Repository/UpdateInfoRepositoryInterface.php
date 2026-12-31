@@ -63,9 +63,21 @@ interface UpdateInfoRepositoryInterface
     public function getValueByKey(UpdateInfoEnum $key): ?string;
 
     /**
+     * Deletes one stored value by its key
+     */
+    public function removeByKey(string $key): void;
+
+    /**
      * Drops the stored version of one plugin, which is what marks it uninstalled
      */
     public function removePluginVersion(string $pluginName): void;
+
+    /**
+     * Deletes the version row of every plugin that is not in the list, which is what a plugin removed from Ampache leaves behind
+     *
+     * @param list<string> $pluginNames The `name` of every plugin that still exists
+     */
+    public function removeUnknownPluginVersions(array $pluginNames): void;
 
     /**
      * Stores one cached total, replacing whatever was there

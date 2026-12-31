@@ -27,356 +27,231 @@ namespace Ampache\Module\Util\WebFetcher;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
-use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\Util\UrlValidatorInterface;
-use Ampache\Module\Util\UtilityFactoryInterface;
 use Ampache\Module\Util\WebFetcher\Exception\FetchFailedException;
-use Curl\Curl;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use SEEC\PhpUnit\Helper\ConsecutiveParams;
 
 class WebFetcherTest extends TestCase
 {
-    use ConsecutiveParams;
-
     private ConfigContainerInterface&MockObject $config;
-    private LoggerInterface&MockObject $logger;
+    private CurlClientInterface&MockObject $curlClient;
+    private string $destination;
+
+    /** @var array<string, mixed> */
+    private array $settings = [];
+
     private WebFetcher $subject;
     private UrlValidatorInterface&MockObject $urlValidator;
-    private UtilityFactoryInterface&MockObject $utilityFactory;
 
     public function testFetchFails(): void
     {
-        $uri       = 'some-uri';
-        $version   = '4.5.6';
-        $proxyHost = 'some-proxy-host';
-        $proxyPort = 'some-proxy-port';
+        $this->allowEverything();
+        $this->curlClient->method('execute')
+            ->willReturn(new CurlResult('', 404, '', 'HTTP status 404'));
 
-        $curl = $this->createMock(Curl::class);
+        $this->expectException(FetchFailedException::class);
+        $this->expectExceptionMessage('Error fetching url: http://some-host/');
 
-        static::expectException(FetchFailedException::class);
-        static::expectExceptionMessage(sprintf('Error fetching url: %s', $uri));
-
-        $this->utilityFactory->expects(static::once())
-            ->method('createCurl')
-            ->willReturn($curl);
-
-        $curl->expects(static::once())
-            ->method('setProtocols')
-            ->with(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->expects(static::once())
-            ->method('setRedirectProtocols')
-            ->with(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->expects(static::once())
-            ->method('setUserAgent')
-            ->with(sprintf('Ampache/%s', $version));
-        $curl->expects(static::once())
-            ->method('setOpt')
-            ->with(CURLOPT_RESOLVE, ['some-host:80:203.0.113.10']);
-        $curl->expects(static::once())
-            ->method('setProxy')
-            ->with($proxyHost, $proxyPort, null, null);
-        $curl->expects(static::once())
-            ->method('setTimeout')
-            ->with(300);
-        $curl->expects(static::once())
-            ->method('get')
-            ->with($uri);
-        $curl->expects(static::once())
-            ->method('close');
-
-        $this->config->expects(static::once())
-            ->method('getVersion')
-            ->willReturn($version);
-        $this->config->expects(static::exactly(4))
-            ->method('get')
-            ->with(...self::withConsecutive(
-                [ConfigurationKeyEnum::PROXY_HOST],
-                [ConfigurationKeyEnum::PROXY_PORT],
-                [ConfigurationKeyEnum::PROXY_USER],
-                [ConfigurationKeyEnum::PROXY_PASS],
-            ))
-            ->willReturn($proxyHost, $proxyPort, '', '');
-
-        $this->logger->expects(static::once())
-            ->method('debug')
-            ->with(
-                sprintf('Fetching url: %s', $uri),
-                [LegacyLogger::CONTEXT_TYPE => WebFetcher::class]
-            );
-
-        $curl->error = true;
-
-        $this->subject->fetch($uri);
-    }
-
-    public function testFetchFetchesWithProxy(): void
-    {
-        $uri       = 'some-uri';
-        $result    = 'some-result';
-        $version   = '4.5.6';
-        $proxyUser = 'some-proxy-user';
-        $proxyPass = 'some-proxy-pass';
-        $proxyHost = 'some-proxy-host';
-        $proxyPort = 'some-proxy-port';
-
-        $curl = $this->createMock(Curl::class);
-
-        $this->utilityFactory->expects(static::once())
-            ->method('createCurl')
-            ->willReturn($curl);
-
-        $curl->expects(static::once())
-            ->method('setProtocols')
-            ->with(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->expects(static::once())
-            ->method('setRedirectProtocols')
-            ->with(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->expects(static::once())
-            ->method('setUserAgent')
-            ->with(sprintf('Ampache/%s', $version));
-        $curl->expects(static::once())
-            ->method('setOpt')
-            ->with(CURLOPT_RESOLVE, ['some-host:80:203.0.113.10']);
-        $curl->expects(static::once())
-            ->method('setProxy')
-            ->with($proxyHost, $proxyPort, $proxyUser, $proxyPass);
-        $curl->expects(static::once())
-            ->method('get')
-            ->with($uri);
-        $curl->expects(static::once())
-            ->method('close');
-
-        $this->config->expects(static::once())
-            ->method('getVersion')
-            ->willReturn($version);
-        $this->config->expects(static::exactly(4))
-            ->method('get')
-            ->with(...self::withConsecutive(
-                [ConfigurationKeyEnum::PROXY_HOST],
-                [ConfigurationKeyEnum::PROXY_PORT],
-                [ConfigurationKeyEnum::PROXY_USER],
-                [ConfigurationKeyEnum::PROXY_PASS],
-            ))
-            ->willReturn($proxyHost, $proxyPort, $proxyUser, $proxyPass);
-
-        $this->logger->expects(static::once())
-            ->method('debug')
-            ->with(
-                sprintf('Fetching url: %s', $uri),
-                [LegacyLogger::CONTEXT_TYPE => WebFetcher::class]
-            );
-
-        $curl->rawResponse = $result;
-
-        self::assertSame(
-            $result,
-            $this->subject->fetch($uri)
-        );
+        $this->subject->fetch('http://some-host/');
     }
 
     public function testFetchRefusesUnsafeUrl(): void
     {
-        $uri = 'http://169.254.169.254/latest/meta-data/';
+        $this->urlValidator->method('resolvePinnedTarget')->willReturn(null);
+        $this->curlClient->expects(static::never())->method('execute');
 
-        $subject = new WebFetcher(
-            $this->config,
-            $this->utilityFactory,
-            $this->logger,
-            $validator = $this->createMock(UrlValidatorInterface::class)
-        );
+        $this->expectException(FetchFailedException::class);
+        $this->expectExceptionMessage('Refusing to fetch url');
 
-        $validator->expects(static::once())
-            ->method('resolvePinnedTarget')
-            ->with($uri)
-            ->willReturn(null);
-
-        // nothing may reach curl at all
-        $this->utilityFactory->expects(static::never())
-            ->method('createCurl');
-
-        static::expectException(FetchFailedException::class);
-        static::expectExceptionMessage(sprintf('Refusing to fetch url: %s', $uri));
-
-        $subject->fetch($uri);
+        $this->subject->fetch('http://169.254.169.254/');
     }
 
-    public function testFetchToFileDownloads(): void
+    public function testFetchSendsTheExpectedOptions(): void
     {
-        $uri                 = 'some-uri';
-        $destinationFilePath = 'some-path';
-        $version             = '1.2.3';
+        $this->allowEverything();
 
-        $curl = $this->createMock(Curl::class);
+        $this->curlClient->expects(static::once())
+            ->method('execute')
+            ->willReturnCallback(static function (array $options): CurlResult {
+                self::assertSame('http://some-host/', $options[CURLOPT_URL]);
+                self::assertSame('Ampache/1.2.3', $options[CURLOPT_USERAGENT]);
+                self::assertSame(['some-host:80:203.0.113.10'], $options[CURLOPT_RESOLVE]);
+                self::assertSame(CURLPROTO_HTTP | CURLPROTO_HTTPS, $options[CURLOPT_PROTOCOLS]);
+                self::assertFalse($options[CURLOPT_FOLLOWLOCATION]);
+                self::assertSame(300, $options[CURLOPT_TIMEOUT]);
+                self::assertArrayNotHasKey(CURLOPT_PROXY, $options);
 
-        $this->config->expects(static::once())
-            ->method('getVersion')
-            ->willReturn($version);
+                return new CurlResult('some-result');
+            });
 
-        $this->utilityFactory->expects(static::once())
-            ->method('createCurl')
-            ->willReturn($curl);
-
-        $curl->expects(static::once())
-            ->method('setProtocols')
-            ->with(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->expects(static::once())
-            ->method('setRedirectProtocols')
-            ->with(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->expects(static::once())
-            ->method('setUserAgent')
-            ->with(sprintf('Ampache/%s', $version));
-        $curl->expects(static::once())
-            ->method('setOpt')
-            ->with(CURLOPT_RESOLVE, ['some-host:80:203.0.113.10']);
-        $curl->expects(static::once())
-            ->method('setReferer')
-            ->with($uri);
-        $curl->expects(static::once())
-            ->method('download')
-            ->with($uri, $destinationFilePath)
-            ->willReturn(true);
-        $curl->expects(static::once())
-            ->method('close');
-
-        $this->logger->expects(static::once())
-            ->method('debug')
-            ->with(
-                sprintf('Download to file completed: %s', $destinationFilePath),
-                [LegacyLogger::CONTEXT_TYPE => WebFetcher::class]
-            );
-
-        $this->subject->fetchToFile($uri, $destinationFilePath);
+        self::assertSame('some-result', $this->subject->fetch('http://some-host/'));
     }
 
-    public function testFetchToFileRefusesUnsafeUrl(): void
+    public function testFetchToFileDownloadsAfterARedirect(): void
     {
-        $uri = 'http://127.0.0.1:8080/admin';
+        $this->allowEverything();
 
-        $subject = new WebFetcher(
-            $this->config,
-            $this->utilityFactory,
-            $this->logger,
-            $validator = $this->createMock(UrlValidatorInterface::class)
-        );
+        $this->curlClient->expects(static::exactly(2))
+            ->method('execute')
+            ->willReturnCallback(static function (array $options): CurlResult {
+                if ($options[CURLOPT_URL] === 'http://some-host/') {
+                    fwrite($options[CURLOPT_FILE], 'moved');
 
-        $validator->expects(static::once())
-            ->method('resolvePinnedTarget')
-            ->with($uri)
-            ->willReturn(null);
+                    return new CurlResult('', 302, 'http://some-host/file');
+                }
 
-        $this->utilityFactory->expects(static::never())
-            ->method('createCurl');
+                self::assertSame('http://some-host/file', $options[CURLOPT_REFERER]);
+                fwrite($options[CURLOPT_FILE], 'content');
 
-        static::expectException(FetchFailedException::class);
-        static::expectExceptionMessage(sprintf('Refusing to fetch url: %s', $uri));
+                return new CurlResult();
+            });
 
-        $subject->fetchToFile($uri, 'some-path');
+        $this->subject->fetchToFile('http://some-host/', $this->destination);
+
+        self::assertStringEqualsFile($this->destination, 'content');
+        self::assertFileDoesNotExist($this->destination . '.part');
     }
 
-    public function testFetchToFileThrowsIfFetchErrors(): void
+    public function testFetchToFileLeavesNothingBehindOnFailure(): void
     {
-        $uri                 = 'some-uri';
-        $destinationFilePath = 'some-path';
-        $version             = '1.2.3';
+        $this->allowEverything();
+        $this->curlClient->method('execute')
+            ->willReturnCallback(static function (array $options): CurlResult {
+                fwrite($options[CURLOPT_FILE], 'partial');
 
-        $curl = $this->createMock(Curl::class);
+                return new CurlResult('', 200, '', 'connection reset');
+            });
 
-        static::expectException(FetchFailedException::class);
-        static::expectExceptionMessage(sprintf('Error downloading to file: %s', $destinationFilePath));
+        try {
+            $this->subject->fetchToFile('http://some-host/', $this->destination);
+            self::fail('expected the download to fail');
+        } catch (FetchFailedException $error) {
+            self::assertStringContainsString('connection reset', $error->getMessage());
+        }
 
-        $this->config->expects(static::once())
-            ->method('getVersion')
-            ->willReturn($version);
+        self::assertFileDoesNotExist($this->destination);
+        self::assertFileDoesNotExist($this->destination . '.part');
+    }
 
-        $this->utilityFactory->expects(static::once())
-            ->method('createCurl')
-            ->willReturn($curl);
+    public function testFetchToFileRestartsWhenTheServerCannotResume(): void
+    {
+        $this->allowEverything();
+        file_put_contents($this->destination . '.part', 'old');
 
-        $curl->expects(static::once())
-            ->method('setProtocols')
-            ->with(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->expects(static::once())
-            ->method('setRedirectProtocols')
-            ->with(CURLPROTO_HTTP | CURLPROTO_HTTPS);
-        $curl->expects(static::once())
-            ->method('setUserAgent')
-            ->with(sprintf('Ampache/%s', $version));
-        $curl->expects(static::once())
-            ->method('setOpt')
-            ->with(CURLOPT_RESOLVE, ['some-host:80:203.0.113.10']);
-        $curl->expects(static::once())
-            ->method('setReferer')
-            ->with($uri);
-        $curl->expects(static::once())
-            ->method('download')
-            ->with($uri, $destinationFilePath)
-            ->willReturn(false);
-        $curl->expects(static::once())
-            ->method('close');
+        $this->curlClient->expects(static::exactly(2))
+            ->method('execute')
+            ->willReturnCallback(static function (array $options): CurlResult {
+                if (isset($options[CURLOPT_RESUME_FROM])) {
+                    return new CurlResult('', 200, '', 'cannot resume');
+                }
 
-        $this->subject->fetchToFile($uri, $destinationFilePath);
+                fwrite($options[CURLOPT_FILE], 'content');
+
+                return new CurlResult();
+            });
+
+        $this->subject->fetchToFile('http://some-host/', $this->destination);
+
+        self::assertStringEqualsFile($this->destination, 'content');
+    }
+
+    public function testFetchToFileResumesAPartialDownload(): void
+    {
+        $this->allowEverything();
+        file_put_contents($this->destination . '.part', 'con');
+
+        $this->curlClient->expects(static::exactly(2))
+            ->method('execute')
+            ->willReturnCallback(static function (array $options): CurlResult {
+                self::assertSame(3, $options[CURLOPT_RESUME_FROM]);
+
+                if ($options[CURLOPT_URL] === 'http://some-host/') {
+                    fwrite($options[CURLOPT_FILE], 'moved');
+
+                    return new CurlResult('', 302, 'http://some-host/file');
+                }
+
+                fwrite($options[CURLOPT_FILE], 'tent');
+
+                return new CurlResult('', 206);
+            });
+
+        $this->subject->fetchToFile('http://some-host/', $this->destination);
+
+        self::assertStringEqualsFile($this->destination, 'content');
+    }
+
+    public function testFetchUsesTheProxy(): void
+    {
+        $this->allowEverything();
+        $this->settings = [
+            ConfigurationKeyEnum::PROXY_HOST => 'proxy',
+            ConfigurationKeyEnum::PROXY_PORT => '3128',
+            ConfigurationKeyEnum::PROXY_USER => 'user',
+            ConfigurationKeyEnum::PROXY_PASS => 'pass',
+        ];
+
+        $this->curlClient->expects(static::once())
+            ->method('execute')
+            ->willReturnCallback(static function (array $options): CurlResult {
+                self::assertSame('proxy', $options[CURLOPT_PROXY]);
+                self::assertSame(3128, $options[CURLOPT_PROXYPORT]);
+                self::assertSame('user:pass', $options[CURLOPT_PROXYUSERPWD]);
+
+                return new CurlResult();
+            });
+
+        $this->subject->fetch('http://some-host/');
     }
 
     public function testFetchValidatesEveryRedirectTarget(): void
     {
-        $uri      = 'https://feed.example/rss';
         $redirect = 'http://169.254.169.254/latest/meta-data/';
-        $version  = '1.2.3';
 
-        $curl = $this->createMock(Curl::class);
-
-        $subject = new WebFetcher(
-            $this->config,
-            $this->utilityFactory,
-            $this->logger,
-            $validator = $this->createMock(UrlValidatorInterface::class)
-        );
-
-        $this->utilityFactory->expects(static::once())
-            ->method('createCurl')
-            ->willReturn($curl);
-
-        $validator->expects(static::exactly(2))
+        $this->urlValidator->expects(static::exactly(2))
             ->method('resolvePinnedTarget')
-            ->with(...self::withConsecutive([$uri], [$redirect]))
-            ->willReturn(['host' => 'some-host', 'port' => 80, 'address' => '203.0.113.10'], null);
+            ->willReturnCallback(static fn(string $uri): ?array => ($uri === $redirect)
+                ? null
+                : ['host' => 'some-host', 'port' => 80, 'address' => '203.0.113.10']);
+        $this->curlClient->expects(static::once())
+            ->method('execute')
+            ->willReturn(new CurlResult('', 302, $redirect));
 
-        $curl->expects(static::once())
-            ->method('get')
-            ->with($uri);
-        $curl->expects(static::once())
-            ->method('getResponseHeaders')
-            ->willReturn(['Location' => $redirect]);
-        $curl->httpStatusCode = 302;
+        $this->expectException(FetchFailedException::class);
+        $this->expectExceptionMessage(sprintf('Refusing to fetch url: %s', $redirect));
 
-        $this->config->method('getVersion')
-            ->willReturn($version);
-
-        static::expectException(FetchFailedException::class);
-        static::expectExceptionMessage(sprintf('Refusing to fetch url: %s', $redirect));
-
-        $subject->fetch($uri);
+        $this->subject->fetch('http://some-host/');
     }
 
     protected function setUp(): void
     {
-        $this->config         = $this->createMock(ConfigContainerInterface::class);
-        $this->utilityFactory = $this->createMock(UtilityFactoryInterface::class);
-        $this->logger         = $this->createMock(LoggerInterface::class);
-        $this->urlValidator   = $this->createMock(UrlValidatorInterface::class);
+        $this->config       = $this->createMock(ConfigContainerInterface::class);
+        $this->curlClient   = $this->createMock(CurlClientInterface::class);
+        $this->urlValidator = $this->createMock(UrlValidatorInterface::class);
+        $this->destination  = sys_get_temp_dir() . '/' . uniqid('webfetcher', true);
 
-        // the fetch tests are about the curl setup, so the url is allowed unless a test says otherwise
-        $this->urlValidator->method('resolvePinnedTarget')
-            ->willReturn(['host' => 'some-host', 'port' => 80, 'address' => '203.0.113.10']);
+        $this->config->method('getVersion')->willReturn('1.2.3');
+        $this->config->method('get')->willReturnCallback(fn(string $key): mixed => $this->settings[$key] ?? null);
 
         $this->subject = new WebFetcher(
             $this->config,
-            $this->utilityFactory,
-            $this->logger,
+            $this->curlClient,
+            $this->createMock(LoggerInterface::class),
             $this->urlValidator
         );
+    }
+
+    protected function tearDown(): void
+    {
+        @unlink($this->destination);
+        @unlink($this->destination . '.part');
+    }
+
+    private function allowEverything(): void
+    {
+        $this->urlValidator->method('resolvePinnedTarget')
+            ->willReturn(['host' => 'some-host', 'port' => 80, 'address' => '203.0.113.10']);
     }
 }

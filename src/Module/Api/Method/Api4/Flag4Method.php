@@ -34,6 +34,8 @@ use Ampache\Module\Statistics\Userflag;
 use Ampache\Module\Util\InterfaceImplementationChecker;
 use Ampache\Module\Util\ObjectTypeToClassNameMapper;
 use Ampache\Repository\Model\library_item;
+use Ampache\Repository\Model\playlist_object;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ResponseInterface;
 
@@ -80,13 +82,19 @@ final class Flag4Method implements MethodInterface
             return $response;
         }
         ob_end_clean();
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $object_id = $input['id'];
-        $flag      = (bool) $input['flag'];
+        $flag      = filter_var($input['flag'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
         $user_id   = null;
         if ($user->id > 0) {
             $user_id = $user->id;
         }
+        if ($flag === null) {
+            Api4::message('error', 'Bad Request: flag', '400', $input['api_format']);
+
+            return $response;
+        }
+
         // confirm the correct data
         if (!Userflag::is_valid(strtolower($type))) {
             Api4::message('error', 'Incorrect object type' . ' ' . $type, '401', $input['api_format']);
@@ -100,7 +108,7 @@ final class Flag4Method implements MethodInterface
             $className = ObjectTypeToClassNameMapper::map($type);
             /** @var library_item $item */
             $item = new $className((int) $object_id);
-            if ($item->getId() === 0) {
+            if ($item->getId() === 0 || ($item instanceof playlist_object && !$item->isVisible($user)) || ($item instanceof ShownItemInterface && !$item->isShownTo($user))) {
                 Api4::message('error', 'Library item not found', '404', $input['api_format']);
 
                 return $response;

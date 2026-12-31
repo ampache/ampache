@@ -60,6 +60,14 @@ class Ldap
      */
     public static function auth(string $username, string $password): array
     {
+        // an empty password makes the user bind anonymous, which many servers accept
+        if ($password === '') {
+            return [
+                'success' => false,
+                'error' => 'empty password',
+            ];
+        }
+
         try {
             $link = self::_connect();
             self::_bind($link);
@@ -249,6 +257,9 @@ class Ldap
         if (!ldap_set_option($link, LDAP_OPT_PROTOCOL_VERSION, $protocol_version)) {
             throw new LdapException('Could not set option PROTOCOL_VERSION to ' . $protocol_version);
         }
+
+        // AD and Samba answer a search from the domain root with referrals, which fail as "Operations error"
+        ldap_set_option($link, LDAP_OPT_REFERRALS, 0);
 
         if (AmpConfig::get('ldap_start_tls', "false") != "false" && !ldap_start_tls($link)) {
             throw new LdapException('Could not use StartTLS');

@@ -76,6 +76,11 @@ final readonly class PreferenceChoiceProvider implements PreferenceChoiceProvide
             'localplay_level', 'share_access_level', 'upload_access_level' => $this->getAccessLevels(),
             'personalfav_playlist' => ($owner instanceof User) ? Playlist::get_playlist_array($owner->getId()) : [],
             'personalfav_smartlist' => ($owner instanceof User) ? Search::get_search_array($owner->getId()) : [],
+            'notify_method' => [
+                'message' => T_('Private Message'),
+                'email' => T_('E-mail'),
+                'both' => T_('Private Message and E-mail'),
+            ],
             'play_type' => $this->getPlayTypes($held),
             'playlist_method' => [
                 'send' => T_('Send on Add'),
@@ -127,7 +132,7 @@ final readonly class PreferenceChoiceProvider implements PreferenceChoiceProvide
      */
     private function getApiVersions(): array
     {
-        $choices = [0 => T_('Off')];
+        $choices = [Api::FORCE_VERSION_BLOCKED => T_('Block API access'), 0 => T_('Off')];
         foreach (Api::API_VERSIONS as $version) {
             /* HINT: API version number */
             $choices[$version] = sprintf(T_('Allow API%s Only'), $version);

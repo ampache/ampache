@@ -68,10 +68,9 @@ final readonly class ShowAction implements ApplicationActionInterface
         }
 
         $user      = $gatekeeper->getUser() ?? new User(-1);
-        $catalogs  = $user->catalogs['podcast'] ?? User::get_user_catalogs($user->id);
         $podcastId = (int) ($request->getQueryParams()['podcast'] ?? 0);
         $podcast   = $this->podcastRepository->findById($podcastId);
-        $shown     = $podcast instanceof Podcast && in_array($podcast->getCatalogId(), $catalogs);
+        $shown     = $podcast instanceof Podcast && $podcast->isShownTo($user);
 
         if ($shown) {
             $webPath = AmpConfig::get_web_path();

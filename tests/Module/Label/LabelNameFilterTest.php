@@ -27,13 +27,18 @@ namespace Ampache\Module\Label;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\System\LegacyLogger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 class LabelNameFilterTest extends TestCase
 {
     private ConfigContainerInterface&MockObject $configContainer;
+    private bool $loggerInstalled = false;
+    private mixed $previousDic    = null;
     private LabelNameFilter $subject;
 
     /**
@@ -135,6 +140,38 @@ class LabelNameFilterTest extends TestCase
         self::assertFalse($this->subject->isIgnored('[no label]'));
     }
 
+    public function testSplitLogsAnErrorNamingTheLabelItCuts(): void
+    {
+        $long   = str_repeat('a', 90);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())
+            ->method('log')
+            ->with(
+                LegacyLogger::LOG_LEVEL_ERROR,
+                self::stringContains($long),
+                self::anything()
+            );
+        $this->useLogger($logger);
+
+        self::assertSame([str_repeat('a', 80)], LabelNameFilter::split($long));
+    }
+
+    public function testSplitLogsNothingWhenEveryNameFits(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('log');
+        $this->useLogger($logger);
+
+        self::assertSame(['EMI', str_repeat('a', 80)], LabelNameFilter::split('EMI;' . str_repeat('a', 80)));
+    }
+
+    public function testSplitSeparatesPublishersOnSemicolonAndCutsToTheColumnLength(): void
+    {
+        self::assertSame(['EMI', 'Mafia Boy Music', 'Live To Prove'], LabelNameFilter::split(' EMI;Mafia Boy Music; ;Live To Prove; '));
+        self::assertSame([], LabelNameFilter::split(null));
+        self::assertSame([str_repeat('é', 80)], LabelNameFilter::split(str_repeat('é', 120)));
+    }
+
     protected function setUp(): void
     {
         $this->configContainer = $this->createMock(ConfigContainerInterface::class);
@@ -142,5 +179,19 @@ class LabelNameFilterTest extends TestCase
         $this->subject = new LabelNameFilter(
             $this->configContainer,
         );
+    }
+
+    protected function tearDown(): void
+    {
+        $GLOBALS['dic'] = $this->previousDic;
+    }
+
+    private function useLogger(LoggerInterface $logger): void
+    {
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturn($logger);
+        $this->previousDic     = $GLOBALS['dic'] ?? null;
+        $this->loggerInstalled = true;
+        $GLOBALS['dic']        = $dic;
     }
 }

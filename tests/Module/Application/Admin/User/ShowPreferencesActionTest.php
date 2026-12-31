@@ -137,7 +137,7 @@ class ShowPreferencesActionTest extends MockeryTestCase
                 $captured = [$subject, $user, $tab];
 
                 // render() is final, so this is a real view with no tab -- the path that renders nothing
-                return new PreferencesView('', $subject, [], '', false, false, new PreferenceInputRenderer());
+                return new PreferencesView('', '', $subject, [], '', false, false, new PreferenceInputRenderer());
             });
 
         $this->ui->shouldReceive('showHeader')->once();
@@ -186,7 +186,7 @@ class ShowPreferencesActionTest extends MockeryTestCase
             ->andReturnUsing(function ($gate, $subject, $user, $tab) use (&$captured): PreferencesView {
                 $captured = $tab;
 
-                return new PreferencesView('', $subject, [], '', false, false, new PreferenceInputRenderer());
+                return new PreferencesView('', '', $subject, [], '', false, false, new PreferenceInputRenderer());
             });
         $this->ui->shouldReceive('showHeader')->once();
         $this->ui->shouldReceive('showQueryStats')->once();

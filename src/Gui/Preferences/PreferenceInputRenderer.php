@@ -37,14 +37,14 @@ use Ampache\Plugin\Ampachelibrefm;
  */
 final readonly class PreferenceInputRenderer
 {
-    /** Preferences that are an authorization link rather than a field */
-    private const array GRANT_LINKS = ['lastfm_grant_link', 'librefm_grant_link'];
     /** Preferences holding several values at once, stored comma separated */
-    private const array MULTIPLE = [
+    public const array MULTIPLE = [
         'disabled_custom_metadata_fields',
         'personalfav_playlist',
         'personalfav_smartlist',
     ];
+    /** Preferences that are an authorization link rather than a field */
+    private const array GRANT_LINKS = ['lastfm_grant_link', 'librefm_grant_link'];
 
     /**
      * Units and what a zero means, per preference, built so that `xgettext` sees every `T_()` literal

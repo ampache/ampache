@@ -84,6 +84,15 @@ final readonly class ShareCreator implements ShareCreatorInterface
             return null;
         }
 
+        if ($secret !== '' && !ctype_alnum($secret)) {
+            $this->logger->error(
+                'create_share: the secret must be letters and numbers',
+                [LegacyLogger::CONTEXT_TYPE => self::class]
+            );
+
+            return null;
+        }
+
         // a private list the sharer neither owns nor collaborates on is not theirs to publish via a share
         if ($object_type === LibraryItemEnum::PLAYLIST || $object_type === LibraryItemEnum::SEARCH) {
             $list = ($object_type === LibraryItemEnum::SEARCH)
@@ -110,9 +119,15 @@ final readonly class ShareCreator implements ShareCreatorInterface
             LibraryItemEnum::VIDEO => Catalog::has_access($this->modelFactory->createVideo($object_id)->getCatalogId(), $user->getId()),
             default => true,
         };
-        if (!$catalogAccess) {
+        $media = match ($object_type) {
+            LibraryItemEnum::SONG => $this->modelFactory->createSong($object_id),
+            LibraryItemEnum::VIDEO => $this->modelFactory->createVideo($object_id),
+            LibraryItemEnum::PODCAST_EPISODE => $this->modelFactory->createPodcastEpisode($object_id),
+            default => null,
+        };
+        if (!$catalogAccess || ($media !== null && !$media->isShownTo($user))) {
             $this->logger->error(
-                'create_share: not allowed to share an object outside your catalog filter',
+                'create_share: not allowed to share a hidden object or one outside your catalog filter',
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 

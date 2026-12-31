@@ -32,6 +32,7 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\User\Activity\UserActivityRendererInterface;
@@ -42,6 +43,7 @@ use Ampache\Repository\Model\ModelFactoryInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserActivityRepositoryInterface;
 use Ampache\Repository\UserFollowerRepositoryInterface;
+use Ampache\Repository\UserPlaylistRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -60,6 +62,8 @@ final readonly class ShowUserAction implements ApplicationActionInterface
         private UserFollowStateRendererInterface $userFollowStateRenderer,
         private LibraryItemLoaderInterface $libraryItemLoader,
         private BrowseFactoryInterface $browseFactory,
+        private UserPlaylistRepositoryInterface $userPlaylistRepository,
+        private StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
@@ -88,6 +92,8 @@ final readonly class ShowUserAction implements ApplicationActionInterface
                 $this->userActivityRenderer,
                 $this->userFollowStateRenderer,
                 $this->libraryItemLoader,
+                $this->userPlaylistRepository,
+                $this->statsListBuilder,
                 AmpConfig::get_web_path(),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::USER),
                 $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER),

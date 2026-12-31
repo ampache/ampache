@@ -46,9 +46,9 @@ final class ConvertFileNamesCommand extends Command
 
     public function execute(
         ?string $catalogName,
-    ): void {
+    ): int {
         if (!$this->app() instanceof Application) {
-            return;
+            return 1;
         }
 
         $interactor = $this->io();
@@ -60,7 +60,7 @@ final class ConvertFileNamesCommand extends Command
                 true
             );
 
-            return;
+            return 1;
         }
 
         $this->fileNameCorrector->convert(
@@ -69,6 +69,8 @@ final class ConvertFileNamesCommand extends Command
             $values['fire'],
             $catalogName
         );
+
+        return 0;
     }
 
     #[Override]

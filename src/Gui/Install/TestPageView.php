@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Gui\Install;
 
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\System\InstallationHelperInterface;
 use Ampache\Module\Util\EnvironmentInterface;
 use Override;
 
@@ -37,6 +38,7 @@ final class TestPageView extends AbstractView
     public function __construct(
         private readonly EnvironmentInterface $environment,
         private readonly string $configFile,
+        private readonly InstallationHelperInterface $installationHelper,
     ) {}
 
     public function isConfigReadable(): bool
@@ -46,7 +48,7 @@ final class TestPageView extends AbstractView
 
     public function renderChecks(): string
     {
-        return new TestTableView($this->environment, $this->configFile)->render();
+        return new TestTableView($this->environment, $this->configFile, true, $this->installationHelper)->render();
     }
 
     #[Override]

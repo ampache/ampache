@@ -34,6 +34,7 @@ use Ampache\Module\Api\Subsonic\Handler\BrowsingHandler;
 use Ampache\Module\Api\Subsonic\MusicFolderResolverInterface;
 use Ampache\Module\Api\Subsonic\SubsonicResponseHandlerInterface;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
 use Ampache\Repository\BookmarkRepositoryInterface;
@@ -170,6 +171,7 @@ class SubsonicIndexFallbackTest extends MockeryTestCase
             $responseHandler,
             $this->mock(SongRepositoryInterface::class),
             $this->mock(SonicAnalysisPluginResolverInterface::class),
+            $this->createStub(StatsListBuilderInterface::class),
         );
 
         $subject->getindexes(['f' => 'json'], $user);
@@ -234,6 +236,7 @@ class SubsonicIndexFallbackTest extends MockeryTestCase
             $this->mock(SongRepositoryInterface::class),
             $jsonData,
             $this->mock(Subsonic_Xml_Data::class),
+            $this->createStub(StatsListBuilderInterface::class),
         );
 
         $user = $this->mock(User::class);

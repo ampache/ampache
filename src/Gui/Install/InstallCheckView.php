@@ -69,6 +69,25 @@ final class InstallCheckView extends AbstractInstallStepView
         return check_config_writable();
     }
 
+    public function isJellyfinHtaccessWritable(): bool
+    {
+        return check_htaccess_writable($this->resolve('public/jellyfin/.htaccess'));
+    }
+
+    /**
+     * The installer writes an .htaccess into each of these folders, so a manual install
+     * needs to know up front whether the webserver can write there.
+     */
+    public function isPlayHtaccessWritable(): bool
+    {
+        return check_htaccess_writable($this->resolve('public/play/.htaccess'));
+    }
+
+    public function isRestHtaccessWritable(): bool
+    {
+        return check_htaccess_writable($this->resolve('public/rest/.htaccess'));
+    }
+
     public function isSqlReadable(): bool
     {
         return is_readable($this->getSqlPath());

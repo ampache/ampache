@@ -42,7 +42,7 @@ use Override;
  * @property string $album
  * @property string $type
  * @property string $codec
- * @property string $track_num
+ * @property int|string|null $track_num
  */
 class Stream_Url extends MemoryObject
 {

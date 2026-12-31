@@ -46,6 +46,7 @@ final class UpdateCatalogCommand extends Command
             ->option('-i|--import', T_('Adds new media files and imports playlist files'), 'boolval', false)
             ->option('-o|--optimize', T_('Optimizes database tables'), 'boolval', false)
             ->option('-t|--garbage', T_('Update table mapping, counts and delete garbage data'), 'boolval', false)
+            ->option('-k|--skip-garbage', T_('Skip the garbage collection that follows an update'), 'boolval', false)
             ->option('-s|--scan', T_('Scan Local Catalog folders for folder browsing'), 'boolval', false)
             ->option('-l|--limit', T_('Item Limit') . ' (' . T_('Verify') . ')', 'intval', 0)
             ->option('-m|--memorylimit', T_('Temporarily deactivates PHP memory limit'), 'boolval', false)
@@ -57,8 +58,14 @@ final class UpdateCatalogCommand extends Command
     public function execute(
         ?string $catalogName,
         string $catalogType,
-    ): void {
+    ): int {
         $values = $this->values();
+        if (!empty($values['garbage']) && !empty($values['skipGarbage'])) {
+            $this->io()->error(T_('Options --garbage and --skip-garbage cannot be used together'), true);
+
+            return 1;
+        }
+
         // do a default list of actions if you don't have anything set
         if (
             empty($values['cleanup'])
@@ -78,11 +85,11 @@ final class UpdateCatalogCommand extends Command
             $values['cleanup'] = true;
             $values['add']     = true;
             $values['art']     = true;
-            $values['garbage'] = true;
+            $values['garbage'] = empty($values['skipGarbage']);
             $values['verify']  = true;
         }
 
-        $this->updateCatalog->update(
+        $updated = $this->updateCatalog->update(
             $this->io(),
             $values['memorylimit'],
             $values['add'],
@@ -94,11 +101,17 @@ final class UpdateCatalogCommand extends Command
             $values['update'],
             $values['optimize'],
             $values['garbage'],
+            !empty($values['skipGarbage']),
             $values['scan'],
             $catalogType,
             $catalogName,
             $values['limit']
         );
+        if (!$updated) {
+            return 1;
+        }
+
+        return 0;
     }
 
     #[Override]

@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -109,19 +110,19 @@ abstract class AbstractUpdateArtMethod implements MethodInterface
         }
 
         $filter = $input[static::FILTER_ALIAS] ?? $input[static::FILTER_KEY] ?? null;
-        if ($filter === null) {
+        if ($filter === null || ($apiVersion < 8 && $filter === '')) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', static::FILTER_KEY)
             );
         }
 
-        if (!array_key_exists('type', $input)) {
+        if (!array_key_exists('type', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['type']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'type')
             );
         }
 
-        $type      = (string) $input['type'];
+        $type      = strtolower((string) $input['type']);
         $objectId  = (int) $filter;
         // Catalog::gather_art_item() takes `db_art_first`, i.e. the inverse: keep the art we already have
         $db_art_first = array_key_exists('overwrite', $input) && (int) $input['overwrite'] === 0;

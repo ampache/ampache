@@ -64,7 +64,9 @@ final readonly class MoodRepository implements MoodRepositoryInterface
     {
         // maps pointing at objects that no longer exist, whoever set them, or a mood a user set by hand outlives the object
         $statements = [];
-        foreach (self::MAPPED_TYPES as $objectType) {
+        // each sweep reads the whole map table, so only the types that have a map at all are swept
+        $present = $this->connection->query('SELECT DISTINCT `object_type` FROM `mood_map`')->fetchAll(PDO::FETCH_COLUMN);
+        foreach (array_intersect(self::MAPPED_TYPES, $present) as $objectType) {
             $statements[] = sprintf(
                 "DELETE FROM `mood_map` USING `mood_map` LEFT JOIN `%s` ON `%s`.`id`=`mood_map`.`object_id` WHERE `mood_map`.`object_type`='%s' AND `%s`.`id` IS NULL;",
                 $objectType,
@@ -78,8 +80,10 @@ final readonly class MoodRepository implements MoodRepositoryInterface
         $statements[] = "DELETE FROM `mood_map` WHERE `object_type` = '';";
         // then the moods nothing points at any more; a mood has no hidden or merged form to spare
         $statements[] = 'DELETE FROM `mood` USING `mood` LEFT JOIN `mood_map` ON `mood`.`id`=`mood_map`.`mood_id` WHERE `mood_map`.`id` IS NULL;';
-        // `unique_mood_map` counts the owner, so only a row repeated for the same user is a duplicate; the others are who set the mood
-        $statements[] = 'DELETE `b` FROM `mood_map` AS `a`, `mood_map` AS `b` WHERE `a`.`id` < `b`.`id` AND `a`.`mood_id` <=> `b`.`mood_id` AND `a`.`object_id` <=> `b`.`object_id` AND `a`.`object_type` <=> `b`.`object_type` AND `a`.`user` <=> `b`.`user`;';
+        // with `unique_mood_map` in place a repeated row cannot exist, so the self join only runs on a table that lost the key
+        if ($this->connection->query("SHOW INDEX FROM `mood_map` WHERE `Key_name` = 'unique_mood_map'")->fetchColumn() === false) {
+            $statements[] = 'DELETE `b` FROM `mood_map` AS `a`, `mood_map` AS `b` WHERE `a`.`id` < `b`.`id` AND `a`.`mood_id` <=> `b`.`mood_id` AND `a`.`object_id` <=> `b`.`object_id` AND `a`.`object_type` <=> `b`.`object_type` AND `a`.`user` <=> `b`.`user`;';
+        }
 
         foreach ($statements as $sql) {
             $this->connection->query($sql);

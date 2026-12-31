@@ -234,7 +234,7 @@ class Subsonic_Xml_Data
     {
         $xartist = $this->_addChildToResultXml($xml, htmlspecialchars('albumInfo'));
         $xartist->addChild('notes', htmlspecialchars(trim((string) $info['summary'])));
-        $xartist->addChild('musicBrainzId', $album->mbid);
+        $xartist->addChild('musicBrainzId', (string) $album->mbid);
         //$xartist->addChild('lastFmUrl', "");
         $xartist->addChild('smallImageUrl', htmlentities((string) $info['smallphoto']));
         $xartist->addChild('mediumImageUrl', htmlentities((string) $info['mediumphoto']));
@@ -667,7 +667,7 @@ class Subsonic_Xml_Data
             : $status['track'] - 1;
         $xjbox->addAttribute('currentIndex', (string) $index);
         $xjbox->addAttribute('playing', ($status['state'] == 'play') ? 'true' : 'false');
-        $xjbox->addAttribute('gain', (string) $status['volume']);
+        $xjbox->addAttribute('gain', (string) min(1.0, max(0.0, (float) $status['volume'] / 100)));
         $xjbox->addAttribute('position', '0'); // TODO Not supported
 
         return $xml;
@@ -882,59 +882,19 @@ class Subsonic_Xml_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $xml;
             }
             $date->setTimezone(new DateTimeZone('UTC'));
             $changedBy  = $playQueue->client ?? '';
             $xplayqueue = $this->_addChildToResultXml($xml, 'playQueue');
+            $xplayqueue->addAttribute('username', $username);
+            $xplayqueue->addAttribute('changed', $date->format('c'));
+            $xplayqueue->addAttribute('changedBy', $changedBy);
             if (!empty($current)) {
                 $xplayqueue->addAttribute('current', Subsonic_Api::getSongSubId($current['object_id']));
                 $xplayqueue->addAttribute('position', (string) ($current['current_time'] * 1000));
-                $xplayqueue->addAttribute('username', $username);
-                $xplayqueue->addAttribute('changed', $date->format('c'));
-                $xplayqueue->addAttribute('changedBy', $changedBy);
-            }
-
-            foreach ($items as $row) {
-                $song = new Song((int) $row['object_id']);
-                if ($song->isNew() || !$song->enabled) {
-                    continue;
-                }
-                $this->addSong($xplayqueue, $song, 'entry');
-            }
-        }
-
-        return $xml;
-    }
-
-    /**
-     * addPlayQueueByIndex
-     * currentIndex="133" position="45000" username="admin" changed="2015-02-18T15:22:22.825Z" changedBy="android"
-     */
-    public function addPlayQueueByIndex(SimpleXMLElement $xml, User_Playlist $playQueue, string $username): SimpleXMLElement
-    {
-        $items = $playQueue->get_items();
-        if (!empty($items)) {
-            $current   = $playQueue->get_current_object();
-            $play_time = date("Y-m-d H:i:s", $playQueue->get_time());
-            try {
-                $date = new DateTime($play_time);
-            } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
-
-                return $xml;
-            }
-            $date->setTimezone(new DateTimeZone('UTC'));
-            $changedBy  = $playQueue->client ?? '';
-            $xplayqueue = $this->_addChildToResultXml($xml, 'playQueueByIndex');
-            if (!empty($current)) {
-                $xplayqueue->addAttribute('currentIndex', (string) $current['current_track']);
-                $xplayqueue->addAttribute('position', (string) ($current['current_time'] * 1000));
-                $xplayqueue->addAttribute('username', $username);
-                $xplayqueue->addAttribute('changed', $date->format('c'));
-                $xplayqueue->addAttribute('changedBy', $changedBy);
             }
 
             foreach ($items as $row) {
@@ -1280,8 +1240,8 @@ class Subsonic_Xml_Data
         if (AmpConfig::get('transcode', 'default') != 'never') {
             $cache_path     = (string) AmpConfig::get('cache_path', '');
             $cache_target   = (string) AmpConfig::get('cache_target', '');
-            $file_target    = Catalog::get_cache_path($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
-            $transcode_type = ($file_target !== null && is_file($file_target))
+            $file_target    = Catalog::get_cached_file($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
+            $transcode_type = ($file_target !== null)
                 ? $cache_target
                 : Stream::get_transcode_format($song->type, null, 'api');
 
@@ -1560,21 +1520,29 @@ class Subsonic_Xml_Data
      */
     private function _addBookmark(SimpleXMLElement $xml, Bookmark $bookmark): void
     {
+        $object = match ($bookmark->object_type) {
+            'song' => new Song($bookmark->object_id),
+            'video' => new Video($bookmark->object_id),
+            'podcast_episode' => new Podcast_Episode($bookmark->object_id),
+            default => null,
+        };
+        // a bookmark whose media is gone or disabled has nothing to resume
+        if ($object === null || $object->isNew() || !$object->enabled) {
+            return;
+        }
+
         $xbookmark = $this->_addChildToResultXml($xml, 'bookmark');
         $xbookmark->addAttribute('position', (string) $bookmark->position);
         $xbookmark->addAttribute('username', $bookmark->getUserName());
         $xbookmark->addAttribute('comment', (string) $bookmark->comment);
         $xbookmark->addAttribute('created', date("c", $bookmark->creation_date));
         $xbookmark->addAttribute('changed', date("c", $bookmark->update_date));
-        if ($bookmark->object_type == "song") {
-            $song = new Song($bookmark->object_id);
-            if ($song->isNew() === false && $song->enabled) {
-                $this->addSong($xbookmark, $song, 'entry');
-            }
-        } elseif ($bookmark->object_type == "video") {
-            $this->_addVideo($xbookmark, new Video($bookmark->object_id), 'entry');
-        } elseif ($bookmark->object_type == "podcast_episode") {
-            $this->_addPodcastEpisode($xbookmark, new Podcast_Episode($bookmark->object_id), 'entry');
+        if ($object instanceof Song) {
+            $this->addSong($xbookmark, $object, 'entry');
+        } elseif ($object instanceof Video) {
+            $this->_addVideo($xbookmark, $object, 'entry');
+        } elseif ($object instanceof Podcast_Episode) {
+            $this->_addPodcastEpisode($xbookmark, $object, 'entry');
         }
     }
 

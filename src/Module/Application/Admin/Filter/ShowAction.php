@@ -63,7 +63,7 @@ final readonly class ShowAction implements ApplicationActionInterface
         }
 
         $this->ui->showHeader();
-        $this->ui->showBoxTop('Show Catalog Filters', 'box box_manage_filter');
+        $this->ui->showBoxTop(T_('Show Catalog Filters'), 'box box_manage_filter');
 
         $filters = [];
         foreach ($this->catalogFilterRepository->findGroups() as $filter) {

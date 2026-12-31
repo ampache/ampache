@@ -55,6 +55,18 @@ class UsersMethodTest extends MockeryTestCase
         ];
     }
 
+    /**
+     * @return array<string, array{0: int, 1: string, 2: string}>
+     */
+    public static function conditionProvider(): array
+    {
+        return [
+            'guest loses access and disabled' => [5, 'access,100;disabled,1;alpha_match,a', 'alpha_match,a'],
+            'user loses access' => [25, 'ACCESS,100', ''],
+            'admin keeps them' => [100, 'access,100;disabled,1', 'access,100;disabled,1'],
+        ];
+    }
+
     #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsEmptyResult(int $apiVersion): void
     {
@@ -166,6 +178,32 @@ class UsersMethodTest extends MockeryTestCase
                 $apiVersion
             )
         );
+    }
+
+    #[DataProvider(methodName: 'conditionProvider')]
+    public function testOnlyAnAdminMayListUsersByAccessOrDisabled(int $access, string $cond, string $expected): void
+    {
+        $gatekeeper = $this->mock(GatekeeperInterface::class);
+        $response   = $this->mock(ResponseInterface::class);
+        $output     = $this->mock(ApiOutputInterface::class);
+        $user       = $this->mock(User::class);
+        $browse     = $this->mock(Browse::class);
+        $stream     = $this->mock(StreamInterface::class);
+
+        $user->access = $access;
+
+        $this->browseFactory->shouldReceive('create')->with(null, false)->once()->andReturn($browse);
+        $browse->shouldReceive('set_user_id')->once();
+        $browse->shouldReceive('set_type')->once();
+        $browse->shouldReceive('set_sort_order')->once();
+        $browse->shouldReceive('set_filter')->with('disabled', 0)->once();
+        $browse->shouldReceive('set_conditions')->with($expected)->once();
+        $browse->shouldReceive('get_objects')->once()->andReturn([]);
+        $output->shouldReceive('writeEmpty')->once()->andReturn('empty');
+        $response->shouldReceive('getBody')->once()->andReturn($stream);
+        $stream->shouldReceive('write')->once();
+
+        $this->subject->handle($gatekeeper, $response, $output, ['cond' => $cond, 'api_format' => 'json', 'auth' => 'a'], $user, 8);
     }
 
     #[Override]

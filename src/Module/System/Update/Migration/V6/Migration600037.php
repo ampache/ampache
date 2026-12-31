@@ -25,10 +25,7 @@ declare(strict_types=1);
 namespace Ampache\Module\System\Update\Migration\V6;
 
 use Ampache\Config\AmpConfig;
-use Ampache\Module\Catalog\Catalog;
-use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
-use Ampache\Repository\Model\User;
 
 /**
  * Update user server and user counts now that the scaling has changed
@@ -40,26 +37,17 @@ final class Migration600037 extends AbstractMigration
     public function migrate(): void
     {
         // update server total counts
-        $catalog_disable = AmpConfig::get('catalog_disable');
-        // tables with media items to count, song-related tables and the rest
-        $media_tables = ['song', 'video', 'podcast_episode'];
-        $items        = 0;
-        $time         = 0;
-        $size         = 0;
-        foreach ($media_tables as $table) {
-            $enabled_sql = ($catalog_disable) ? " WHERE `$table`.`enabled` = '1'" : '';
-            $sql         = "SELECT COUNT(`id`), IFNULL(SUM(`time`), 0), IFNULL(SUM(`size`)/1024/1024, 0) FROM `$table`" . $enabled_sql;
-            $db_results  = Dba::read($sql);
-            $row         = Dba::fetch_row($db_results);
-            // save the object and add to the current size
-            $items += (int) ($row[0] ?? 0);
-            $time += (int) ($row[1] ?? 0);
-            $size += $row[2] ?? 0;
-            Catalog::set_update_info($table, (int) ($row[0] ?? 0));
+        $enabled = (AmpConfig::get_bool('catalog_disable')) ? " WHERE `enabled` = '1'" : '';
+        $media   = [];
+        foreach (['song', 'video', 'podcast_episode'] as $table) {
+            $this->updateDatabase("REPLACE INTO `update_info` (`key`, `value`) SELECT '$table', COUNT(`id`) FROM `$table`$enabled;");
+            $media[] = "SELECT `time`, `size` FROM `$table`$enabled";
         }
-        Catalog::set_update_info('items', $items);
-        Catalog::set_update_info('time', $time);
-        Catalog::set_update_info('size', $size);
-        User::update_counts();
+
+        $union = implode(' UNION ALL ', $media);
+        $this->updateDatabase("REPLACE INTO `update_info` (`key`, `value`) SELECT 'items', COUNT(*) FROM ($union) AS `media`;");
+        $this->updateDatabase("REPLACE INTO `update_info` (`key`, `value`) SELECT 'time', IFNULL(SUM(`time`), 0) FROM ($union) AS `media`;");
+        $this->updateDatabase("REPLACE INTO `update_info` (`key`, `value`) SELECT 'size', FLOOR(IFNULL(SUM(`size`), 0)/1024/1024) FROM ($union) AS `media`;");
+        $this->updateDatabase("REPLACE INTO `user_data` (`user`, `key`, `value`) SELECT `user`.`id`, `update_info`.`key`, `update_info`.`value` FROM `user`, `update_info` WHERE `update_info`.`key` IN ('song', 'video', 'podcast_episode', 'items', 'time', 'size');");
     }
 }

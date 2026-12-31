@@ -124,7 +124,7 @@ class Subsonic_Json_Data
     {
         $response['subsonic-response']['albumInfo'] = [
             'notes' => htmlspecialchars(trim((string) $info['summary'])),
-            'musicBrainzId' => $album->mbid,
+            'musicBrainzId' => (string) $album->mbid,
             'smallImageUrl' => htmlentities((string) $info['smallphoto']),
             'mediumImageUrl' => htmlentities((string) $info['mediumphoto']),
             'largeImageUrl' => htmlentities((string) $info['largephoto']),
@@ -371,7 +371,11 @@ class Subsonic_Json_Data
     {
         $json = ['bookmark' => []];
         foreach ($bookmarks as $bookmark) {
-            $json['bookmark'][] = $this->_getBookmark($bookmark);
+            $item = $this->_getBookmark($bookmark);
+            // a bookmark whose media is gone or disabled has nothing to resume
+            if (!empty($item['entry'])) {
+                $json['bookmark'][] = $item;
+            }
         }
 
         $response['subsonic-response']['bookmarks'] = (empty($json['bookmark'])) ? (object) [] : $json;
@@ -975,7 +979,7 @@ class Subsonic_Json_Data
             try {
                 $date = new DateTime($play_time);
             } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
+                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
 
                 return $response;
             }
@@ -983,16 +987,16 @@ class Subsonic_Json_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $changedBy = $playQueue->client ?? '';
 
-            $json = ($current !== [])
-                ? [
-                    'current' => Subsonic_Api::getSongSubId($current['object_id']),
-                    'position' => (string) ($current['current_time'] * 1000),
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                    'entry' => [],
-                ]
-                : [];
+            $json = [
+                'username' => $username,
+                'changed' => $date->format('c'),
+                'changedBy' => $changedBy,
+                'entry' => [],
+            ];
+            if ($current !== []) {
+                $json['current']  = Subsonic_Api::getSongSubId($current['object_id']);
+                $json['position'] = (string) ($current['current_time'] * 1000);
+            }
 
             foreach ($items as $row) {
                 $song = new Song((int) $row['object_id']);
@@ -1007,65 +1011,6 @@ class Subsonic_Json_Data
             }
 
             $response['subsonic-response']['playQueue'] = $json;
-        }
-
-        return $response;
-    }
-
-    /**
-     * addPlayQueueByIndex
-     *
-     * NowPlayingEntry.Subsonic
-     * @param array{'subsonic-response': array<string, mixed>} $response
-     * @return array{'subsonic-response': array<string, mixed>}
-     */
-    public function addPlayQueueByIndex(array $response, User_Playlist $playQueue, string $username): array
-    {
-        $items = $playQueue->get_items();
-        if (!empty($items)) {
-            $current   = $playQueue->get_current_object();
-            $play_time = date("Y-m-d H:i:s", $playQueue->get_time());
-            try {
-                $date = new DateTime($play_time);
-            } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 5);
-
-                return $response;
-            }
-
-            $date->setTimezone(new DateTimeZone('UTC'));
-            $changedBy = $playQueue->client ?? '';
-
-            if ($current !== []) {
-                $json = [
-                    'currentIndex' => (int) $current['current_track'],
-                    'position' => (int) ($current['current_time'] > 0 ? $current['current_time'] * 1000 : 0),
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                    'entry' => [],
-                ];
-            } else {
-                $json = [
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                ];
-            }
-
-            foreach ($items as $row) {
-                $song = new Song((int) $row['object_id']);
-                if ($song->isNew() || !$song->enabled) {
-                    continue;
-                }
-                $json['entry'][] = $this->_getChildSong($song);
-            }
-
-            if (empty($json['entry'])) {
-                unset($json['entry']);
-            }
-
-            $response['subsonic-response']['playQueueByIndex'] = $json;
         }
 
         return $response;
@@ -2272,7 +2217,7 @@ class Subsonic_Json_Data
             'parent' => $subParent,
             'title' => $album->get_fullname(),
             'album' => $album->get_fullname(),
-            'isDir' => false,
+            'isDir' => true,
             'isVideo' => false,
             'type' => 'music',
             'artistId' => $subParent,
@@ -2605,8 +2550,8 @@ class Subsonic_Json_Data
         if (AmpConfig::get('transcode', 'default') != 'never') {
             $cache_path     = (string) AmpConfig::get('cache_path', '');
             $cache_target   = (string) AmpConfig::get('cache_target', '');
-            $file_target    = Catalog::get_cache_path($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
-            $transcode_type = ($file_target !== null && is_file($file_target))
+            $file_target    = Catalog::get_cached_file($song->getId(), $song->getCatalogId(), $cache_path, $cache_target);
+            $transcode_type = ($file_target !== null)
                 ? $cache_target
                 : Stream::get_transcode_format($song->type, null, 'api');
 
@@ -3129,7 +3074,7 @@ class Subsonic_Json_Data
 
         $json['currentIndex'] = (int) $index;
         $json['playing']      = ($status['state'] == 'play');
-        $json['gain']         = (float) $status['volume'];
+        $json['gain']         = min(1.0, max(0.0, (float) $status['volume'] / 100));
         $json['position']     = 0; // TODO Not supported
 
         return $json;

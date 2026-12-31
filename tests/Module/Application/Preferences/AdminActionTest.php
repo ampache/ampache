@@ -75,7 +75,7 @@ class AdminActionTest extends MockeryTestCase
             ->andReturnUsing(function ($gate, $subject, $operator, $tab) use (&$captured, $user): PreferencesView {
                 $captured = [$subject, $operator, $tab];
 
-                return new PreferencesView('', $subject, [], '', false, false, new PreferenceInputRenderer());
+                return new PreferencesView('', '', $subject, [], '', false, false, new PreferenceInputRenderer());
             });
 
         $this->ui->shouldReceive('showQueryStats')

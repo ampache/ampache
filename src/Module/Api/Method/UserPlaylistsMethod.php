@@ -97,9 +97,10 @@ final class UserPlaylistsMethod implements MethodInterface
 
         $browse->set_api_filter($method, $input['filter'] ?? '');
 
-        $browse->set_filter('playlist_user', $user->getId());
-
         $browse->set_conditions(html_entity_decode((string) ($input['cond'] ?? '')));
+
+        // set last, so a condition cannot list the playlists of someone else
+        $browse->set_filter('playlist_user', $user->getId());
 
         $results = $browse->get_objects();
         if ($results === []) {

@@ -39,6 +39,7 @@ use Ampache\Repository\Model\library_item;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Ampache\Repository\Model\Podcast;
+use Ampache\Repository\Model\ShownItemInterface;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
@@ -96,7 +97,8 @@ final readonly class ShowAction implements ApplicationActionInterface
                 [Album::class, AlbumDisk::class, Artist::class, Podcast::class, Song::class]
             );
 
-            if (!$item instanceof library_item) {
+            // a feed link is public, so an item its reader cannot see has no feed
+            if (!$item instanceof library_item || ($item instanceof ShownItemInterface && !$item->isShownTo($user))) {
                 return null;
             }
 

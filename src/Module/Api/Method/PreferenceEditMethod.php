@@ -25,6 +25,9 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Method;
 
+use Ampache\Gui\Preferences\PreferenceChoiceProviderInterface;
+use Ampache\Gui\Preferences\PreferenceSubject;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\AccessFailedException;
@@ -36,6 +39,7 @@ use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\System\Preference;
 use Ampache\Repository\Model\User;
+use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -43,16 +47,24 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class PreferenceEditMethod implements MethodInterface
 {
+    use PreferenceChoiceTrait;
+
     public const string ACTION = 'preference_edit';
 
     public const string REST_ACTION = 'preferences_edit';
 
+    private PreferenceChoiceProviderInterface $choiceProvider;
     private PrivilegeCheckerInterface $privilegeChecker;
+    private UserRepositoryInterface $userRepository;
 
     public function __construct(
         PrivilegeCheckerInterface $privilegeChecker,
+        PreferenceChoiceProviderInterface $choiceProvider,
+        UserRepositoryInterface $userRepository,
     ) {
         $this->privilegeChecker = $privilegeChecker;
+        $this->choiceProvider   = $choiceProvider;
+        $this->userRepository   = $userRepository;
     }
 
     /**
@@ -101,11 +113,38 @@ final class PreferenceEditMethod implements MethodInterface
         }
 
         foreach (['filter', 'value'] as $parameter) {
-            if (!array_key_exists($parameter, $input)) {
+            if (!array_key_exists($parameter, $input) || ($apiVersion < 8 && Api::parameter_exists($input, [$parameter]) !== true)) {
                 throw new RequestParamMissingException(
                     sprintf('Bad Request: %s', $parameter)
                 );
             }
+        }
+
+        $prefName = (string) $input['filter'];
+        $subject  = PreferenceSubject::ownPreferences($user);
+        if ($all || $default) {
+            $subject = PreferenceSubject::serverPreferences($user);
+        }
+
+        [$listedValue, $refused] = $this->listedValue(
+            $this->choiceProvider,
+            $this->userRepository,
+            $subject,
+            $prefName,
+            (string) $input['value']
+        );
+        if ($refused !== null) {
+            $response->getBody()->write(
+                $output->error(
+                    $apiVersion,
+                    ErrorCodeEnum::BAD_REQUEST,
+                    sprintf('Bad Request: %s', $refused),
+                    self::ACTION,
+                    'value'
+                )
+            );
+
+            return $response;
         }
 
         // fix preferences that are missing for user
@@ -116,7 +155,6 @@ final class PreferenceEditMethod implements MethodInterface
             ? User::INTERNAL_SYSTEM_USER_ID
             : $user->getId();
 
-        $prefName   = (string) $input['filter'];
         $preference = Preference::get($prefName, $userId);
         if (empty($preference)) {
             throw new ResultEmptyException(
@@ -124,7 +162,16 @@ final class PreferenceEditMethod implements MethodInterface
             );
         }
 
-        if (!Preference::update($prefName, $userId, $input['value'], $all, $default)) {
+        // a value must fit the preference type, and a boolean is stored as 0 or 1
+        $value = $listedValue;
+        if ($preference[0]['type'] === 'integer') {
+            $value = filter_var($value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+        } elseif ($preference[0]['type'] === 'boolean') {
+            $value = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            $value = ($value === null) ? null : (int) $value;
+        }
+
+        if ($value === null || !Preference::update($prefName, $userId, $value, $all, $default)) {
             $response->getBody()->write(
                 $output->error(
                     $apiVersion,

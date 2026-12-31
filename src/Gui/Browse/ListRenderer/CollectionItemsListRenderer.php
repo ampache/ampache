@@ -54,13 +54,6 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
         private readonly LibraryItemLoaderInterface $libraryItemLoader,
     ) {}
 
-    public function canMultiselect(): bool
-    {
-        return !$this->getBrowse()->is_grid_view()
-            && $this->getRows() !== []
-            && ($this->canRemove() || $this->mayAdd() || $this->isDirectPlay());
-    }
-
     /**
      * A collaborator curates the contents, the same rule the API and the playlist item list use.
      */
@@ -84,7 +77,8 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
     public function getColumns(): array
     {
         $columns = [];
-        if ($this->canMultiselect()) {
+        // only with its checkboxes: an empty column would sit before the play buttons with nothing to click
+        if ($this->showMultiselect()) {
             $columns[] = ['class' => 'cel_select essential persist', 'label' => '', 'header' => false];
         }
 
@@ -152,7 +146,8 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
     {
         /** @var list<array{item: displayable_item&library_item, type: string, trackId: int, track: int}> */
         return $this->cachePerRender('rows', function (): array {
-            $rows = [];
+            $rows   = [];
+            $viewer = $this->gatekeeperFactory->createGuiGatekeeper()->getUser();
             foreach ($this->getContext()->objectIds as $object) {
                 if (!is_array($object) || !isset($object['object_type'], $object['object_id'])) {
                     continue;
@@ -166,7 +161,7 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
                 }
 
                 $item = $this->libraryItemLoader->load($type, (int) $object['object_id']);
-                if (!$item instanceof displayable_item || !$this->isVisible($item)) {
+                if (!$this->isListed($item, $viewer)) {
                     continue;
                 }
 
@@ -207,7 +202,6 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
             $row['track'],
             $this->getBrowse()->getId(),
             $this->showRatings(),
-            $this->canMultiselect(),
             $this->showMultiselect(),
             $this->isDirectPlay(),
             Stream_Playlist::check_autoplay_next(),
@@ -221,7 +215,10 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
 
     public function showMultiselect(): bool
     {
-        return $this->canMultiselect() && $this->getBrowse()->is_use_select();
+        return $this->getBrowse()->is_use_select()
+            && !$this->getBrowse()->is_grid_view()
+            && $this->getRows() !== []
+            && ($this->canRemove() || $this->mayAdd() || $this->isDirectPlay());
     }
 
     public function showRatings(): bool
@@ -240,18 +237,5 @@ final class CollectionItemsListRenderer extends AbstractBrowseListRenderer
         $collection = $this->getSupplementalObject('collection');
 
         return ($collection instanceof Collection) ? $collection : null;
-    }
-
-    /**
-     * A disabled media is hidden from anyone who cannot manage the catalog it came from.
-     */
-    private function isVisible(library_item $item): bool
-    {
-        if (!property_exists($item, 'enabled') || $item->enabled) {
-            return true;
-        }
-
-        return $this->gatekeeperFactory->createGuiGatekeeper()
-            ->mayAccess(AccessTypeEnum::INTERFACE, AccessLevelEnum::CONTENT_MANAGER);
     }
 }

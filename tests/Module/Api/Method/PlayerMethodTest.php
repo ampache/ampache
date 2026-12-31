@@ -63,6 +63,37 @@ class PlayerMethodTest extends MockeryTestCase
     }
 
     #[DataProvider(methodName: 'apiVersionProvider')]
+    public function testHandleNamesTheTypeInTheCaseTheVersionReports(int $apiVersion): void
+    {
+        $output   = $this->mock(ApiOutputInterface::class);
+        $response = $this->mock(ResponseInterface::class);
+        $stream   = $this->mock(StreamInterface::class);
+
+        // API6 echoes the lowercased type, API8 echoes it as sent
+        $output->shouldReceive('error')
+            ->with(
+                $apiVersion,
+                ErrorCodeEnum::BAD_REQUEST,
+                ($apiVersion === 6) ? 'Bad Request: album' : 'Bad Request: ALBUM',
+                PlayerMethod::ACTION,
+                'type'
+            )
+            ->once()
+            ->andReturn('error-result');
+        $response->shouldReceive('getBody')->once()->andReturn($stream);
+        $stream->shouldReceive('write')->with('error-result')->once();
+
+        $this->subject->handle(
+            $this->mock(GatekeeperInterface::class),
+            $response,
+            $output,
+            ['filter' => '666', 'type' => 'ALBUM', 'api_format' => 'json', 'auth' => 'some-auth'],
+            $this->mock(User::class),
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'apiVersionProvider')]
     public function testHandleReturnsErrorIfStateIsNotSupported(int $apiVersion): void
     {
         $gatekeeper = $this->mock(GatekeeperInterface::class);

@@ -118,6 +118,11 @@ final class PodcastEpisodeRowView extends AbstractView
         return $this->episode;
     }
 
+    public function getPlayHistoryUrl(int $id): string
+    {
+        return $this->webPath . '/stats.php?action=play_history&object_type=podcast_episode&object_id=' . $id;
+    }
+
     public function getWebPath(): string
     {
         return $this->webPath;

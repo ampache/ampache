@@ -57,6 +57,13 @@ class Upload
         array $request,
         int $user_id,
     ): bool {
+        // an upload is attached to the account that sent it, so one from no account at all is refused
+        if ($user_id < 1 || new User($user_id)->isNew()) {
+            debug_event(self::class, 'error: upload from an unknown user.', 3);
+
+            return false;
+        }
+
         try {
             // run upload script if set
             self::upload_script($targetdir, $targetfile);
@@ -73,7 +80,14 @@ class Upload
             }
 
             if (!empty($request['artist_id'])) {
-                $options['artist_id'] = (int) $request['artist_id'];
+                $artist = new Artist((int) $request['artist_id']);
+                if ($artist->isNew() || ($artist->get_user_owner() && $artist->get_user_owner() != $options['user_upload'])) {
+                    debug_event(self::class, 'error: artist_id is not an artist this user can upload to.', 3);
+
+                    return false;
+                }
+
+                $options['artist_id'] = $artist->getId();
             }
 
             // Try to create a new artist
@@ -99,7 +113,14 @@ class Upload
             }
 
             if (!empty($request['album_id'])) {
-                $options['album_id'] = (int) $request['album_id'];
+                $album = new Album((int) $request['album_id']);
+                if ($album->isNew() || ($album->get_user_owner() && $album->get_user_owner() != $options['user_upload'])) {
+                    debug_event(self::class, 'error: album_id is not an album this user can upload to.', 3);
+
+                    return false;
+                }
+
+                $options['album_id'] = $album->getId();
             }
 
             // Try to create a new album

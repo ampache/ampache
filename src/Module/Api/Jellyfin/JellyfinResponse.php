@@ -51,9 +51,9 @@ final class JellyfinResponse
         return new self(self::ALREADY_SENT_STATUS, null, 'application/json');
     }
 
-    public static function badRequest(): self
+    public static function badRequest(string $message = ''): self
     {
-        return new self(400, null, 'application/json');
+        return new self(400, null, 'application/json', self::messageHeader($message));
     }
 
     public static function forbidden(): self
@@ -90,12 +90,23 @@ final class JellyfinResponse
     /** The spec's own "feature disabled" / "server not ready" signal — never 404, never 501. */
     public static function serviceUnavailable(string $message = ''): self
     {
-        return new self(503, null, 'text/html', $message === '' ? [] : ['Message' => $message]);
+        return new self(503, null, 'text/html', self::messageHeader($message));
     }
 
     public static function unauthorized(): self
     {
         return new self(401, null, 'application/json');
+    }
+
+    /** @return array<string, string> */
+    private static function messageHeader(string $message): array
+    {
+        $headers = [];
+        if ($message !== '') {
+            $headers = ['Message' => $message];
+        }
+
+        return $headers;
     }
 
     public function isAlreadySent(): bool

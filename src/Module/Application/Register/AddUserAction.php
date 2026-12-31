@@ -87,9 +87,9 @@ final class AddUserAction implements ApplicationActionInterface
          * possibly by logging them in right then and there with their current info
          * and 'click here to login' would just be a link back to index.php
          */
-        $fullname = (string) scrub_in(Core::get_post('fullname'));
+        $fullname = trim((string) scrub_in(Core::get_post('fullname')));
         $username = trim(scrub_in(Core::get_post('username')));
-        $email    = (string) scrub_in(Core::get_post('email'));
+        $email    = trim((string) scrub_in(Core::get_post('email')));
         $passOne  = Core::get_post('password_1');
         $passTwo  = Core::get_post('password_2');
         $website  = (string) scrub_in(Core::get_post('website'));
@@ -186,7 +186,9 @@ final class AddUserAction implements ApplicationActionInterface
             0,
             $state,
             $city,
+            // the account stays disabled until the emailed code is used
             $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ADMIN_ENABLE_REQUIRED)
+            || $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::USER_NO_EMAIL_CONFIRM) === false
         );
 
         if ($userId <= 0) {

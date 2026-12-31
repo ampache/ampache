@@ -9146,12 +9146,6 @@
             "format": "date-time",
             "description": "Date the artist was starred. [ISO 8601]"
           },
-          "userRating": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5,
-            "description": "The user rating of the artist. [1-5]"
-          },
           "musicBrainzId": {
             "type": "string",
             "description": "The artist MusicBrainzID."
@@ -13112,7 +13106,7 @@
         "description": "Video file caption details.",
         "externalDocs": {
           "description": "Captions",
-          "url": "https://opensubsonic.github.io/docs/responses/captions/"
+          "url": "https://opensubsonic.netlify.app/docs/responses/captions/"
         },
         "properties": {
           "id": {
@@ -13133,7 +13127,7 @@
         "description": "Video file audio tracks.",
         "externalDocs": {
           "description": "AudioTrack",
-          "url": "https://opensubsonic.github.io/docs/responses/audiotrack/"
+          "url": "https://opensubsonic.netlify.app/docs/responses/audiotrack/"
         },
         "properties": {
           "id": {
@@ -13158,7 +13152,7 @@
         "description": "Transcoded video files.",
         "externalDocs": {
           "description": "VideoConversion",
-          "url": "https://opensubsonic.github.io/docs/responses/videoconversion/"
+          "url": "https://opensubsonic.netlify.app/docs/responses/videoconversion/"
         },
         "properties": {
           "id": {
@@ -13183,7 +13177,7 @@
         "description": "Video details.",
         "externalDocs": {
           "description": "VideoInfo",
-          "url": "https://opensubsonic.github.io/docs/responses/videoinfo/"
+          "url": "https://opensubsonic.netlify.app/docs/responses/videoinfo/"
         },
         "properties": {
           "id": {
@@ -13259,7 +13253,7 @@
         "description": "Video list.",
         "externalDocs": {
           "description": "Videos",
-          "url": "https://opensubsonic.github.io/docs/responses/videos/"
+          "url": "https://opensubsonic.netlify.app/docs/responses/videos/"
         },
         "properties": {
           "video": {
@@ -13342,8 +13336,8 @@
             "type": "boolean",
             "description": "Whether the queue is currently playing"
           },
-          "volume": {
-            "type": "integer",
+          "gain": {
+            "type": "number",
             "description": "Volume, in a range of [0.0, 1.0]",
             "format": "float",
             "minimum": 0,
@@ -13357,7 +13351,7 @@
         "required": [
           "currentIndex",
           "playing",
-          "volume"
+          "gain"
         ]
       },
       "JukeboxPlaylist": {
@@ -13426,7 +13420,7 @@
         "description": "Search results.",
         "externalDocs": {
           "description": "SearchResult",
-          "url": "https://opensubsonic.github.io/docs/responses/searchresult/"
+          "url": "https://opensubsonic.netlify.app/docs/responses/searchresult/"
         },
         "properties": {
           "match": {

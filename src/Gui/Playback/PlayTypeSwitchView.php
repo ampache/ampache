@@ -44,7 +44,7 @@ final class PlayTypeSwitchView extends AbstractView
 
     public function getCurrentLabel(): string
     {
-        return T_(ucwords($this->getCurrent()));
+        return $this->getLabel($this->getCurrent());
     }
 
     /**
@@ -56,18 +56,18 @@ final class PlayTypeSwitchView extends AbstractView
     {
         $options = [];
         if (AmpConfig::get('allow_stream_playback')) {
-            $options[] = ['value' => 'stream', 'label' => T_('Stream')];
+            $options[] = ['value' => 'stream', 'label' => $this->getLabel('stream')];
         }
 
         if (AmpConfig::get('allow_localplay_playback')) {
-            $options[] = ['value' => 'localplay', 'label' => T_('Localplay')];
+            $options[] = ['value' => 'localplay', 'label' => $this->getLabel('localplay')];
         }
 
         if (AmpConfig::get('allow_democratic_playback')) {
-            $options[] = ['value' => 'democratic', 'label' => T_('Democratic')];
+            $options[] = ['value' => 'democratic', 'label' => $this->getLabel('democratic')];
         }
 
-        $options[] = ['value' => 'web_player', 'label' => T_('Web Player')];
+        $options[] = ['value' => 'web_player', 'label' => $this->getLabel('web_player')];
 
         return $options;
     }
@@ -81,5 +81,18 @@ final class PlayTypeSwitchView extends AbstractView
     protected function templateFile(): string
     {
         return $this->findTemplate('playback/play_type_switch.phtml');
+    }
+
+    /**
+     * The current type, shown alone when the user may not change it, reads the same as its option
+     */
+    private function getLabel(string $playType): string
+    {
+        return match ($playType) {
+            'stream' => T_('Stream'),
+            'localplay' => T_('Localplay'),
+            'democratic' => T_('Democratic'),
+            default => T_('Web Player'),
+        };
     }
 }

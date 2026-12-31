@@ -34,8 +34,9 @@ use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\Query\Random;
+use Ampache\Module\Database\Query\Search;
 use Ampache\Module\Statistics\Rating;
-use Ampache\Module\Statistics\Stats;
+use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Statistics\Userflag;
 use Ampache\Repository\AlbumRepositoryInterface;
 use Ampache\Repository\ArtistRepositoryInterface;
@@ -47,6 +48,7 @@ use Ampache\Repository\Model\Playlist;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\PlaylistRepositoryInterface;
+use Ampache\Repository\SongRepositoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -60,6 +62,8 @@ final class ItemsMethod implements JellyfinMethodInterface
         private readonly ArtistRepositoryInterface $artistRepository,
         private readonly JellyfinItemMapper $mapper,
         private readonly PlaylistRepositoryInterface $playlistRepository,
+        private readonly SongRepositoryInterface $songRepository,
+        private readonly StatsListBuilderInterface $statsListBuilder,
     ) {}
 
     public function handle(ServerRequestInterface $request, ?User $user): JellyfinResponse
@@ -88,7 +92,23 @@ final class ItemsMethod implements JellyfinMethodInterface
         // one extra row past the requested page, just to detect that more remain
         $fetchSize = ($limit > 0) ? $startIndex + $limit + 1 : 0;
 
-        $items = $this->collect($parentId, $includeTypes, $user, $fields, $fetchSize, $sort, $descending, $onlyFavorite);
+        $searchTerm = trim((string) (JellyfinRequestBody::field($query, 'SearchTerm') ?? ''));
+        $ids        = $this->splitList((string) (JellyfinRequestBody::field($query, 'Ids') ?? ''));
+        $albumIds   = $this->decodeList((string) (JellyfinRequestBody::field($query, 'AlbumIds') ?? ''), 'album');
+        $artistIds  = $this->decodeList((string) (JellyfinRequestBody::field($query, 'ArtistIds') ?? JellyfinRequestBody::field($query, 'AlbumArtistIds') ?? ''), 'artist');
+
+        $parentType = ($parentId !== '') ? JellyfinId::decodeType($parentId) : null;
+        $inParent   = in_array($parentType, ['album', 'artist', 'playlist'], true);
+
+        if ($ids !== []) {
+            $items = $this->itemsById($ids, $user, $fields);
+        } elseif ($albumIds !== [] || $artistIds !== []) {
+            $items = $this->named($this->itemsOf($albumIds, $artistIds, $includeTypes, $user, $fields), $searchTerm);
+        } elseif ($searchTerm !== '' && !$inParent) {
+            $items = $this->search($searchTerm, $includeTypes, $user, $fields, $fetchSize);
+        } else {
+            $items = $this->named($this->collect($parentId, $includeTypes, $user, $fields, $fetchSize, $sort, $descending, $onlyFavorite), $searchTerm);
+        }
 
         // a bounded fetch can't report the real total without fetching everything, so a full page plus the
         // peeked row reports a lower bound instead of a false "that's everything" once the cap is hit
@@ -116,7 +136,7 @@ final class ItemsMethod implements JellyfinMethodInterface
         $albums = [];
         foreach ($albumIds as $albumId) {
             $album = new Album($albumId);
-            if (Catalog::has_access($album->getCatalogId(), $user->getId())) {
+            if ($album->isShownTo($user)) {
                 $albums[] = $this->mapper->mapAlbum($album, $user);
             }
         }
@@ -138,7 +158,7 @@ final class ItemsMethod implements JellyfinMethodInterface
                 'random' => ($fetchSize > 0)
                     ? $this->albumRepository->getRandom($user->getId(), $fetchSize)
                     : $this->shuffleArray(Catalog::get_albums(0, 0, $catalogs)),
-                'newest' => Stats::get_newest('album', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
+                'newest' => $this->statsListBuilder->newest('album', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
                 default => Catalog::get_albums($fetchSize, 0, $catalogs),
             };
             $albumIds = $this->applyOrder($albumIds, $sort, $descending);
@@ -191,7 +211,7 @@ final class ItemsMethod implements JellyfinMethodInterface
             'random' => ($fetchSize > 0)
                 ? $this->artistRepository->getRandom($user->getId(), $fetchSize)
                 : $this->shuffleArray(array_map(static fn(Artist $artist): int => $artist->id, Catalog::get_artists($catalogs))),
-            'newest' => Stats::get_newest('artist', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
+            'newest' => $this->statsListBuilder->newest('artist', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
         };
         $artistIds = $this->applyOrder($artistIds, $sort, $descending);
 
@@ -224,7 +244,7 @@ final class ItemsMethod implements JellyfinMethodInterface
 
         if ($onlyFavorite) {
             // intersect rather than querying favorites alone, so a stale flag never outruns visibility
-            $favoriteIds = Userflag::get_latest('playlist', $user, -1, 0, 0, 0, true);
+            $favoriteIds = $this->statsListBuilder->flagged('playlist', $user, -1, 0, 0, 0, true);
             $ids         = array_values(array_intersect($ids, $favoriteIds));
         }
 
@@ -264,20 +284,13 @@ final class ItemsMethod implements JellyfinMethodInterface
                 'random' => ($fetchSize > 0)
                     ? Random::get_default($fetchSize, $user)
                     : $this->shuffleArray(Catalog::get_all_song_ids(0, 0, $catalogs)),
-                'newest' => Stats::get_newest('song', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
+                'newest' => $this->statsListBuilder->newest('song', ($fetchSize > 0) ? $fetchSize : -1, 0, 0, $user),
                 default => Catalog::get_all_song_ids($fetchSize, 0, $catalogs),
             };
             $songIds = $this->applyOrder($songIds, $sort, $descending);
         }
 
-        $this->warmSongs($songIds, $user);
-
-        $songs = [];
-        foreach ($songIds as $songId) {
-            $songs[] = $this->mapper->mapSong(new Song($songId), $user, $fields);
-        }
-
-        return $songs;
+        return $this->mapSongs($songIds, $user, $fields);
     }
 
     /**
@@ -346,6 +359,24 @@ final class ItemsMethod implements JellyfinMethodInterface
     }
 
     /**
+     * The ids of one type named by a comma separated query parameter.
+     *
+     * @return list<int>
+     */
+    private function decodeList(string $value, string $type): array
+    {
+        $ids = [];
+        foreach ($this->splitList($value) as $encodedId) {
+            $id = JellyfinId::isType($encodedId, $type) ? JellyfinId::decodeId($encodedId) : null;
+            if ($id !== null) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
      * A DB-level Filters=IsFavorite lookup, bounded by how much the user has flagged rather than the
      * whole library — album/artist/song carry no visibility of their own, unlike a playlist.
      *
@@ -354,9 +385,146 @@ final class ItemsMethod implements JellyfinMethodInterface
      */
     private function favoriteIds(string $type, User $user, int $fetchSize, ?string $sort, bool $descending): array
     {
-        $ids = Userflag::get_latest($type, $user, ($fetchSize > 0) ? $fetchSize : -1, 0, 0, 0, true);
+        $ids = $this->statsListBuilder->flagged($type, $user, ($fetchSize > 0) ? $fetchSize : -1, 0, 0, 0, true);
 
         return ($sort === 'random') ? $this->shuffleArray($ids) : $this->applyOrder($ids, 'newest', $descending);
+    }
+
+    /**
+     * @param list<string> $encodedIds
+     * @param list<string> $fields
+     * @return list<array<string, mixed>>
+     */
+    private function itemsById(array $encodedIds, User $user, array $fields): array
+    {
+        $items = [];
+        foreach ($encodedIds as $encodedId) {
+            $id = JellyfinId::decodeId($encodedId);
+            if ($id === null) {
+                continue;
+            }
+            switch (JellyfinId::decodeType($encodedId)) {
+                case 'song':
+                    array_push($items, ...$this->mapSongs([$id], $user, $fields));
+                    break;
+                case 'album':
+                    $album = new Album($id);
+                    if (!$album->isNew() && $album->isShownTo($user)) {
+                        $items[] = $this->mapper->mapAlbum($album, $user);
+                    }
+                    break;
+                case 'artist':
+                    $artist = new Artist($id);
+                    if (!$artist->isNew() && $artist->isShownTo($user)) {
+                        $items[] = $this->mapper->mapArtist($artist, $user, $fields);
+                    }
+                    break;
+                case 'playlist':
+                    $playlist = new Playlist($id);
+                    if (!$playlist->isNew() && ($playlist->type === 'public' || $playlist->has_collaborate($user))) {
+                        $items[] = $this->mapper->mapPlaylist($playlist, $user);
+                    }
+                    break;
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Albums or songs belonging to the albums and artists a query names.
+     *
+     * @param list<int> $albumIds
+     * @param list<int> $artistIds
+     * @param list<string> $includeTypes
+     * @param list<string> $fields
+     * @return list<array<string, mixed>>
+     */
+    private function itemsOf(array $albumIds, array $artistIds, array $includeTypes, User $user, array $fields): array
+    {
+        $items = [];
+        foreach ($albumIds as $albumId) {
+            array_push($items, ...$this->songsForAlbum($albumId, $user, $fields));
+        }
+        foreach ($artistIds as $artistId) {
+            if (in_array('MusicAlbum', $includeTypes, true)) {
+                array_push($items, ...$this->albumsForArtist($artistId, $user));
+            }
+            if ($includeTypes === [] || in_array('Audio', $includeTypes, true)) {
+                array_push($items, ...$this->mapSongs($this->songRepository->getByArtist($artistId), $user, $fields));
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param array<int> $songIds
+     * @param list<string> $fields
+     * @return list<array<string, mixed>>
+     */
+    private function mapSongs(array $songIds, User $user, array $fields): array
+    {
+        $this->warmSongs($songIds, $user);
+
+        $songs = [];
+        foreach ($songIds as $songId) {
+            $song = new Song($songId);
+            if (!$song->isNew() && $song->isShownTo($user)) {
+                $songs[] = $this->mapper->mapSong($song, $user, $fields);
+            }
+        }
+
+        return $songs;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $items
+     * @return list<array<string, mixed>>
+     */
+    private function named(array $items, string $searchTerm): array
+    {
+        if ($searchTerm === '') {
+            return $items;
+        }
+
+        return array_values(array_filter($items, static fn(array $item): bool => mb_stripos((string) ($item['Name'] ?? ''), $searchTerm) !== false));
+    }
+
+    /**
+     * @param list<string> $includeTypes
+     * @param list<string> $fields
+     * @return list<array<string, mixed>>
+     */
+    private function search(string $searchTerm, array $includeTypes, User $user, array $fields, int $fetchSize): array
+    {
+        $includeTypes = ($includeTypes === []) ? ['MusicArtist', 'MusicAlbum', 'Audio', 'Playlist'] : $includeTypes;
+
+        $items = [];
+        foreach (['MusicArtist' => 'artist', 'MusicAlbum' => 'album', 'Audio' => 'song'] as $includeType => $type) {
+            if (!in_array($includeType, $includeTypes, true)) {
+                continue;
+            }
+
+            $ids = Search::run([
+                'type' => $type,
+                'operator' => 'and',
+                'weight' => true,
+                'limit' => $fetchSize,
+                'rule_1' => 'title',
+                'rule_1_operator' => 0,
+                'rule_1_input' => $searchTerm,
+            ], $user);
+
+            foreach ($ids as $id) {
+                array_push($items, ...$this->itemsById([(string) JellyfinId::encode($type, $id)], $user, $fields));
+            }
+        }
+        if (in_array('Playlist', $includeTypes, true)) {
+            array_push($items, ...$this->named($this->allPlaylists($user, 0, null, false, false), $searchTerm));
+        }
+
+        return $items;
     }
 
     /**
@@ -377,19 +545,11 @@ final class ItemsMethod implements JellyfinMethodInterface
     private function songsForAlbum(int $albumId, User $user, array $fields): array
     {
         $album = new Album($albumId);
-        if ($album->isNew() || !Catalog::has_access($album->getCatalogId(), $user->getId())) {
+        if ($album->isNew() || !$album->isShownTo($user)) {
             return [];
         }
 
-        $songIds = $album->get_songs();
-        $this->warmSongs($songIds, $user);
-
-        $songs = [];
-        foreach ($songIds as $songId) {
-            $songs[] = $this->mapper->mapSong(new Song($songId), $user, $fields);
-        }
-
-        return $songs;
+        return $this->mapSongs($album->get_songs(), $user, $fields);
     }
 
     /**
@@ -408,14 +568,8 @@ final class ItemsMethod implements JellyfinMethodInterface
             static fn(array $row): bool => $row['object_type'] === LibraryItemEnum::SONG,
         ));
         $songIds = array_map(static fn(array $row): int => (int) $row['object_id'], $rows);
-        $this->warmSongs($songIds, $user);
 
-        $songs = [];
-        foreach ($songIds as $songId) {
-            $songs[] = $this->mapper->mapSong(new Song($songId), $user, $fields);
-        }
-
-        return $songs;
+        return $this->mapSongs($songIds, $user, $fields);
     }
 
     /** @return list<string> */

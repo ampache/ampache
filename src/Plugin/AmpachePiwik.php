@@ -88,7 +88,7 @@ class AmpachePiwik extends AmpachePlugin implements PluginDisplayOnFooterInterfa
         echo "_paq.push(['setTrackerUrl', u+'piwik.php']);\n";
         echo "_paq.push(['setSiteId', " . scrub_out($this->site_id) . "]);\n";
         if (Core::get_global('user')?->getId() > 0) {
-            echo "_paq.push(['setUserId', '" . Core::get_global('user')->username . "']);\n";
+            echo "_paq.push(['setUserId', " . json_encode((string) Core::get_global('user')->username, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . "]);\n";
         }
 
         echo "var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];\n";
@@ -106,11 +106,11 @@ class AmpachePiwik extends AmpachePlugin implements PluginDisplayOnFooterInterfa
      */
     public function install(): bool
     {
-        if (!Preference::insert('piwik_site_id', T_('Piwik Site ID'), '1', AccessLevelEnum::ADMIN->value, 'string', 'plugins', 'piwik')) {
+        if (!Preference::insert('piwik_site_id', 'Piwik Site ID', '1', AccessLevelEnum::ADMIN->value, 'string', 'plugins', 'piwik')) {
             return false;
         }
 
-        return Preference::insert('piwik_url', T_('Piwik URL'), AmpConfig::get_web_path() . '/piwik/', AccessLevelEnum::ADMIN->value, 'string', 'plugins', $this->name);
+        return Preference::insert('piwik_url', 'Piwik URL', AmpConfig::get_web_path() . '/piwik/', AccessLevelEnum::ADMIN->value, 'string', 'plugins', $this->name);
     }
 
     /**

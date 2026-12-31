@@ -75,27 +75,27 @@ TYPES: dict[str, dict[str, str]] = {
     "folder": {"builder": "folders_array", "object": "FolderObject", "list": "FoldersResponse", "key": "folder"},
     # collections use the same list envelope as the other types; the contents live on a separate endpoint
     "collection": {"builder": "collections_array", "object": "CollectionObject", "list": "CollectionsResponse", "key": "collection"},
+    # a saved play queue is a list row, plus the contents when one queue is read
+    "play_queue": {"builder": "play_queues_array", "object": "PlayQueueObject", "list": "PlayQueuesResponse", "key": "play_queue"},
     # a playlist folder is a node of the per-user tree; its contents live on a separate endpoint
     "playlist_folder": {"builder": "playlist_folders_array", "object": "PlaylistFolderObject", "list": "PlaylistFoldersResponse", "key": "playlist_folder"},
     "license": {"builder": "licenses_array", "object": "LicenseObject", "list": "LicensesResponse", "key": "license"},
     "share": {"builder": "shares_array", "object": "ShareObject", "list": "SharesResponse", "key": "share"},
     "bookmark": {"builder": "bookmarks_array", "object": "BookmarkObject", "list": "BookmarksResponse", "key": "bookmark"},
     # users list returns only {id, username}; the single user endpoint returns the fuller UserObject.
-    # Verified against a live server: the users list uses a bare envelope (no total_count/md5).
-    "user_list": {"builder": "users_array", "object": "UserSummaryObject", "list": "UsersResponse", "key": "user", "envelope": "bare"},
+    "user_list": {"builder": "users_array", "object": "UserSummaryObject", "list": "UsersResponse", "key": "user"},
     "user": {"builder": "user_array", "object": "UserObject", "list": "", "key": ""},
     "song_tag": {"builder": "song_tags_array", "object": "SongTagObject", "list": "SongTagsResponse", "key": "song_tag"},
-    # Fixed-shape list/activity endpoints (note the bare envelopes with no total_count/md5).
+    # Fixed-shape list/activity endpoints
     "list": {"builder": "lists_array", "object": "ListObject", "list": "ListsResponse", "key": "list"},
     "browse": {"builder": "browses_array", "object": "BrowseObject", "list": "BrowseResponse", "key": "browse", "envelope": "browse"},
-    "now_playing": {"builder": "now_playing_array", "object": "NowPlayingObject", "list": "NowPlayingResponse", "key": "now_playing", "envelope": "bare"},
-    "activity": {"builder": "timeline_array", "object": "ActivityObject", "list": "TimelineResponse", "key": "activity", "envelope": "bare"},
-    # last_shouts returns a bare {shout: [...]} (verified live); only the empty path adds total_count/md5.
-    "shout": {"builder": "shouts_array", "object": "ShoutObject", "list": "ShoutsResponse", "key": "shout", "envelope": "bare"},
-    # democratic playlist items: a reduced song shape plus the current vote count, in a bare envelope.
-    "democratic": {"builder": "democratic_array", "object": "DemocraticSongObject", "list": "DemocraticSongsResponse", "key": "song", "envelope": "bare"},
+    "now_playing": {"builder": "now_playing_array", "object": "NowPlayingObject", "list": "NowPlayingResponse", "key": "now_playing"},
+    "activity": {"builder": "timeline_array", "object": "ActivityObject", "list": "TimelineResponse", "key": "activity"},
+    "shout": {"builder": "shouts_array", "object": "ShoutObject", "list": "ShoutsResponse", "key": "shout"},
+    # democratic playlist items: a reduced song shape plus the current vote count
+    "democratic": {"builder": "democratic_array", "object": "DemocraticSongObject", "list": "DemocraticSongsResponse", "key": "song"},
     # preferences are assembled by PreferenceItemBuilder, not Json8_Data; single and list items share a shape.
-    "preference": {"builder": "buildList", "object": "PreferenceObject", "list": "PreferencesResponse", "key": "preference", "envelope": "bare", "source": "preference_builder"},
+    "preference": {"builder": "buildList", "object": "PreferenceObject", "list": "PreferencesResponse", "key": "preference", "source": "preference_builder"},
     # handshake writes Api::server_details() straight out; ping wraps the same fields (see build_ping_schema).
     "handshake": {"builder": "server_details", "object": "HandshakeResponse", "list": "", "key": "", "source": "api"},
     # quickconnect_initiate writes QuickConnectService::initiate()'s pairing-request row straight out
@@ -155,8 +155,8 @@ def build_playlist_folder_items_schema(folder: dict) -> dict:
     }
     return {
         "type": "object",
-        "properties": {"playlist_folder": node},
-        "required": ["playlist_folder"],
+        "properties": {"total_count": {"type": "integer"}, "md5": {"type": "string"}, "playlist_folder": node},
+        "required": ["total_count", "md5", "playlist_folder"],
         "additionalProperties": True,
     }
 
@@ -316,13 +316,13 @@ WIRING: dict[str, str] = {
     # Catalogs
     "catalogs": "CatalogsResponse",
     "catalog": "CatalogObject",
-    # Collections (the single-collection read answers with the same list envelope as the list read)
     "collections": "CollectionsResponse",
-    "collection": "CollectionResponse",
+    "collection": "CollectionObject",
     "collection_items": "CollectionItemsResponse",
-    # the single-folder read answers with the same list envelope as the tree read
+    "play_queues": "PlayQueuesResponse",
+    "play_queue": "PlayQueueObject",
     "playlist_folders": "PlaylistFoldersResponse",
-    "playlist_folder": "PlaylistFolderResponse",
+    "playlist_folder": "PlaylistFolderObject",
     "playlist_folder_items": "PlaylistFolderItemsResponse",
     # Licenses
     "licenses": "LicensesResponse",
@@ -444,6 +444,7 @@ _UPLOAD_REQUEST_BODY = {
 
 BINARY_REQUEST_BODIES: dict[str, dict] = {
     "upload": _UPLOAD_REQUEST_BODY,
+    "upload_art": _UPLOAD_REQUEST_BODY,
 }
 
 BINARY_RESPONSES: dict[str, dict] = {
@@ -500,6 +501,7 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     ("put", "preference_create"): "PreferenceObject",
     ("patch", "preference_edit"): "PreferenceObject",
     ("post", "update_art"): "UpdateArtResponse",
+    ("post", "upload_art"): "UpdateArtResponse",
     # the create endpoints answer with the object they just made (`$object: false`)
     ("post", "share_create"): "ShareObject",
     ("put", "share_create"): "ShareObject",
@@ -507,12 +509,16 @@ WIRING_BY_METHOD: dict[tuple[str, str], str] = {
     ("put", "playlist_create"): "PlaylistObject",
     ("put", "podcast_create"): "PodcastObject",
     ("put", "catalog_create"): "CatalogObject",
-    # both collection writers echo the collection back, keyed like the list but without its metadata
-    ("put", "collection_create"): "CollectionResponse",
-    ("patch", "collection_edit"): "CollectionResponse",
-    # both playlist folder writers echo the folder back, keyed like the list but without its metadata
-    ("put", "playlist_folder_create"): "PlaylistFolderResponse",
-    ("patch", "playlist_folder_edit"): "PlaylistFolderResponse",
+    ("put", "user_create"): "UserObject",
+    # the collection and playlist folder writers echo the item back as one flat object
+    ("put", "collection_create"): "CollectionObject",
+    ("patch", "collection_edit"): "CollectionObject",
+    # the play queue writers echo the queue back as one flat object
+    ("put", "play_queue_save"): "PlayQueueObject",
+    ("patch", "play_queue_edit"): "PlayQueueObject",
+    ("delete", "play_queue_remove"): "PlayQueueObject",
+    ("put", "playlist_folder_create"): "PlaylistFolderObject",
+    ("patch", "playlist_folder_edit"): "PlaylistFolderObject",
     ("post", "register"): "SuccessResponse",
     ("post", "player"): "NowPlayingResponse",
     ("post", "localplay"): "LocalplayResponse",
@@ -530,6 +536,7 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "collection_delete",
         "collection_remove",
         "live_stream_delete",
+        "play_queue_delete",
         "playlist_delete",
         "playlist_folder_delete",
         "playlist_folder_remove",
@@ -570,11 +577,11 @@ SUCCESS_ACTIONS: dict[str, tuple[str, ...]] = {
         "update_from_tags",
         "update_podcast",
         "upload",
+        "upload_art",
     ),
     "put": (
         "collection_add",
         "playlist_folder_add",
-        "user_create",
     ),
 }
 
@@ -849,7 +856,7 @@ def apply_property_descriptions(object_name: str, schema: dict) -> None:
 def build_list_response(key: str, object_name: str, envelope: str = "standard") -> dict:
     items = {"type": "array", "items": {"$ref": f"#/components/schemas/{object_name}"}}
     if envelope == "bare":
-        # {<key>: [...]} with no total_count/md5 (now_playing, timeline, shouts).
+        # {<key>: [...]} with no total_count/md5 (localplay_songs, search_rules).
         props = {key: items}
         required = [key]
     elif envelope == "browse":
@@ -992,6 +999,8 @@ MANUAL_SCHEMAS: dict[str, dict] = {
             "value is an array of object ids; with `include` it is an array of `{id, type}` references, "
             "or a map of parent id -> reference array for parent types such as playlists."
         ),
+        "properties": {"total_count": {"type": "integer"}, "md5": {"type": "string"}},
+        "required": ["total_count", "md5"],
         "additionalProperties": {
             "oneOf": [
                 {"type": "array", "items": {"type": "string"}},
@@ -1231,11 +1240,6 @@ def build_schemas(sources: dict[str, dict[str, str]]) -> dict[str, dict]:
             schemas[cfg["list"]] = build_list_response(
                 cfg["key"], cfg["object"], cfg.get("envelope", "standard")
             )
-    # a single collection or folder is keyed like its list but carries no total_count or md5
-    schemas["CollectionResponse"] = build_list_response("collection", "CollectionObject", "bare")
-    schemas["PlaylistFolderResponse"] = build_list_response("playlist_folder", "PlaylistFolderObject", "bare")
-    for single, key in (("CollectionResponse", "collection"), ("PlaylistFolderResponse", "playlist_folder")):
-        schemas[single]["description"] = f"A single item, as a one-element list under `{key}`. Other types return a single object; this becomes one in API9."
     schemas.update(build_deleted_schemas(docblocks))
 
     # Api::server_details() marks every field optional because `ping` shares it: an unauthenticated

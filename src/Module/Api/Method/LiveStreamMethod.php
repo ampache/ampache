@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Method;
 
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Api\Api;
 use Ampache\Module\Api\Authentication\GatekeeperInterface;
 use Ampache\Module\Api\Exception\ErrorCodeEnum;
 use Ampache\Module\Api\Method\Exception\RequestParamMissingException;
@@ -88,7 +89,7 @@ final class LiveStreamMethod implements MethodInterface
             return $response;
         }
 
-        if (!array_key_exists('filter', $input)) {
+        if (!array_key_exists('filter', $input) || ($apiVersion < 8 && Api::parameter_exists($input, ['filter']) !== true)) {
             throw new RequestParamMissingException(
                 sprintf('Bad Request: %s', 'filter')
             );
@@ -97,12 +98,12 @@ final class LiveStreamMethod implements MethodInterface
         $objectId = (int) $input['filter'];
 
         $liveStream = $this->modelFactory->createLiveStream($objectId);
-        if ($liveStream->isNew()) {
+        if ($liveStream->isNew() || !$liveStream->isShownTo($user)) {
             throw new ResultEmptyException((string) $objectId);
         }
 
         $response->getBody()->write(
-            $output->liveStreams($apiVersion, [$objectId], $user, false)
+            $output->liveStreams($apiVersion, [$objectId], $user, false, $input['auth'])
         );
 
         return $response;

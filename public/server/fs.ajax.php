@@ -78,6 +78,14 @@ if (isset($_GET['operation'])) {
             throw new AccessDeniedException();
         }
 
+        // a link or a form on another site cannot set this header, so only our own pages can change files
+        if (
+            !in_array(Core::get_get('operation'), ['get_node', 'get_content'], true)
+            && ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest'
+        ) {
+            throw new AccessDeniedException();
+        }
+
         $fs   = new FileSystem($rootdir);
         $rslt = null;
         $node = (isset($_GET['id']) && $_GET['id'] !== '#')
@@ -119,6 +127,8 @@ if (isset($_GET['operation'])) {
     } catch (Exception $error) {
         header(Core::get_server('SERVER_PROTOCOL') . ' 500 Server Error');
         header('Status:  500 Server Error');
+        // the message repeats the requested name, so it is never served as html
+        header('Content-Type: text/plain; charset=utf-8');
         echo $error->getMessage();
     }
     die();

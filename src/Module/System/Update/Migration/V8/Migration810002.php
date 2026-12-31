@@ -27,6 +27,7 @@ namespace Ampache\Module\System\Update\Migration\V8;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
+use Traversable;
 
 /**
  * Make `image` lookups by object id index-only, instead of reading the blob-bearing row for every match.
@@ -36,6 +37,15 @@ final class Migration810002 extends AbstractMigration
     protected array $changelog = [
         'Add a covering index on `image` for the art cache lookup, and drop the `object_id` key it replaces',
     ];
+
+    public function getSchemaMigrations(int $build): Traversable
+    {
+        if ($build < 810002) {
+            return;
+        }
+
+        yield 'index image.object_id_type_IDX' => 'ALTER TABLE `image` ADD KEY `object_id_type_IDX` (`object_id`, `object_type`, `size`, `mime`);';
+    }
 
     public function migrate(): void
     {

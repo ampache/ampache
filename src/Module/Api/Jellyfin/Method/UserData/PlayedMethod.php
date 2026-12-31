@@ -29,7 +29,6 @@ use Ampache\Module\Api\Jellyfin\JellyfinId;
 use Ampache\Module\Api\Jellyfin\JellyfinItemMapper;
 use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ServerRequestInterface;
@@ -57,7 +56,7 @@ final class PlayedMethod implements JellyfinMethodInterface
 
         $songId = JellyfinId::decodeId($itemId);
         $song   = ($songId !== null) ? new Song($songId) : null;
-        if ($song === null || $song->isNew() || !Catalog::has_access($song->getCatalogId(), $user->getId())) {
+        if ($song === null || $song->isNew() || !$song->isShownTo($user)) {
             return JellyfinResponse::notFound();
         }
 

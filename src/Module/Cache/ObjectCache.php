@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Cache;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Statistics\Stats;
 use Ampache\Module\System\Dba;
@@ -89,7 +90,7 @@ final class ObjectCache implements ObjectCacheInterface
             foreach ($count_types as $count_type) {
                 foreach ($object_types as $object_type) {
                     $sql = "INSERT INTO `cache_object_count_run` (`object_id`, `count`, `object_type`, `count_type`, `threshold`) ";
-                    $sql .= Stats::get_top_sql($object_type, $threshold, $count_type, null, false, 0, 0, true);
+                    $sql .= $this->topCountsSql($object_type, $threshold, $count_type);
                     $sql .= " ON DUPLICATE KEY UPDATE `count` = VALUES (`count`)";
                     Dba::write($sql);
                 }
@@ -97,7 +98,7 @@ final class ObjectCache implements ObjectCacheInterface
         }
 
         // Merge consolidated play history into the all-time (threshold 0) counts, mirroring the aggregation shapes of
-        // Stats::get_top_sql: plain types count their own rows, podcast and album_disk roll up episode / song plays.
+        // topCountsSql: plain types count their own rows, podcast and album_disk roll up episode / song plays.
         $summary_types = [
             'album',
             'artist',
@@ -129,6 +130,45 @@ final class ObjectCache implements ObjectCacheInterface
         // plays that arrived since, keeping cron_cache fast but always accurate
         Catalog::set_update_info('cache_object_count', time());
 
-        debug_event('compute_cache', 'Completed cache process', 5);
+        debug_event('compute_cache', 'Completed cache process', 4);
+    }
+
+    /**
+     * The INSERT ... SELECT rows for one type, threshold and count type, counted over every user's plays
+     */
+    private function topCountsSql(string $inputType, int $threshold, string $countType): string
+    {
+        $type  = Stats::validate_type($inputType);
+        $date  = time() - (86400 * $threshold);
+        $group = '`object_count`.`object_id`';
+        $extra = ', `object_type`, `count_type`, ' . $threshold . ' AS `threshold`';
+        $sql   = sprintf('SELECT %s AS `id`, COUNT(*) AS `count`%s FROM `object_count`', $group, $extra);
+        if ($type === 'podcast') {
+            $group = '`podcast_episode`.`podcast`';
+            $type  = 'podcast_episode';
+            $sql   = "SELECT `podcast_episode`.`podcast` AS `id`, COUNT(*) AS `count`, 'podcast' AS `object_type`, `count_type`, " . $threshold . " AS `threshold` FROM `object_count` LEFT JOIN `podcast_episode` ON `podcast_episode`.`id` = `object_count`.`object_id` AND `object_count`.`object_type` = 'podcast_episode'";
+        }
+
+        if ($inputType === 'album_disk') {
+            // a disk is counted through its songs; the count_type is applied at the end, so pinning the join to one made every row fail it
+            $sql   = "SELECT `album_disk`.`id` AS `id`, COUNT(*) AS `count`, 'album_disk' AS `object_type`, `count_type`, " . $threshold . " AS `threshold` FROM `album_disk` LEFT JOIN `song` ON `song`.`album` = `album_disk`.`album_id` AND `song`.`disk` = `album_disk`.`disk` LEFT JOIN `object_count` ON `object_count`.`object_id` = `song`.`id` AND `object_count`.`object_type` = 'song'";
+            $group = '`album_disk`.`id`';
+            $type  = 'song';
+        }
+
+        $sql .= " WHERE `object_count`.`object_type` = '" . $type . "' ";
+        if ($threshold > 0) {
+            $sql .= " AND `object_count`.`date` >= '" . $date . "'";
+        }
+
+        if (AmpConfig::get('catalog_disable') && in_array($type, ['artist', 'album', 'album_disk', 'song', 'video'], true)) {
+            $sql .= " AND " . Catalog::get_enable_filter($type, '`object_id`');
+        }
+
+        // object_type and count_type are constants here, so they only need grouping when they are selected
+        $sql .= " AND `count_type` = '" . $countType . "' GROUP BY " . $group . ", `object_count`.`object_type`, `object_count`.`count_type`";
+
+        // equal counts have to break on the grouped id or a LIMIT returns a different set each run
+        return $sql . " ORDER BY `count` DESC, " . $group . " ";
     }
 }

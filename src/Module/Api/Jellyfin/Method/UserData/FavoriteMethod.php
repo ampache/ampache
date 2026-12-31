@@ -63,7 +63,7 @@ final class FavoriteMethod implements JellyfinMethodInterface
                 return JellyfinResponse::notFound();
             }
             if ($playlist->type !== 'public' && !$playlist->has_collaborate($user)) {
-                return JellyfinResponse::forbidden();
+                return JellyfinResponse::notFound();
             }
         }
 

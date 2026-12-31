@@ -67,6 +67,17 @@ class BookmarkCreateMethodTest extends MockeryTestCase
     }
 
     /**
+     * @return array<string, array{0: int, 1: bool}>
+     */
+    public static function emptyPositionProvider(): array
+    {
+        return [
+            'api6' => [6, true],
+            'api8' => [8, false],
+        ];
+    }
+
+    /**
      * @return array<string, array{0: array<string, string>, 1: string}>
      */
     public static function missingParameterProvider(): array
@@ -221,6 +232,30 @@ class BookmarkCreateMethodTest extends MockeryTestCase
                 'auth' => 'some-auth',
             ],
             $user,
+            $apiVersion
+        );
+    }
+
+    #[DataProvider(methodName: 'emptyPositionProvider')]
+    public function testHandleTreatsEmptyPositionAsMissingBelowApi8(int $apiVersion, bool $missing): void
+    {
+        if ($missing) {
+            $this->expectException(\Ampache\Module\Api\Method\Exception\RequestParamMissingException::class);
+            $this->expectExceptionMessage('Bad Request: position');
+        } else {
+            $item = $this->mock(\Ampache\Repository\Model\Song::class);
+            $item->shouldReceive('isNew')->andReturnTrue();
+            $item->shouldReceive('getId')->andReturn(0);
+            $this->modelFactory->shouldReceive('createSong')->with(5)->once()->andReturn($item);
+            $this->expectException(\Ampache\Module\Api\Method\Exception\ResultEmptyException::class);
+        }
+
+        $this->subject->handle(
+            $this->mock(\Ampache\Module\Api\Authentication\GatekeeperInterface::class),
+            $this->mock(\Psr\Http\Message\ResponseInterface::class),
+            $this->mock(\Ampache\Module\Api\Output\ApiOutputInterface::class),
+            ['filter' => '5', 'type' => 'song', 'position' => '', 'api_format' => 'json', 'auth' => 'a'],
+            $this->mock(\Ampache\Repository\Model\User::class),
             $apiVersion
         );
     }

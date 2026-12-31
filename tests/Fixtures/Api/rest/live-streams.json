@@ -8,7 +8,9 @@
             "url": "https:\/\/iheart.4zzz.org.au\/4zzz",
             "codec": "mp3",
             "catalog": "2",
-            "site_url": "https:\/\/4zzzfm.org.au"
+            "site_url": "https:\/\/4zzzfm.org.au",
+            "art": "https:\/\/music.com.au\/image.php?object_id=10&object_type=live_stream&name=art.jpg",
+            "has_art": false
         },
         {
             "id": "29",
@@ -16,7 +18,9 @@
             "url": "https:\/\/music.com.au\/dewaardradio",
             "codec": "mp3",
             "catalog": "2",
-            "site_url": "https:\/\/music.com.au:8000\/"
+            "site_url": "https:\/\/music.com.au:8000\/",
+            "art": "https:\/\/music.com.au\/image.php?object_id=29&object_type=live_stream&name=art.jpg",
+            "has_art": false
         }
     ]
 }

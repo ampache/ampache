@@ -58,7 +58,7 @@ foreach ($this->getItems() as $item) {
                     . '<span class="pref-badge pref-badge-diff" title="' . $this->e(T_('Differs from the value Ampache ships')) . '" hidden>' . $this->e(T_('Modified')) . '</span>'
                     . (($item->editable) ? '' : '<span class="pref-badge pref-badge-locked">' . $this->e(T_('Read only')) . '</span>')
                     . '</span>';
-    $label = '<label class="pref-label" for="' . $this->e($item->inputId()) . '">' . $this->e(T_($item->description)) . '</label>';
+    $label = '<label class="pref-label" for="' . $this->e($item->inputId()) . '">' . $this->e($item->description) . '</label>';
     if ($item->help === null) { ?>
                 <div class="pref-head"><?php echo $this->raw($label . $badges); ?></div>
                 <?php } else { ?>

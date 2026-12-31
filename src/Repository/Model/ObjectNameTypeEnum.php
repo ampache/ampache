@@ -39,6 +39,7 @@ enum ObjectNameTypeEnum: string
 {
     case ALBUM           = 'album';
     case ALBUM_ARTIST    = 'album_artist';
+    case ALBUM_DISK      = 'album_disk';
     case ARTIST          = 'artist';
     case CATALOG         = 'catalog';
     case LIVE_STREAM     = 'live_stream';

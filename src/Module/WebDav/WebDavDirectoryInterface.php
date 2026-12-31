@@ -50,6 +50,4 @@ interface WebDavDirectoryInterface extends library_item
     public function get_childrens(): array;
 
     public function getCatalog(): int;
-
-    public function has_children(string $name): bool;
 }

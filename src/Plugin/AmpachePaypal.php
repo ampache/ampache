@@ -84,8 +84,8 @@ class AmpachePaypal extends AmpachePlugin implements PluginDisplayUserFieldInter
         echo "<form action='https://www.paypal.com/cgi-bin/webscr' method='post' target='_top'>\n";
         echo "<input type='hidden' name='cmd' value='_donations'>\n";
         echo "<input type='hidden' name='business' value='" . scrub_out($this->business) . "'>\n";
-        echo "<input type='hidden' name='lc' value='" . $lang . "'>\n";
-        echo "<input type='hidden' name='item_name' value='" . $name . "'>\n";
+        echo "<input type='hidden' name='lc' value='" . scrub_out($lang) . "'>\n";
+        echo "<input type='hidden' name='item_name' value='" . scrub_out($name) . "'>\n";
         echo "<input type='hidden' name='no_note' value='0'>\n";
         echo "<input type='hidden' name='currency_code' value='" . scrub_out($this->currency_code) . "'>\n";
         echo "<input type='hidden' name='bn' value='PP-DonationsBF:btn_donate_SM.gif:NonHostedGuest'>\n";
@@ -100,11 +100,11 @@ class AmpachePaypal extends AmpachePlugin implements PluginDisplayUserFieldInter
      */
     public function install(): bool
     {
-        if (!Preference::insert('paypal_business', T_('PayPal ID'), '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
+        if (!Preference::insert('paypal_business', 'PayPal ID', '', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name)) {
             return false;
         }
 
-        return Preference::insert('paypal_currency_code', T_('PayPal Currency Code'), 'USD', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
+        return Preference::insert('paypal_currency_code', 'PayPal Currency Code', 'USD', AccessLevelEnum::USER->value, 'string', 'plugins', $this->name);
     }
 
     /**

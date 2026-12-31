@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\MockeryTestCase;
+use Ampache\Repository\Model\LibraryItemLoaderInterface;
 use Mockery\MockInterface;
 use Nyholm\Psr7\Response;
 use Override;
@@ -150,7 +151,8 @@ class ZipHandlerTest extends MockeryTestCase
         $this->subject = new ZipHandler(
             $this->configContainer,
             $this->streamFactory,
-            $this->logger
+            $this->logger,
+            $this->createStub(LibraryItemLoaderInterface::class)
         );
     }
 

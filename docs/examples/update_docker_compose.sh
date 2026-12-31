@@ -37,4 +37,5 @@ if [ "$CURRENT_IMAGE_ID" != "$LATEST_IMAGE_ID" ]; then
   docker exec $SERVICE_NAME /var/www/bin/cli admin:updateDatabase -e
   docker exec $SERVICE_NAME /var/www/bin/cli admin:updateConfigFile -e
   docker exec $SERVICE_NAME /var/www/bin/cli admin:updatePlugins -e
+  #docker exec $SERVICE_NAME /var/www/bin/bin/installer htaccess -e
 fi

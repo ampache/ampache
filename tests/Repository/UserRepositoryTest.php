@@ -187,6 +187,25 @@ class UserRepositoryTest extends TestCase
         User::clear_cache();
     }
 
+    public function testGetPlaySizeFiltersThePlaysOfTheUserInWhere(): void
+    {
+        // in the join, the user did not narrow the plays and every play of every user was read
+        $statements = [];
+        $this->connection->expects(static::exactly(3))
+            ->method('fetchOne')
+            ->willReturnCallback(static function (string $sql, array $params) use (&$statements): string {
+                $statements[] = $sql;
+                self::assertSame([7, 7], $params);
+
+                return '5';
+            });
+
+        self::assertSame(15, $this->subject->getPlaySize(7));
+        foreach ($statements as $sql) {
+            self::assertStringContainsString('WHERE `object_count`.`user` = ?', $sql);
+        }
+    }
+
     public function testGetPreferenceRowsNeverOffersTheInternalBookkeeping(): void
     {
         // `lastfm_challenge`, `autoupdate_*` and friends are written by their own owner and must never
@@ -211,6 +230,24 @@ class UserRepositoryTest extends TestCase
         foreach ($queries as $sql) {
             self::assertStringContainsString("`preference`.`category` != 'internal'", $sql, $sql);
         }
+    }
+
+    public function testGetRowReadsADatabaseStillAwaitingItsUpdate(): void
+    {
+        $this->connection->method('fetchRow')->willReturnCallback(static function (string $sql): array {
+            if (str_contains($sql, '`subsonic_secret`')) {
+                throw new QueryFailedException();
+            }
+
+            return ['id' => '1', 'username' => 'admin', 'password' => 'hash'];
+        });
+
+        $row = $this->subject->getRow(1);
+
+        self::assertSame('admin', $row['username'] ?? null);
+        self::assertArrayNotHasKey('password', (array) $row);
+        self::assertNull($row['subsonic_secret']);
+        self::assertSame(0, $row['catalog_filter_group']);
     }
 
     public function testGetRowsByIdsCastsTheIdsIntoTheStatement(): void

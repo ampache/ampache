@@ -54,7 +54,11 @@ final class MusicGenresMethod implements JellyfinMethodInterface
         $limitParam = (string) (JellyfinRequestBody::field($query, 'Limit') ?? '');
         $limit      = ($limitParam !== '') ? (int) $limitParam : 0;
 
-        $tags  = array_values(array_filter(Tag::get_tags('song'), static fn(array $tag): bool => !$tag['is_hidden']));
+        $searchTerm = trim((string) (JellyfinRequestBody::field($query, 'SearchTerm') ?? ''));
+        $tags       = array_values(array_filter(
+            Tag::get_tags('song'),
+            static fn(array $tag): bool => !$tag['is_hidden'] && ($searchTerm === '' || mb_stripos((string) $tag['name'], $searchTerm) !== false),
+        ));
         $total = count($tags);
         $tags  = ($limit > 0) ? array_slice($tags, $startIndex, $limit) : array_slice($tags, $startIndex);
 

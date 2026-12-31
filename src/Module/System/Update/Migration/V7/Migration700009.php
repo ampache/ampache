@@ -25,7 +25,7 @@ declare(strict_types=1);
 namespace Ampache\Module\System\Update\Migration\V7;
 
 use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\System\Preference;
+use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 
 final class Migration700009 extends AbstractMigration
@@ -34,11 +34,11 @@ final class Migration700009 extends AbstractMigration
 
     public function migrate(): void
     {
-        $upload_catalog = (empty(Preference::get_by_user(-1, 'upload_catalog')))
-            ? Preference::get_by_user(-1, 'upload_catalog')
-            : -1;
+        $sql        = 'SELECT `user_preference`.`value` FROM `user_preference` INNER JOIN `preference` ON `preference`.`id` = `user_preference`.`preference` WHERE `preference`.`name` = ? AND `user_preference`.`user` = -1;';
+        $current    = Dba::fetch_assoc(Dba::read($sql, ['upload_catalog']));
+        $catalog_id = (empty($current['value'])) ? '-1' : (string) $current['value'];
 
         $this->updatePreferences('upload_catalog', 'Uploads catalog destination', '-1', AccessLevelEnum::ADMIN->value, 'integer', 'options', 'upload');
-        Preference::update_all('upload_catalog', (string) $upload_catalog);
+        $this->updateDatabase('UPDATE `user_preference` INNER JOIN `preference` ON `preference`.`id` = `user_preference`.`preference` SET `user_preference`.`value` = ? WHERE `preference`.`name` = ?;', [$catalog_id, 'upload_catalog']);
     }
 }

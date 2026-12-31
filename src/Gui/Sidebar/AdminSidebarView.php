@@ -101,7 +101,7 @@ final class AdminSidebarView extends AbstractSidebarView
     {
         $categories = [];
         foreach (Preference::get_categories() as $name) {
-            $categories[] = ['tab' => $name, 'label' => T_(ucfirst($name))];
+            $categories[] = ['tab' => $name, 'label' => Preference::get_category_label($name)];
         }
 
         return $categories;

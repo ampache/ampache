@@ -164,7 +164,6 @@ function request(string $url, string $token = ''): array
     curl_setopt_array($ch, $options);
     $body   = curl_exec($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     return [$status, is_string($body) ? $body : ''];
 }

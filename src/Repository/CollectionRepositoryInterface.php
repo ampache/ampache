@@ -66,11 +66,11 @@ interface CollectionRepositoryInterface
     public function getItemCount(int $collectionId): int;
 
     /**
-     * Members of a collection, in curated order
+     * Members of a collection in curated order, limited to the user's catalogs when one is given
      *
      * @return list<array{'id': int, 'object_id': int, 'object_type': string, 'track': int}>
      */
-    public function getItems(int $collectionId): array;
+    public function getItems(int $collectionId, ?int $userId = null): array;
 
     /**
      * The distinct object types a collection currently holds
