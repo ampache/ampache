@@ -25,10 +25,46 @@ declare(strict_types=1);
 
 namespace Ampache\Repository\Model;
 
+use Ampache\Repository\PlaylistRepositoryInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 
 class PlaylistTest extends TestCase
 {
+    /**
+     * @return array<string, array{int, int, array<int, int>}>
+     */
+    public static function moveProvider(): array
+    {
+        return [
+            'up to the top' => [13, 11, [13 => 1, 11 => 2, 12 => 3]],
+            'down to the bottom' => [11, 13, [12 => 1, 13 => 2, 11 => 3]],
+            'down one place' => [11, 12, [12 => 1, 11 => 2, 13 => 3]],
+        ];
+    }
+
+    /**
+     * @param array<int, int> $expected
+     */
+    #[DataProvider('moveProvider')]
+    #[RunInSeparateProcess]
+    public function testMoveTrackKeepsEveryEntry(int $moved, int $target, array $expected): void
+    {
+        $repository = $this->createMock(PlaylistRepositoryInterface::class);
+        $repository->method('getTrackIdsInOrder')->willReturn([11, 12, 13]);
+        $repository->method('getObjectTypes')->willReturn([]);
+        $repository->expects(static::never())->method('replaceTrackAtNumber');
+        $repository->expects(static::once())->method('setTrackNumbers')->with(static::identicalTo($expected));
+
+        global $dic;
+        $dic = $this->createMock(ContainerInterface::class);
+        $dic->method('get')->willReturn($repository);
+
+        new Playlist(0)->move_track($moved, $target);
+    }
+
     public function testSplitMixedIdsKeepsANumericStringOnThePlaylistSide(): void
     {
         // a browse hands its ids back as strings, and only the `smart_` prefix marks a smartlist

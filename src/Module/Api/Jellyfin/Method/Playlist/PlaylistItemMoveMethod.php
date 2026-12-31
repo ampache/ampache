@@ -28,7 +28,9 @@ namespace Ampache\Module\Api\Jellyfin\Method\Playlist;
 use Ampache\Module\Api\Jellyfin\JellyfinId;
 use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
+use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\Playlist;
+use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -62,7 +64,23 @@ final class PlaylistItemMoveMethod implements JellyfinMethodInterface
             return JellyfinResponse::forbidden();
         }
 
-        $playlist->set_by_track_number($songId, $newIndex + 1);
+        // the client counts positions in the list it was sent, which leaves out songs it cannot see
+        $moved = null;
+        $shown = [];
+        foreach ($playlist->get_items() as $row) {
+            if ($row['object_type'] !== LibraryItemEnum::SONG || !new Song($row['object_id'])->isShownTo($user)) {
+                continue;
+            }
+            if ($moved === null && $row['object_id'] === $songId) {
+                $moved = (int) $row['track_id'];
+            }
+            $shown[] = (int) $row['track_id'];
+        }
+        if ($moved === null) {
+            return JellyfinResponse::notFound();
+        }
+
+        $playlist->move_track($moved, $shown[min($newIndex, count($shown) - 1)]);
 
         return JellyfinResponse::noContent();
     }
