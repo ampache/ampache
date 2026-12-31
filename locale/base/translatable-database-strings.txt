@@ -383,7 +383,7 @@ msgid "Google Maps API key"
 msgstr ""
 
 #: Ampache preference description
-msgid "Google Analytics Tracking ID"
+msgid "Google Analytics 4 Measurement ID (G-XXXXXXXXXX)"
 msgstr ""
 
 #: Ampache preference description
@@ -1003,6 +1003,10 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Show the Localplay player"
+msgstr ""
+
+#: Ampache preference description
 msgid "Save the play queue so it can be resumed later"
 msgstr ""
 
@@ -1060,10 +1064,6 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Library"
-msgstr ""
-
-#: Ampache preference subcategory
-msgid "Metadata"
 msgstr ""
 
 #: Ampache preference subcategory
