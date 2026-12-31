@@ -93,6 +93,8 @@ final class InstantMixMethod implements JellyfinMethodInterface
         Userflag::build_cache('song', $ids);
         Bookmark::build_cache('song', $ids, $user->getId());
 
+        // the recommendation and album sources also name songs the caller cannot see
+        $ids   = array_values(array_filter($ids, static fn(int $id): bool => new Song($id)->isShownTo($user)));
         $items = array_map(fn(int $id): array => $this->mapper->mapSong(new Song($id), $user, []), $ids);
 
         return JellyfinResponse::json([
