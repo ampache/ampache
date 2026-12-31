@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Playback;
 
+use Ampache\Module\Database\Exception\QueryFailedException;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserPlaylistRepositoryInterface;
@@ -37,6 +38,14 @@ class PlayQueueRestorerTest extends TestCase
     private UserPlaylistRepositoryInterface&MockObject $repository;
     private PlayQueueRestorer $subject;
     private User&MockObject $user;
+
+    public function testRestoreDoesNothingBeforeTheQueueTableExists(): void
+    {
+        $this->repository->method('getLatestClient')->willThrowException(new QueryFailedException());
+        $this->user->expects($this->never())->method('getPlaylist');
+
+        self::assertFalse($this->subject->restore($this->user));
+    }
 
     public function testRestoreDoesNothingWithoutASavedQueue(): void
     {

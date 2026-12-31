@@ -232,6 +232,24 @@ class UserRepositoryTest extends TestCase
         }
     }
 
+    public function testGetRowReadsADatabaseStillAwaitingItsUpdate(): void
+    {
+        $this->connection->method('fetchRow')->willReturnCallback(static function (string $sql): array {
+            if (str_contains($sql, '`subsonic_secret`')) {
+                throw new QueryFailedException();
+            }
+
+            return ['id' => '1', 'username' => 'admin', 'password' => 'hash'];
+        });
+
+        $row = $this->subject->getRow(1);
+
+        self::assertSame('admin', $row['username'] ?? null);
+        self::assertArrayNotHasKey('password', (array) $row);
+        self::assertNull($row['subsonic_secret']);
+        self::assertSame(0, $row['catalog_filter_group']);
+    }
+
     public function testGetRowsByIdsCastsTheIdsIntoTheStatement(): void
     {
         $result = $this->createMock(PDOStatement::class);
