@@ -133,6 +133,9 @@ final class SimilarMethod implements JellyfinMethodInterface
         Rating::build_cache('album', $ids);
         Userflag::build_cache('album', $ids);
 
+        // an artist's albums include withdrawn ones
+        $ids = array_values(array_filter($ids, static fn(int $id): bool => new Album($id)->isShownTo($user)));
+
         return array_map(fn(int $id): array => $this->mapper->mapAlbum(new Album($id), $user), $ids);
     }
 
@@ -187,6 +190,9 @@ final class SimilarMethod implements JellyfinMethodInterface
         Rating::build_cache('song', $ids);
         Userflag::build_cache('song', $ids);
         Bookmark::build_cache('song', $ids, $user->getId());
+
+        // the recommendation and album sources also name songs the caller cannot see
+        $ids = array_values(array_filter($ids, static fn(int $id): bool => new Song($id)->isShownTo($user)));
 
         return array_map(fn(int $id): array => $this->mapper->mapSong(new Song($id), $user, []), $ids);
     }

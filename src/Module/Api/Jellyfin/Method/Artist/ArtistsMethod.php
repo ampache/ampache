@@ -30,6 +30,7 @@ use Ampache\Module\Api\Jellyfin\JellyfinRequestBody;
 use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Database\Query\Search;
 use Ampache\Module\Statistics\Rating;
 use Ampache\Module\Statistics\StatsListBuilderInterface;
 use Ampache\Module\Statistics\Userflag;
@@ -74,7 +75,10 @@ final class ArtistsMethod implements JellyfinMethodInterface
         // one extra row past the requested page, just to detect that more remain
         $fetchSize = ($limit > 0) ? $startIndex + $limit + 1 : 0;
 
-        $items = $this->allArtists($user, $fetchSize, $sort, $descending, $onlyFavorite);
+        $searchTerm = trim((string) (JellyfinRequestBody::field($query, 'SearchTerm') ?? ''));
+        $items      = ($searchTerm !== '')
+            ? $this->search($searchTerm, $user, $fetchSize)
+            : $this->allArtists($user, $fetchSize, $sort, $descending, $onlyFavorite);
 
         // a bounded fetch can't report the real total without fetching everything, so a full page plus the
         // peeked row reports a lower bound instead of a false "that's everything" once the cap is hit
@@ -172,6 +176,30 @@ final class ArtistsMethod implements JellyfinMethodInterface
         $ids = $this->statsListBuilder->flagged($type, $user, ($fetchSize > 0) ? $fetchSize : -1, 0, 0, 0, true);
 
         return ($sort === 'random') ? $this->shuffleArray($ids) : $this->applyOrder($ids, 'newest', $descending);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function search(string $searchTerm, User $user, int $fetchSize): array
+    {
+        $artistIds = Search::run([
+            'type' => 'artist',
+            'operator' => 'and',
+            'weight' => true,
+            'limit' => $fetchSize,
+            'rule_1' => 'title',
+            'rule_1_operator' => 0,
+            'rule_1_input' => $searchTerm,
+        ], $user);
+        $this->warmArtists($artistIds);
+
+        $result = [];
+        foreach ($artistIds as $artistId) {
+            $result[] = $this->mapper->mapArtist(new Artist($artistId), $user, []);
+        }
+
+        return $result;
     }
 
     /**

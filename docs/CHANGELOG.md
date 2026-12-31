@@ -91,7 +91,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * MySQL 5.7 or MariaDB 10.2 is the oldest database server that can create every table (#3349)
 * With `write_tags`, art a scan finds is no longer written into the song files
 * Missing artist results show the MusicBrainz note, such as "Swedish metal band", to tell same-name artists apart
-* Jellyfin sign-ins and requests follow the API access list
+* Jellyfin
+  * Sign-ins and requests follow the API access list
 * Playlist import only accepts `asx`, `m3u`, `m3u8`, `pls` and `xspf` files
 * Dependencies
   * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
@@ -137,16 +138,19 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
-* Moving a playlist track in a Jellyfin client removed the track it was moved onto
-* Jellyfin clients get the original file, not an error, when transcoding is not set up
+* Jellyfin
+  * Moving a playlist track removed the track it was moved onto
+  * Clients get the original file, not an error, when transcoding is not set up
+  * Search, and listing items by id, album or artist, returned the whole library or the wrong items
+  * Album, instant mix and similar lists leave out items you cannot see
+  * Clients could not stay signed in under PHP-FPM or CGI: update `public/jellyfin/.htaccess` from its `.dist`
+  * QuickConnect answered "Too many requests" when the client's device id never reached the server
 * A visitor who was not logged in could change the play type and preferences of every other visitor
 * A DAAP range request is answered as partial content, and a failed stream passes on its error status
 * Another user's Wrapped is only shown when they share their recent activity
 * Adding a multi-type selection to a playlist added nothing
 * Names, titles and feed text holding quotes or markup display as text in search, the player and admin pages
 * The search bar suggestions could list fewer results than matched
-* Jellyfin clients could not stay signed in under PHP-FPM or CGI: update `public/jellyfin/.htaccess` from its `.dist`
-* Jellyfin QuickConnect answered "Too many requests" when the client's device id never reached the server
 * Per-user library totals
   * Live streams, playlists, shares, genres, labels, licenses and users update each user's counts as they change
   * With `catalog_filter` on, only users who can see the catalog are changed
