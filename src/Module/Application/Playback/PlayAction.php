@@ -856,7 +856,7 @@ final readonly class PlayAction implements ApplicationActionInterface
                         }
                     }
 
-                    // a subsonic url carries the catalog's password, so it is never handed to the client
+                    // a subsonic url carries the catalog's login, so it is never handed to the client
                     if ($catalog instanceof Catalog_subsonic) {
                         if ($is_download) {
                             header('Content-Disposition: attachment; filename="' . str_replace(['"', "\r", "\n"], '', $media->getFileName()) . '"');
@@ -864,7 +864,8 @@ final readonly class PlayAction implements ApplicationActionInterface
 
                         if (Core::get_server('REQUEST_METHOD') === 'HEAD') {
                             header('Content-Type: ' . $media->mime);
-                        } elseif (!$this->streamProxy->proxy($remoteStreamingUrl, true)) {
+                        } elseif (!$this->streamProxy->proxy($remoteStreamingUrl, true, $catalog->getAuthHeaders())) {
+                            $catalog->forgetAuth();
                             header('HTTP/1.1 502 Bad Gateway');
                         }
                     } elseif (!$this->streamProxy->proxy($remoteStreamingUrl)) {

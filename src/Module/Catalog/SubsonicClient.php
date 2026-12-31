@@ -26,12 +26,15 @@ declare(strict_types=1);
 namespace Ampache\Module\Catalog;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Repository\UpdateInfoRepositoryInterface;
 
 /**
  * SubsonicClient inspired from https://github.com/webeight/SubExt
  */
 class SubsonicClient
 {
+    protected string $_client;
+
     /** @var string[] $_commands */
     protected array $_commands = [
         'addChatMessage',
@@ -72,11 +75,15 @@ class SubsonicClient
         'updateShare',
     ];
 
-    /** @var string[] $_creds */
-    protected array $_creds;
-
+    protected string $_password;
     protected string $_serverPort;
     protected string $_serverUrl;
+    protected string $_username;
+    private ?SubsonicAuthEnum $auth                    = null;
+    private bool $isForgotten                          = false;
+    private bool $isRemembered                         = false;
+    private ?UpdateInfoRepositoryInterface $updateInfo = null;
+    private string $updateInfoKey                      = '';
 
     /**
      * SubsonicClient constructor.
@@ -90,13 +97,32 @@ class SubsonicClient
     ) {
         $this->setServer($serverUrl, $port);
 
-        $this->_creds = [
-            'u' => $username,
-            'p' => $password,
-            'v' => '1.8.0',
-            'c' => $client,
-            'f' => 'json',
-        ];
+        $this->_username = $username;
+        $this->_password = $password;
+        $this->_client   = $client;
+    }
+
+    /**
+     * Drops a remembered login after a failure, so the next request asks the server again
+     */
+    public function forget(): void
+    {
+        $this->updateInfo?->removeByKey($this->updateInfoKey);
+        $this->auth         = null;
+        $this->isForgotten  = true;
+        $this->isRemembered = false;
+    }
+
+    /**
+     * The headers a request to a url from parameterize() has to carry
+     *
+     * @return list<string>
+     */
+    public function getHeaders(): array
+    {
+        return ($this->auth() === SubsonicAuthEnum::HEADER)
+            ? ['Authorization: Bearer ' . $this->_password]
+            : [];
     }
 
     /**
@@ -117,7 +143,7 @@ class SubsonicClient
      */
     public function parameterize(string $url, ?array $object = []): string
     {
-        $params = array_merge($this->_creds, $object ?? []);
+        $params = array_merge($this->credentials($this->auth()), $object ?? []);
 
         return $url . http_build_query($params);
     }
@@ -129,6 +155,15 @@ class SubsonicClient
     public function querySubsonic(string $action, array $object = [], ?bool $rawAnswer = false): object|bool|array|string
     {
         return $this->_querySubsonic($action, $object, $rawAnswer);
+    }
+
+    /**
+     * Keeps the accepted login in `update_info` until the server refuses it, so later requests do not ping
+     */
+    public function remember(UpdateInfoRepositoryInterface $updateInfo, string $key): void
+    {
+        $this->updateInfo    = $updateInfo;
+        $this->updateInfoKey = $key;
     }
 
     public function setServer(string $server, ?string $port = null): void
@@ -174,38 +209,26 @@ class SubsonicClient
     {
         // Make sure the command is in the list of commands
         if ($this->isCommand($action)) {
-            $url  = $this->parameterize($this->getServer() . "/rest/" . $action . ".view?", $object);
-            $curl = curl_init($url);
-            if ($curl) {
-                $verify = !AmpConfig::get_bool('subsonic_disable_ssl_verify');
-                curl_setopt_array(
-                    $curl,
-                    [
-                        CURLOPT_HEADER => false,
-                        CURLOPT_RETURNTRANSFER => true,
-                        CURLOPT_CONNECTTIMEOUT => 8,
-                        CURLOPT_SSL_VERIFYPEER => $verify,
-                        CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
-                        CURLOPT_FOLLOWLOCATION => true,
-                        CURLOPT_PORT => (int) ($this->_serverPort)
-                    ]
-                );
-
-                $answer = curl_exec($curl);
-                if ($answer === false) {
-                    debug_event(self::class, 'Subsonic request failed: ' . curl_error($curl), 2);
-                }
-                if ($rawAnswer) {
-                    return $answer;
-                }
-
-                return $this->parseResponse($answer);
+            $url    = $this->parameterize($this->getServer() . "/rest/" . $action . ".view?", $object);
+            $answer = $this->send($url, $this->getHeaders());
+            if ($rawAnswer) {
+                return $answer;
             }
-        } else {
-            return $this->error("Error: Invalid subsonic command: " . $action, $object);
+
+            // a remembered login the server now refuses is detected again, once
+            $data = is_string($answer) ? json_decode($answer, true) : null;
+            $code = is_array($data) ? (int) ($data['subsonic-response']['error']['code'] ?? 0) : 0;
+            if ($this->isRemembered && in_array($code, [10, 30, 40, 41, 42, 43, 44], true)) {
+                $this->forget();
+
+                return $this->_querySubsonic($action, $object, $rawAnswer);
+            }
+
+            return $this->parseResponse($answer);
         }
 
-        return false;
+        return $this->error("Error: Invalid subsonic command: " . $action, $object);
+
     }
 
     /**
@@ -243,6 +266,101 @@ class SubsonicClient
         debug_event(self::class, 'parseResponse ERROR: ' . print_r($response, true), 1);
 
         return $this->error("Invalid response from server!");
+    }
+
+    /**
+     * Fetches one url from the server, false when the request failed
+     *
+     * @param list<string> $headers
+     */
+    protected function send(string $url, array $headers = []): bool|string
+    {
+        $curl = curl_init($url);
+        if (!$curl) {
+            return false;
+        }
+
+        $verify = !AmpConfig::get_bool('subsonic_disable_ssl_verify');
+        curl_setopt_array(
+            $curl,
+            [
+                CURLOPT_HEADER => false,
+                CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 8,
+                CURLOPT_SSL_VERIFYPEER => $verify,
+                CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_PORT => (int) ($this->_serverPort)
+            ]
+        );
+
+        $answer = curl_exec($curl);
+        if ($answer === false) {
+            debug_event(self::class, 'Subsonic request failed: ' . curl_error($curl), 2);
+        }
+
+        return $answer;
+    }
+
+    /**
+     * Pings for the first login the server accepts, an unreachable server never moves on to a weaker one
+     */
+    private function auth(): SubsonicAuthEnum
+    {
+        if ($this->auth instanceof SubsonicAuthEnum) {
+            return $this->auth;
+        }
+
+        $remembered = ($this->isForgotten)
+            ? null
+            : SubsonicAuthEnum::tryFrom((int) $this->updateInfo?->getCountByKey($this->updateInfoKey));
+
+        // a catalog without a user name holds an api key
+        $logins = ($this->_username === '')
+            ? [SubsonicAuthEnum::HEADER, SubsonicAuthEnum::API_KEY]
+            : [SubsonicAuthEnum::TOKEN, SubsonicAuthEnum::HEADER, SubsonicAuthEnum::API_KEY, SubsonicAuthEnum::PASSWORD];
+
+        if (in_array($remembered, $logins, true)) {
+            $this->isRemembered = true;
+
+            return $this->auth = $remembered;
+        }
+
+        foreach ($logins as $login) {
+            $headers = ($login === SubsonicAuthEnum::HEADER) ? ['Authorization: Bearer ' . $this->_password] : [];
+            $answer  = $this->send($this->getServer() . '/rest/ping.view?' . http_build_query($this->credentials($login)), $headers);
+            $data    = is_string($answer) ? json_decode($answer, true) : null;
+            if (!is_array($data) || !isset($data['subsonic-response']['status'])) {
+                return $logins[0];
+            }
+
+            if ($data['subsonic-response']['status'] === 'ok') {
+                $this->updateInfo?->setCountByKey($this->updateInfoKey, $login->value);
+
+                return $this->auth = $login;
+            }
+        }
+
+        return $this->auth = $logins[0];
+    }
+
+    /**
+     * The login parameters, the key and the password are both the catalog's password field
+     *
+     * @return array<string, string>
+     */
+    private function credentials(SubsonicAuthEnum $auth): array
+    {
+        $salt  = bin2hex(random_bytes(8));
+        $login = match ($auth) {
+            SubsonicAuthEnum::TOKEN => ['u' => $this->_username, 't' => hash('md5', $this->_password . $salt), 's' => $salt, 'v' => '1.13.0'],
+            SubsonicAuthEnum::HEADER => ['v' => '1.16.1'],
+            SubsonicAuthEnum::API_KEY => ['apiKey' => $this->_password, 'v' => '1.16.1'],
+            SubsonicAuthEnum::PASSWORD => ['u' => $this->_username, 'p' => $this->_password, 'v' => '1.8.0'],
+        };
+
+        return $login + ['c' => $this->_client, 'f' => 'json'];
     }
 
     /**

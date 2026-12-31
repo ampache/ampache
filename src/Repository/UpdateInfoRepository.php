@@ -123,6 +123,14 @@ final readonly class UpdateInfoRepository implements UpdateInfoRepositoryInterfa
     }
 
     /**
+     * Deletes one stored value by its key
+     */
+    public function removeByKey(string $key): void
+    {
+        $this->connection->query('DELETE FROM `update_info` WHERE `key` = ?', [$key]);
+    }
+
+    /**
      * Drops the stored version of one plugin, which is what marks it uninstalled
      */
     public function removePluginVersion(string $pluginName): void

@@ -100,7 +100,7 @@ final readonly class StreamProxy implements StreamProxyInterface
         return $reqheaders;
     }
 
-    public function proxy(string $url, bool $hasCredentials = false): bool
+    public function proxy(string $url, bool $hasCredentials = false, array $authHeaders = []): bool
     {
         // some hosts kill a long-running php process, so an admin can force every caller back to a redirect
         if (!$hasCredentials && !$this->configContainer->getBool(ConfigurationKeyEnum::STREAM_PROXY, true)) {
@@ -119,6 +119,7 @@ final readonly class StreamProxy implements StreamProxyInterface
         // literal null/false it holds at the point the closures are defined; one instance lives for the
         // whole call, so a reconnect after a drop still knows the client already has a response open
         $redirect = new StreamRedirect();
+        $origin   = [parse_url($url, PHP_URL_SCHEME), parse_url($url, PHP_URL_HOST), parse_url($url, PHP_URL_PORT)];
 
         // only a catalog server holding a login is verified, many radio stations have a broken certificate chain
         $verify = $hasCredentials && !$this->configContainer->getBool(ConfigurationKeyEnum::SUBSONIC_DISABLE_SSL_VERIFY);
@@ -137,6 +138,10 @@ final readonly class StreamProxy implements StreamProxyInterface
                 return false;
             }
 
+            $headers = ($origin === [parse_url($url, PHP_URL_SCHEME), parse_url($url, PHP_URL_HOST), parse_url($url, PHP_URL_PORT)])
+                ? $authHeaders
+                : [];
+
             for ($attempt = 0; $attempt <= self::MAX_RETRIES; $attempt++) {
                 $curl = curl_init($url);
                 if (!$curl) {
@@ -154,7 +159,7 @@ final readonly class StreamProxy implements StreamProxyInterface
                     $curl,
                     [
                         CURLOPT_FAILONERROR => true,
-                        CURLOPT_HTTPHEADER => $this->getRequestHeaders(),
+                        CURLOPT_HTTPHEADER => array_merge($this->getRequestHeaders(), $headers),
                         CURLOPT_HEADER => false,
                         CURLOPT_RETURNTRANSFER => false,
                         CURLOPT_FOLLOWLOCATION => false,
@@ -174,7 +179,10 @@ final readonly class StreamProxy implements StreamProxyInterface
 
                             return strlen($data);
                         },
-                        CURLOPT_HEADERFUNCTION => fn(CurlHandle $curl, string $header): int => $this->captureHeader($curl, $header, $redirect),
+                        // a catalog server answers a refused login with a document rather than a status, which is not a stream
+                        CURLOPT_HEADERFUNCTION => fn(CurlHandle $curl, string $header): int => ($hasCredentials && preg_match('~^content-type:\s*(application/json|(text|application)/xml)~i', $header) === 1)
+                            ? 0
+                            : $this->captureHeader($curl, $header, $redirect),
                         CURLOPT_SSL_VERIFYPEER => $verify,
                         CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
                         // a radio station never ends, so the transfer must not time out
