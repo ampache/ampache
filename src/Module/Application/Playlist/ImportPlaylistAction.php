@@ -70,11 +70,19 @@ final readonly class ImportPlaylistAction implements ApplicationActionInterface
         $uploadTmpName = (string) ($upload['tmp_name'] ?? '');
         $uploadName    = (string) ($upload['name'] ?? '');
         $filename      = '';
-        if ($uploadTmpName !== '' && $uploadName !== '') {
-            // first we rename the file to it's original name before importing.
-            // Otherwise the playlist name will have the $_FILES['filename']['tmp_name'] which doesn't look right...
-            $filename = dirname($uploadTmpName) . "/" . basename($uploadName);
-            move_uploaded_file($uploadTmpName, $filename);
+        $importDir     = '';
+        if (
+            $uploadTmpName !== ''
+            && in_array(pathinfo($uploadName, PATHINFO_EXTENSION), ['asx', 'm3u', 'm3u8', 'pls', 'xspf'], true)
+        ) {
+            // the playlist is named after the file, so keep the name inside a directory nobody else can guess or read
+            $importDir = dirname($uploadTmpName) . '/ampache-import-' . bin2hex(random_bytes(16));
+            if (mkdir($importDir, 0700)) {
+                $filename = $importDir . '/' . basename($uploadName);
+                if (!move_uploaded_file($uploadTmpName, $filename)) {
+                    $filename = '';
+                }
+            }
         }
 
         // allow setting public or private for your imports
@@ -84,6 +92,13 @@ final readonly class ImportPlaylistAction implements ApplicationActionInterface
         $result = ($user instanceof User && $filename !== '')
             ? PlaylistImporter::import_playlist($filename, $user->getId(), $playlist_type)
             : null;
+
+        if ($filename !== '' && is_file($filename)) {
+            unlink($filename);
+        }
+        if ($importDir !== '' && is_dir($importDir)) {
+            rmdir($importDir);
+        }
 
         if ($result !== null) {
             $url   = 'show_playlist&playlist_id=' . $result['id'];
