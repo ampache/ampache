@@ -91,6 +91,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * MySQL 5.7 or MariaDB 10.2 is the oldest database server that can create every table (#3349)
 * With `write_tags`, art a scan finds is no longer written into the song files
 * Missing artist results show the MusicBrainz note, such as "Swedish metal band", to tell same-name artists apart
+* Playlist import only accepts `asx`, `m3u`, `m3u8`, `pls` and `xspf` files
 * Dependencies
   * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
   * getID3 1.9.29, which fixes security advisories in its ASF, FLV, PNG, SWF and QuickTime readers
@@ -124,6 +125,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Removed (8.6.0)
 
+* The translation cache in the temporary directory; old `ampache-gettext-*.php` files there can be deleted
 * Dependencies, with the packages each pulled in
   * `krixon/xbmc-php-rpc`, unmaintained since 2016; Kodi localplay sends its own JSON-RPC calls
   * `rsd/seafile-php-sdk` and 2 packages; the Seafile catalog makes its own api calls

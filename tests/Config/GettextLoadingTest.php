@@ -26,14 +26,27 @@ declare(strict_types=1);
 namespace Ampache\Config;
 
 use Ampache\Config\Init\InitializationHandlerGetText;
-use Gettext\Loader\MoLoader;
-use Gettext\Translator;
 use Gettext\TranslatorFunctions;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class GettextLoadingTest extends TestCase
 {
+    #[RunInSeparateProcess]
+    public function testACatalogueInTheTemporaryDirectoryIsNeverUsed(): void
+    {
+        $mo      = __DIR__ . '/../../locale/fr_FR/LC_MESSAGES/messages.mo';
+        $planted = sys_get_temp_dir() . '/ampache-gettext-' . md5($mo . filemtime($mo) . filesize($mo)) . '.php';
+
+        file_put_contents($planted, '<?php return [];');
+
+        try {
+            self::assertNotSame($planted, compiled_gettext_catalogue($mo));
+        } finally {
+            unlink($planted);
+        }
+    }
+
     #[RunInSeparateProcess]
     public function testACatalogueShippedBesideTheBinaryOneIsUsedAsIs(): void
     {
@@ -53,27 +66,19 @@ class GettextLoadingTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testALanguageThatIsAPathLoadsNothing(): void
+    {
+        AmpConfig::set('lang', '../locale/fr_FR', true);
+        load_gettext();
+
+        self::assertFalse(function_exists('__'));
+    }
+
+    #[RunInSeparateProcess]
     public function testAnUnreadableCatalogueCompilesToNothing(): void
     {
         // every failure has to put the caller back on the binary catalog rather than break the page
         self::assertNull(compiled_gettext_catalogue('/nonexistent/LC_MESSAGES/messages.mo'));
-    }
-
-    #[RunInSeparateProcess]
-    public function testCatalogueIsCompiledOnceAndReusedAfterwards(): void
-    {
-        $mo = __DIR__ . '/../../locale/fr_FR/LC_MESSAGES/messages.mo';
-
-        $first = compiled_gettext_catalogue($mo);
-
-        self::assertIsString($first);
-        self::assertFileExists($first);
-        self::assertSame($first, compiled_gettext_catalogue($mo), 'the same catalog asks for the same name');
-
-        $entries = include $first;
-
-        self::assertIsArray($entries);
-        self::assertNotEmpty($entries);
     }
 
     #[RunInSeparateProcess]
@@ -102,24 +107,6 @@ class GettextLoadingTest extends TestCase
         load_gettext();
 
         self::assertSame('Unbekannt (Verwaist)', T_('Unknown (Orphaned)'));
-    }
-
-    #[RunInSeparateProcess]
-    public function testCompiledCatalogueTranslatesWhatTheBinaryOneDid(): void
-    {
-        // the point of compiling is speed, so the two have to answer identically
-        $mo = __DIR__ . '/../../locale/fr_FR/LC_MESSAGES/messages.mo';
-
-        $fromBinary = Translator::createFromTranslations(new MoLoader()->loadFile($mo));
-        $compiled   = compiled_gettext_catalogue($mo);
-
-        self::assertIsString($compiled);
-
-        $fromCompiled = new Translator()->loadTranslations($compiled);
-
-        foreach (['Unknown (Orphaned)', 'Albums', 'Playlists'] as $msgid) {
-            self::assertSame($fromBinary->gettext($msgid), $fromCompiled->gettext($msgid), $msgid);
-        }
     }
 
     #[RunInSeparateProcess]

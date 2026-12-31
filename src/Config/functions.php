@@ -34,7 +34,6 @@ use Ampache\Module\Util\Ui;
 use Ampache\Repository\Model\Album;
 use Ampache\Repository\Model\Artist;
 use Ampache\Repository\Model\User;
-use Gettext\Generator\ArrayGenerator;
 use Gettext\Loader\MoLoader;
 use Gettext\Translator;
 use Gettext\TranslatorFunctions;
@@ -1042,6 +1041,12 @@ function load_gettext(): bool
     }
 
     $loaded = $lang;
+
+    // the language can come from a cookie and it builds a path
+    if (preg_match('/^[a-z]{2,3}([_-][A-Za-z]{2,4})?$/D', $lang) !== 1) {
+        return true;
+    }
+
     $mopath = __DIR__ . '/../../locale/' . $lang . '/LC_MESSAGES/messages.mo';
 
     if (!file_exists($mopath)) {
@@ -1061,64 +1066,16 @@ function load_gettext(): bool
 /**
  * compiled_gettext_catalogue
  *
- * The path to a php version of a .mo catalog, or null when one cannot be had.
- *
- * Decoding the binary catalog costs about nine milliseconds of every request; including a php
- * array the opcache already holds costs two. The cached file is named after the catalog it was
- * built from, so a new .mo simply asks for a name that does not exist yet and nothing has to be
- * expired. Every failure here is answered with null, which puts the caller back on the .mo.
+ * The php catalog shipped beside a .mo, or null; never one from a temp directory, where anyone may have written it.
  */
 function compiled_gettext_catalogue(string $mopath): ?string
 {
-    $stamp = @filemtime($mopath);
-    $size  = @filesize($mopath);
-    if ($stamp === false || $size === false) {
-        return null;
-    }
-
-    // one shipped beside the catalog is taken as it is, which lets whoever builds the release
-    // pay this once rather than leaving it to the first listener through the door
+    $stamp   = @filemtime($mopath);
     $sibling = substr($mopath, 0, -3) . '.php';
-    if (is_readable($sibling) && (int) @filemtime($sibling) >= $stamp) {
-        return $sibling;
-    }
 
-    $dir = (string) AmpConfig::get('tmp_dir_path', '');
-    if ($dir === '' || !is_dir($dir) || !is_writable($dir)) {
-        $dir = sys_get_temp_dir();
-    }
-
-    $cached = sprintf('%s/ampache-gettext-%s.php', rtrim($dir, '/'), md5($mopath . $stamp . $size));
-    if (is_readable($cached)) {
-        return $cached;
-    }
-
-    try {
-        $content = new ArrayGenerator()->generateString(new MoLoader()->loadFile($mopath));
-    } catch (Throwable $error) {
-        debug_event('gettext', 'Could not compile ' . $mopath . ': ' . $error->getMessage(), 3);
-
-        return null;
-    }
-
-    // written aside and moved into place: two requests compiling at once must never leave a
-    // half-written file behind for a third one to include
-    $scratch = @tempnam($dir, 'ampache-gettext-');
-    if (
-        !is_string($scratch)
-        || @file_put_contents($scratch, $content) === false
-        || !@rename($scratch, $cached)
-    ) {
-        if (is_string($scratch)) {
-            @unlink($scratch);
-        }
-
-        return null;
-    }
-
-    @chmod($cached, 0644);
-
-    return $cached;
+    return ($stamp !== false && is_readable($sibling) && (int) @filemtime($sibling) >= $stamp)
+        ? $sibling
+        : null;
 }
 
 /**
