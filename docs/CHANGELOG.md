@@ -100,7 +100,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * A Subsonic catalog takes an API key as its password, with the username left empty
 * Playlist import only accepts `asx`, `m3u`, `m3u8`, `pls` and `xspf` files
 * Dependencies
-  * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
+  * PHPMailer 7.5.3, which fixes 9 security advisories (6.12 before)
   * getID3 1.9.29, which fixes security advisories in its ASF, FLV, PNG, SWF and QuickTime readers
 * Advanced search
   * The form sits beside its results, with its rules and groups as cards
