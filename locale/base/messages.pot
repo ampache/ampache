@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-24 08:31+1000\n"
+"POT-Creation-Date: 2026-12-31 10:45+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1476,6 +1476,16 @@ msgid ""
 "but will help streamline the installation process."
 msgstr ""
 
+#. HINT: file path (e.g. play/.htaccess)
+#, php-format
+msgid "\"%s\" is writable"
+msgstr ""
+
+msgid ""
+"This tests whether PHP can write the rewrite rules for this folder. This is "
+"not strictly necessary, but will help streamline the installation process."
+msgstr ""
+
 #, php-format
 msgid ""
 "This step takes the basic config values and generates the config file. If "
@@ -2021,6 +2031,12 @@ msgstr ""
 msgid "Live Stream Edit"
 msgstr ""
 
+msgid "Stopped"
+msgstr ""
+
+msgid "Paused"
+msgstr ""
+
 msgid "Song Lyrics"
 msgstr ""
 
@@ -2052,6 +2068,12 @@ msgid "Missing Artists"
 msgstr ""
 
 msgid "No missing artists found"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Filter by name"
 msgstr ""
 
 msgid "Donate"
@@ -2086,6 +2108,9 @@ msgstr ""
 
 #, php-format
 msgid "%s selected"
+msgstr ""
+
+msgid "Mood"
 msgstr ""
 
 msgid "Show less"
@@ -2302,9 +2327,6 @@ msgid "Confirm Subsonic Password"
 msgstr ""
 
 msgid "Update Account"
-msgstr ""
-
-msgid "Filter"
 msgstr ""
 
 msgid "Filter by name, description or key"
@@ -2839,6 +2861,30 @@ msgstr ""
 msgid "Upgrade"
 msgstr ""
 
+msgid "Location"
+msgstr ""
+
+msgid "Metadata"
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "Ratings"
+msgstr ""
+
+msgid "Scrobbling"
+msgstr ""
+
+msgid "URL Shortener"
+msgstr ""
+
+msgid "Sonic Analysis"
+msgstr ""
+
+msgid "Stream Limits"
+msgstr ""
+
 msgid "Album Disk"
 msgstr ""
 
@@ -3080,6 +3126,9 @@ msgid "Web Player"
 msgstr ""
 
 msgid "Could not connect to the broadcast. Resuming normal playback."
+msgstr ""
+
+msgid "by"
 msgstr ""
 
 msgid "Media is currently playing, are you sure you want to close?"
@@ -3499,6 +3548,12 @@ msgid ""
 "Offers democratic play, where listeners vote on what comes next, as a "
 "playback type. It governs the interface: the democratic API methods answer "
 "whether or not it is set."
+msgstr ""
+
+msgid ""
+"Shows the current song and a seek bar with the Localplay controls. It asks "
+"the Localplay server for its state every two seconds, so turn it off to stop "
+"that."
 msgstr ""
 
 msgid ""
@@ -4483,6 +4538,9 @@ msgstr ""
 msgid "Added to playlist"
 msgstr ""
 
+msgid "That MusicBrainz ID belongs to another artist"
+msgstr ""
+
 msgid "That name already exists"
 msgstr ""
 
@@ -4963,9 +5021,6 @@ msgid "Unable to create a local account"
 msgstr ""
 
 msgid "OpenID Connect is not configured correctly"
-msgstr ""
-
-msgid "Ratings"
 msgstr ""
 
 #, php-format
@@ -5532,6 +5587,17 @@ msgid "File count: %d"
 msgstr ""
 
 #, php-format
+msgid "MusicBrainz lookup failed, %d file was not updated"
+msgid_plural "MusicBrainz lookups failed, %d files were not updated"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid ""
+"MusicBrainz is not available, stopping verify. Run it again to continue, or "
+"remove MusicBrainz from metadata_order to verify without it"
+msgstr ""
+
+#, php-format
 msgid "Create directory \"%s\""
 msgstr ""
 
@@ -6040,6 +6106,9 @@ msgid "Update the database to the latest version"
 msgstr ""
 
 msgid "Display database update information"
+msgstr ""
+
+msgid "Exit codes: 0 up to date, 1 error, 2 updates pending (use -e|--execute)"
 msgstr ""
 
 #. HINT: config version string (e.g. 62)
@@ -6732,9 +6801,6 @@ msgstr ""
 msgid "# Played or Skipped by Me"
 msgstr ""
 
-msgid "Mood"
-msgstr ""
-
 msgid "Song Genre"
 msgstr ""
 
@@ -6898,12 +6964,6 @@ msgstr ""
 msgid "Port"
 msgstr ""
 
-msgid "Stopped"
-msgstr ""
-
-msgid "Paused"
-msgstr ""
-
 msgid "Controls an instance of MPD"
 msgstr ""
 
@@ -6948,9 +7008,6 @@ msgid "You just received a new shout from %1$s on your content %2$s"
 msgstr ""
 
 msgid "New shout on your content"
-msgstr ""
-
-msgid "by"
 msgstr ""
 
 #, php-format
@@ -8924,7 +8981,7 @@ msgid "Google Maps API key"
 msgstr ""
 
 #: Ampache preference description
-msgid "Google Analytics Tracking ID"
+msgid "Google Analytics 4 Measurement ID (G-XXXXXXXXXX)"
 msgstr ""
 
 #: Ampache preference description
@@ -9544,6 +9601,10 @@ msgid "Auto-pause between tabs"
 msgstr ""
 
 #: Ampache preference description
+msgid "Show the Localplay player"
+msgstr ""
+
+#: Ampache preference description
 msgid "Save the play queue so it can be resumed later"
 msgstr ""
 
@@ -9601,10 +9662,6 @@ msgstr ""
 
 #: Ampache preference subcategory
 msgid "Library"
-msgstr ""
-
-#: Ampache preference subcategory
-msgid "Metadata"
 msgstr ""
 
 #: Ampache preference subcategory
