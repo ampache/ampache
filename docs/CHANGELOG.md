@@ -48,6 +48,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The test page and the update scripts warn when an installed `.htaccess` is older than its `.dist`
 * The song playing in the web player is highlighted in song lists, playlists and collections (#2697)
 * The web player can add the playing song to a playlist (#1002)
+* The Localplay controls and playlist page show the current song, with a seek bar for MPD
 * Browse
   * Recent, Popular, Newest, Highest and Userflag stats pages are sortable browses for every type
   * `played`, `played_by`, `played_days`, `played_gt`, `played_lt` and `unplayed` filters for types that record plays

@@ -445,19 +445,6 @@ class AmpacheMpd extends localplay_controller
     }
 
     /**
-     * seek
-     * Seek within the current song, position in seconds
-     */
-    public function seek(float $pos): bool
-    {
-        if (!$this->_mpd instanceof mpd) {
-            return false;
-        }
-
-        return $this->_mpd->SeekTo(max(0, $pos)) !== null;
-    }
-
-    /**
      * pause
      * This tells MPD to pause the current song
      */
@@ -522,6 +509,19 @@ class AmpacheMpd extends localplay_controller
         }
 
         return $this->_mpd->SetRepeat($state) !== false;
+    }
+
+    /**
+     * seek
+     * Seek within the current song, position in seconds
+     */
+    public function seek(float $pos): bool
+    {
+        if (!$this->_mpd instanceof mpd) {
+            return false;
+        }
+
+        return $this->_mpd->SeekTo(max(0, $pos)) !== null;
     }
 
     /**

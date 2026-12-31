@@ -27,6 +27,7 @@ namespace Ampache\Module\Api\Ajax\Handler;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\Form\LocalplayStatusView;
+use Ampache\Gui\Playback\LocalplayNowPlayingView;
 use Ampache\Gui\Sidebar\SidebarViewFactoryInterface;
 use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
@@ -35,6 +36,7 @@ use Ampache\Module\Database\Query\BrowseFactoryInterface;
 use Ampache\Module\Playback\Localplay\LocalPlay;
 use Ampache\Module\System\Preference;
 use Ampache\Module\Util\RequestParserInterface;
+use Ampache\Module\Util\UiInterface;
 use Ampache\Repository\Model\User;
 
 final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
@@ -43,6 +45,7 @@ final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
         private RequestParserInterface $requestParser,
         private BrowseFactoryInterface $browseFactory,
         private SidebarViewFactoryInterface $sidebarViewFactory,
+        private UiInterface $ui,
     ) {}
 
     public function handle(User $user): void
@@ -64,9 +67,12 @@ final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
 
                 $localplay = new LocalPlay(AmpConfig::get('localplay_controller', ''));
                 $localplay->set_active_instance((int) ($_REQUEST['instance'] ?? 0));
-                Preference::update('play_type', $user->getId(), $type);
+                if (Preference::update('play_type', $user->getId(), $type)) {
+                    AmpConfig::set('play_type', $type, true);
+                }
 
-                // the play type just changed, so the sidebar is rebuilt to match
+                // the play type just changed, so the sidebar and rightbar are rebuilt to match
+                $results['rightbar']        = $this->ui->showRightbar();
                 $results['sidebar-content'] = $this->sidebarViewFactory
                     ->createSidebarView((string) ($_SESSION['state']['sidebar_tab'] ?? 'home'))
                     ->render();
@@ -152,30 +158,19 @@ final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
 
                 break;
             case 'now_playing':
-                // title and seekable progress bar for the rightbar localplay widget
                 if (!Access::check(AccessTypeEnum::LOCALPLAY, AccessLevelEnum::from((int) AmpConfig::get('localplay_level', AccessLevelEnum::ADMIN->value)))) {
                     return;
                 }
 
-                $localplay = new LocalPlay(AmpConfig::get('localplay_controller', ''));
-                $localplay->connect();
-                $np        = $localplay->status();
-                $state     = (string) ($np['state'] ?? 'stop');
-                $title     = (string) ($np['track_title'] ?? '');
-                $elapsed   = (float) ($np['elapsed'] ?? 0);
-                $duration  = (float) ($np['duration'] ?? 0);
-                $fmt       = static fn (float $s): string => sprintf('%d:%02d', intdiv((int) $s, 60), ((int) $s) % 60);
-                if ($state === 'stop' || $title === '') {
-                    $results['localplay-nowplaying'] = '<div class="lp-np-sub">' . ($state === 'play' || $state === 'pause' ? '' : 'Stopped') . '</div>';
+                // an empty widget is hidden, so a page left open stops showing it once localplay is switched off
+                $results['localplay-nowplaying'] = '';
+                if (AmpConfig::get('play_type') !== 'localplay') {
                     break;
                 }
 
-                $artist = trim((string) ($np['track_artist'] ?? ''));
-                $label  = ($artist !== '' ? $artist . ' - ' : '') . $title;
-                $html   = '<div class="lp-np-title">' . htmlspecialchars($label, ENT_QUOTES) . ($state === 'pause' ? ' (paused)' : '') . '</div>'
-                    . '<input type="range" class="lp-np-seek" min="0" max="' . (int) $duration . '" step="1" value="' . (int) $elapsed . '"' . ($duration > 0 ? '' : ' disabled') . '>'
-                    . '<div class="lp-np-time">' . $fmt($elapsed) . ' / ' . $fmt($duration) . '</div>';
-                $results['localplay-nowplaying'] = $html;
+                $localplay = new LocalPlay(AmpConfig::get('localplay_controller', ''));
+                $localplay->connect();
+                $results['localplay-nowplaying'] = new LocalplayNowPlayingView($localplay->status() ?? [])->render();
                 break;
             case 'seek':
                 if (!Access::check(AccessTypeEnum::LOCALPLAY, AccessLevelEnum::from((int) AmpConfig::get('localplay_level', AccessLevelEnum::ADMIN->value)))) {

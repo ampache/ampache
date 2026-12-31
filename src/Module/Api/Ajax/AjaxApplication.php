@@ -88,7 +88,7 @@ final readonly class AjaxApplication implements ApiApplicationInterface
         'collection' => ['delete_track', 'append_item'],
         'democratic' => ['delete', 'delete_vote', 'add_vote', 'send_playlist', 'clear_playlist'],
         'index' => ['add_wanted', 'remove_wanted', 'accept_wanted', 'ignore_wanted', 'restore_wanted', 'delete_play', 'ignore_update'],
-        'localplay' => ['set_instance', 'delete_instance', 'delete_track', 'command', 'repeat', 'random'],
+        'localplay' => ['set_instance', 'delete_instance', 'delete_track', 'command', 'repeat', 'random', 'seek'],
         'play_queue' => ['rename', 'delete', 'remove_item'],
         'player' => ['save_queue', 'broadcast', 'unbroadcast'],
         'playlist' => ['delete_track', 'append_item'],

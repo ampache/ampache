@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+// localplay_nowplaying_widget.phtml -- rendered by Ampache\Gui\Playback\LocalplayNowPlayingWidgetView
+
+/** @var Ampache\Gui\Playback\LocalplayNowPlayingWidgetView $this */
+?>
+<div class="lp-np"></div>
+<script>
+$(function () {
+    clearInterval(window.lpNpTimer);
+    window.lpSeeking = false;
+    function lpNpPoll() {
+        // nothing left to update once the rightbar or page holding the widget is redrawn
+        if (!$('.lp-np').length) {
+            clearInterval(window.lpNpTimer);
+            $(document).off('.lpseek');
+            return;
+        }
+        if (document.hidden || window.lpSeeking || typeof jsAjaxUrl === 'undefined') { return; }
+        $.ajax(jsAjaxUrl + '?page=localplay&action=now_playing', {
+            type: 'post', dataType: 'xml',
+            success: function (d) {
+                if (window.lpSeeking) { return; }
+                $(d).find('content').each(function () {
+                    if ($(this).attr('div') !== 'localplay-nowplaying') { return; }
+                    var html = $(this).text(), $new = $('<div>').html(html);
+                    $('.lp-np').each(function () {
+                        var $np = $(this);
+                        var $old = $np.find('.lp-np-seek'), $nw = $new.find('.lp-np-seek');
+                        if ($old.length && $nw.length) {
+                            // update in place so an element being grabbed is never replaced
+                            $np.find('.lp-np-title').text($new.find('.lp-np-title').text());
+                            $np.find('.lp-np-time').text($new.find('.lp-np-time').text());
+                            $old.attr('max', $nw.attr('max')).prop('value', $nw.attr('value'));
+                        } else {
+                            $np.html(html);
+                        }
+                    });
+                });
+            }
+        });
+    }
+    var sel = '.lp-np .lp-np-seek';
+    $(document).off('.lpseek')
+       .on('pointerdown.lpseek mousedown.lpseek touchstart.lpseek', sel, function () { window.lpSeeking = true; })
+       .on('input.lpseek', sel, function () {
+           window.lpSeeking = true;
+           var s = +this.value, t = $(this).closest('.lp-np').find('.lp-np-time');
+           t.text(Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + ' / ' + t.text().split(' / ')[1]);
+       })
+       .on('change.lpseek', sel, function () {
+           $.ajax(jsAjaxUrl + '?page=localplay&action=seek&pos=' + encodeURIComponent(this.value), {
+               type: 'post', complete: function () { window.lpSeeking = false; lpNpPoll(); }
+           });
+       })
+       .on('pointerup.lpseek mouseup.lpseek touchend.lpseek keyup.lpseek', function () {
+           setTimeout(function () { window.lpSeeking = false; }, 1500);
+       });
+    lpNpPoll();
+    window.lpNpTimer = setInterval(lpNpPoll, 2000);
+});
+</script>
