@@ -673,6 +673,30 @@ class Playlist extends playlist_object
     }
 
     /**
+     * Moves an entry to the place another one holds, shifting those between them.
+     */
+    public function move_track(int $track_id, int $target_track_id): void
+    {
+        $order = array_values(self::getPlaylistRepository()->getTrackIdsInOrder($this));
+        $from  = array_search($track_id, $order, true);
+        $to    = array_search($target_track_id, $order, true);
+        if ($from === false || $to === false || $from === $to) {
+            return;
+        }
+
+        array_splice($order, $from, 1);
+        array_splice($order, $to, 0, [$track_id]);
+
+        $tracks = [];
+        foreach ($order as $index => $id) {
+            $tracks[$id] = $index + 1;
+        }
+
+        self::getPlaylistRepository()->setTrackNumbers($tracks);
+        $this->_update_last();
+    }
+
+    /**
      * Regenerate track numbers to fill gaps.
      */
     public function regenerate_track_numbers(): void
