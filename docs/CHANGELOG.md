@@ -143,6 +143,10 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Fixed (8.6.0)
 
+* Upgrading from old releases
+  * Upgrades from 3.9.0 stopped with database errors partway through
+  * `admin:updateDatabase` refused older databases holding fewer than 100 preferences
+  * Catalogs with an unreachable path or a remote address took every file while upgrading from before 5.0.0
 * Jellyfin
   * Moving a playlist track removed the track it was moved onto
   * Clients get the original file, not an error, when transcoding is not set up

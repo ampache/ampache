@@ -25,7 +25,6 @@ declare(strict_types=1);
 namespace Ampache\Module\System\Update\Migration\V5;
 
 use Ampache\Config\AmpConfig;
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 use Generator;
@@ -62,21 +61,23 @@ final class Migration500004 extends AbstractMigration
             'song',
             'video',
         ];
-        $catalogs = Catalog::get_all_catalogs();
 
-        // Make sure your files have a catalog
-        foreach ($catalogs as $catalog_id) {
-            $catalog = Catalog::create_from_id($catalog_id);
-            if ($catalog !== null) {
-                $rootdir = realpath($catalog->get_path());
-                foreach ($tables as $type) {
-                    $sql = ($type === 'album')
-                        ? "UPDATE `album` LEFT JOIN `song` ON `song`.`album` = `album`.`id` SET `album`.`catalog` = ? WHERE `song`.`file` LIKE '$rootdir%' AND (`$type`.`catalog` IS NULL OR `$type`.`catalog` != ?);"
-                        : "UPDATE `$type` SET `catalog` = ? WHERE `$type`.`file` LIKE '$rootdir%' AND (`$type`.`catalog` IS NULL OR `$type`.`catalog` != ?);";
-                    Dba::write($sql, [$catalog->id, $catalog->id]);
-                }
+        // only a file without a catalog is assigned, by its stored path so an unreachable folder cannot claim the others
+        $db_results = Dba::read('SELECT `catalog_id`, `path` FROM `catalog_local`;');
+        while ($row = Dba::fetch_assoc($db_results)) {
+            $rootdir = rtrim((string) $row['path'], '/\\') . '/';
+            if ($rootdir === '/') {
+                continue;
+            }
+
+            foreach (['podcast_episode', 'song', 'video'] as $type) {
+                $this->updateDatabase("UPDATE `$type` SET `catalog` = ? WHERE COALESCE(`catalog`, 0) NOT IN (SELECT `id` FROM `catalog`) AND LEFT(`file`, CHAR_LENGTH(?)) = ?;", [$row['catalog_id'], $rootdir, $rootdir]);
             }
         }
+
+        // an album takes the catalog of its songs
+        $this->updateDatabase("UPDATE `album`, `song` SET `album`.`catalog` = `song`.`catalog` WHERE `song`.`album` = `album`.`id` AND COALESCE(`album`.`catalog`, 0) NOT IN (SELECT `id` FROM `catalog`);");
+
         // create the table
         $this->updateDatabase("CREATE TABLE IF NOT EXISTS `catalog_map` (`id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, `catalog_id` int(11) UNSIGNED NOT NULL, `object_id` int(11) UNSIGNED NOT NULL, `object_type` varchar(16) CHARACTER SET $charset COLLATE $collation DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `unique_catalog_map` (`object_id`, `object_type`, `catalog_id`)) ENGINE=$engine DEFAULT CHARSET=$charset COLLATE=$collation;");
 

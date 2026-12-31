@@ -24,7 +24,6 @@ declare(strict_types=1);
 
 namespace Ampache\Module\System\Update\Migration\V7;
 
-use Ampache\Module\System\Preference;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 
 /**
@@ -36,6 +35,6 @@ final class Migration751001 extends AbstractMigration
 
     public function migrate(): void
     {
-        Preference::translate_db();
+        // nothing to do here: the update runner translates the descriptions once every migration has run
     }
 }

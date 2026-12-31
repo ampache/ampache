@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Playback;
 
+use Ampache\Module\Database\Exception\QueryFailedException;
 use Ampache\Repository\Model\LibraryItemEnum;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserPlaylistRepositoryInterface;
@@ -41,7 +42,13 @@ final readonly class PlayQueueRestorer implements PlayQueueRestorerInterface
             return false;
         }
 
-        $client = $this->userPlaylistRepository->getLatestClient($user->getId(), true);
+        try {
+            $client = $this->userPlaylistRepository->getLatestClient($user->getId(), true);
+        } catch (QueryFailedException) {
+            // a database awaiting its update has no saved queues to restore, and must not stop the login
+            return false;
+        }
+
         if ($client === '') {
             return false;
         }

@@ -26,7 +26,6 @@ namespace Ampache\Module\System\Update\Migration\V6;
 
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
-use Ampache\Repository\Model\Playlist;
 
 final class Migration600052 extends AbstractMigration
 {
@@ -34,22 +33,22 @@ final class Migration600052 extends AbstractMigration
 
     public function migrate(): void
     {
-        // fix up duplicate playlist track numbers
-        $sql        = 'SELECT DISTINCT `playlist` FROM `playlist_data` GROUP BY `playlist`, `track` HAVING COUNT(`playlist`) > 1;';
-        $db_results = Dba::read($sql);
-        // get the base album you will migrate into
+        // the key is dropped first so a replay can renumber without colliding with it
+        Dba::write("ALTER TABLE `playlist_data` DROP KEY `playlist_track_UN`;", [], true);
+
+        // delete missing playlist data
+        $this->updateDatabase("DELETE FROM `playlist_data` WHERE NOT EXISTS (SELECT 1 FROM `playlist` WHERE `playlist`.`id` = `playlist_data`.`playlist`);");
+
+        // regenerate tracks for playlists holding a duplicate track number
+        $db_results = Dba::read('SELECT DISTINCT `playlist` FROM `playlist_data` GROUP BY `playlist`, `track` HAVING COUNT(`playlist`) > 1;');
         while ($row = Dba::fetch_assoc($db_results)) {
-            $playlist = new Playlist($row['playlist']);
-            if ($playlist->isNew()) {
-                // delete missing playlist data
-                $sql = 'DELETE FROM `playlist_data` WHERE `playlist` = ?;';
-                Dba::write($sql, [$row['playlist']]);
-            } else {
-                // regenerate tracks for existing playlists
-                $playlist->regenerate_track_numbers();
+            $track   = 0;
+            $entries = Dba::read('SELECT `id` FROM `playlist_data` WHERE `playlist` = ? ORDER BY `track`, `id`;', [$row['playlist']]);
+            while ($entry = Dba::fetch_assoc($entries)) {
+                $this->updateDatabase('UPDATE `playlist_data` SET `track` = ? WHERE `id` = ?;', [++$track, $entry['id']]);
             }
         }
-        Dba::write("ALTER TABLE `playlist_data` DROP KEY `playlist_track_UN`;", [], true);
+
         $sql = 'ALTER TABLE `playlist_data` ADD CONSTRAINT `playlist_track_UN` UNIQUE KEY (`playlist`,`track`);';
         $this->updateDatabase($sql);
     }
