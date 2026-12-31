@@ -151,6 +151,7 @@ class Preference extends database_object
         'simple_user_mode',
         'sociable',
         'statistical_graphs',
+        'subsonic_disable_ssl_verify',
         'tadb_overwrite_name',
         'track_user_ip',
         'transcode_player_customize',

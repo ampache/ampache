@@ -60,9 +60,10 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Genre, podcast, live stream and collection browses gain the played filters and sorts
   * `stats.php?action=play_history` lists every play of any media type, honoring play privacy
   * Song, video, podcast episode, artist, album and album disk "Played" counts link to the plays behind them
-* Config version 107
+* Config version 108
   * The `debug_level` levels are renamed in the comments; the values are unchanged
   * `cache_age` sets the days a cache file may go unplayed and unchanged before `run:cacheProcess -c` deletes it
+  * `subsonic_disable_ssl_verify` turns off certificate checking for Subsonic catalogs
 * The plugin, catalog type and localplay lists can be filtered by name and mark the enabled modules
 * Album and artist pages show their moods beside their genres
 * Google Analytics plugin records visits with Google Analytics 4: Google shut down Universal Analytics, so `UA-` ids already collected nothing; set a `G-` Measurement ID
@@ -93,6 +94,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * Missing artist results show the MusicBrainz note, such as "Swedish metal band", to tell same-name artists apart
 * Jellyfin
   * Sign-ins and requests follow the API access list
+* Songs from a Subsonic catalog are always streamed through Ampache, never redirected to the remote server
+* Subsonic catalogs verify the server certificate; set `subsonic_disable_ssl_verify` for a self-signed one
 * Playlist import only accepts `asx`, `m3u`, `m3u8`, `pls` and `xspf` files
 * Dependencies
   * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)

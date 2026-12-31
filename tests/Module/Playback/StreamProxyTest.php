@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Playback;
 
 use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\MockeryTestCase;
 use Ampache\Module\Util\UrlValidatorInterface;
 use Psr\Log\LoggerInterface;
@@ -78,6 +79,23 @@ class StreamProxyTest extends MockeryTestCase
         unset($_SERVER['HTTP_RANGE']);
 
         self::assertSame([], preg_grep('/^Range:/', $this->subject()->getRequestHeaders()));
+    }
+
+    public function testProxyWithCredentialsAllowsTheLanWhateverStreamProxySays(): void
+    {
+        $url       = 'http://192.168.1.2/rest/stream.view?u=name&p=secret&id=1';
+        $logger    = $this->mock(LoggerInterface::class);
+        $validator = $this->mock(UrlValidatorInterface::class);
+        $config    = $this->mock(ConfigContainerInterface::class);
+
+        $config->shouldNotReceive('getBool')->with(ConfigurationKeyEnum::STREAM_PROXY, true);
+        $config->shouldReceive('getBool')->with(ConfigurationKeyEnum::SUBSONIC_DISABLE_SSL_VERIFY)->once()->andReturnFalse();
+        $validator->shouldReceive('resolvePinnedTarget')->with($url, true)->once()->andReturnNull();
+        $logger->shouldReceive('warning')
+            ->withArgs(static fn(string $message): bool => !str_contains($message, 'secret') && !str_contains($message, 'u=name'))
+            ->once();
+
+        self::assertFalse(new StreamProxy($logger, $validator, $config)->proxy($url, true));
     }
 
     /** An iOS client over HTTP/2 got the whole file back for a range request (#4574) */
