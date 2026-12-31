@@ -474,8 +474,8 @@ class Dba
             ['table' => 'artist', 'action' => 'describe', 'count' => 1],
             ['table' => 'session', 'action' => 'describe', 'count' => 1],
             ['table' => 'song', 'action' => 'describe', 'count' => 1],
-            ['table' => 'preference', 'action' => 'count', 'count' => 100],
-            ['table' => 'user_preference', 'action' => 'count', 'count' => 100],
+            ['table' => 'preference', 'action' => 'count', 'count' => 1],
+            ['table' => 'user_preference', 'action' => 'count', 'count' => 1],
             ['table' => 'update_info', 'action' => 'count', 'count' => 1],
         ];
 

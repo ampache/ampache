@@ -28,10 +28,7 @@ use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
-use Ampache\Repository\Model\Album;
-use Ampache\Repository\Model\Artist;
-use Ampache\Repository\Model\Catalog;
-use Ampache\Repository\Model\Song;
+use Ampache\Repository\Model\Art;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -40,14 +37,12 @@ use Psr\Log\LoggerInterface;
 final class Migration600005 extends AbstractMigration
 {
     protected array $changelog = ['Migrate multi-disk albums to single album id\'s'];
-
-    protected bool $warning = true;
-
+    protected bool $warning    = true;
     private LoggerInterface $logger;
 
     public function __construct(
         LoggerInterface $logger,
-        DatabaseConnectionInterface $connection
+        DatabaseConnectionInterface $connection,
     ) {
         parent::__construct(
             $connection
@@ -68,9 +63,9 @@ final class Migration600005 extends AbstractMigration
         }
         // get all matching albums that will migrate into the base albums
         foreach ($album_list as $album_id) {
-            $album  = new Album((int)$album_id);
+            $album  = (object) Dba::fetch_assoc(Dba::read('SELECT * FROM `album` WHERE `id` = ?;', [$album_id]));
             $f_name = trim(trim($album->prefix ?? '') . ' ' . trim($album->name ?? ''));
-            $where  = " WHERE (`album`.`name` = ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) = ? ) ";
+            $where  = " WHERE (`album`.`name` = ? OR LTRIM(CONCAT(COALESCE(`album`.`prefix`, ''), ' ', `album`.`name`)) = ?) ";
             $params = [$f_name, $f_name];
             if ($album->mbid) {
                 $where .= 'AND `album`.`mbid` = ? ';
@@ -130,11 +125,7 @@ final class Migration600005 extends AbstractMigration
                 [LegacyLogger::CONTEXT_TYPE => self::class]
             );
 
-            $sql = "UPDATE `song` SET `album` = ? WHERE `album` = ?;";
-            $this->updateDatabase($sql, [$albums['new'], $albums['old']]);
-
-            // bulk migrate by album only (0 will let us migrate everything below)
-            Song::migrate_album($albums['new'], 0, $albums['old']);
+            $this->mergeAlbum((int) $albums['old'], (int) $albums['new']);
         }
         // check that the migration is finished
         $sql        = "SELECT MAX(`id`) AS `id` FROM `album` WHERE `id` IN (SELECT `album` FROM `song`) GROUP BY `album`.`prefix`, `album`.`name`, `album`.`album_artist`, `album`.`release_type`, `album`.`release_status`, `album`.`mbid`, `album`.`year`, `album`.`original_year`, `album`.`mbid_group` HAVING COUNT(`id`) > 1;";
@@ -147,15 +138,74 @@ final class Migration600005 extends AbstractMigration
 
             return;
         }
-        // clean up this mess
-        Catalog::clean_empty_albums();
-        Song::clear_cache();
-        Artist::clear_cache();
-        Album::clear_cache();
+        // drop the albums left without songs, along with their maps
+        foreach (['album_map' => '`album_id`', 'artist_map' => '`object_id`', 'catalog_map' => '`object_id`'] as $table => $column) {
+            $type = ($table === 'album_map') ? '' : "`$table`.`object_type` = 'album' AND ";
+            $this->updateDatabase("DELETE FROM `$table` WHERE $type NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `$table`.$column);");
+        }
+
+        $this->updateDatabase("DELETE FROM `album` WHERE NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `album`.`id`);");
 
         $this->logger->debug(
             'update_600005: SUCCESS',
             [LegacyLogger::CONTEXT_TYPE => self::class]
         );
+    }
+
+    /**
+     * Literal SQL for the schema as it stands here, later columns and tables must not be named
+     */
+    private function mergeAlbum(int $old, int $new): void
+    {
+        $move = [$new, $old];
+        $this->updateDatabase("UPDATE `song` SET `album` = ? WHERE `album` = ?;", $move);
+        $this->updateDatabase("UPDATE IGNORE `object_count` SET `object_id` = ? WHERE `object_type` = 'album' AND `object_id` = ?;", $move);
+        $this->updateDatabase("UPDATE `user_activity` SET `object_id` = ? WHERE `object_type` = 'album' AND `object_id` = ?;", $move);
+        $this->updateDatabase("UPDATE `share` SET `object_id` = ? WHERE `object_type` = 'album' AND `object_id` = ?;", $move);
+        $this->updateDatabase("UPDATE `user_shout` SET `object_id` = ? WHERE `object_type` = 'album' AND `object_id` = ?;", $move);
+
+        $this->updateDatabase("INSERT IGNORE INTO `tag_map` (`tag_id`, `object_id`, `object_type`, `user`) SELECT `old_map`.`tag_id`, ?, `old_map`.`object_type`, `old_map`.`user` FROM `tag_map` AS `old_map` WHERE `old_map`.`object_type` = 'album' AND `old_map`.`object_id` = ?;", $move);
+        $this->updateDatabase("INSERT INTO `user_flag` (`object_id`, `object_type`, `user`, `date`) SELECT ?, `old_flag`.`object_type`, `old_flag`.`user`, `old_flag`.`date` FROM `user_flag` AS `old_flag` WHERE `old_flag`.`object_type` = 'album' AND `old_flag`.`object_id` = ? ON DUPLICATE KEY UPDATE `date` = GREATEST(`user_flag`.`date`, VALUES(`date`));", $move);
+        $this->updateDatabase("INSERT INTO `rating` (`object_id`, `object_type`, `rating`, `user`) SELECT ?, `old_rating`.`object_type`, `old_rating`.`rating`, `old_rating`.`user` FROM `rating` AS `old_rating` WHERE `old_rating`.`object_type` = 'album' AND `old_rating`.`object_id` = ? ON DUPLICATE KEY UPDATE `rating` = GREATEST(`rating`.`rating`, VALUES(`rating`));", $move);
+        $this->updateDatabase("INSERT IGNORE INTO `catalog_map` (`object_id`, `object_type`, `catalog_id`) SELECT ?, `old_map`.`object_type`, `old_map`.`catalog_id` FROM `catalog_map` AS `old_map` WHERE `old_map`.`object_type` = 'album' AND `old_map`.`object_id` = ?;", $move);
+        $this->mergeArt($old, $new);
+
+        $this->updateDatabase("UPDATE IGNORE `album_disk` SET `album_id` = ? WHERE `album_id` = ?;", $move);
+        $this->updateDatabase("UPDATE IGNORE `album_map` SET `album_id` = ? WHERE `album_id` = ?;", $move);
+        $this->updateDatabase("UPDATE IGNORE `artist_map` SET `object_id` = ? WHERE `object_type` = 'album' AND `object_id` = ?;", $move);
+
+        // whatever could not move repeats a row the new album already holds
+        foreach (['tag_map', 'user_flag', 'rating', 'image', 'catalog_map', 'artist_map'] as $table) {
+            $this->updateDatabase("DELETE FROM `$table` WHERE `object_type` = 'album' AND `object_id` = ?;", [$old]);
+        }
+
+        $this->updateDatabase("DELETE FROM `album_disk` WHERE `album_id` = ?;", [$old]);
+        $this->updateDatabase("DELETE FROM `album_map` WHERE `album_id` = ?;", [$old]);
+    }
+
+    /**
+     * The new album keeps its own art and otherwise takes the old one's, whether it sits in the table or on disk
+     */
+    private function mergeArt(int $old, int $new): void
+    {
+        $sql = "SELECT `size`, `kind`, `mime` FROM `image` WHERE `object_type` = 'album' AND `object_id` = ?;";
+        if (Dba::fetch_assoc(Dba::read(rtrim($sql, ';') . " AND `size` = 'original';", [$new]))) {
+            return;
+        }
+
+        // without an original the new album's thumbnails are stale
+        $this->updateDatabase("DELETE FROM `image` WHERE `object_type` = 'album' AND `object_id` = ?;", [$new]);
+
+        $db_results = Dba::read($sql, [$old]);
+        while ($row = Dba::fetch_assoc($db_results)) {
+            $source = Art::get_dir_on_disk('album', $old, (string) $row['size'], (string) $row['kind']);
+            $file   = 'art-' . $row['size'] . '.' . Art::extension($row['mime']);
+            if ($source !== null && is_readable($source . $file)) {
+                $target = Art::get_dir_on_disk('album', $new, (string) $row['size'], (string) $row['kind'], true);
+                copy($source . $file, $target . $file);
+            }
+        }
+
+        $this->updateDatabase("INSERT INTO `image` (`image`, `width`, `height`, `mime`, `size`, `object_type`, `object_id`, `kind`) SELECT `image`, `width`, `height`, `mime`, `size`, 'album', ?, `kind` FROM `image` WHERE `object_type` = 'album' AND `object_id` = ?;", [$new, $old]);
     }
 }

@@ -25,8 +25,6 @@ declare(strict_types=1);
 namespace Ampache\Module\System\Update\Migration\V6;
 
 use Ampache\Module\System\Update\Migration\AbstractMigration;
-use Ampache\Repository\Model\Album;
-use Ampache\Repository\Model\Artist;
 
 /**
  * Fill album_disk table update count tables
@@ -43,8 +41,17 @@ final class Migration600007 extends AbstractMigration
         $this->updateDatabase("UPDATE `album_disk`, (SELECT COUNT(DISTINCT `id`) AS `song_count`, `album`, `disk` FROM `song` GROUP BY `album`, `disk`) AS `song` SET `album_disk`.`song_count` = `song`.`song_count` WHERE `album_disk`.`song_count` != `song`.`song_count` AND `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk`;");
         $this->updateDatabase("UPDATE `album_disk`, (SELECT SUM(`song`.`total_count`) AS `total_count`, `album_disk`.`id` AS `object_id` FROM `song` LEFT JOIN `album_disk` ON `album_disk`.`album_id` = `song`.`album` AND `album_disk`.`disk` = `song`.`disk` GROUP BY `album_disk`.`id`) AS `object_count` SET `album_disk`.`total_count` = `object_count`.`total_count` WHERE `album_disk`.`total_count` != `object_count`.`total_count` AND `album_disk`.`id` = `object_count`.`object_id`;");
 
-        // now that the data is in it can update counts
-        Album::update_table_counts();
-        Artist::update_table_counts();
+        // now that the data is in it can update counts, with literal SQL as later columns and tables must not be named
+        $this->updateDatabase("UPDATE `album`, (SELECT SUM(`time`) AS `time`, `album` FROM `song` GROUP BY `album`) AS `song` SET `album`.`time` = `song`.`time` WHERE `album`.`id` = `song`.`album`;");
+        $this->updateDatabase("UPDATE `album`, (SELECT MIN(`addition_time`) AS `addition_time`, `album` FROM `song` GROUP BY `album`) AS `song` SET `album`.`addition_time` = `song`.`addition_time` WHERE `album`.`id` = `song`.`album`;");
+        $this->updateDatabase("UPDATE `album` SET `total_count` = (SELECT COUNT(*) FROM `object_count` WHERE `object_count`.`object_type` = 'album' AND `object_count`.`count_type` = 'stream' AND `object_count`.`object_id` = `album`.`id`);");
+        $this->updateDatabase("UPDATE `album` SET `song_count` = (SELECT COUNT(*) FROM `song` INNER JOIN `catalog` ON `catalog`.`id` = `song`.`catalog` WHERE `catalog`.`enabled` = '1' AND `song`.`enabled` = 1 AND `song`.`album` = `album`.`id`);");
+        $this->updateDatabase("UPDATE `album` SET `artist_count` = (SELECT COUNT(DISTINCT `object_id`) FROM `album_map` WHERE `album_map`.`object_type` = 'album' AND `album_map`.`album_id` = `album`.`id`);");
+        $this->updateDatabase("UPDATE `album` SET `song_artist_count` = (SELECT COUNT(DISTINCT `object_id`) FROM `album_map` WHERE `album_map`.`object_type` = 'song' AND `album_map`.`album_id` = `album`.`id`);");
+        $this->updateDatabase("UPDATE `artist`, (SELECT SUM(`song`.`time`) AS `time`, `artist_map`.`artist_id` FROM `song` INNER JOIN `artist_map` ON `song`.`id` = `artist_map`.`object_id` AND `artist_map`.`object_type` = 'song' GROUP BY `artist_map`.`artist_id`) AS `song` SET `artist`.`time` = `song`.`time` WHERE `artist`.`id` = `song`.`artist_id`;");
+        $this->updateDatabase("UPDATE `artist` SET `total_count` = (SELECT COUNT(*) FROM `object_count` WHERE `object_count`.`object_type` = 'artist' AND `object_count`.`count_type` = 'stream' AND `object_count`.`object_id` = `artist`.`id`);");
+        $this->updateDatabase("UPDATE `artist` SET `album_count` = (SELECT COUNT(DISTINCT `album`.`id`) FROM `artist_map` INNER JOIN `album` ON `album`.`id` = `artist_map`.`object_id` INNER JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` WHERE `catalog`.`enabled` = '1' AND `artist_map`.`object_type` = 'album' AND `artist_map`.`artist_id` = `artist`.`id`);");
+        $this->updateDatabase("UPDATE `artist` SET `album_group_count` = (SELECT COUNT(DISTINCT `album_disk`.`id`) FROM `artist_map` INNER JOIN `album_disk` ON `album_disk`.`album_id` = `artist_map`.`object_id` INNER JOIN `album` ON `album`.`id` = `album_disk`.`album_id` INNER JOIN `catalog` ON `catalog`.`id` = `album`.`catalog` WHERE `catalog`.`enabled` = '1' AND `artist_map`.`object_type` = 'album' AND `artist_map`.`artist_id` = `artist`.`id`);");
+        $this->updateDatabase("UPDATE `artist` SET `song_count` = (SELECT COUNT(DISTINCT `song`.`id`) FROM `artist_map` INNER JOIN `song` ON `song`.`id` = `artist_map`.`object_id` INNER JOIN `catalog` ON `catalog`.`id` = `song`.`catalog` WHERE `catalog`.`enabled` = '1' AND `song`.`enabled` = 1 AND `artist_map`.`object_type` = 'song' AND `artist_map`.`artist_id` = `artist`.`id`);");
     }
 }

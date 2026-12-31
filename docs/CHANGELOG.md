@@ -7,6 +7,16 @@
 * Downloading through a share link needs the share and the server to allow downloads
 * Shares force alphanumeric secrets in the interface
 
+### Fixed (7.10.8)
+
+* Upgrading from old releases
+  * The web login failed on a database older than 6.0.0, leaving the web updater out of reach
+  * Catalogs with an unreachable path or a remote address took every file while upgrading from before 5.0.0
+  * Albums merged while upgrading from before 6.0.0 left songs without a disk
+  * Album, artist, playlist and bandwidth counts were not updated partway through an upgrade
+  * The upload catalog setting was reset while upgrading from before 7.0.0
+  * `bin/installer` refused older databases holding fewer than 100 preferences
+
 ## Ampache 7.10.7
 
 ### Changed (7.10.7)

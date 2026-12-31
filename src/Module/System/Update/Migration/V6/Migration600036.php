@@ -24,9 +24,7 @@ declare(strict_types=1);
 
 namespace Ampache\Module\System\Update\Migration\V6;
 
-use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
-use Ampache\Repository\Model\User;
 
 /**
  * Update user `play_size` and catalog `size` fields to megabytes (Stop large catalogs overflowing 32bit ints)
@@ -37,18 +35,12 @@ final class Migration600036 extends AbstractMigration
 
     public function migrate(): void
     {
-        $sql       = "SELECT `id` FROM `user`";
-        $db_users  = Dba::read($sql);
-        $user_list = [];
-        while ($results = Dba::fetch_assoc($db_users)) {
-            $user_list[] = (int)$results['id'];
+        $sizes = [];
+        foreach (['song', 'video', 'podcast_episode'] as $type) {
+            $sizes[] = "(SELECT FLOOR(IFNULL(SUM(`$type`.`size`), 0)/1024/1024) FROM `object_count` INNER JOIN `$type` ON `$type`.`id` = `object_count`.`object_id` WHERE `object_count`.`user` = `user`.`id` AND `object_count`.`object_type` = '$type' AND `object_count`.`count_type` = 'stream')";
         }
 
         // After the change recalculate their total Bandwidth Usage
-        foreach ($user_list as $user_id) {
-            $total = User::get_play_size($user_id);
-            $sql   = "REPLACE INTO `user_data` SET `user` = ?, `key` = ?, `value` = ?;";
-            $this->updateDatabase($sql, [$user_id, 'play_size', $total]);
-        }
+        $this->updateDatabase("REPLACE INTO `user_data` (`user`, `key`, `value`) SELECT `user`.`id`, 'play_size', " . implode(' + ', $sizes) . " FROM `user`;");
     }
 }

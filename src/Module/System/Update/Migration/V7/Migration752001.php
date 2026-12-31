@@ -25,7 +25,6 @@ declare(strict_types=1);
 namespace Ampache\Module\System\Update\Migration\V7;
 
 use Ampache\Module\System\Update\Migration\AbstractMigration;
-use Ampache\Repository\Model\Preference;
 
 /**
  * Delete `custom_blankmovie` preference. (Movies don't exist now)
@@ -36,6 +35,6 @@ final class Migration752001 extends AbstractMigration
 
     public function migrate(): void
     {
-        Preference::delete('custom_blankmovie');
+        $this->deletePreference('custom_blankmovie');
     }
 }

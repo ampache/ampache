@@ -163,6 +163,15 @@ class User extends database_object
             $db_results = Dba::read($sql, [$user_id]);
 
             $data = Dba::fetch_assoc($db_results);
+            if ($db_results === null) {
+                // a database awaiting its update lacks the newer columns, and an admin still has to log in to run it
+                $data = Dba::fetch_assoc(Dba::read('SELECT * FROM `user` WHERE `id` = ?;', [$user_id]));
+                if ($data !== []) {
+                    unset($data['password']);
+                    $data += ['rsstoken' => null, 'streamtoken' => null, 'catalog_filter_group' => 0];
+                    $data = array_intersect_key($data, get_class_vars(self::class));
+                }
+            }
         }
 
         if (empty($data)) {
