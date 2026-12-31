@@ -24,7 +24,6 @@ declare(strict_types=1);
 
 namespace Ampache\Module\System\Update\Migration\V4;
 
-use Ampache\Module\System\Preference;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 
 /**
@@ -68,15 +67,15 @@ final class Migration400000 extends AbstractMigration
             $this->updateDatabase($sql);
         }
 
-        Preference::delete('plex_backend');
-        Preference::delete('myplex_username');
-        Preference::delete('myplex_authtoken');
-        Preference::delete('myplex_published');
-        Preference::delete('plex_uniqid');
-        Preference::delete('plex_servername');
-        Preference::delete('plex_public_address');
-        Preference::delete('plex_public_port');
-        Preference::delete('plex_local_auth');
-        Preference::delete('plex_match_email');
+        $this->deletePreference('plex_backend');
+        $this->deletePreference('myplex_username');
+        $this->deletePreference('myplex_authtoken');
+        $this->deletePreference('myplex_published');
+        $this->deletePreference('plex_uniqid');
+        $this->deletePreference('plex_servername');
+        $this->deletePreference('plex_public_address');
+        $this->deletePreference('plex_public_port');
+        $this->deletePreference('plex_local_auth');
+        $this->deletePreference('plex_match_email');
     }
 }
