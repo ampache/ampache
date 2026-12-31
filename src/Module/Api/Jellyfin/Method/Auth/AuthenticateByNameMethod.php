@@ -25,11 +25,16 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Jellyfin\Method\Auth;
 
+use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Jellyfin\JellyfinRequestBody;
 use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\JellyfinSessionMinter;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
 use Ampache\Module\Authentication\AuthenticationManagerInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -41,6 +46,8 @@ use Psr\Http\Message\ServerRequestInterface;
 final class AuthenticateByNameMethod implements JellyfinMethodInterface
 {
     public function __construct(
+        private readonly ConfigContainerInterface $configContainer,
+        private readonly NetworkCheckerInterface $networkChecker,
         private readonly AuthenticationManagerInterface $authenticationManager,
         private readonly JellyfinSessionMinter $sessionMinter,
         private readonly UserRepositoryInterface $userRepository,
@@ -66,6 +73,13 @@ final class AuthenticateByNameMethod implements JellyfinMethodInterface
 
         $authenticatedUser = $this->userRepository->findByUsername($username);
         if ($authenticatedUser === null || $authenticatedUser->disabled) {
+            return JellyfinResponse::unauthorized();
+        }
+
+        if (
+            $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ACCESS_CONTROL)
+            && !$this->networkChecker->check(AccessTypeEnum::API, $authenticatedUser->getId(), AccessLevelEnum::GUEST)
+        ) {
             return JellyfinResponse::unauthorized();
         }
 

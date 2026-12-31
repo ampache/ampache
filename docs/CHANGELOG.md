@@ -91,6 +91,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * MySQL 5.7 or MariaDB 10.2 is the oldest database server that can create every table (#3349)
 * With `write_tags`, art a scan finds is no longer written into the song files
 * Missing artist results show the MusicBrainz note, such as "Swedish metal band", to tell same-name artists apart
+* Jellyfin sign-ins and requests follow the API access list
 * Playlist import only accepts `asx`, `m3u`, `m3u8`, `pls` and `xspf` files
 * Dependencies
   * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
