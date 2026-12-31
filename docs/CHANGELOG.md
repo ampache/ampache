@@ -150,6 +150,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Album, instant mix and similar lists leave out items you cannot see
   * Clients could not stay signed in under PHP-FPM or CGI: update `public/jellyfin/.htaccess` from its `.dist`
   * QuickConnect answered "Too many requests" when the client's device id never reached the server
+* `playlist_art_mosaic_fallback` had no effect in the web interface, only in Subsonic cover art (#4651)
 * A visitor who was not logged in could change the play type and preferences of every other visitor
 * A DAAP range request is answered as partial content, and a failed stream passes on its error status
 * Another user's Wrapped is only shown when they share their recent activity
