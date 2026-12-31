@@ -26,7 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Authentication\Authenticator;
 
 use Ampache\Module\Database\DatabaseConnectionInterface;
-use Ampache\Module\Database\Exception\QueryFailedException;
+use Ampache\Module\Database\Exception\DatabaseException;
 use Ampache\Module\System\Crypto\SymmetricEncrypterInterface;
 use Ampache\Module\System\Dba;
 use Ampache\Repository\Model\User;
@@ -94,7 +94,7 @@ final readonly class DatabaseAuthenticator implements AuthenticatorInterface
                     'SELECT `subsonic_secret` FROM `user` WHERE `username` = ?',
                     [$username]
                 );
-            } catch (QueryFailedException) {
+            } catch (DatabaseException) {
                 // the column arrives with a database update, so there is no secret to match before it
                 $row = null;
             }
