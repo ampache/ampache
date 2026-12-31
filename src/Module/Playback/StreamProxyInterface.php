@@ -39,9 +39,10 @@ interface StreamProxyInterface
      *
      * Set $hasCredentials for a catalog server url carrying its login: it is always proxied, may be on the LAN and must never be redirected to.
      *
+     * @param list<string> $authHeaders sent to the url's own server, never on to one it redirects to
      * @return bool false when the stream could not be started
      */
-    public function proxy(string $url, bool $hasCredentials = false): bool;
+    public function proxy(string $url, bool $hasCredentials = false, array $authHeaders = []): bool;
 
     /**
      * Streams a url this server built itself to the client; it is neither validated nor pinned.

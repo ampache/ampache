@@ -96,6 +96,8 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Sign-ins and requests follow the API access list
 * Songs from a Subsonic catalog are always streamed through Ampache, never redirected to the remote server
 * Subsonic catalogs verify the server certificate; set `subsonic_disable_ssl_verify` for a self-signed one
+* Subsonic catalogs sign in with a token, or an API key, and send the password only when both are refused
+* A Subsonic catalog takes an API key as its password, with the username left empty
 * Playlist import only accepts `asx`, `m3u`, `m3u8`, `pls` and `xspf` files
 * Dependencies
   * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)

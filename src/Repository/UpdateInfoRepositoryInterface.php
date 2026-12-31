@@ -63,6 +63,11 @@ interface UpdateInfoRepositoryInterface
     public function getValueByKey(UpdateInfoEnum $key): ?string;
 
     /**
+     * Deletes one stored value by its key
+     */
+    public function removeByKey(string $key): void;
+
+    /**
      * Drops the stored version of one plugin, which is what marks it uninstalled
      */
     public function removePluginVersion(string $pluginName): void;

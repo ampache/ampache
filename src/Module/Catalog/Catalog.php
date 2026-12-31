@@ -102,6 +102,7 @@ use Ampache\Repository\ShareRepositoryInterface;
 use Ampache\Repository\ShoutRepositoryInterface;
 use Ampache\Repository\SongRepositoryInterface;
 use Ampache\Repository\TagRepositoryInterface;
+use Ampache\Repository\UpdateInfoRepositoryInterface;
 use Ampache\Repository\UserRepositoryInterface;
 use Ampache\Repository\VideoRepositoryInterface;
 use Ampache\Repository\WantedRepositoryInterface;
@@ -398,8 +399,9 @@ abstract class Catalog extends database_object
 
     /**
      * cache_remote_file
+     * @param list<string> $headers
      */
-    public static function cache_remote_file(string $file_target, string $remote_url): bool
+    public static function cache_remote_file(string $file_target, string $remote_url, array $headers = []): bool
     {
         try {
             $filehandle = fopen($file_target, 'w');
@@ -424,6 +426,7 @@ abstract class Catalog extends database_object
                     CURLOPT_TIMEOUT => 0,
                     CURLOPT_PIPEWAIT => true,
                     CURLOPT_URL => $remote_url,
+                    CURLOPT_HTTPHEADER => $headers,
                 ]
             );
             curl_exec($curl);
@@ -754,6 +757,10 @@ abstract class Catalog extends database_object
 
         // Next Remove the Catalog Entry it's self
         $catalogRepository->deleteRow($catalog_id);
+
+        if ($catalog instanceof Catalog_subsonic) {
+            self::getUpdateInfoRepository()->removeByKey(Catalog_subsonic::AUTH_KEY . $catalog_id);
+        }
 
         // everything the catalog held went with it, so the stored totals follow
         $counter = self::getCatalogCounter();
@@ -3880,6 +3887,16 @@ abstract class Catalog extends database_object
         global $dic;
 
         return $dic->get(TagRepositoryInterface::class);
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
+    private static function getUpdateInfoRepository(): UpdateInfoRepositoryInterface
+    {
+        global $dic;
+
+        return $dic->get(UpdateInfoRepositoryInterface::class);
     }
 
     /**

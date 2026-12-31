@@ -166,7 +166,7 @@ stream_length = 7200
 ; can route through Web Audio. This holds a php process open for as long as playback lasts, which
 ; some hosting providers kill after a few minutes. Set to false to always redirect the client to
 ; the remote url directly instead if your host does this (streams over 2-3 minutes cut off).
-; Subsonic catalog tracks are always streamed through this server, their url holds its password.
+; Subsonic catalog tracks are always streamed through this server, their url holds its login.
 ; DEFAULT: true
 stream_proxy = "true"
 
