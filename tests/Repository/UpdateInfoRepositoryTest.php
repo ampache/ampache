@@ -118,6 +118,16 @@ class UpdateInfoRepositoryTest extends TestCase
         );
     }
 
+    public function testRemoveByKeyDeletesTheRow(): void
+    {
+        $connection = $this->createMock(DatabaseConnectionInterface::class);
+        $connection->expects($this->once())
+            ->method('query')
+            ->with('DELETE FROM `update_info` WHERE `key` = ?', ['subsonic_auth_1']);
+
+        new UpdateInfoRepository($connection)->removeByKey('subsonic_auth_1');
+    }
+
     public function testRemoveUnknownPluginVersionsIssuesNoStatementForAnEmptyList(): void
     {
         $this->connection->expects(static::never())->method('query');

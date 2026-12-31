@@ -37,6 +37,7 @@ use Ampache\Repository\Model\Podcast_Episode;
 use Ampache\Repository\Model\Song;
 use Ampache\Repository\Model\SongFieldEnum;
 use Ampache\Repository\Model\Video;
+use Ampache\Repository\UpdateInfoRepositoryInterface;
 use Exception;
 
 /**
@@ -44,6 +45,9 @@ use Exception;
  */
 class Catalog_subsonic extends Catalog
 {
+    /** @var string The `update_info` key, before the catalog id, of the login the server accepted */
+    public const string AUTH_KEY = 'subsonic_auth_';
+
     public string $password;
     public string $uri = '';
     public string $username;
@@ -102,7 +106,8 @@ class Catalog_subsonic extends Catalog
             return false;
         }
 
-        if (!strlen($username) || !strlen($password)) {
+        // the password may be an api key, which needs no user name
+        if (!strlen($password)) {
             AmpError::add('general', T_('No username or password was specified'));
 
             return false;
@@ -150,7 +155,7 @@ class Catalog_subsonic extends Catalog
 
     public function cache_catalog_file(string $file_target, string $media_file): bool
     {
-        return Catalog::cache_remote_file($file_target, $media_file);
+        return Catalog::cache_remote_file($file_target, $media_file, $this->getAuthHeaders());
     }
 
     /**
@@ -212,7 +217,7 @@ class Catalog_subsonic extends Catalog
                     $remote_url = $this->subsonic->parameterize($row['file'] . '&', $options);
                     if (
                         $remote_url
-                        && Catalog::cache_remote_file($file_target, $remote_url)
+                        && Catalog::cache_remote_file($file_target, $remote_url, $this->getAuthHeaders())
                     ) {
                         debug_event('subsonic.catalog', 'Saved: ' . $row['id'] . ' to: {' . $file_target . '}', 5);
                     } else {
@@ -338,6 +343,16 @@ class Catalog_subsonic extends Catalog
     }
 
     /**
+     * Drops the remembered login after a failed stream
+     */
+    public function forgetAuth(): void
+    {
+        $this->_createClient();
+
+        $this->subsonic->forget();
+    }
+
+    /**
      * get_create_help
      * This returns hints on catalog creation
      */
@@ -425,6 +440,18 @@ class Catalog_subsonic extends Catalog
     public function get_version(): string
     {
         return $this->version;
+    }
+
+    /**
+     * The headers a url from getRemoteStreamingUrl() has to be fetched with
+     *
+     * @return list<string>
+     */
+    public function getAuthHeaders(): array
+    {
+        $this->_createClient();
+
+        return $this->subsonic->getHeaders();
     }
 
     /**
@@ -587,7 +614,12 @@ class Catalog_subsonic extends Catalog
      */
     private function _createClient(): void
     {
-        $this->subsonic ??= new SubsonicClient($this->username, $this->password, $this->uri);
+        if (!$this->subsonic instanceof SubsonicClient) {
+            global $dic;
+
+            $this->subsonic = new SubsonicClient($this->username, $this->password, $this->uri);
+            $this->subsonic->remember($dic->get(UpdateInfoRepositoryInterface::class), self::AUTH_KEY . $this->getId());
+        }
     }
 
     /**
