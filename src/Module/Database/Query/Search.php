@@ -2443,7 +2443,7 @@ class Search extends playlist_object
      */
     private function _rule_to_js(array $rule, int $groupID): string
     {
-        return '<script>SearchRow.add("' . scrub_out($rule[0]) . '","' . scrub_out(T_($rule[1])) . '","' . scrub_out($rule[2]) . '", "' . scrub_out($rule[3] ?? '') . '", ' . $groupID . '); </script>';
+        return '<script>SearchRow.add("' . scrub_out($rule[0]) . '","' . scrub_out($rule[1]) . '","' . scrub_out($rule[2]) . '", "' . scrub_out($rule[3] ?? '') . '", ' . $groupID . '); </script>';
     }
 
     /**

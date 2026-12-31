@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-31 10:45+1000\n"
+"POT-Creation-Date: 2027-01-01 08:15+1000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4912,10 +4912,18 @@ msgstr ""
 msgid "Art information has been removed from the database"
 msgstr ""
 
-msgid "Art has been added"
+msgid ""
+"Art could not be located at this time. This may be due to write access "
+"error, or the file was not received correctly"
+msgstr ""
+
+msgid "Art file failed to insert, check the size does not exceed the limit."
 msgstr ""
 
 msgid "Art file failed to insert, check the dimensions are correct."
+msgstr ""
+
+msgid "Art has been added"
 msgstr ""
 
 msgid "The Artist has been deleted"
@@ -4934,14 +4942,6 @@ msgid "Missing mandatory parameter"
 msgstr ""
 
 msgid "Art file failed size check"
-msgstr ""
-
-msgid ""
-"Art could not be located at this time. This may be due to write access "
-"error, or the file was not received correctly"
-msgstr ""
-
-msgid "Art file failed to insert, check the size does not exceed the limit."
 msgstr ""
 
 #, php-format

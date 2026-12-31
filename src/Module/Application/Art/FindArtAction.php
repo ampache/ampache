@@ -101,6 +101,21 @@ final class FindArtAction extends AbstractArtAction
 
         $this->ui->showHeader();
 
+        // PHP drops a failed upload without a tmp_name, so unchecked the page would silently search instead
+        $upload_error = $_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE;
+        if ($upload_error !== UPLOAD_ERR_OK && $upload_error !== UPLOAD_ERR_NO_FILE) {
+            $text = T_('Art could not be located at this time. This may be due to write access error, or the file was not received correctly');
+            if ($upload_error === UPLOAD_ERR_INI_SIZE || $upload_error === UPLOAD_ERR_FORM_SIZE) {
+                $text = T_('Art file failed to insert, check the size does not exceed the limit.');
+            }
+
+            $this->ui->showContinue(T_('There Was a Problem'), $text, $item->get_link());
+            $this->ui->showQueryStats();
+            $this->ui->showFooter();
+
+            return null;
+        }
+
         // If we've got an upload ignore the rest and just insert it
         if (!empty($_FILES['file']['tmp_name'])) {
             $upload         = [];
@@ -110,20 +125,20 @@ final class FindArtAction extends AbstractArtAction
             if ($image_data !== '') {
                 // no mime passed: the uploaded filename is user supplied and says nothing reliable
                 // about the bytes, so let insert() read the real type out of the image itself
-                if ($art->insert($image_data)) {
-                    $this->ui->showContinue(
-                        T_('No Problem'),
-                        T_('Art has been added'),
-                        $item->get_link()
-                    );
-                } else {
-                    $this->ui->showContinue(
-                        T_('There Was a Problem'),
-                        T_('Art file failed to insert, check the dimensions are correct.'),
-                        $item->get_link()
-                    );
+                $insert = $art->insert($image_data);
+                $title  = T_('There Was a Problem');
+                $text   = T_('Art file failed to insert, check the dimensions are correct.');
+                // insert() refuses with a reason string, which is truthy: only true means the art was stored
+                if ($insert === true) {
+                    $title = T_('No Problem');
+                    $text  = T_('Art has been added');
                 }
 
+                if ($insert === 'max_upload_size') {
+                    $text = T_('Art file failed to insert, check the size does not exceed the limit.');
+                }
+
+                $this->ui->showContinue($title, $text, $item->get_link());
                 $this->ui->showQueryStats();
                 $this->ui->showFooter();
 
