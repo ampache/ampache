@@ -25,6 +25,11 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Jellyfin;
 
+use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\UserRepositoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -39,6 +44,8 @@ final class JellyfinRequestAuthenticator implements JellyfinRequestAuthenticator
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
         private readonly JellyfinSessionMinter $sessionMinter,
+        private readonly ConfigContainerInterface $configContainer,
+        private readonly NetworkCheckerInterface $networkChecker,
     ) {}
 
     public function authenticate(ServerRequestInterface $request): ?User
@@ -50,6 +57,13 @@ final class JellyfinRequestAuthenticator implements JellyfinRequestAuthenticator
 
         $user = $this->userRepository->findByApiSessionToken($token);
         if ($user === null || $user->disabled) {
+            return null;
+        }
+
+        if (
+            $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ACCESS_CONTROL)
+            && !$this->networkChecker->check(AccessTypeEnum::API, $user->getId(), AccessLevelEnum::GUEST)
+        ) {
             return null;
         }
 

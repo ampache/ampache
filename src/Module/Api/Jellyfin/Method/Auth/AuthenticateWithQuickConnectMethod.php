@@ -25,10 +25,15 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Api\Jellyfin\Method\Auth;
 
+use Ampache\Config\ConfigContainerInterface;
+use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Api\Jellyfin\JellyfinRequestBody;
 use Ampache\Module\Api\Jellyfin\JellyfinResponse;
 use Ampache\Module\Api\Jellyfin\JellyfinSessionMinter;
 use Ampache\Module\Api\Jellyfin\Method\JellyfinMethodInterface;
+use Ampache\Module\Authorization\AccessLevelEnum;
+use Ampache\Module\Authorization\AccessTypeEnum;
+use Ampache\Module\Authorization\Check\NetworkCheckerInterface;
 use Ampache\Module\QuickConnect\QuickConnectService;
 use Ampache\Repository\Model\User;
 use Psr\Http\Message\ServerRequestInterface;
@@ -40,6 +45,8 @@ use Psr\Http\Message\ServerRequestInterface;
 final class AuthenticateWithQuickConnectMethod implements JellyfinMethodInterface
 {
     public function __construct(
+        private readonly ConfigContainerInterface $configContainer,
+        private readonly NetworkCheckerInterface $networkChecker,
         private readonly JellyfinSessionMinter $sessionMinter,
         private readonly QuickConnectService $service,
     ) {}
@@ -63,6 +70,13 @@ final class AuthenticateWithQuickConnectMethod implements JellyfinMethodInterfac
         $result = $this->service->consume($secret);
         if (!$result['ok'] || $result['user'] === null) {
             return JellyfinResponse::json(['error' => 'Unknown, expired, or unauthorized secret'], 400);
+        }
+
+        if (
+            $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ACCESS_CONTROL)
+            && !$this->networkChecker->check(AccessTypeEnum::API, $result['user']->getId(), AccessLevelEnum::GUEST)
+        ) {
+            return JellyfinResponse::unauthorized();
         }
 
         $session = $this->sessionMinter->mint($result['user']);
