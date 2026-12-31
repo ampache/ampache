@@ -24,7 +24,6 @@ declare(strict_types=1);
 
 namespace Ampache\Module\System\Update\Migration\V6;
 
-use Ampache\Module\System\Preference;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 
 final class Migration600053 extends AbstractMigration
@@ -33,6 +32,6 @@ final class Migration600053 extends AbstractMigration
 
     public function migrate(): void
     {
-        Preference::delete('flattr_user_id');
+        $this->deletePreference('flattr_user_id');
     }
 }

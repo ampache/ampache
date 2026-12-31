@@ -24,7 +24,6 @@ declare(strict_types=1);
 
 namespace Ampache\Module\System\Update\Migration\V7;
 
-use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\AbstractMigration;
 
@@ -71,7 +70,13 @@ final class Migration794004 extends AbstractMigration
                 Dba::write("DELETE FROM `album_disk` WHERE `id` = ?;", [$album_disk_id]);
             }
             if ($results !== []) {
-                Catalog::clean_empty_albums();
+                // drop the albums left without songs, along with their maps
+                $this->updateDatabase('DELETE FROM `album_map` WHERE NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `album_map`.`album_id`);');
+                $this->updateDatabase("DELETE FROM `artist_map` WHERE `object_type` = 'album' AND NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `artist_map`.`object_id`);");
+                $this->updateDatabase("DELETE FROM `catalog_map` WHERE `object_type` = 'album' AND NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `catalog_map`.`object_id`);");
+                $this->updateDatabase('DELETE FROM `album` WHERE NOT EXISTS (SELECT 1 FROM `song` WHERE `song`.`album` = `album`.`id`);');
+                $this->updateDatabase("REPLACE INTO `update_info` (`key`, `value`) SELECT 'album', COUNT(*) FROM `album`;");
+                $this->updateDatabase("REPLACE INTO `update_info` (`key`, `value`) SELECT 'album_disk', COUNT(*) FROM `album_disk`;");
             }
         }
     }

@@ -27,7 +27,7 @@ namespace Ampache\Module\System\Update\Migration;
 use Ahc\Cli\IO\Interactor;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
-use Ampache\Module\System\Preference;
+use Ampache\Module\System\Dba;
 use ArrayIterator;
 use Traversable;
 
@@ -101,6 +101,48 @@ abstract class AbstractMigration implements MigrationInterface
     }
 
     /**
+     * Removes a preference and every value held for it
+     */
+    protected function deletePreference(string $name): void
+    {
+        $this->updateDatabase('DELETE `user_preference` FROM `user_preference` INNER JOIN `preference` ON `preference`.`id` = `user_preference`.`preference` WHERE `preference`.`name` = ?;', [$name]);
+        $this->updateDatabase('DELETE FROM `preference` WHERE `name` = ?;', [$name]);
+    }
+
+    /**
+     * Adds a preference for the server and, unless it is a system one, for every user; an existing one is left alone
+     */
+    protected function insertPreference(
+        string           $name,
+        string           $description,
+        float|int|string $default,
+        int              $level,
+        string           $type,
+        string           $category,
+        ?string          $subcategory = null,
+    ): void {
+        if (Dba::fetch_assoc(Dba::read('SELECT `id` FROM `preference` WHERE `name` = ?;', [$name]))) {
+            return;
+        }
+
+        // old schemas misspell the category columns and do not name the user rows
+        $columns = (Dba::has_column('preference', 'category')) ? '`category`, `subcategory`' : '`catagory`, `subcatagory`';
+        $this->updateDatabase(
+            "INSERT INTO `preference` (`name`, `description`, `value`, `level`, `type`, $columns) VALUES (?, ?, ?, ?, ?, ?, ?);",
+            [$name, $description, $default, $level, $type, $category, ($subcategory === null) ? null : strtolower($subcategory)]
+        );
+
+        $named = Dba::has_column('user_preference', 'name');
+        $into  = ($named) ? '`user`, `preference`, `value`, `name`' : '`user`, `preference`, `value`';
+        $from  = ($named) ? '`id`, `value`, `name`' : '`id`, `value`';
+        $this->updateDatabase("INSERT INTO `user_preference` ($into) SELECT -1, $from FROM `preference` WHERE `name` = ?;", [$name]);
+        if ($category !== 'system') {
+            $from = str_replace('`id`', '`preference`.`id`', $from);
+            $this->updateDatabase("INSERT INTO `user_preference` ($into) SELECT `user`.`id`, $from FROM `user`, `preference` WHERE `preference`.`name` = ?;", [$name]);
+        }
+    }
+
+    /**
      * Performs database migrations
      *
      * @param list<mixed> $params
@@ -116,7 +158,7 @@ abstract class AbstractMigration implements MigrationInterface
     }
 
     /**
-     * Add preferences and print update errors for preference inserts on failure
+     * Adds a preference afresh, replacing any row and user values of the same name
      */
     protected function updatePreferences(
         string           $name,
@@ -127,7 +169,8 @@ abstract class AbstractMigration implements MigrationInterface
         string           $category,
         ?string          $subcategory = null,
     ): void {
-        Preference::insert($name, $description, $default, $level, $type, $category, $subcategory, true);
+        $this->deletePreference($name);
+        $this->insertPreference($name, $description, $default, $level, $type, $category, $subcategory);
 
         $this->interactor?->info(
             /* HINT: Requested object string/id/type ("album", "myusername", "some song title", 1298376) */

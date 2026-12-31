@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Ampache\Module\Authentication\Authenticator;
 
 use Ampache\Module\Database\DatabaseConnectionInterface;
+use Ampache\Module\Database\Exception\QueryFailedException;
 use Ampache\Module\System\Crypto\SymmetricEncrypterInterface;
 use Ampache\Module\System\Dba;
 use Ampache\Repository\Model\User;
@@ -88,10 +89,16 @@ final readonly class DatabaseAuthenticator implements AuthenticatorInterface
 
             // Subsonic sends the credential as a plaintext `p=` password when the client does not do token auth, so the
             // dedicated Subsonic secret is accepted here too; the api key is not, because it must never work as a password.
-            $row = $this->databaseConnection->fetchRow(
-                'SELECT `subsonic_secret` FROM `user` WHERE `username` = ?',
-                [$username]
-            );
+            try {
+                $row = $this->databaseConnection->fetchRow(
+                    'SELECT `subsonic_secret` FROM `user` WHERE `username` = ?',
+                    [$username]
+                );
+            } catch (QueryFailedException) {
+                // the column arrives with a database update, so there is no secret to match before it
+                $row = null;
+            }
+
             if (!is_array($row)) {
                 $row = [];
             }
