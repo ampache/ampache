@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-14 09:14+1000\n"
+"POT-Creation-Date: 2026-12-31 10:45+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: lachlan <lachlan.00@gmail.com>, 2026\n"
 "Language-Team: Polish (Poland) (https://app.transifex.com/ampache/teams/40984/pl_PL/)\n"
@@ -1506,6 +1506,16 @@ msgstr ""
 "Ten test sprawdza, czy PHP może zapisywać do katalogu config. Nie jest to "
 "niezbędne, ale ułatwi proces instalacji."
 
+#. HINT: file path (e.g. play/.htaccess)
+#, php-format
+msgid "\"%s\" is writable"
+msgstr ""
+
+msgid ""
+"This tests whether PHP can write the rewrite rules for this folder. This is "
+"not strictly necessary, but will help streamline the installation process."
+msgstr ""
+
 #, php-format
 msgid ""
 "This step takes the basic config values and generates the config file. If "
@@ -2140,6 +2150,12 @@ msgstr "Edytuj etykietę"
 msgid "Live Stream Edit"
 msgstr "Edycja strumienia na żywo"
 
+msgid "Stopped"
+msgstr "Zatrzymane"
+
+msgid "Paused"
+msgstr "Wstrzymane"
+
 msgid "Song Lyrics"
 msgstr ""
 
@@ -2173,6 +2189,12 @@ msgstr "Brakujący artyści"
 msgid "No missing artists found"
 msgstr "Brak brakujących artystów"
 
+msgid "Filter"
+msgstr ""
+
+msgid "Filter by name"
+msgstr ""
+
 msgid "Donate"
 msgstr "Datek"
 
@@ -2205,6 +2227,9 @@ msgstr "Pobierz nową wersję"
 
 #, php-format
 msgid "%s selected"
+msgstr ""
+
+msgid "Mood"
 msgstr ""
 
 msgid "Show less"
@@ -2424,9 +2449,6 @@ msgstr ""
 
 msgid "Update Account"
 msgstr "Aktualizuj konto"
-
-msgid "Filter"
-msgstr ""
 
 msgid "Filter by name, description or key"
 msgstr ""
@@ -2946,6 +2968,12 @@ msgstr "Czas dodawania"
 msgid "Settings for Catalog: %s"
 msgstr "Ustawienia dla katalogu: %s"
 
+msgid "ping"
+msgstr ""
+
+msgid "handshake"
+msgstr ""
+
 msgid "Installed Version"
 msgstr "Zainstalowana wersja"
 
@@ -2954,6 +2982,30 @@ msgstr "Dezaktywuj"
 
 msgid "Upgrade"
 msgstr "Aktualizuj"
+
+msgid "Location"
+msgstr ""
+
+msgid "Metadata"
+msgstr "Metadane"
+
+msgid "Preview"
+msgstr ""
+
+msgid "Ratings"
+msgstr "Oceny"
+
+msgid "Scrobbling"
+msgstr ""
+
+msgid "URL Shortener"
+msgstr ""
+
+msgid "Sonic Analysis"
+msgstr ""
+
+msgid "Stream Limits"
+msgstr ""
 
 msgid "Album Disk"
 msgstr ""
@@ -3204,6 +3256,9 @@ msgstr "Odtwarzacz w przeglądarce"
 msgid "Could not connect to the broadcast. Resuming normal playback."
 msgstr ""
 
+msgid "by"
+msgstr "przez"
+
 msgid "Media is currently playing, are you sure you want to close?"
 msgstr "Trwa odtwarzanie. Czy na pewno chcesz zamknąć?"
 
@@ -3241,6 +3296,9 @@ msgstr "Wyświetl album"
 msgid "Collections"
 msgstr ""
 
+msgid "Collection Items"
+msgstr ""
+
 msgid "Collection Name"
 msgstr ""
 
@@ -3275,6 +3333,12 @@ msgstr "wg nazwy rosnąco"
 
 msgid "Name descending"
 msgstr "wg nazwy malejąco"
+
+msgid "Private Message"
+msgstr "Wiadomość prywatna"
+
+msgid "Private Message and E-mail"
+msgstr ""
 
 msgid "Send on Add"
 msgstr "Wyślij przy dodawaniu"
@@ -3318,20 +3382,14 @@ msgstr "4 gwiazdki"
 msgid "5 Stars"
 msgstr "5 gwiazdek"
 
-msgid "Private Message"
-msgstr "Wiadomość prywatna"
-
-msgid "Email"
-msgstr ""
-
-msgid "Private Message and E-Mail"
-msgstr ""
-
 msgid "Never"
 msgstr "Nigdy"
 
 msgid "Always"
 msgstr "Zawsze"
+
+msgid "Block API access"
+msgstr ""
 
 msgid "Off"
 msgstr "Wyłączone"
@@ -3624,6 +3682,12 @@ msgid ""
 msgstr ""
 
 msgid ""
+"Shows the current song and a seek bar with the Localplay controls. It asks "
+"the Localplay server for its state every two seconds, so turn it off to stop"
+" that."
+msgstr ""
+
+msgid ""
 "Offers Localplay, which drives a player running beside the server, as a "
 "playback type. Installing a Localplay plugin switches this on for every "
 "user."
@@ -3675,7 +3739,8 @@ msgstr ""
 msgid ""
 "Answer every API client with this version regardless of what it asked for. 0"
 " keeps the negotiated version, and a forced version is ignored unless that "
-"version is also enabled above."
+"version is also enabled above. Block API access refuses every API request "
+"from the account."
 msgstr ""
 
 msgid ""
@@ -4635,6 +4700,9 @@ msgstr ""
 msgid "Added to playlist"
 msgstr "Dodano do playlisty"
 
+msgid "That MusicBrainz ID belongs to another artist"
+msgstr ""
+
 msgid "That name already exists"
 msgstr ""
 
@@ -5122,9 +5190,6 @@ msgstr "Nie można utworzyć konta lokalnego"
 
 msgid "OpenID Connect is not configured correctly"
 msgstr ""
-
-msgid "Ratings"
-msgstr "Oceny"
 
 #, php-format
 msgid "%s - Now Playing"
@@ -5698,6 +5763,19 @@ msgid "File count: %d"
 msgstr ""
 
 #, php-format
+msgid "MusicBrainz lookup failed, %d file was not updated"
+msgid_plural "MusicBrainz lookups failed, %d files were not updated"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+msgid ""
+"MusicBrainz is not available, stopping verify. Run it again to continue, or "
+"remove MusicBrainz from metadata_order to verify without it"
+msgstr ""
+
+#, php-format
 msgid "Create directory \"%s\""
 msgstr "Utwórz folder \"%s\""
 
@@ -6229,6 +6307,10 @@ msgstr "Zaktualizuj bazę danych do najnowszej wersji"
 msgid "Display database update information"
 msgstr ""
 
+msgid ""
+"Exit codes: 0 up to date, 1 error, 2 updates pending (use -e|--execute)"
+msgstr ""
+
 #. HINT: config version string (e.g. 62)
 #, php-format
 msgid "Config version: %s"
@@ -6638,16 +6720,19 @@ msgstr ""
 msgid "Show what would be restored (dry-run)"
 msgstr ""
 
+msgid "Garbage collection is already running, try again later"
+msgstr ""
+
 msgid "The play history archive is empty, there is nothing to restore"
+msgstr ""
+
+#, php-format
+msgid "%d rows would be restored (dry-run)"
 msgstr ""
 
 #. HINT: %1 archived row count, %2 rebuilt album/artist/podcast row count
 #, php-format
 msgid "%d rows restored, %d album/artist/podcast rows rebuilt"
-msgstr ""
-
-#, php-format
-msgid "%d rows would be restored (dry-run)"
 msgstr ""
 
 msgid ""
@@ -6779,9 +6864,6 @@ msgid "Scan the favorite artists of every user"
 msgstr ""
 
 msgid "Scan the favorite artists of one user"
-msgstr ""
-
-msgid "Collection Items"
 msgstr ""
 
 msgid "Playlist Folders"
@@ -6920,9 +7002,6 @@ msgstr ""
 
 #. HINT: Number of times object has been played OR skipped
 msgid "# Played or Skipped by Me"
-msgstr ""
-
-msgid "Mood"
 msgstr ""
 
 msgid "Song Genre"
@@ -7088,12 +7167,6 @@ msgstr "Nazwa Hosta"
 msgid "Port"
 msgstr "Port"
 
-msgid "Stopped"
-msgstr "Zatrzymane"
-
-msgid "Paused"
-msgstr "Wstrzymane"
-
 msgid "Controls an instance of MPD"
 msgstr ""
 
@@ -7139,9 +7212,6 @@ msgstr ""
 
 msgid "New shout on your content"
 msgstr "Nowy komentarz do Twojej treści"
-
-msgid "by"
-msgstr "przez"
 
 #, php-format
 msgid "Queuing %d accepted album that was never searched for"
@@ -7365,6 +7435,10 @@ msgstr ""
 msgid "Unable to open ampache.sql"
 msgstr ""
 
+#, php-format
+msgid "Unable to create the tables: %s"
+msgstr ""
+
 #. HINT: Database version number
 #, php-format
 msgid "Unable to update the database schema from version %s"
@@ -7423,6 +7497,16 @@ msgstr "Użytkownik z \"%1$s\" zażądał zresetowania hasła dla \"%2$s\"."
 #, php-format
 msgid "The password has been set to: %s"
 msgstr "Hasło zostało ustawione na: %s"
+
+msgid "Stream limit reached"
+msgstr ""
+
+#. HINT: name of the limit (hits, time or bandwidth), number of days
+#, php-format
+msgid ""
+"You have reached your streaming limit for %1$s in the last %2$d days. "
+"Streaming resumes once your usage falls back under the limit."
+msgstr ""
 
 #, php-format
 msgid "You received a new private message from %s."
@@ -7844,6 +7928,9 @@ msgid "Verdict"
 msgstr ""
 
 msgid "Control bandwidth per user"
+msgstr ""
+
+msgid "bandwidth"
 msgstr ""
 
 msgid "Control hits per user"
@@ -8591,14 +8678,6 @@ msgstr ""
 msgid "YOURLS"
 msgstr ""
 
-#: ./untranslated-strings.txt:154
-msgid "handshake"
-msgstr ""
-
-#: ./untranslated-strings.txt:155
-msgid "ping"
-msgstr ""
-
 #: ./untranslated-strings.txt:260
 msgid "Home Dashboard"
 msgstr ""
@@ -9121,8 +9200,8 @@ msgid "Google Maps API key"
 msgstr "Klucz API Map Google"
 
 #: Ampache preference description
-msgid "Google Analytics Tracking ID"
-msgstr "ID śledzenia Google Analytics"
+msgid "Google Analytics 4 Measurement ID (G-XXXXXXXXXX)"
+msgstr ""
 
 #: Ampache preference description
 msgid "Headphones API key"
@@ -9266,6 +9345,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Allow E-mail notifications"
+msgstr ""
+
+#: Ampache preference description
+msgid "Notification Method"
 msgstr ""
 
 #: Ampache preference description
@@ -9732,10 +9815,6 @@ msgid "VLC Active Instance"
 msgstr "Aktywna instancja VLC"
 
 #: Ampache preference description
-msgid "Wanted Notification Method"
-msgstr ""
-
-#: Ampache preference description
 msgid "Use WebDAV backend"
 msgstr ""
 
@@ -9745,6 +9824,10 @@ msgstr ""
 
 #: Ampache preference description
 msgid "Auto-pause between tabs"
+msgstr ""
+
+#: Ampache preference description
+msgid "Show the Localplay player"
 msgstr ""
 
 #: Ampache preference description
@@ -9807,10 +9890,6 @@ msgstr ""
 #: Ampache preference subcategory
 msgid "Library"
 msgstr ""
-
-#: Ampache preference subcategory
-msgid "Metadata"
-msgstr "Metadane"
 
 #: Ampache preference subcategory
 msgid "Mpd"

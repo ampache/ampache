@@ -2025,6 +2025,21 @@ class Art extends database_object
     }
 
     /**
+     * store_mosaic
+     * Save the fallback mosaic as the art of a list with no art row, false when nothing was saved
+     */
+    public function store_mosaic(): bool
+    {
+        if (self::getImageRepository()->getOriginalRow($this->object_type, $this->object_id, $this->kind) !== []) {
+            return false;
+        }
+
+        $mosaic = $this->_get_playlist_mosaic();
+
+        return $mosaic !== null && $this->insert($mosaic, 'image/png', false) === true;
+    }
+
+    /**
      * _check_for_duplicate
      * @param array<int, array{data: string, description: null|string, mime: null|string, picturetypeid: int}> $apics
      * @param array<string, array<int, array{data: string, description: null|string, mime: null|string, picturetypeid: int}>> $ndata

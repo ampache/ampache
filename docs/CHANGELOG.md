@@ -8,7 +8,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 
 ### Added (8.6.0)
 
-* Translations 2026-12-31
+* Translations 2027-01-01
 * Plugins
   * `slskd` plugin downloads accepted wanted albums through a slskd server, the only client supported
   * `slsk_url`, `slsk_api_key` and `slsk_prefer_flac` set the server and whether FLAC or MP3 is tried first
@@ -100,7 +100,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * A Subsonic catalog takes an API key as its password, with the username left empty
 * Playlist import only accepts `asx`, `m3u`, `m3u8`, `pls` and `xspf` files
 * Dependencies
-  * PHPMailer 7.4, which fixes 8 security advisories (6.12 before)
+  * PHPMailer 7.5.3, which fixes 9 security advisories (6.12 before)
   * getID3 1.9.29, which fixes security advisories in its ASF, FLV, PNG, SWF and QuickTime readers
 * Advanced search
   * The form sits beside its results, with its rules and groups as cards
@@ -150,6 +150,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * Album, instant mix and similar lists leave out items you cannot see
   * Clients could not stay signed in under PHP-FPM or CGI: update `public/jellyfin/.htaccess` from its `.dist`
   * QuickConnect answered "Too many requests" when the client's device id never reached the server
+* `playlist_art_mosaic_fallback` had no effect in the web interface, only in Subsonic cover art (#4651)
 * A visitor who was not logged in could change the play type and preferences of every other visitor
 * A DAAP range request is answered as partial content, and a failed stream passes on its error status
 * Another user's Wrapped is only shown when they share their recent activity

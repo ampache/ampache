@@ -184,6 +184,11 @@ abstract readonly class AbstractShowAction implements ApplicationActionInterface
             $art      = new Art($objectId, $type, $kind);
             $has_info = $art->has_db_info($size ?: 'original');
             $has_size = $size && preg_match('/^\d+x\d+$/', $size);
+            // a list with no art may be given a mosaic of its covers, saved first so it is served like any other art
+            if (!$has_info && $kind === 'default' && !$forceGenerated && $art->store_mosaic()) {
+                $has_info = $art->has_db_info($size ?: 'original');
+            }
+
             if (!$has_info) {
                 // show a fallback image
                 $rootimg = sprintf(

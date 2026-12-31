@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: https://www.transifex.com/projects/p/ampache/\n"
-"POT-Creation-Date: 2026-12-24 08:31+1000\n"
+"POT-Creation-Date: 2026-12-31 10:45+1000\n"
 "PO-Revision-Date: 2026-09-10 05:22+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (Sweden) (https://app.transifex.com/ampache/teams/40984/sv_SE/)\n"
@@ -1511,6 +1511,18 @@ msgstr ""
 "Här kontrolleras om PHP kan skriva till konfigurationsfilen. Det är inte "
 "nödvändigt, men det förenklar installationen."
 
+#. HINT: file path (e.g. play/.htaccess)
+#, php-format
+msgid "\"%s\" is writable"
+msgstr "”%s” är skrivbar"
+
+msgid ""
+"This tests whether PHP can write the rewrite rules for this folder. This is "
+"not strictly necessary, but will help streamline the installation process."
+msgstr ""
+"Det här testar om PHP kan skriva omskrivningsregler för den här mappen. Det "
+"är inte absolut nödvändigt, men underlättar installationen."
+
 #, php-format
 msgid ""
 "This step takes the basic config values and generates the config file. If "
@@ -2169,6 +2181,12 @@ msgstr "Redigera etikett"
 msgid "Live Stream Edit"
 msgstr "Redigera direktsändning"
 
+msgid "Stopped"
+msgstr "Stoppad"
+
+msgid "Paused"
+msgstr "Pausad"
+
 msgid "Song Lyrics"
 msgstr "Låttexter"
 
@@ -2201,6 +2219,12 @@ msgstr "Saknade artister"
 
 msgid "No missing artists found"
 msgstr "Inga saknade artister hittades"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "Filter by name"
+msgstr "Filtrera efter namn"
 
 msgid "Donate"
 msgstr "Donera"
@@ -2235,6 +2259,9 @@ msgstr "Ladda ned en kopia av den nya versionen"
 #, php-format
 msgid "%s selected"
 msgstr "Antal markerade: %s"
+
+msgid "Mood"
+msgstr "Stämning"
 
 msgid "Show less"
 msgstr "Visa mindre"
@@ -2456,9 +2483,6 @@ msgstr "Bekräfta Subsonic-lösenordet"
 
 msgid "Update Account"
 msgstr "Uppdatera konto"
-
-msgid "Filter"
-msgstr "Filter"
 
 msgid "Filter by name, description or key"
 msgstr "Filtrera efter namn, beskrivning eller nyckel"
@@ -3000,6 +3024,30 @@ msgstr "Inaktivera"
 msgid "Upgrade"
 msgstr "Uppgradera"
 
+msgid "Location"
+msgstr "Plats"
+
+msgid "Metadata"
+msgstr "Metadata"
+
+msgid "Preview"
+msgstr "Förhandsvisning"
+
+msgid "Ratings"
+msgstr "Betyg"
+
+msgid "Scrobbling"
+msgstr "Skrobbling"
+
+msgid "URL Shortener"
+msgstr "URL-förkortare"
+
+msgid "Sonic Analysis"
+msgstr "Ljudanalys"
+
+msgid "Stream Limits"
+msgstr "Strömningsgränser"
+
 msgid "Album Disk"
 msgstr "Skiva"
 
@@ -3243,6 +3291,9 @@ msgstr "Webbspelare"
 msgid "Could not connect to the broadcast. Resuming normal playback."
 msgstr ""
 "Det gick inte att ansluta till sändningen. Återgår till vanlig uppspelning."
+
+msgid "by"
+msgstr "av"
 
 msgid "Media is currently playing, are you sure you want to close?"
 msgstr "Medier spelas upp. Vill du verkligen stänga?"
@@ -3786,6 +3837,15 @@ msgstr ""
 "Erbjud demokratiskt uppspelningsläge, där lyssnarna röstar om vad som ska "
 "spelas härnäst. Inställningen styr gränssnittet; de demokratiska API-"
 "metoderna svarar oavsett om läget är aktiverat."
+
+msgid ""
+"Shows the current song and a seek bar with the Localplay controls. It asks "
+"the Localplay server for its state every two seconds, so turn it off to stop"
+" that."
+msgstr ""
+"Visar den aktuella låten och ett sökfält med Localplay-reglagen. Det frågar "
+"Localplay-servern om dess status varannan sekund. Stäng av det för att "
+"stoppa förfrågningarna."
 
 msgid ""
 "Offers Localplay, which drives a player running beside the server, as a "
@@ -5033,6 +5093,9 @@ msgstr ""
 msgid "Added to playlist"
 msgstr "Tillagd i spellistan"
 
+msgid "That MusicBrainz ID belongs to another artist"
+msgstr "Det MusicBrainz-ID:t tillhör en annan artist"
+
 msgid "That name already exists"
 msgstr "Namnet finns redan"
 
@@ -5529,9 +5592,6 @@ msgstr "Det går inte att skapa ett lokalt konto"
 
 msgid "OpenID Connect is not configured correctly"
 msgstr "OpenID Connect är felkonfigurerat"
-
-msgid "Ratings"
-msgstr "Betyg"
 
 #, php-format
 msgid "%s - Now Playing"
@@ -6112,6 +6172,20 @@ msgid "File count: %d"
 msgstr "Antal filer: %d"
 
 #, php-format
+msgid "MusicBrainz lookup failed, %d file was not updated"
+msgid_plural "MusicBrainz lookups failed, %d files were not updated"
+msgstr[0] "MusicBrainz-sökningen misslyckades, %d fil uppdaterades inte"
+msgstr[1] "MusicBrainz-sökningarna misslyckades, %d filer uppdaterades inte"
+
+msgid ""
+"MusicBrainz is not available, stopping verify. Run it again to continue, or "
+"remove MusicBrainz from metadata_order to verify without it"
+msgstr ""
+"MusicBrainz är inte tillgängligt. Verifieringen stoppas. Kör igen för att "
+"fortsätta, eller ta bort MusicBrainz från metadata_order för att verifiera "
+"utan det"
+
+#, php-format
 msgid "Create directory \"%s\""
 msgstr "Skapa katalogen ”%s”"
 
@@ -6644,6 +6718,12 @@ msgstr "Uppdatera databasen till den senaste versionen"
 
 msgid "Display database update information"
 msgstr "Visa information om databasuppdateringen"
+
+msgid ""
+"Exit codes: 0 up to date, 1 error, 2 updates pending (use -e|--execute)"
+msgstr ""
+"Avslutningskoder: 0 uppdaterad, 1 fel, 2 väntande uppdateringar (använd "
+"-e|--execute)"
 
 #. HINT: config version string (e.g. 62)
 #, php-format
@@ -7375,9 +7455,6 @@ msgstr "Antal överhoppningar av mig"
 msgid "# Played or Skipped by Me"
 msgstr "Antal uppspelningar eller överhoppningar av mig"
 
-msgid "Mood"
-msgstr "Stämning"
-
 msgid "Song Genre"
 msgstr "Låtens genre"
 
@@ -7541,12 +7618,6 @@ msgstr "Värdnamn"
 msgid "Port"
 msgstr "Port"
 
-msgid "Stopped"
-msgstr "Stoppad"
-
-msgid "Paused"
-msgstr "Pausad"
-
 msgid "Controls an instance of MPD"
 msgstr "Styr en MPD-instans"
 
@@ -7592,9 +7663,6 @@ msgstr "Du har fått ett nytt chattinlägg från %1$s om ditt innehåll %2$s"
 
 msgid "New shout on your content"
 msgstr "Nytt chattinlägg om ditt innehåll"
-
-msgid "by"
-msgstr "av"
 
 #, php-format
 msgid "Queuing %d accepted album that was never searched for"
@@ -9643,8 +9711,8 @@ msgid "Google Maps API key"
 msgstr "Google Maps API-nyckel"
 
 #: Ampache preference description
-msgid "Google Analytics Tracking ID"
-msgstr "Spårnings-ID för Google Analytics"
+msgid "Google Analytics 4 Measurement ID (G-XXXXXXXXXX)"
+msgstr "Google Analytics 4-mätnings-ID (G-XXXXXXXXXX)"
 
 #: Ampache preference description
 msgid "Headphones API key"
@@ -10287,6 +10355,10 @@ msgid "Auto-pause between tabs"
 msgstr "Pausa automatiskt vid flikbyte"
 
 #: Ampache preference description
+msgid "Show the Localplay player"
+msgstr "Visa Localplay-spelaren"
+
+#: Ampache preference description
 msgid "Save the play queue so it can be resumed later"
 msgstr "Spara uppspelningskön så att den kan återupptas senare"
 
@@ -10348,10 +10420,6 @@ msgstr "Last.fm"
 #: Ampache preference subcategory
 msgid "Library"
 msgstr "Mediabibliotek"
-
-#: Ampache preference subcategory
-msgid "Metadata"
-msgstr "Metadata"
 
 #: Ampache preference subcategory
 msgid "Mpd"
