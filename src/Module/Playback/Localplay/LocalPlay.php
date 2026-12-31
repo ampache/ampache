@@ -476,6 +476,18 @@ class LocalPlay
     }
 
     /**
+     * seek
+     */
+    public function seek(float $pos): bool
+    {
+        if (!$this->_player instanceof localplay_controller || !method_exists($this->_player, 'seek')) {
+            return false;
+        }
+
+        return $this->_player->seek($pos);
+    }
+
+    /**
      * set_active_instance
      * This sets the active instance of the Localplay controller
      */

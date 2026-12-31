@@ -33,6 +33,11 @@ use Override;
  */
 final class LocalplayControlView extends AbstractView
 {
+    public function getNowPlayingWidget(): string
+    {
+        return new LocalplayNowPlayingWidgetView()->render();
+    }
+
     /**
      * Each entry is a localplay command with the symbol, label and element id its button uses.
      *

@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+// localplay_nowplaying.phtml -- rendered by Ampache\Gui\Playback\LocalplayNowPlayingView
+
+/** @var Ampache\Gui\Playback\LocalplayNowPlayingView $this */
+?>
+<?php if ($this->isStopped()) { ?>
+<div class="lp-np-sub"><?php echo $this->e(T_('Stopped')); ?></div>
+<?php } elseif ($this->getLabel() !== '') { ?>
+<div class="lp-np-title"><?php echo $this->e($this->getLabel()); ?><?php if ($this->isPaused()) { ?> (<?php echo $this->e(T_('Paused')); ?>)<?php } ?></div>
+<?php if ($this->getDuration() > 0) { ?>
+<input type="range" class="lp-np-seek" min="0" max="<?php echo $this->e($this->getDuration()); ?>" step="1" value="<?php echo $this->e($this->getElapsed()); ?>">
+<div class="lp-np-time"><?php echo $this->e($this->formatTime($this->getElapsed()) . ' / ' . $this->formatTime($this->getDuration())); ?></div>
+<?php } ?>
+<?php } ?>
