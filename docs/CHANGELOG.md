@@ -144,7 +144,9 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 ### Fixed (8.6.0)
 
 * Upgrading from old releases
-  * Upgrades from 3.9.0 stopped with database errors partway through
+  * Upgrades from older releases stopped with database errors partway through
+  * The web login failed on a database older than 8.1.0, leaving the web updater out of reach
+  * The upload catalog setting was reset while upgrading from before 7.0.0
   * `admin:updateDatabase` refused older databases holding fewer than 100 preferences
   * Catalogs with an unreachable path or a remote address took every file while upgrading from before 5.0.0
 * Jellyfin

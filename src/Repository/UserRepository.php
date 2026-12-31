@@ -30,7 +30,6 @@ use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\Exception\DatabaseException;
-use Ampache\Module\Database\Exception\QueryFailedException;
 use Ampache\Module\System\LegacyLogger;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\Model\UserFieldEnum;
@@ -647,7 +646,7 @@ final readonly class UserRepository implements UserRepositoryInterface
                 'SELECT `id`, `username`, `fullname`, `email`, `website`, `apikey`, `access`, `disabled`, `last_seen`, `create_date`, `validation`, `state`, `city`, `fullname_public`, `rsstoken`, `streamtoken`, `subsonic_secret`, `catalog_filter_group` FROM `user` WHERE `id` = ?;',
                 [$userId]
             );
-        } catch (QueryFailedException) {
+        } catch (DatabaseException) {
             // a database awaiting its update lacks the newer columns, and an admin still has to log in to run it
             $row = $this->connection->fetchRow('SELECT * FROM `user` WHERE `id` = ?;', [$userId]);
             if (is_array($row)) {
