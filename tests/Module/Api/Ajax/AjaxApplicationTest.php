@@ -72,6 +72,7 @@ class AjaxApplicationTest extends MockeryTestCase
     #[\PHPUnit\Framework\Attributes\TestWith(['localplay', 'command'])]
     #[\PHPUnit\Framework\Attributes\TestWith(['localplay', 'repeat'])]
     #[\PHPUnit\Framework\Attributes\TestWith(['localplay', 'random'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['localplay', 'seek'])]
     #[\PHPUnit\Framework\Attributes\TestWith(['user', 'flip_follow'])]
     #[\PHPUnit\Framework\Attributes\TestWith(['album', 'flip_state'])]
     public function testEveryHandlerRefusesAStateChangeFromAnotherSite(string $page, string $action): void

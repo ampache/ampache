@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace Ampache\Gui\Form;
 
+use Ampache\Config\AmpConfig;
+use Ampache\Gui\Playback\LocalplayNowPlayingWidgetView;
 use Ampache\Gui\View\AbstractView;
 use Ampache\Module\Database\Query\Browse;
 use Ampache\Module\Database\Query\BrowseFactoryInterface;
@@ -68,6 +70,11 @@ final class LocalplayStatusView extends AbstractView
         return $this->localplay;
     }
 
+    public function getNowPlayingWidget(): string
+    {
+        return new LocalplayNowPlayingWidgetView()->render();
+    }
+
     /**
      * @return array<int, array{
      *     id: int,
@@ -82,6 +89,11 @@ final class LocalplayStatusView extends AbstractView
     public function getObjects(): array
     {
         return $this->objects;
+    }
+
+    public function showNowPlayingText(): bool
+    {
+        return AmpConfig::get('play_type') !== 'localplay' || !AmpConfig::get_bool('show_localplay_player', true);
     }
 
     #[Override]

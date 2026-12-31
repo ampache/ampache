@@ -34,3 +34,4 @@ use Ampache\Module\Api\Ajax;
     echo $this->raw(Ajax::button('?page=localplay&action=command&command=' . $button['command'], $button['symbol'], $button['label'], $button['id']));
 } ?>
 </div>
+<?php echo $this->raw($this->getNowPlayingWidget()); ?>
