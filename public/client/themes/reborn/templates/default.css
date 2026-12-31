@@ -1030,6 +1030,48 @@ span#sidebar-header-content::after {
     vertical-align: bottom;
 }
 
+.lp-np {
+    max-width: 260px;
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
+#content .lp-np {
+    max-width: 500px;
+    padding: 4px 0;
+}
+
+.lp-np:empty {
+    display: none;
+}
+
+.lp-np .lp-np-title,
+.lp-np .lp-np-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lp-np .lp-np-title {
+    font-weight: bold;
+}
+
+.lp-np .lp-np-sub,
+.lp-np .lp-np-time {
+    opacity: 0.75;
+}
+
+.lp-np .lp-np-seek {
+    width: 100%;
+    margin: 4px 0;
+    accent-color: #ff9d00;
+    cursor: pointer;
+}
+
+.lp-np .lp-np-time {
+    text-align: right;
+}
+
 /* --------------------------
    Content
    -------------------------- */
