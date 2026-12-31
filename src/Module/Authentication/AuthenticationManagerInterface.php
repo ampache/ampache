@@ -49,6 +49,9 @@ interface AuthenticationManagerInterface
     public function postAuth(string $method): ?array;
 
     /**
+     * Check a Subsonic token against the user's secret or api key, an empty array for a wrong token or missing input.
+     * Type `unsupported` with success false means the user is unknown or has nothing to check the token against.
+     *
      * @return array{
      *     success?: bool,
      *     type?: string,

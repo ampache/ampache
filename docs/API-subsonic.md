@@ -141,7 +141,7 @@ Then call the following URL (where localhost/ampache is the location of your Amp
 http://localhost/ampache/rest/ping.view?apiKey=API_KEY&v=1.2.0&c=DSub&f=json
 ```
 
-**NOTE** Do not send a user (u) parameter or auth will be rejected.
+**NOTE** Do not send `u`, `p`, `t` or `s` with the key, the server answers with error 43 (40 on the legacy Subsonic backend).
 
 The key can also be passed to Ampache using `SHA256(USER+KEY)` where `KEY` is `SHA256('APIKEY')`. Below is a PHP example
 

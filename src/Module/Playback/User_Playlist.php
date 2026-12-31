@@ -179,15 +179,6 @@ class User_Playlist extends database_object
     }
 
     /**
-     * set_current_object
-     * set the active object in the user_playlist.
-     */
-    public function set_current_object(string $object_type, int $object_id, int $position): void
-    {
-        $this->getUserPlaylistRepository()->setCurrentByObject($this->user, $this->client, $object_type, $object_id, $position);
-    }
-
-    /**
      * @deprecated inject dependency
      */
     private function getUserPlaylistRepository(): UserPlaylistRepositoryInterface
