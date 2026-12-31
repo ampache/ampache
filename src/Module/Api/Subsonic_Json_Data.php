@@ -987,16 +987,16 @@ class Subsonic_Json_Data
             $date->setTimezone(new DateTimeZone('UTC'));
             $changedBy = $playQueue->client ?? '';
 
-            $json = ($current !== [])
-                ? [
-                    'current' => Subsonic_Api::getSongSubId($current['object_id']),
-                    'position' => (string) ($current['current_time'] * 1000),
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                    'entry' => [],
-                ]
-                : [];
+            $json = [
+                'username' => $username,
+                'changed' => $date->format('c'),
+                'changedBy' => $changedBy,
+                'entry' => [],
+            ];
+            if ($current !== []) {
+                $json['current']  = Subsonic_Api::getSongSubId($current['object_id']);
+                $json['position'] = (string) ($current['current_time'] * 1000);
+            }
 
             foreach ($items as $row) {
                 $song = new Song((int) $row['object_id']);
@@ -1011,65 +1011,6 @@ class Subsonic_Json_Data
             }
 
             $response['subsonic-response']['playQueue'] = $json;
-        }
-
-        return $response;
-    }
-
-    /**
-     * addPlayQueueByIndex
-     *
-     * NowPlayingEntry.Subsonic
-     * @param array{'subsonic-response': array<string, mixed>} $response
-     * @return array{'subsonic-response': array<string, mixed>}
-     */
-    public function addPlayQueueByIndex(array $response, User_Playlist $playQueue, string $username): array
-    {
-        $items = $playQueue->get_items();
-        if (!empty($items)) {
-            $current   = $playQueue->get_current_object();
-            $play_time = date("Y-m-d H:i:s", $playQueue->get_time());
-            try {
-                $date = new DateTime($play_time);
-            } catch (Exception $error) {
-                debug_event(self::class, 'DateTime error: ' . $error->getMessage(), 3);
-
-                return $response;
-            }
-
-            $date->setTimezone(new DateTimeZone('UTC'));
-            $changedBy = $playQueue->client ?? '';
-
-            if ($current !== []) {
-                $json = [
-                    'currentIndex' => (int) $current['current_track'],
-                    'position' => (int) ($current['current_time'] > 0 ? $current['current_time'] * 1000 : 0),
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                    'entry' => [],
-                ];
-            } else {
-                $json = [
-                    'username' => $username,
-                    'changed' => $date->format('c'),
-                    'changedBy' => $changedBy,
-                ];
-            }
-
-            foreach ($items as $row) {
-                $song = new Song((int) $row['object_id']);
-                if ($song->isNew() || !$song->enabled) {
-                    continue;
-                }
-                $json['entry'][] = $this->_getChildSong($song);
-            }
-
-            if (empty($json['entry'])) {
-                unset($json['entry']);
-            }
-
-            $response['subsonic-response']['playQueueByIndex'] = $json;
         }
 
         return $response;
@@ -2276,7 +2217,7 @@ class Subsonic_Json_Data
             'parent' => $subParent,
             'title' => $album->get_fullname(),
             'album' => $album->get_fullname(),
-            'isDir' => false,
+            'isDir' => true,
             'isVideo' => false,
             'type' => 'music',
             'artistId' => $subParent,

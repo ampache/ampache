@@ -201,6 +201,13 @@ final class UpdateSingleCatalogFolder extends AbstractCatalogUpdater implements 
                     if ($media->id && $verificationMode == 1) {
                         // Verify Existing files
                         $info = Catalog::update_media_from_tags($media);
+                        if ($info['error'] ?? false) {
+                            $interactor->error(
+                                T_('Error') . ': ' . $file_path,
+                                true
+                            );
+                        }
+
                         if ($info['has_garbage'] ?? false) {
                             $changed++;
                         }
