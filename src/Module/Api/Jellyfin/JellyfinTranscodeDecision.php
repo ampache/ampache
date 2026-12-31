@@ -68,7 +68,8 @@ final class JellyfinTranscodeDecision
         }
 
         $target = Stream::get_transcode_format($song->type, ($requestedContainer !== '') ? $requestedContainer : null, 'jellyfin');
-        if (!$target) {
+        // no transcode_cmd or encode args for this pair, so the original file is served instead
+        if (!$target || Stream::get_transcode_settings_for_media($song->type, $target, 'jellyfin') === []) {
             return new self(false, null);
         }
 
