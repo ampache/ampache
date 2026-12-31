@@ -818,14 +818,14 @@ final readonly class PlayAction implements ApplicationActionInterface
                 $remoteStreamingUrl = $catalog->getRemoteStreamingUrl($media, $action);
                 if ($remoteStreamingUrl !== null) {
                     $this->logger->notice(
-                        'Started remote stream - ' . $remoteStreamingUrl,
+                        'Started remote stream - ' . $type . ' {' . $media->getId() . '}',
                         [
                             LegacyLogger::CONTEXT_TYPE => self::class,
                             'catalog_type' => $catalog->get_type()
                         ]
                     );
 
-                    // The browser follows this 302 to the source server, so the stats/now-playing block further down is never reached for remote catalogs.
+                    // The stream comes from the source server, so the stats/now-playing block further down is never reached for remote catalogs.
                     // Register the play here so now-playing, play history and scrobble plugins still fire for the local user and song.
                     if (!$is_download && $record_stats) {
                         Stream::insert_now_playing($media->getId(), $user_id, (int) $media->time, $session_id, $media->getMediaType()->value);
@@ -856,8 +856,19 @@ final readonly class PlayAction implements ApplicationActionInterface
                         }
                     }
 
-                    // proxied rather than redirected so the client sees a same-origin stream it can route through Web Audio
-                    if (!$this->streamProxy->proxy($remoteStreamingUrl)) {
+                    // a subsonic url carries the catalog's password, so it is never handed to the client
+                    if ($catalog instanceof Catalog_subsonic) {
+                        if ($is_download) {
+                            header('Content-Disposition: attachment; filename="' . str_replace(['"', "\r", "\n"], '', $media->getFileName()) . '"');
+                        }
+
+                        if (Core::get_server('REQUEST_METHOD') === 'HEAD') {
+                            header('Content-Type: ' . $media->mime);
+                        } elseif (!$this->streamProxy->proxy($remoteStreamingUrl, true)) {
+                            header('HTTP/1.1 502 Bad Gateway');
+                        }
+                    } elseif (!$this->streamProxy->proxy($remoteStreamingUrl)) {
+                        // proxied rather than redirected so the client sees a same-origin stream it can route through Web Audio
                         header('Location: ' . $remoteStreamingUrl);
                     }
 
