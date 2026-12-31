@@ -93,7 +93,7 @@ final class LocalplayStatusView extends AbstractView
 
     public function showNowPlayingText(): bool
     {
-        return AmpConfig::get('play_type') !== 'localplay';
+        return AmpConfig::get('play_type') !== 'localplay' || !AmpConfig::get_bool('show_localplay_player', true);
     }
 
     #[Override]

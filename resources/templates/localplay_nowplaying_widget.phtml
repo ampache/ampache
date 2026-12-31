@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 /** @var Ampache\Gui\Playback\LocalplayNowPlayingWidgetView $this */
 ?>
+<?php if ($this->isEnabled()) { ?>
 <div class="lp-np"></div>
 <script>
 $(function () {
@@ -83,3 +84,4 @@ $(function () {
     window.lpNpTimer = setInterval(lpNpPoll, 2000);
 });
 </script>
+<?php } ?>

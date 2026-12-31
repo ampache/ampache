@@ -169,7 +169,7 @@ final readonly class LocalPlayAjaxHandler implements AjaxHandlerInterface
 
                 // an empty widget is hidden, so a page left open stops showing it once localplay is switched off
                 $results['localplay-nowplaying'] = '';
-                if (AmpConfig::get('play_type') !== 'localplay') {
+                if (AmpConfig::get('play_type') !== 'localplay' || !AmpConfig::get_bool('show_localplay_player', true)) {
                     break;
                 }
 

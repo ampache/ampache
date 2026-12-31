@@ -25,12 +25,12 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
   * `plugin:<name>:<action>` commands from plugins, such as `plugin:slskd:process` and `plugin:slskd:search`
   * `run:updateCatalog -k` and `run:updateCatalogFolder -k` skip garbage collection; run `-t` once at the end
   * `admin:updateDatabase` reports a missing migration column or index, and `-e` restores it
-* Database 860011
+* Database 860012
   * New `rating_average`, `musicbrainz_cache`, `wanted_download` and `user_playlist_queue` tables
   * New `wanted`.`track_min`, `track_max`, `artist_name` and `release_type` columns
   * New `song`.`file_sort`, `user_playlist`.`name` and `random_type` columns, and `tmp_playlist_data`.`random_type`
   * `random` items allowed in `tmp_playlist_data`, and `random` and `democratic` in `user_playlist`.`object_type`
-  * New `notify_method` and `webplayer_save_queue` preferences
+  * New `notify_method`, `webplayer_save_queue` and `show_localplay_player` preferences
   * `smartlist` allowed in `collection`.`object_type` and `collection_map`.`object_type`
   * Drop `catalog_dropbox`.`getchunk`, which did nothing
   * New indexes on `rating`, `user_flag`, `object_count`, `tag_map` and `artist`.`mbid`, for stats and genre lookups
@@ -51,6 +51,7 @@ Run it from the cli (`bin/cli admin:updateDatabase -e`) instead of the web updat
 * The song playing in the web player is highlighted in song lists, playlists and collections (#2697)
 * The web player can add the playing song to a playlist (#1002)
 * The Localplay controls and playlist page show the current song, with a seek bar for MPD
+* `show_localplay_player` turns that player off and stops it polling
 * Browse
   * Recent, Popular, Newest, Highest and Userflag stats pages are sortable browses for every type
   * `played`, `played_by`, `played_days`, `played_gt`, `played_lt` and `unplayed` filters for types that record plays

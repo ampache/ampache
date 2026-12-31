@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Ampache\Gui\Playback;
 
+use Ampache\Config\AmpConfig;
 use Ampache\Gui\View\AbstractView;
 use Override;
 
@@ -33,6 +34,11 @@ use Override;
  */
 final class LocalplayNowPlayingWidgetView extends AbstractView
 {
+    public function isEnabled(): bool
+    {
+        return AmpConfig::get_bool('show_localplay_player', true);
+    }
+
     #[Override]
     protected function templateFile(): string
     {
