@@ -86,18 +86,6 @@ final class UserRowView extends AbstractView
         return ($this->user->last_seen) ? get_datetime($this->user->last_seen) : T_('Never');
     }
 
-    /**
-     * The online cell is a colored block, so its state is a class rather than any content.
-     */
-    public function getOnlineClass(): string
-    {
-        if ($this->user->is_logged_in() && $this->user->is_online()) {
-            return 'user_online';
-        }
-
-        return ($this->isDisabled()) ? 'user_disabled' : 'user_offline';
-    }
-
     public function getUsage(): string
     {
         return $this->user->get_f_usage();
@@ -121,6 +109,11 @@ final class UserRowView extends AbstractView
     public function isDisabled(): bool
     {
         return $this->user->disabled;
+    }
+
+    public function isOnline(): bool
+    {
+        return $this->user->is_online();
     }
 
     public function mayAdminister(): bool

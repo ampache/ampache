@@ -73,7 +73,6 @@ final class UserListRenderer extends AbstractBrowseListRenderer
         }
 
         $columns[] = ['class' => 'cel_action essential', 'label' => T_('Action'), 'sort' => null];
-        $columns[] = ['class' => 'cel_online', 'label' => T_('Online'), 'sort' => null];
 
         return $columns;
     }

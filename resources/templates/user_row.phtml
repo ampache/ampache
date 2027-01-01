@@ -37,8 +37,17 @@ $userId    = $this->getUserId(); ?>
         <?php echo $this->e($this->getUsername()); ?>
         <?php echo ($this->showFullname()) ? '(' . $this->e($this->getFullname()) . ')' : ''; ?>
     </a>
+    <?php if ($this->isDisabled()) { ?>
+    <span class="user_disabled"><?php echo $this->e(T_('Disabled')); ?></span>
+    <?php } ?>
 </td>
-<td class="cel_lastseen"><?php echo $this->e($this->getLastSeen()); ?></td>
+<td class="cel_lastseen">
+    <?php if ($this->isOnline()) { ?>
+    <span class="status-online" title="<?php echo $this->e($this->getLastSeen()); ?>"><?php echo $this->e(T_('Online')); ?></span>
+    <?php } else { ?>
+    <?php echo $this->e($this->getLastSeen()); ?>
+    <?php } ?>
+</td>
 <td class="cel_registrationdate"><?php echo $this->e($this->getCreateDate()); ?></td>
 <?php if ($this->showActivity()) { ?>
 <td class="cel_activity"><?php echo $this->e($this->getUsage()); ?></td>
@@ -80,4 +89,3 @@ $userId    = $this->getUserId(); ?>
     </a>
     <?php } ?>
 </td>
-<td class="cel_online <?php echo $this->e($this->getOnlineClass()); ?>">&nbsp;</td>
