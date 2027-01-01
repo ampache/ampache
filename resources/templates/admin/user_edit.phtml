@@ -129,7 +129,7 @@ echo $this->raw(AmpError::display('general')); ?>
         </tr>
         <?php } ?>
         <tr>
-            <td><?php echo T_('Avatar'); ?> (&lt; <?php echo $this->e(Ui::format_bytes($this->getMaxUploadSize())); ?>)</td>
+            <td><?php echo T_('Avatar'); ?><?php if ($this->getMaxUploadSize() > 0) { ?> (&lt; <?php echo $this->e(Ui::format_bytes($this->getMaxUploadSize())); ?>)<?php } ?></td>
             <td><input type="file" id="avatar" name="avatar" value="" /></td>
         </tr>
         <tr>
@@ -139,7 +139,7 @@ echo $this->raw(AmpError::display('general')); ?>
                 <?php if ($this->hasAvatar()) { ?>
                 <a href="<?php echo $this->e($adminPath); ?>/users.php?action=show_delete_avatar&user_id=<?php echo $userId; ?>"><?php echo $this->raw(Ui::get_material_symbol('close', T_('Delete'))); ?></a>
                 <?php } ?>
-                <input type="hidden" name="MAX_FILE_SIZE" value="<?php echo $this->e($this->getMaxUploadSize()); ?>" />
+                <?php if ($this->getMaxUploadSize() > 0) { ?><input type="hidden" name="MAX_FILE_SIZE" value="<?php echo $this->e($this->getMaxUploadSize()); ?>" /><?php } ?>
             </td>
         </tr>
         <tr>

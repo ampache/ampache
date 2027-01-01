@@ -30,6 +30,7 @@ use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Gui\Form\AddUserFormView;
 use Ampache\Module\Application\Exception\AccessDeniedException;
+use Ampache\Module\Art\Art;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\System\AmpError;
 use Ampache\Module\System\Core;
@@ -121,7 +122,7 @@ final class AddUserAction extends AbstractUserAction
                 $this->requestParser->getFromRequest('fullname'),
                 $this->requestParser->getFromRequest('email'),
                 $this->requestParser->getFromRequest('website'),
-                AmpConfig::get_int('max_upload_size'),
+                Art::getUploadLimit('user'),
                 (bool) AmpConfig::get('catalog_filter')
             )->render();
 
@@ -131,8 +132,8 @@ final class AddUserAction extends AbstractUserAction
             return null;
         }
 
-        $user = $this->modelFactory->createUser($user_id);
-        $user->upload_avatar();
+        $user         = $this->modelFactory->createUser($user_id);
+        $avatar_error = $user->upload_avatar();
 
         $useraccess = '';
         switch ($access->value) {
@@ -152,10 +153,16 @@ final class AddUserAction extends AbstractUserAction
                 $useraccess = T_('Admin');
         }
 
+        /* HINT: %1 Username, %2 Access (Guest, User, Admin) */
+        $text = sprintf(T_('%1$s has been created with an access level of %2$s'), $username, $useraccess);
+        // the account exists even when its avatar is refused, so the refusal is added to the confirmation
+        if ($avatar_error !== null) {
+            $text .= ' ' . $avatar_error;
+        }
+
         $this->ui->showConfirmation(
             T_('New User Added'),
-            /* HINT: %1 Username, %2 Access (Guest, User, Admin) */
-            sprintf(T_('%1$s has been created with an access level of %2$s'), $username, $useraccess),
+            $text,
             sprintf(
                 '%s/users.php',
                 $this->configContainer->getWebPath('/admin')

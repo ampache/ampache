@@ -145,9 +145,15 @@ final readonly class UpdateUserAction implements ApplicationActionInterface
                 $this->stats->clear($user->getId());
             }
 
-            $user->upload_avatar();
+            $avatar_error = $user->upload_avatar();
             $this->updateSubsonicSecret($user, $subsonicPassword);
-            display_notification(T_('User updated successfully'));
+            $notice = T_('User updated successfully');
+            // the rest of the account is saved either way, so the avatar refusal is added to the success
+            if ($avatar_error !== null) {
+                $notice .= ' ' . $avatar_error;
+            }
+
+            display_notification($notice);
         }
 
         $user = $gatekeeper->getUser();

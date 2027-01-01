@@ -29,6 +29,7 @@ use Ampache\Config\AmpConfig;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Gui\Form\AddUserFormView;
+use Ampache\Module\Art\Art;
 use Ampache\Module\Util\RequestParserInterface;
 use Ampache\Module\Util\UiInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -60,7 +61,7 @@ final class ShowAddUserAction extends AbstractUserAction
             $this->requestParser->getFromRequest('fullname'),
             $this->requestParser->getFromRequest('email'),
             $this->requestParser->getFromRequest('website'),
-            AmpConfig::get_int('max_upload_size'),
+            Art::getUploadLimit('user'),
             (bool) AmpConfig::get('catalog_filter')
         )->render();
         $this->ui->showQueryStats();

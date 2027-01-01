@@ -90,15 +90,16 @@ final class SelectArtAction extends AbstractArtAction
             $art_type = $object_type;
         }
 
-        $image      = Art::get_from_source($_SESSION['form']['images'][$image_id], $art_type);
-        $dimensions = Core::image_dimensions($image);
-        $mime       = $_SESSION['form']['images'][$image_id]['mime'];
-        if (!Art::check_dimensions($dimensions, $art_type)) {
+        $image  = Art::get_from_source($_SESSION['form']['images'][$image_id], $art_type);
+        $mime   = $_SESSION['form']['images'][$image_id]['mime'];
+        $art    = $this->modelFactory->createArt($item->getId(), $object_type);
+        $insert = $art->insert($image, $mime);
+        if ($insert !== true) {
             $this->ui->showHeader();
 
             $this->ui->showContinue(
                 T_('There Was a Problem'),
-                T_('Art file failed size check'),
+                Art::insertError($insert),
                 $burl
             );
 
@@ -107,9 +108,6 @@ final class SelectArtAction extends AbstractArtAction
 
             return null;
         }
-
-        $art = $this->modelFactory->createArt($item->getId(), $object_type);
-        $art->insert($image, $mime);
 
         return $this->responseFactory
             ->createResponse(302)

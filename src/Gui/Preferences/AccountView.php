@@ -27,6 +27,7 @@ namespace Ampache\Gui\Preferences;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\Art\Art;
 use Ampache\Module\Authorization\Access;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\Authorization\AccessTypeEnum;
@@ -84,7 +85,7 @@ final class AccountView extends AbstractView
 
     public function getMaxUploadSize(): int
     {
-        return AmpConfig::get_int('max_upload_size');
+        return Art::getUploadLimit('user');
     }
 
     public function getRssToken(): string

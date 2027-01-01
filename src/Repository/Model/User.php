@@ -1001,13 +1001,11 @@ class User extends database_object
         return true;
     }
 
-    public function update_avatar(string $data, string $mime = ''): bool
+    public function update_avatar(string $data, string $mime = ''): bool|string
     {
         debug_event(self::class, 'Updating avatar for ' . $this->id, 4);
 
-        $art = new Art($this->id, 'user');
-
-        return ($art->insert($data, $mime) === true);
+        return (new Art($this->id, 'user'))->insert($data, $mime);
     }
 
     /**
@@ -1129,26 +1127,36 @@ class User extends database_object
     }
 
     /**
-     * upload_avatar
+     * Stores the avatar sent with the form: null when it is stored or none was sent, otherwise the message to show
      */
-    public function upload_avatar(): bool
+    public function upload_avatar(): ?string
     {
-        $upload = [];
-        if (!empty($_FILES['avatar']['tmp_name']) && $_FILES['avatar']['size'] <= AmpConfig::get('max_upload_size')) {
-            $path_info      = pathinfo((string) $_FILES['avatar']['name']);
-            $upload['file'] = $_FILES['avatar']['tmp_name'];
-            $upload['mime'] = 'image/' . ($path_info['extension'] ?? '');
-            if (!in_array(strtolower($path_info['extension'] ?? ''), Art::VALID_TYPES)) {
-                return false;
-            }
-
-            $image_data = Art::get_from_source($upload, 'user');
-            if ($image_data !== '') {
-                return $this->update_avatar($image_data, $upload['mime']);
-            }
+        $error = $_FILES['avatar']['error'] ?? UPLOAD_ERR_NO_FILE;
+        if ($error === UPLOAD_ERR_NO_FILE) {
+            return null;
         }
 
-        return true; // only worry about failed uploads
+        $limit = Art::getUploadLimit('user');
+        if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE || ($limit > 0 && $_FILES['avatar']['size'] > $limit)) {
+            return Art::insertError('max_upload_size');
+        }
+
+        $extension  = strtolower(pathinfo((string) $_FILES['avatar']['name'], PATHINFO_EXTENSION));
+        $image_data = '';
+        if ($error === UPLOAD_ERR_OK && in_array($extension, Art::VALID_TYPES)) {
+            $image_data = Art::get_from_source(['file' => $_FILES['avatar']['tmp_name']], 'user');
+        }
+
+        if ($image_data === '') {
+            return Art::insertError(false);
+        }
+
+        $insert = $this->update_avatar($image_data, 'image/' . $extension);
+        if ($insert !== true) {
+            return Art::insertError($insert);
+        }
+
+        return null;
     }
 
     /**

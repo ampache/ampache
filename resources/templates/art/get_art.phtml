@@ -45,7 +45,7 @@ Ui::show_box_top($this->e($this->getTitle()), 'box box_get_albumart'); ?>
             <td><input type="url" id="cover" name="cover" value="" /></td>
         </tr>
         <tr>
-            <td><?php echo T_('Local Image'); ?> (&lt; <?php echo $this->e(Ui::format_bytes($this->getMaxUploadSize())); ?>)</td>
+            <td><?php echo T_('Local Image'); ?><?php if ($this->getMaxUploadSize() > 0) { ?> (&lt; <?php echo $this->e(Ui::format_bytes($this->getMaxUploadSize())); ?>)<?php } ?></td>
             <td><input type="file" id="file" name="file" value="" /></td>
         </tr>
         <?php if ($this->showSpotifyFilters()) { ?>
@@ -74,7 +74,7 @@ Ui::show_box_top($this->e($this->getTitle()), 'box box_get_albumart'); ?>
         <input type="hidden" id="action" name="action" value="find_art" />
         <input type="hidden" name="object_type" value="<?php echo $this->e($this->getObjectType()); ?>" />
         <input type="hidden" name="object_id" value="<?php echo $this->e($this->getObjectId()); ?>" />
-        <input type="hidden" name="MAX_FILE_SIZE" value="<?php echo $this->e($this->getMaxUploadSize()); ?>" />
+        <?php if ($this->getMaxUploadSize() > 0) { ?><input type="hidden" name="MAX_FILE_SIZE" value="<?php echo $this->e($this->getMaxUploadSize()); ?>" /><?php } ?>
         <input type="button" value="<?php echo $this->e(T_('Cancel')); ?>" onClick="NavigateTo('<?php echo $this->e($this->getReturnUrl()); ?>');" />
         <input type="submit" value="<?php echo $this->e(T_('Get Art')); ?>" onClick="$('#action').val('find_art');" />
     </div>

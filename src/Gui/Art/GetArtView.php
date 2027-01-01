@@ -27,6 +27,7 @@ namespace Ampache\Gui\Art;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\Art\Art;
 use Ampache\Module\Art\Collector\ArtCollector;
 use Ampache\Module\System\Core;
 use Ampache\Repository\Model\library_item;
@@ -88,7 +89,7 @@ final class GetArtView extends AbstractView
 
     public function getMaxUploadSize(): int
     {
-        return AmpConfig::get_int('max_upload_size');
+        return Art::getUploadLimit($this->objectType);
     }
 
     public function getObjectId(): int

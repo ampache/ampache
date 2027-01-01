@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace Ampache\Repository\Model;
 
 use Ampache\Config\AmpConfig;
+use Ampache\Module\Art\Art;
 use Ampache\Module\Authorization\AccessLevelEnum;
 use Ampache\Module\User\Authorization\UserKeyGeneratorInterface;
 use Ampache\Repository\ImageRepositoryInterface;
@@ -198,6 +199,37 @@ class UserTest extends TestCase
         $user->update_password('some-password');
     }
 
+    public function testUploadAvatarIsQuietWhenNoFileWasSent(): void
+    {
+        $_FILES = [];
+
+        self::assertNull((new User())->upload_avatar());
+    }
+
+    public function testUploadAvatarReportsAFileOverTheLimitWhenNothingScalesIt(): void
+    {
+        // without a max size nothing is scaled, so the file itself must fit and a refusal was silent before
+        AmpConfig::set('max_upload_size', 1000, true);
+        $_FILES = ['avatar' => ['name' => 'a.jpg', 'tmp_name' => '/tmp/none', 'size' => 5000, 'error' => UPLOAD_ERR_OK]];
+
+        self::assertSame(Art::insertError('max_upload_size'), (new User())->upload_avatar());
+    }
+
+    public function testUploadAvatarReportsAFilePhpDroppedForItsSize(): void
+    {
+        // PHP empties tmp_name when MAX_FILE_SIZE is exceeded, which read as "no avatar sent" before
+        $_FILES = ['avatar' => ['name' => 'a.jpg', 'tmp_name' => '', 'size' => 0, 'error' => UPLOAD_ERR_FORM_SIZE]];
+
+        self::assertSame(Art::insertError('max_upload_size'), (new User())->upload_avatar());
+    }
+
+    public function testUploadAvatarReportsAFileThatIsNotAnImage(): void
+    {
+        $_FILES = ['avatar' => ['name' => 'a.txt', 'tmp_name' => '/tmp/none', 'size' => 10, 'error' => UPLOAD_ERR_OK]];
+
+        self::assertSame(Art::insertError(false), (new User())->upload_avatar());
+    }
+
     protected function setUp(): void
     {
         $this->userRepository   = $this->createMock(UserRepositoryInterface::class);
@@ -222,5 +254,7 @@ class UserTest extends TestCase
     {
         AmpConfig::set('rotate_apikey_on_password_change', false, true);
         AmpConfig::set('user_name_filter', '', true);
+        AmpConfig::set('max_upload_size', null, true);
+        $_FILES = [];
     }
 }

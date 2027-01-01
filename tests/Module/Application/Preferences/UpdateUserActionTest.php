@@ -83,7 +83,7 @@ class UpdateUserActionTest extends MockeryTestCase
         $user = $this->createUser();
         $user->shouldReceive('update_fullname')->with('New Name')->once();
         $user->shouldNotReceive('update_fullname_public', 'update_access', 'update_catalog_filter_group', 'update_username');
-        $user->shouldReceive('upload_avatar')->withNoArgs()->once()->andReturnTrue();
+        $user->shouldReceive('upload_avatar')->withNoArgs()->once()->andReturnNull();
 
         $this->runWith($user, [
             'fullname' => 'New Name',

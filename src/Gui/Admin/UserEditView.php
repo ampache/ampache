@@ -27,6 +27,7 @@ namespace Ampache\Gui\Admin;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\Art\Art;
 use Ampache\Module\Catalog\Catalog;
 use Ampache\Repository\Model\User;
 use Override;
@@ -120,7 +121,7 @@ final class UserEditView extends AbstractView
 
     public function getMaxUploadSize(): int
     {
-        return AmpConfig::get_int('max_upload_size');
+        return Art::getUploadLimit('user');
     }
 
     /**
