@@ -88,22 +88,10 @@ final class UploadArtAction extends AbstractArtAction
                     T_('Art has been added'),
                     $burl
                 );
-            } elseif ($insert === 'check_dimensions') {
-                $this->ui->showContinue(
-                    T_('There Was a Problem'),
-                    T_('Art file failed to insert, check the dimensions are correct.'),
-                    $burl
-                );
-            } elseif ($insert === 'max_upload_size') {
-                $this->ui->showContinue(
-                    T_('There Was a Problem'),
-                    T_('Art file failed to insert, check the size does not exceed the limit.'),
-                    $burl
-                );
             } else {
                 $this->ui->showContinue(
                     T_('There Was a Problem'),
-                    sprintf(T_('Failed to update art for %s'), $item->getId()),
+                    Art::insertError($insert),
                     $burl
                 );
             }

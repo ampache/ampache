@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Ampache 8.6.1
+
+### Changed (8.6.1)
+
+* Art wider or taller than `art_max_width` or `art_max_height` is scaled down to fit instead of refused (#4653)
+  * `max_upload_size` then applies to the scaled image, and the art and avatar forms only cap the file they send
+    for a type with no max size, where nothing is scaled
+  * Art of more than 4096x4096 pixels is still refused, and a JPEG or WebP keeps its format, other types become PNG
+  * Choosing a found image checks the art type's own bounds, not the song bounds when `show_song_art` is on
+
+### Fixed (8.6.1)
+
+* A refused avatar said nothing: the account page reported success, adding a user ignored it, and a file over
+  `max_upload_size` was dropped as if none was sent. Each form now says why, with the messages the art forms use
+* Choosing a found image that failed its checks was silently ignored, it now says why
+
 ## Ampache 8.6.0
 
 **WARNING**: this update adds a column and indexes to `song`, which can take a while on a large library.

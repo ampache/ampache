@@ -122,28 +122,22 @@ final class FindArtAction extends AbstractArtAction
             $upload['file'] = $_FILES['file']['tmp_name'];
             $image_data     = Art::get_from_source($upload, $object_type);
 
-            if ($image_data !== '') {
-                // no mime passed: the uploaded filename is user supplied and says nothing reliable
-                // about the bytes, so let insert() read the real type out of the image itself
-                $insert = $art->insert($image_data);
-                $title  = T_('There Was a Problem');
-                $text   = T_('Art file failed to insert, check the dimensions are correct.');
-                // insert() refuses with a reason string, which is truthy: only true means the art was stored
-                if ($insert === true) {
-                    $title = T_('No Problem');
-                    $text  = T_('Art has been added');
-                }
+            // no mime passed: the filename is user supplied, so insert() reads the type out of the bytes, and an
+            // unreadable file reaches it empty and is refused there instead of silently falling back to a search
+            $insert = $art->insert($image_data);
+            $title  = T_('No Problem');
+            $text   = T_('Art has been added');
+            // insert() refuses with a reason string, which is truthy: only true means the art was stored
+            if ($insert !== true) {
+                $title = T_('There Was a Problem');
+                $text  = Art::insertError($insert);
+            }
 
-                if ($insert === 'max_upload_size') {
-                    $text = T_('Art file failed to insert, check the size does not exceed the limit.');
-                }
+            $this->ui->showContinue($title, $text, $item->get_link());
+            $this->ui->showQueryStats();
+            $this->ui->showFooter();
 
-                $this->ui->showContinue($title, $text, $item->get_link());
-                $this->ui->showQueryStats();
-                $this->ui->showFooter();
-
-                return null;
-            } // if image data
+            return null;
         } // if it's an upload
 
         // Attempt to find the art.

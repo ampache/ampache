@@ -193,25 +193,11 @@ final class UpdateUserAction extends AbstractUserAction
             Preference::set_preset($client->getUsername(), $preset);
         }
 
-        if (!$client->upload_avatar()) {
-            $mindimension = sprintf(
-                '%dx%d',
-                $this->configContainer->getInt(ConfigurationKeyEnum::ALBUM_ART_MIN_WIDTH),
-                $this->configContainer->getInt(ConfigurationKeyEnum::ALBUM_ART_MIN_HEIGHT)
-            );
-            $maxdimension = sprintf(
-                '%dx%d',
-                $this->configContainer->getInt(ConfigurationKeyEnum::ALBUM_ART_MAX_WIDTH),
-                $this->configContainer->getInt(ConfigurationKeyEnum::ALBUM_ART_MAX_HEIGHT)
-            );
+        $avatar_error = $client->upload_avatar();
+        if ($avatar_error !== null) {
             $this->ui->showConfirmation(
                 T_('There Was a Problem'),
-                /* HINT: %1 Minimum are dimensions (200x300), %2 Maximum Art dimensions (2000x3000) */
-                sprintf(
-                    T_('Please check your image is within the minimum %1$s and maximum %2$s dimensions'),
-                    $mindimension,
-                    $maxdimension
-                ),
+                $avatar_error,
                 sprintf(
                     '%s/users.php',
                     $this->configContainer->getWebPath('/admin')

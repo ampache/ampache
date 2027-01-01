@@ -98,9 +98,9 @@ use Ampache\Module\Util\Ui;
           </td>
         </tr>
         <tr>
-            <td><?php echo T_('Avatar'); ?> (&lt; <?php echo $this->e(Ui::format_bytes($this->getMaxUploadSize())); ?>)</td>
+            <td><?php echo T_('Avatar'); ?><?php if ($this->getMaxUploadSize() > 0) { ?> (&lt; <?php echo $this->e(Ui::format_bytes($this->getMaxUploadSize())); ?>)<?php } ?></td>
             <td><input type="file" id="avatar" name="avatar" value="" />
-                <input type="hidden" name="MAX_FILE_SIZE" value="<?php echo $this->e($this->getMaxUploadSize()); ?>" /></td>
+                <?php if ($this->getMaxUploadSize() > 0) { ?><input type="hidden" name="MAX_FILE_SIZE" value="<?php echo $this->e($this->getMaxUploadSize()); ?>" /><?php } ?></td>
         </tr>
     </table>
     <div class="formValidation">

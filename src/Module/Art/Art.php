@@ -94,6 +94,9 @@ class Art extends database_object
         'podcast_episode' => 'blankpodcast',
     ];
 
+    /** 4096x4096: art with more pixels is not scaled down, so it is refused as before */
+    private const int FIT_MAX_PIXELS = 16777216;
+
     public int $height         = 0;
     public ?int $id            = 0;
     public string $kind        = 'default';
@@ -222,8 +225,6 @@ class Art extends database_object
     }
 
     /**
-     * check_dimensions
-     * Reads `<type>_art_(min|max)_(width|height)` when set, falling back to `art_*`, then the legacy `album_art_*`.
      * @param array{width: int, height: int} $dimensions
      */
     public static function check_dimensions(array $dimensions, string $type = 'album'): bool
@@ -232,11 +233,10 @@ class Art extends database_object
         $height = $dimensions['height'];
 
         if ($width > 0 && $height > 0) {
-            // @todo drop the `album_art_*` fallback in Ampache9, once `art_*` has had a full release to replace it
-            $minw = AmpConfig::get($type . '_art_min_width') ?? AmpConfig::get('art_min_width') ?? AmpConfig::get('album_art_min_width', 0);
-            $maxw = AmpConfig::get($type . '_art_max_width') ?? AmpConfig::get('art_max_width') ?? AmpConfig::get('album_art_max_width', 0);
-            $minh = AmpConfig::get($type . '_art_min_height') ?? AmpConfig::get('art_min_height') ?? AmpConfig::get('album_art_min_height', 0);
-            $maxh = AmpConfig::get($type . '_art_max_height') ?? AmpConfig::get('art_max_height') ?? AmpConfig::get('album_art_max_height', 0);
+            $minw = self::_art_bound($type, 'min_width');
+            $maxw = self::_art_bound($type, 'max_width');
+            $minh = self::_art_bound($type, 'min_height');
+            $maxh = self::_art_bound($type, 'max_height');
 
             // minimum width is set and current width is too low
             if ($minw > 0 && $width < $minw) {
@@ -755,6 +755,19 @@ class Art extends database_object
     }
 
     /**
+     * The file size an upload form may enforce, 0 when art of this type is scaled down before its size is checked.
+     */
+    public static function getUploadLimit(string $type): int
+    {
+        $limit = AmpConfig::get_int('max_upload_size');
+        if (function_exists('imagecreatefromstring') && (self::_art_bound($type, 'max_width') > 0 || self::_art_bound($type, 'max_height') > 0)) {
+            $limit = 0;
+        }
+
+        return $limit;
+    }
+
+    /**
      * This check if an object has an associated image in db.
      */
     public static function has_db(int $object_id, string $object_type, ?string $kind = 'default', ?string $size = 'original'): bool
@@ -769,6 +782,23 @@ class Art extends database_object
         database_object::add_to_cache('art_has_db_' . $object_type, $object_id, [$nb_img]);
 
         return ($nb_img > 0);
+    }
+
+    /**
+     * The message to show for an insert() that did not return true
+     */
+    public static function insertError(bool|string $insert): string
+    {
+        $text = T_('Art could not be located at this time. This may be due to write access error, or the file was not received correctly');
+        if ($insert === 'check_dimensions') {
+            $text = T_('Art file failed to insert, check the dimensions are correct.');
+        }
+
+        if ($insert === 'max_upload_size') {
+            $text = T_('Art file failed to insert, check the size does not exceed the limit.');
+        }
+
+        return $text;
     }
 
     public static function is_valid_type(?string $type = null): bool
@@ -1082,6 +1112,15 @@ class Art extends database_object
         }
 
         return $url;
+    }
+
+    /**
+     * Reads `<type>_art_<bound>` when set, falling back to `art_<bound>`, then the legacy `album_art_<bound>`.
+     */
+    private static function _art_bound(string $type, string $bound): int
+    {
+        // @todo drop the `album_art_*` fallback in Ampache9, once `art_*` has had a full release to replace it
+        return (int) (AmpConfig::get($type . '_art_' . $bound) ?? AmpConfig::get('art_' . $bound) ?? AmpConfig::get('album_art_' . $bound, 0));
     }
 
     /**
@@ -1739,6 +1778,8 @@ class Art extends database_object
             return false;
         }
 
+        $source = $this->_fit_to_max($source);
+
         $test_size = $this->_test_size($source);
         if ($test_size !== true) {
             debug_event(self::class, 'Not inserting image for ' . $this->object_type . ' ' . $this->object_id . ', failed check: ' . $test_size, 1);
@@ -2064,6 +2105,69 @@ class Art extends database_object
         }
 
         return $idx;
+    }
+
+    /**
+     * Scales art above the max width or height down to fit, so a large cover is stored smaller instead of refused.
+     */
+    private function _fit_to_max(string $source): string
+    {
+        if (!function_exists('imagecreatefromstring')) {
+            return $source;
+        }
+
+        $info = @getimagesizefromstring($source);
+        if ($info === false || $info[0] < 1 || $info[1] < 1) {
+            return $source;
+        }
+
+        $width      = $info[0];
+        $height     = $info[1];
+        $maxw       = self::_art_bound($this->object_type, 'max_width');
+        $maxh       = self::_art_bound($this->object_type, 'max_height');
+        $new_width  = $width;
+        $new_height = $height;
+        if ($maxw > 0 && $new_width > $maxw) {
+            $new_width  = $maxw;
+            $new_height = max(1, intdiv($height * $maxw, $width));
+        }
+
+        if ($maxh > 0 && $new_height > $maxh) {
+            $new_height = $maxh;
+            $new_width  = max(1, intdiv($width * $maxh, $height));
+        }
+
+        // a bigger image keeps the old checks, where max_upload_size refuses a heavy file before it is decoded
+        if (($new_width === $width && $new_height === $height) || $width * $height > self::FIT_MAX_PIXELS) {
+            return $source;
+        }
+
+        $image = imagecreatefromstring($source);
+        if ($image === false) {
+            return $source;
+        }
+
+        $fitted = imagecreatetruecolor($new_width, $new_height);
+        // copied without blending, or transparent pixels would turn black
+        imagealphablending($fitted, false);
+        imagecopyresampled($fitted, $image, 0, 0, 0, 0, $new_width, $new_height, $width, $height);
+        unset($image);
+        imagesavealpha($fitted, true);
+
+        ob_start();
+        if ($info['mime'] === 'image/jpeg') {
+            imagejpeg($fitted, null, 90);
+        } elseif ($info['mime'] === 'image/webp') {
+            imagewebp($fitted, null, 90);
+        } else {
+            // gif, bmp and anything else become png, which keeps the transparency of a gif
+            imagepng($fitted);
+        }
+
+        $data = (string) ob_get_clean();
+        debug_event(self::class, 'Scaled ' . $this->object_type . ' art from ' . $width . 'x' . $height . ' to ' . $new_width . 'x' . $new_height, 4);
+
+        return $data;
     }
 
     private function _get_blankalbum(?string $size = null): string
