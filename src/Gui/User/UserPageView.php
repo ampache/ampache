@@ -297,7 +297,7 @@ final class UserPageView extends AbstractView
 
     public function isOnline(): bool
     {
-        return $this->client->is_logged_in() && $this->client->is_online();
+        return $this->client->is_online();
     }
 
     public function isSelf(): bool

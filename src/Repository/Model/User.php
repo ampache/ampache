@@ -920,14 +920,12 @@ class User extends database_object
     }
 
     /**
-     * is_online
-     * delay how long since last_seen in seconds default of 20 min
-     * calculates difference between now and last_seen
-     * if less than delay, we consider them still online
+     * Seen in the last $delay seconds (20 minutes by default) with a session still open
      */
     public function is_online(int $delay = 1200): bool
     {
-        return time() - $this->last_seen <= $delay;
+        // the session lookup is a query, so it only runs for the few users seen recently
+        return time() - $this->last_seen <= $delay && $this->is_logged_in() !== null;
     }
 
     public function isNew(): bool

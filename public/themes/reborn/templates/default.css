@@ -2492,8 +2492,10 @@ a.catalog-action-button:focus {
     position: absolute;
 }
 
+/* one green for every skin, about 3:1 at worst: the word carries the meaning, the color only helps */
 .status-online {
-    color: green;
+    color: #1a8f1a;
+    font-weight: bold;
 }
 
 .status-offline {
@@ -5687,16 +5689,15 @@ div.jp-interface {
     color: #bbb !important;
 }
 
-.user_online {
-    background: #0f0;
-}
-
-.user_offline {
-    background: #7f0000;
-}
-
+/* the row tint alone is color, so a disabled account is also named next to its name */
 .user_disabled {
-    background: #ccc;
+    margin-left: 0.5em;
+    padding: 0 0.4em;
+    border: 1px solid rgb(204 51 51 / 45%);
+    border-radius: 3px;
+    background-color: rgb(204 51 51 / 12%);
+    color: #c33;
+    font-size: 0.85em;
 }
 
 span.item-count,

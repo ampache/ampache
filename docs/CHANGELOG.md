@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Ampache 8.6.1
+
+### Changed (8.6.1)
+
+* User list: the colored Online column is gone, Last Seen says Online for a user active in the last 20 minutes
+* User list: a disabled user gets a Disabled badge and the row marking of disabled albums and artists
+
 ## Ampache 8.6.0
 
 **WARNING**: this update adds a column and indexes to `song`, which can take a while on a large library.

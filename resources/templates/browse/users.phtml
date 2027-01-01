@@ -59,7 +59,7 @@ if ($browse->is_show_header()) {
     </thead>
     <tbody>
         <?php foreach ($users as $user) { ?>
-        <tr id="admin_user_<?php echo $this->e($user->getId()); ?>">
+        <tr id="admin_user_<?php echo $this->e($user->getId()); ?>"<?php if ($user->disabled) { ?> class="withdrawn"<?php } ?>>
             <?php echo $this->raw($this->renderRow($user)); ?>
         </tr>
         <?php } ?>
