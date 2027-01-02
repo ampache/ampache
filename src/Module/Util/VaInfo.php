@@ -1121,11 +1121,6 @@ final class VaInfo implements VaInfoInterface
         $tagWriter->tag_encoding      = $TaggingFormat;
         $tagWriter->tag_data          = $tagData;
 
-        /**
-        * Currently getid3 doesn't remove pictures on *nix, only vorbiscomments.
-        * This hasn't been tested on Windows and there is evidence that
-        * metaflac.exe behaves differently.
-        */
         $workFile   = $this->filename;
         $writeError = false;
         if ($extension !== 'mp3') {
@@ -1159,6 +1154,15 @@ final class VaInfo implements VaInfoInterface
             }
 
             $tagWriter->filename = $workFile;
+        }
+
+        /**
+        * Currently getid3 doesn't remove pictures on *nix, only vorbiscomments.
+        * This hasn't been tested on Windows and there is evidence that
+        * metaflac.exe behaves differently.
+        * Flac only: metaflac refuses an ogg file, and that error would throw away the tags written to it.
+        */
+        if ($extension === 'flac') {
             if (GETID3_OS_ISWINDOWS) {
                 $command = 'metaflac.exe --remove --block-type=PICTURE ' . escapeshellarg($workFile) . ' 2>&1';
             } else {
