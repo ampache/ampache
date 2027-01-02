@@ -116,7 +116,7 @@ class DisabledSearchTest extends TestCase
     {
         $search = $this->search($type, true);
         // set_rules() reaches an access check, so the rules are given in the shape it would have produced
-        $search->rules = [['enabled', 'equal', 0]];
+        $search->rules = [['enabled', 'false', 0]];
 
         self::assertStringContainsString($expected, $search->to_sql()['where_sql']);
     }

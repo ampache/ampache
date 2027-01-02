@@ -31,9 +31,19 @@ use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Repository\Model\User;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 class AlbumDiskSearchTest extends MockeryTestCase
 {
+    /** a disk search is sorted on `album`.`name`, so a search refused for its operator keeps that join */
+    public function testAnUnknownOperatorKeepsTheAlbumJoinItSortsOn(): void
+    {
+        $result = $this->ruleSql([['year', '', '2020']]);
+
+        $this->assertSame('FALSE', $result['where_sql']);
+        $this->assertStringContainsString('LEFT JOIN `album` ON `album`.`id` = `album_disk`.`album_id`', $result['table_sql']);
+    }
+
     /**
      * the genre count, no genre and mood rules reach the same tag subquery as the genre rule
      */
@@ -147,7 +157,8 @@ class AlbumDiskSearchTest extends MockeryTestCase
         $privilegeChecker->shouldReceive('check')->andReturnFalse();
 
         $dic = $this->mock(ContainerInterface::class);
-        $dic->shouldReceive('get')->andReturn($privilegeChecker);
+        $dic->shouldReceive('get')->with(PrivilegeCheckerInterface::class)->andReturn($privilegeChecker);
+        $dic->shouldReceive('get')->with(LoggerInterface::class)->andReturn($this->mock(LoggerInterface::class)->shouldIgnoreMissing());
 
         $GLOBALS['dic'] = $dic;
 
@@ -156,7 +167,7 @@ class AlbumDiskSearchTest extends MockeryTestCase
         // set_rules() reaches an access check, so the rules are given in the shape it would have produced
         $search->rules = $rules;
 
-        $result = new AlbumSearch('album_disk')->getSql($search);
+        $result = $search->to_sql();
 
         return [
             'table_sql' => $result['table_sql'],

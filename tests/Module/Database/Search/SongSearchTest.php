@@ -31,6 +31,7 @@ use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Repository\Model\User;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 class SongSearchTest extends MockeryTestCase
 {
@@ -110,6 +111,23 @@ class SongSearchTest extends MockeryTestCase
         $result = $this->ruleSql([['other_user', '3starplus', 7]]);
 
         $this->assertStringContainsString('`rating_song_7`.`rating` >= 3 AND `rating_song_7`.`user` = 7', $result['where_sql']);
+    }
+
+    /** a rule inside a group is checked as well, or its missing operator reached MySQL the same way */
+    public function testAnUnknownOperatorInAGroupMatchesNothing(): void
+    {
+        $result = $this->ruleSql([['group_id' => 1, 'group_operator' => 'and', 'rules' => [['year', 'bogus', '2020']]]]);
+
+        $this->assertSame('FALSE', $result['where_sql']);
+    }
+
+    /** an operator the rule does not have used to be written as nothing, which MySQL refused (error 1064) */
+    public function testAnUnknownOperatorMatchesNothingInsteadOfWritingInvalidSql(): void
+    {
+        $result = $this->ruleSql([['license', 'equal', '48'], ['year', '', '2020']]);
+
+        $this->assertSame('FALSE', $result['where_sql']);
+        $this->assertSame([], $result['parameters']);
     }
 
     /**
@@ -412,7 +430,8 @@ class SongSearchTest extends MockeryTestCase
         $privilegeChecker->shouldReceive('check')->andReturnFalse();
 
         $dic = $this->mock(ContainerInterface::class);
-        $dic->shouldReceive('get')->andReturn($privilegeChecker);
+        $dic->shouldReceive('get')->with(PrivilegeCheckerInterface::class)->andReturn($privilegeChecker);
+        $dic->shouldReceive('get')->with(LoggerInterface::class)->andReturn($this->mock(LoggerInterface::class)->shouldIgnoreMissing());
 
         $GLOBALS['dic'] = $dic;
 
@@ -421,7 +440,7 @@ class SongSearchTest extends MockeryTestCase
         // set_rules() reaches an access check, so the rules are given in the shape it would have produced
         $search->rules = $rules;
 
-        $result = new SongSearch()->getSql($search);
+        $result = $search->to_sql();
 
         return [
             'table_sql' => $result['table_sql'],

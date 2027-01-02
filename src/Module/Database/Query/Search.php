@@ -1315,9 +1315,7 @@ class Search extends playlist_object
     }
 
     /**
-     * to_sql
-     *
-     * Call the appropriate real function.
+     * A rule whose operator its type does not have makes the whole search match nothing, not invalid SQL.
      *
      * @return array{
      *     base: string,
@@ -1333,7 +1331,18 @@ class Search extends playlist_object
      */
     public function to_sql(): array
     {
-        return $this->searchType->getSql($this);
+        $sql     = $this->searchType->getSql($this);
+        $unknown = $this->findUnknownOperator();
+        if ($unknown !== null) {
+            debug_event(self::class, 'to_sql: ' . $unknown . ', the search matches nothing', 3);
+            // the joins stay: album_disk selects and sorts on `album`.`name` through one
+            $sql['where']      = ['FALSE'];
+            $sql['where_sql']  = 'FALSE';
+            $sql['having_sql'] = '';
+            $sql['parameters'] = [];
+        }
+
+        return $sql;
     }
 
     /**
@@ -2647,6 +2656,30 @@ class Search extends playlist_object
         //debug_event(self::class, '__get_rule_name: ' . $name, 5);
 
         return $name;
+    }
+
+    /**
+     * Names the first rule, groups included, whose operator is not one of its type's.
+     */
+    private function findUnknownOperator(): ?string
+    {
+        $basetypes = $this->get_basetypes();
+        foreach ($this->rules as $rule) {
+            $tuples = [$rule];
+            if (array_key_exists('rules', $rule)) {
+                $tuples = $rule['rules'];
+            }
+
+            foreach ($tuples as $tuple) {
+                $type = $this->get_rule_type_by_name((string) $tuple[0]);
+                // the SQL skips an unknown rule, so its operator is never written
+                if ($type !== null && !in_array((string) $tuple[1], array_column($basetypes[$type], 'name'), true)) {
+                    return sprintf('"%s" is not an operator of the %s rule', (string) $tuple[1], (string) $tuple[0]);
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
