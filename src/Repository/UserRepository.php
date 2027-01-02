@@ -83,7 +83,7 @@ final readonly class UserRepository implements UserRepositoryInterface
      */
     public function collectGarbage(): void
     {
-        // simple deletion queries.
+        // reading the orphans first takes no lock, so logins and plays never wait on the sweep
         $user_tables = [
             'access_list',
             'bookmark',
@@ -105,11 +105,21 @@ final readonly class UserRepository implements UserRepositoryInterface
             'user_vote',
             'wanted',
         ];
-        $statements = [];
         foreach ($user_tables as $table_id) {
-            $statements[] = "DELETE FROM `" . $table_id . "` WHERE `user` IS NOT NULL AND `user` != -1 AND `user` != 0 AND `user` NOT IN (SELECT `id` FROM `user`);";
+            try {
+                $this->connection->deleteReadKeys(
+                    'SELECT DISTINCT `user` FROM `' . $table_id . '` WHERE `user` IS NOT NULL AND `user` != -1 AND `user` != 0 AND `user` NOT IN (SELECT `id` FROM `user`);',
+                    'DELETE FROM `' . $table_id . '` WHERE `user` IN'
+                );
+            } catch (DatabaseException) {
+                $this->logger->error(
+                    'collectGarbage error: ' . $table_id,
+                    [LegacyLogger::CONTEXT_TYPE => self::class]
+                );
+            }
         }
 
+        $statements = [];
         // an object whose ratings came from a removed user gets its stored average rebuilt once they are gone
         $statements[] = 'CREATE TEMPORARY TABLE IF NOT EXISTS `tmp_dead_rating_objects` AS SELECT DISTINCT `object_type`, `object_id` FROM `rating` WHERE `user` != -1 AND `user` != 0 AND `user` NOT IN (SELECT `id` FROM `user`);';
         $statements[] = "DELETE FROM `rating` WHERE `user` IS NOT NULL AND `user` != -1 AND `user` != 0 AND `user` NOT IN (SELECT `id` FROM `user`);";

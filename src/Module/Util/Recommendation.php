@@ -28,6 +28,8 @@ namespace Ampache\Module\Util;
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Art\Art;
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Database\DatabaseConnectionInterface;
+use Ampache\Module\Database\Exception\DatabaseException;
 use Ampache\Module\Database\Search\WithdrawnFilter;
 use Ampache\Module\LastFm\Exception\LastFmQueryFailedException;
 use Ampache\Module\LastFm\LastFmQueryInterface;
@@ -61,14 +63,11 @@ class Recommendation
                     (`object_type` = 'album' AND NOT EXISTS (SELECT 1 FROM `album` WHERE `album`.`id` = `recommendation`.`object_id`))
                 );
             SQL;
-        $stale      = [];
-        $db_results = Dba::read($sql, [(time() - self::CACHE_LIFETIME)]);
-        while ($row = Dba::fetch_assoc($db_results)) {
-            $stale[] = (int) $row['id'];
-        }
-
-        foreach (array_chunk($stale, 500) as $ids) {
-            Dba::write('DELETE FROM `recommendation` WHERE `id` IN (' . implode(',', $ids) . ');');
+        // a failure is logged, or the rest of the catalog garbage collection never ran
+        try {
+            self::getDatabaseConnection()->deleteReadKeys($sql, 'DELETE FROM `recommendation` WHERE `id` IN', [(time() - self::CACHE_LIFETIME)]);
+        } catch (DatabaseException) {
+            debug_event(self::class, 'garbage_collection error: recommendation', 1);
         }
 
         Dba::write("UPDATE `recommendation_item` SET `mbid` = NULL WHERE `mbid` = '';");
@@ -627,5 +626,15 @@ class Recommendation
                 ]);
             }
         }
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
+    private static function getDatabaseConnection(): DatabaseConnectionInterface
+    {
+        global $dic;
+
+        return $dic->get(DatabaseConnectionInterface::class);
     }
 }

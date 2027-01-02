@@ -28,6 +28,7 @@ namespace Ampache\Database;
 use Ampache\Config\AmpConfig;
 use Ampache\DatabaseTestCase;
 use Ampache\Module\Authorization\Check\PrivilegeCheckerInterface;
+use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Database\DbaDatabaseConnection;
 use Ampache\Module\Database\Query\Search;
 use Ampache\Module\Database\RandomIdSampler;
@@ -111,6 +112,7 @@ abstract class SearchDatabaseTestCase extends DatabaseTestCase
         $users = Mockery::mock(UserRepositoryInterface::class)->shouldIgnoreMissing();
         $users->shouldReceive('getValidArray')->andReturn([]);
         $dic->shouldReceive('get')->with(UserRepositoryInterface::class)->andReturn($users);
+        $dic->shouldReceive('get')->with(DatabaseConnectionInterface::class)->andReturn(new DbaDatabaseConnection());
         $dic->shouldReceive('get')->with(RandomIdSamplerInterface::class)->andReturn(new RandomIdSampler(new DbaDatabaseConnection()));
         $dic->shouldReceive('get')->andReturn($privilegeChecker);
         $GLOBALS['dic'] = $dic;

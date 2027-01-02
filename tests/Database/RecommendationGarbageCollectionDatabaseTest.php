@@ -25,11 +25,10 @@ declare(strict_types=1);
 
 namespace Ampache\Database;
 
-use Ampache\DatabaseTestCase;
 use Ampache\Module\Util\Recommendation;
 
 /** The cache sweep names its stale rows first, so it never locks song, artist or album */
-class RecommendationGarbageCollectionDatabaseTest extends DatabaseTestCase
+class RecommendationGarbageCollectionDatabaseTest extends SearchDatabaseTestCase
 {
     public function testItRemovesExpiredAndOrphanedRowsOnly(): void
     {

@@ -88,6 +88,21 @@ class CountMaintenanceDatabaseTest extends SearchDatabaseTestCase
         self::assertSame(0, (int) self::$pdo->query('SELECT `song_count` FROM `artist` WHERE `id` = ' . $artist)->fetchColumn());
     }
 
+    public function testAnArtistKeepsSkipsThatOnlyTheSummaryHolds(): void
+    {
+        $summarized = self::insert('artist', ['name' => 'Summarized', 'total_skip' => 3]);
+        $song       = self::insert('song', ['file' => '/a3.mp3', 'catalog' => 1, 'total_skip' => 3]);
+        self::insert('artist_map', ['artist_id' => $summarized, 'object_id' => $song, 'object_type' => 'song']);
+        self::insert('object_count_summary', ['object_type' => 'song', 'object_id' => $song, 'user' => 1, 'count_type' => 'skip', 'count' => 3, 'date_from' => 1, 'date_to' => 2]);
+        $silent = self::insert('artist', ['name' => 'Silent', 'total_skip' => 5]);
+        self::insert('artist_map', ['artist_id' => $silent, 'object_id' => self::insert('song', ['file' => '/a4.mp3', 'catalog' => 1]), 'object_type' => 'song']);
+
+        $this->artists()->updateAllSkipCounts();
+
+        self::assertSame(3, $this->totals('artist', $summarized)[1]);
+        self::assertSame(0, $this->totals('artist', $silent)[1]);
+    }
+
     public function testAPodcastTotalsItsEpisodesAndZeroesWhenTheyAreGone(): void
     {
         $podcast = self::insert('podcast', ['feed' => 'https://example.com/a.xml', 'catalog' => 1, 'total_count' => 3, 'total_skip' => 3]);
@@ -132,6 +147,20 @@ class CountMaintenanceDatabaseTest extends SearchDatabaseTestCase
         $this->videos()->updateCounts($video);
 
         self::assertSame(2, $this->totals('video', $video)[1], 'skip rows exist, so the skips stay');
+    }
+
+    public function testResettingKeepsTotalsThatOnlyTheSummaryHolds(): void
+    {
+        $summarized = self::insert('song', ['file' => '/m5.mp3', 'catalog' => 1, 'total_count' => 5, 'total_skip' => 2, 'played' => 1]);
+        $nothing    = self::insert('song', ['file' => '/m6.mp3', 'catalog' => 1, 'total_count' => 4, 'total_skip' => 3, 'played' => 1]);
+        foreach (['stream' => 5, 'skip' => 2] as $countType => $count) {
+            self::insert('object_count_summary', ['object_type' => 'song', 'object_id' => $summarized, 'user' => 1, 'count_type' => $countType, 'count' => $count, 'date_from' => 1, 'date_to' => 2]);
+        }
+
+        $this->songs()->resetCountsWithoutHistory();
+
+        self::assertSame([5, 2, 1], $this->totals('song', $summarized));
+        self::assertSame([0, 0, 0], $this->totals('song', $nothing));
     }
 
     public function testSongTotalsFollowTheHistoryAndZeroWhenItIsGone(): void

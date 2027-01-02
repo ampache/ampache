@@ -1287,8 +1287,8 @@ final readonly class SongRepository implements SongRepositoryInterface
     public function resetCountsWithoutHistory(): void
     {
         $statements = [
-            "UPDATE `song` SET `total_count` = 0 WHERE `total_count` > 0 AND `id` NOT IN (SELECT `object_id` FROM `object_count` WHERE `object_count`.`object_type` = 'song' AND `object_count`.`count_type` = 'stream' UNION SELECT `object_id` FROM `object_count_summary` WHERE `object_type` = 'song' AND `count_type` = 'stream');",
-            "UPDATE `song` SET `total_skip` = 0 WHERE `total_skip` > 0 AND `id` NOT IN (SELECT `object_id` FROM `object_count` WHERE `object_count`.`object_type` = 'song' AND `object_count`.`count_type` = 'skip' UNION SELECT `object_id` FROM `object_count_summary` WHERE `object_type` = 'song' AND `count_type` = 'skip');",
+            "UPDATE `song` SET `total_count` = 0 WHERE `total_count` > 0 AND NOT EXISTS (SELECT 1 FROM `object_count` WHERE `object_count`.`object_type` = 'song' AND `object_count`.`count_type` = 'stream' AND `object_count`.`object_id` = `song`.`id`) AND NOT EXISTS (SELECT 1 FROM `object_count_summary` WHERE `object_count_summary`.`object_type` = 'song' AND `object_count_summary`.`count_type` = 'stream' AND `object_count_summary`.`object_id` = `song`.`id`);",
+            "UPDATE `song` SET `total_skip` = 0 WHERE `total_skip` > 0 AND NOT EXISTS (SELECT 1 FROM `object_count` WHERE `object_count`.`object_type` = 'song' AND `object_count`.`count_type` = 'skip' AND `object_count`.`object_id` = `song`.`id`) AND NOT EXISTS (SELECT 1 FROM `object_count_summary` WHERE `object_count_summary`.`object_type` = 'song' AND `object_count_summary`.`count_type` = 'skip' AND `object_count_summary`.`object_id` = `song`.`id`);",
             'UPDATE `song` SET `played` = 0 WHERE `played` = 1 AND `total_count` = 0;',
             "UPDATE `song` SET `played` = 1 WHERE `played` = 0 AND `id` IN (SELECT `object_id` FROM `object_count` WHERE `object_type` = 'song' AND `count_type` = 'stream' UNION SELECT `object_id` FROM `object_count_summary` WHERE `object_type` = 'song' AND `count_type` = 'stream');",
         ];
