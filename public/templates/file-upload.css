@@ -85,3 +85,549 @@
     -webkit-mask-image: url("../lib/components/material-symbols/description.svg");
     mask-image: url("../lib/components/material-symbols/description.svg");
 }
+
+/* the new upload page */
+.upload-notice {
+    margin: 0 0 16px;
+}
+.staged-intro {
+    margin: 0 0 14px;
+}
+.upload-switch {
+    display: inline-block;
+    margin-left: 12px;
+    padding: 2px 10px;
+    border-radius: 9px;
+    background: var(--amp-accent, #f29400);
+    color: var(--amp-accent-ink, #111);
+    font-size: 0.7em;
+    font-weight: normal;
+    vertical-align: middle;
+    text-decoration: none;
+}
+
+.upload-switch:hover {
+    background: var(--amp-accent-dark, #c97a00);
+}
+.staged-drop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px dashed var(--amp-border, #777);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.staged-drop small {
+    opacity: 0.7;
+}
+.staged-drop svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+.staged-over {
+    outline: 2px solid var(--amp-accent, #f29400);
+    outline-offset: -2px;
+}
+.staged-receiving {
+    padding: 0;
+    list-style: none;
+}
+.staged-receiving progress {
+    width: 140px;
+    vertical-align: middle;
+}
+.staged-message {
+    color: #ff6b6b;
+    font-weight: 600;
+}
+.staged-folder {
+    margin: 12px 0;
+}
+.staged-folder summary {
+    cursor: pointer;
+}
+.staged-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+.staged-groups {
+    flex: 1;
+    min-width: 0;
+}
+.staged-card {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--amp-border, #555);
+    border-radius: 6px;
+}
+.staged-card-head {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+    padding-right: 64px;
+}
+.staged-card-fields {
+    display: grid;
+    flex: 0 1 auto;
+    gap: 3px;
+}
+.staged-card-fields label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.staged-card-fields label > span:first-child {
+    flex-shrink: 0;
+    width: 9.5em;
+    min-width: 9.5em;
+    opacity: 0.8;
+}
+.staged-card-fields .staged-field {
+    width: 18em;
+    max-width: 100%;
+    padding: 2px 6px;
+}
+.staged-field {
+    min-width: 220px;
+}
+.staged-warning svg {
+    fill: #ff6b6b;
+}
+.staged-warn {
+    outline: 1px solid var(--amp-accent, #e0a030);
+}
+.staged-license-note {
+    flex: 1;
+    min-width: 14em;
+    max-width: 34em;
+    padding-left: 14px;
+    border-left: 1px solid var(--amp-border, #555);
+    font-size: 0.85em;
+    line-height: 1.4;
+}
+.staged-license-note p {
+    display: -webkit-box;
+    margin: 2px 0 4px;
+    overflow: hidden;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+.staged-cover {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 96px;
+    height: 96px;
+    overflow: hidden;
+    border: 2px dashed var(--amp-border, #777);
+    border-radius: 4px;
+    font-size: 0.8em;
+    text-align: center;
+    cursor: pointer;
+}
+.staged-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.staged-cover-empty svg {
+    width: 32px;
+    height: 32px;
+    fill: currentColor;
+    opacity: 0.6;
+}
+.staged-cover-empty:hover {
+    border-color: var(--amp-accent, #f29400);
+}
+.staged-cover-change {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    font-size: 0.8em;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+.staged-cover-change svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+}
+.staged-cover:hover .staged-cover-change {
+    opacity: 1;
+}
+.staged-cover-side {
+    flex: none;
+    text-align: center;
+}
+.staged-cover-size {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 18px;
+    margin-top: 3px;
+    font-size: 0.75em;
+}
+.staged-cover-size > span:first-child {
+    opacity: 0.6;
+}
+.staged-cover-size svg {
+    width: 14px;
+    height: 14px;
+}
+.staged-cover-advice {
+    max-width: 100px;
+    color: #ff6b6b;
+    font-size: 0.75em;
+}
+.staged-cover-set {
+    border-style: solid;
+    border-color: transparent;
+}
+.staged-cover-tools {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+.staged-cover-tools button {
+    display: flex;
+    padding: 3px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.7);
+    cursor: pointer;
+}
+.staged-cover-tools button:hover {
+    background: var(--amp-accent, #f29400);
+}
+.staged-cover-tools svg {
+    width: 16px;
+    height: 16px;
+    fill: #fff;
+}
+.staged-cover:hover .staged-cover-tools,
+.staged-cover:focus-within .staged-cover-tools {
+    opacity: 1;
+}
+/* a touch screen has no hover to reveal it */
+@media (hover: none) and (pointer: coarse) {
+    .staged-cover-change,
+    .staged-cover-tools {
+        opacity: 1;
+    }
+    /* a finger that misses a button would open the file picker of the box under it */
+    .staged-cover-tools button {
+        padding: 6px;
+    }
+}
+.staged-pill {
+    padding: 0 7px;
+    border: 1px solid currentColor;
+    border-radius: 9px;
+    font-size: 0.75em;
+    text-decoration: none;
+}
+.staged-pill-existing {
+    color: var(--amp-muted, #999);
+}
+.staged-pill-new {
+    color: var(--amp-accent, #f29400);
+}
+.staged-reset,
+.staged-delete {
+    padding: 4px;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    opacity: 0.45;
+    cursor: pointer;
+}
+.staged-reset:hover {
+    opacity: 1;
+}
+.staged-delete:hover {
+    color: #ff6b6b;
+    opacity: 1;
+}
+.staged-reset svg,
+.staged-delete svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+.staged-card-head > .staged-reset {
+    position: absolute;
+    top: 0;
+    right: 30px;
+}
+.staged-card-head > .staged-delete {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+.staged-row-actions {
+    white-space: nowrap;
+    text-align: right;
+}
+.staged-tracks {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+}
+.staged-tracks th,
+.staged-tracks td {
+    height: auto;
+    padding: 2px 6px;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+.staged-tracks th {
+    font-size: 0.85em;
+    font-weight: 600;
+    opacity: 0.75;
+}
+.staged-tracks th.staged-title,
+.staged-tracks td.staged-title {
+    width: 100%;
+    white-space: normal;
+}
+.staged-tracks tbody tr {
+    cursor: pointer;
+}
+.staged-tracks tbody tr:nth-child(even) td {
+    background: color-mix(in srgb, var(--amp-text, #fff) 3%, transparent);
+}
+.staged-tracks .staged-field {
+    width: 100%;
+    min-width: 160px;
+    padding: 1px 6px;
+}
+.staged-tracks .staged-check {
+    width: 28px;
+    padding-right: 0;
+}
+.staged-tracks .staged-handle {
+    width: 44px;
+    cursor: grab;
+    user-select: none;
+}
+.staged-tracks .staged-artist {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.staged-tracks .staged-num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+.staged-grip svg {
+    width: 16px;
+    height: 16px;
+    margin-right: 2px;
+    vertical-align: -3px;
+    fill: currentColor;
+    opacity: 0.35;
+}
+.staged-dragging {
+    opacity: 0.4;
+}
+.staged-selected td {
+    background: color-mix(in srgb, var(--amp-accent, #f29400) 12%, transparent);
+}
+.staged-muted {
+    opacity: 0.75;
+}
+.staged-error {
+    color: #ff6b6b;
+}
+.staged-quality {
+    font-size: 0.8em;
+    white-space: nowrap;
+}
+.staged-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
+.staged-total {
+    margin-right: auto;
+}
+.staged-newalbum {
+    padding: 14px;
+    border: 2px dashed var(--amp-border, #555);
+    border-radius: 6px;
+    text-align: center;
+    opacity: 0.8;
+}
+/* below the fixed header, and scrolling within itself rather than run under the web player's bar */
+.staged-panel {
+    position: sticky;
+    top: 76px;
+    box-sizing: border-box;
+    display: grid;
+    flex: none;
+    gap: 8px;
+    width: 320px;
+    max-height: calc(100vh - 186px);
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid var(--amp-border, #555);
+    border-radius: 6px;
+}
+.staged-panel[hidden] {
+    display: none;
+}
+.staged-panel label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.staged-panel label > span {
+    min-width: 110px;
+    opacity: 0.8;
+}
+.staged-panel .staged-field {
+    width: 100%;
+    min-width: 0;
+}
+.staged-panel-actions {
+    display: flex;
+    gap: 8px;
+}
+.staged-read {
+    font-size: 0.85em;
+}
+.staged-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0;
+}
+.staged-discard {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    opacity: 0.6;
+    cursor: pointer;
+}
+.staged-discard:hover {
+    color: #ff6b6b;
+    opacity: 1;
+}
+.staged-discard svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
+.staged-page button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* the open panel leaves the table part of the card: the format and year give way */
+@media (max-width: 1366px) {
+    .staged-layout:has(> .staged-panel:not([hidden])) .staged-quality,
+    .staged-layout:has(> .staged-panel:not([hidden])) .staged-year {
+        display: none;
+    }
+}
+/* too narrow for the panel beside the albums: it comes up from the bottom, above the web player */
+@media (max-width: 1024px) {
+    .staged-tracks .staged-quality,
+    .staged-tracks .staged-year {
+        display: none;
+    }
+    .staged-panel {
+        position: fixed;
+        z-index: 10000;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        top: auto;
+        width: auto;
+        max-height: 60vh;
+        border-radius: 10px 10px 0 0;
+        background: var(--amp-raised, #222);
+    }
+    /* room to scroll the last rows and buttons out from under the open panel */
+    .staged-page:has(.staged-panel:not([hidden])) {
+        padding-bottom: 60vh;
+    }
+}
+/* the theme keeps its desktop layout here, where the web player's bar is drawn over the page */
+@media (min-width: 769px) and (max-width: 1024px) and (min-height: 541px) {
+    .staged-panel {
+        bottom: 100px;
+        max-height: calc(60vh - 100px);
+    }
+}
+/* a phone, at the theme's own breakpoint: the fields stack and the table keeps what is edited */
+@media (max-width: 768px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+    .staged-drop {
+        flex-wrap: wrap;
+    }
+    .staged-card-head {
+        padding-top: 26px;
+        padding-right: 0;
+    }
+    .staged-card-fields {
+        flex: 1 1 100%;
+    }
+    .staged-card-fields label {
+        gap: 2px 8px;
+    }
+    .staged-card-fields label > span:first-child {
+        width: 100%;
+        min-width: 0;
+    }
+    .staged-card-fields .staged-field {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+    .staged-license-note {
+        min-width: 0;
+        padding-left: 0;
+        border-left: none;
+    }
+    .staged-tracks .staged-artist,
+    .staged-tracks .staged-num,
+    .staged-newalbum {
+        display: none;
+    }
+    .staged-tracks .staged-field {
+        min-width: 0;
+    }
+    .staged-card-foot {
+        flex-wrap: wrap;
+    }
+}

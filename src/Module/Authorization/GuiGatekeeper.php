@@ -93,4 +93,16 @@ final readonly class GuiGatekeeper implements GuiGatekeeperInterface
             && $ownerId === $this->getUserId()
             && $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::UPLOAD_ALLOW_EDIT);
     }
+
+    #[Override]
+    public function mayUpload(): bool
+    {
+        $level = AccessLevelEnum::tryFrom(
+            $this->configContainer->getInt(ConfigurationKeyEnum::UPLOAD_ACCESS_LEVEL)
+        ) ?? AccessLevelEnum::USER;
+
+        return $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ALLOW_UPLOAD)
+            && $level !== AccessLevelEnum::DEFAULT
+            && $this->mayAccess(AccessTypeEnum::INTERFACE, $level);
+    }
 }

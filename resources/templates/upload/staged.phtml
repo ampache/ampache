@@ -1,0 +1,965 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * vim:set softtabstop=4 shiftwidth=4 expandtab:
+ *
+ * LICENSE: GNU Affero General Public License, version 3 (AGPL-3.0-or-later)
+ * Copyright Ampache.org, 2001-2026
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
+// upload/staged.phtml -- the new upload page, rendered by Ampache\Gui\Upload\UploadView
+
+use Ampache\Module\Util\Ui;
+use Ampache\Module\Util\Upload;
+use Ampache\Module\Util\UploadStaging;
+
+/** @var Ampache\Gui\Upload\UploadView $this */
+
+Ui::show_box_top($this->e(T_('Upload')) . ' <a class="upload-switch" href="' . $this->e($this->getWebPath()) . '/upload.php">' . $this->e(T_('Classic upload page')) . '</a>'); ?>
+
+<div class="staged-page">
+<p class="staged-intro">
+    <?php echo $this->e(T_('Files are received as soon as you drop them and stay unpublished until you publish them: nobody else sees them, and nothing is lost if you leave.'));
+echo ' ' . $this->e(sprintf(nT_('Files left unpublished are deleted after %d day.', 'Files left unpublished are deleted after %d days.', UploadStaging::KEEP_DAYS), UploadStaging::KEEP_DAYS)); ?>
+</p>
+
+<?php $notice = Upload::notice();
+if ($notice !== '') { ?>
+<div class="upload-notice"><?php echo $this->raw($notice); ?></div>
+<?php } ?>
+
+<label class="staged-drop" id="staged_drop" title="<?php echo $this->e(T_('Allowed file type') . ': ' . $this->getAllowedTypes()); ?>">
+    <input type="file" id="staged_input" multiple hidden>
+    <?php echo $this->raw(Ui::get_material_symbol('upload', T_('Upload'))); ?>
+    <?php echo $this->e(T_('Drop your files here or click to browse')); ?>
+    <?php if ($this->hasUploadMax()) { ?><small>(<?php echo $this->e(T_('Max upload size')) . ': ' . $this->e($this->getFormattedUploadMax()); ?>)</small><?php } ?>
+</label>
+<datalist id="staged_artists"></datalist>
+<datalist id="staged_albums"></datalist>
+<datalist id="staged_licenses"></datalist>
+<ul id="staged_receiving" class="staged-receiving"></ul>
+
+<details class="staged-folder">
+    <summary><?php echo $this->e(T_('Target folder')); ?>: <span id="staged_folder_name">/</span></summary>
+    <?php require $this->getTreeTemplate(); ?>
+    <input type="hidden" id="folder" name="folder" value="" />
+</details>
+
+<p id="staged_message" class="staged-message" role="alert" hidden></p>
+<div class="staged-layout">
+    <div id="staged_groups" class="staged-groups"></div>
+    <aside id="staged_panel" class="staged-panel" hidden></aside>
+</div>
+
+<div id="staged_actions" class="staged-actions"></div>
+<ul id="staged_done" class="upload-stored"></ul>
+</div>
+
+<script>
+(function() {
+    const API = <?php echo $this->raw($this->getStagedUrlJs()); ?> + "&op=";
+    const WEB = <?php echo $this->raw($this->getWebPathJs()); ?>;
+    const SEARCH = <?php echo $this->raw($this->getSearchUrlJs()); ?>;
+    const L = <?php echo $this->raw($this->getStagedLabelsJs()); ?>;
+    const LICENSES = <?php echo $this->raw($this->getLicensesJs()); ?>;
+    const ICONS = <?php echo $this->raw($this->getStagedIconsJs()); ?>;
+    const LICENSING = <?php echo $this->raw($this->getLicensingJs()); ?>;
+    const root = document.querySelector("#staged_groups");
+    const panel = document.querySelector("#staged_panel");
+    const actions = document.querySelector("#staged_actions");
+    const message = document.querySelector("#staged_message");
+    const selected = new Set();
+    // a license name typed that matches none, kept in its field until it is fixed
+    const licenseDrafts = {};
+    let groups = [];
+    let dragged = null;
+    let coverStamp = Date.now();
+    // below this many pixels on its shorter side a cover looks blurred on a large screen
+    const COVER_SMALL = 500;
+    // local changes made so far: an answer to a request sent before the last of them would undo it
+    let edits = 0;
+    // the latest server state not drawn yet: a redraw waits for the field being typed in to be left
+    let incoming = null;
+    // a redraw skipped while a field had focus or a button was held, done once it is left or released
+    let stale = false;
+    let pressing = false;
+
+    function el(tag, attrs = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(attrs)) {
+            if (value === false || value === null || value === undefined) {
+                continue;
+            }
+            if (key === "class") {
+                node.className = value;
+            } else if (key.startsWith("on")) {
+                node.addEventListener(key.slice(2), value);
+            } else if (value === true) {
+                node.setAttribute(key, "");
+            } else {
+                node.setAttribute(key, value);
+            }
+        }
+        node.append(...children.filter((child) => child !== null && child !== undefined));
+        return node;
+    }
+
+    // icons come from the server's own set: the first use carries the sprite the <use> points at, kept once
+    const iconCache = {};
+    // the page holds the drawing of a symbol only once: a title says what this use of it is for
+    function icon(name, title = null) {
+        if (!iconCache[name]) {
+            const template = document.createElement("template");
+            template.innerHTML = ICONS[name];
+            template.content.querySelectorAll(".ms-sprite-svg").forEach((sprite) => document.body.append(sprite));
+            iconCache[name] = template.content.lastElementChild;
+        }
+        const svg = iconCache[name].cloneNode(true);
+        if (title !== null) {
+            svg.querySelector("title").textContent = title;
+        }
+        return svg;
+    }
+
+    function notify(text) {
+        message.textContent = text;
+        message.hidden = text === "";
+    }
+
+    // a lost session answers with the login page and a crash with an html error, neither of them json
+    function read(response) {
+        if (!(response.headers.get("Content-Type") || "").startsWith("application/json")) {
+            throw new Error(L.server_error);
+        }
+        return response.json().then((json) => {
+            if (!response.ok) {
+                throw new Error(json.error || L.server_error);
+            }
+            return json;
+        });
+    }
+
+    function post(op, data) {
+        const body = new FormData();
+        for (const [key, value] of Object.entries(data)) {
+            if (Array.isArray(value)) {
+                value.forEach((one) => body.append(`${key}[]`, one));
+            } else {
+                body.append(key, value);
+            }
+        }
+        return fetch(API + op, {method: "POST", body, headers: {"X-Requested-With": "XMLHttpRequest"}, credentials: "same-origin"}).then(read);
+    }
+
+    function editing() {
+        const active = document.activeElement;
+        return active !== null && active.matches("input[type=text], input[type=number], select") && (root.contains(active) || panel.contains(active));
+    }
+
+    // requests go one after the other, so an answer never overtakes a change still on its way; null on error
+    let chain = Promise.resolve();
+    function queued(op, data) {
+        const sentAt = edits;
+        const next = chain.then(() => post(op, data));
+        chain = next.catch(() => null);
+        return next.then((json) => {
+            if (Array.isArray(json.state)) {
+                incoming = {state: json.state, sentAt};
+                render();
+            }
+            return json;
+        }, (error) => {
+            notify(error.message);
+            return null;
+        });
+    }
+
+    // every change is kept at once, so a closed tab or a crash loses nothing
+    function save() {
+        edits++;
+        const layout = {groups: groups.map((group) => ({
+            id: group.id, album: group.album, artist: group.artist, license: group.license,
+            items: group.items.map((item) => ({id: item.id, title: item.title, artist: item.artist, year: item.year, genre: item.genre, albumartist: item.albumartist, track: item.track}))
+        }))};
+        return queued("save", {layout: JSON.stringify(layout)});
+    }
+
+    function groupOf(id) {
+        return groups.find((group) => group.id === id);
+    }
+
+    function newId() {
+        return [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+
+    function number(value) {
+        if (!value) {
+            return "";
+        }
+        return String(value);
+    }
+
+    function duration(seconds) {
+        if (!seconds) {
+            return "";
+        }
+        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    }
+
+    function size(bytes) {
+        if (!bytes) {
+            return "";
+        }
+        if (bytes >= 1048576) {
+            return `${(bytes / 1048576).toFixed(1)} MB`;
+        }
+        return `${Math.max(1, Math.round(bytes / 1024))} kB`;
+    }
+
+    // format, sample rate, bitrate and size: enough to spot a low-quality encode before it is published
+    function quality(item) {
+        const tags = item.tags;
+        const parts = [tags.format || ""];
+        if (tags.rate) {
+            parts.push(`${(tags.rate / 1000).toLocaleString(undefined, {maximumFractionDigits: 1})} kHz`);
+        }
+        if (tags.bitrate) {
+            let bitrate = `${Math.round(tags.bitrate / 1000)} kbps`;
+            if (tags.mode === "vbr") {
+                bitrate += " VBR";
+            }
+            parts.push(bitrate);
+        }
+        parts.push(size(item.size));
+        return parts.filter(Boolean).join(" · ");
+    }
+
+    // an artist or album already on the server links to its page, in a new tab so this one keeps its work
+    function badge(id, value, type) {
+        if (value === "") {
+            return null;
+        }
+        if (id > 0) {
+            let page = `albums.php?action=show&album=${id}`;
+            if (type === "artist") {
+                page = `artists.php?action=show&artist=${id}`;
+            }
+            return el("a", {href: `${WEB}/${page}`, target: "_blank", rel: "noopener", class: "staged-pill staged-pill-existing", title: L.open_page}, `${L.existing} ↗`);
+        }
+        return el("span", {class: "staged-pill staged-pill-new", title: L.will_create}, L.new);
+    }
+
+    // a value picked from a field's list is final: leaving the field keeps it and lets the page redraw
+    function pickedFromList(event) {
+        const input = event.target;
+        const listed = [...(input.list?.options || [])].some((option) => option.value === input.value);
+        if (listed && (!(event instanceof InputEvent) || event.inputType === "insertReplacementText")) {
+            input.blur();
+            return true;
+        }
+        return false;
+    }
+
+    // a field outside a <label> is given its name for screen readers
+    function field(value, placeholder, onchange, warn, label = null) {
+        let className = "staged-field";
+        if (warn) {
+            className += " staged-warn";
+        }
+        return el("input", {type: "text", class: className, value, placeholder, "aria-label": label,
+            onchange: (event) => onchange(event.target.value.trim()),
+            onkeydown: (event) => {
+                if (event.key === "Enter") {
+                    event.target.blur();
+                }
+            }});
+    }
+
+    // a text field over the license names: typing "creative" narrows the list, and only an exact name counts
+    function licenseSelect(group) {
+        const chosen = LICENSES.find((license) => license.id === group.license);
+        let value = licenseDrafts[group.id] || "";
+        if (chosen) {
+            value = chosen.name;
+        }
+        let placeholder = L.no_license;
+        if (LICENSING) {
+            placeholder = L.license_filter;
+        }
+        const input = field(value, placeholder, (typed) => {
+            const match = LICENSES.find((license) => license.name.toLowerCase() === typed.toLowerCase());
+            group.license = "";
+            delete licenseDrafts[group.id];
+            if (match) {
+                group.license = match.id;
+            } else if (typed !== "") {
+                licenseDrafts[group.id] = typed;
+            }
+            save();
+            render();
+        }, value !== "" && !chosen);
+        input.classList.add("staged-license");
+        input.setAttribute("list", "staged_licenses");
+        input.addEventListener("input", pickedFromList);
+        return input;
+    }
+
+    // beside the fields, what the chosen license allows, or why choosing one matters
+    function licenseNote(group) {
+        const chosen = LICENSES.find((license) => license.id === group.license);
+        if (!chosen) {
+            let why = L.license_optional;
+            if (LICENSING) {
+                why = L.license_why;
+            }
+            return el("div", {class: "staged-license-note staged-muted"}, why);
+        }
+        let link = null;
+        if (chosen.link) {
+            link = el("a", {href: chosen.link, target: "_blank", rel: "noopener"}, `${L.view_license} ↗`);
+        }
+        return el("div", {class: "staged-license-note"}, el("strong", {}, chosen.name),
+            el("p", {class: "staged-muted", title: chosen.description}, chosen.description), link);
+    }
+
+    // artist and album names already on the server are offered as they are typed, two letters in
+    let suggestTimer = null;
+    function suggest(input, type) {
+        input.setAttribute("list", `staged_${type}s`);
+        input.addEventListener("input", (event) => {
+            clearTimeout(suggestTimer);
+            if (pickedFromList(event)) {
+                return;
+            }
+            const query = input.value.trim();
+            if (query.length < 2) {
+                return;
+            }
+            suggestTimer = setTimeout(() => {
+                fetch(`${SEARCH}&target=${type}&limit=10&search=${encodeURIComponent(query)}`, {credentials: "same-origin"})
+                    .then(read)
+                    .then((found) => document.querySelector(`#staged_${type}s`).replaceChildren(...Object.values(found).map((one) => el("option", {value: one.value}))))
+                    .catch(() => null);
+            }, 250);
+        });
+        return input;
+    }
+
+    function coverBox(group) {
+        const input = el("input", {type: "file", accept: "image/jpeg,image/png,image/gif,image/webp", hidden: true, onchange: () => input.files[0] && sendCover(group.id, input.files[0])});
+        const box = el("div", {class: "staged-cover", title: L.cover_drop, onclick: () => input.click()}, input);
+        // on the image, the box's click would open the file picker as well
+        const tool = (op, label, name) => el("button", {type: "button", title: label, "aria-label": label, onclick: (event) => {
+            event.stopPropagation();
+            notify("");
+            coverStamp = Date.now();
+            queued(op, {group: group.id});
+        }}, icon(name, label));
+        const tools = el("div", {class: "staged-cover-tools"}, tool("resetcover", L.cover_reset, "reset"));
+        box.append(tools);
+        let size = null;
+        if (group.cover) {
+            box.title = L.cover_change;
+            tools.append(tool("removecover", L.cover_remove, "trash"));
+            const dimensions = el("span");
+            size = el("div", {class: "staged-cover-size"}, dimensions);
+            const image = el("img", {src: `${API}cover&group=${group.id}&t=${coverStamp}`, alt: L.cover});
+            // the size tells whether the cover is worth replacing by a larger one before it is published
+            image.addEventListener("load", () => {
+                dimensions.textContent = `${image.naturalWidth}×${image.naturalHeight}`;
+                let advice = null;
+                if (Math.min(image.naturalWidth, image.naturalHeight) < COVER_SMALL) {
+                    advice = L.cover_small;
+                }
+                if (group.cover_kept === false) {
+                    advice = L.cover_not_kept;
+                }
+                // a tap writes out under the cover what a hover would show, for a phone
+                if (advice !== null) {
+                    const text = el("div", {class: "staged-cover-advice", hidden: true}, advice);
+                    dimensions.after(el("span", {class: "staged-warning", onclick: () => text.hidden = !text.hidden}, icon("warning", advice)));
+                    size.after(text);
+                }
+            });
+            box.classList.add("staged-cover-set");
+            box.append(image, el("span", {class: "staged-cover-change"}, icon("upload"), L.cover_change));
+        } else {
+            box.classList.add("staged-cover-empty");
+            box.append(icon("image"), el("span", {}, L.cover_drop));
+        }
+        box.addEventListener("dragover", (event) => {
+            if (event.dataTransfer.types.includes("Files")) {
+                event.preventDefault();
+                event.stopPropagation();
+                box.classList.add("staged-over");
+            }
+        });
+        box.addEventListener("dragleave", () => box.classList.remove("staged-over"));
+        box.addEventListener("drop", (event) => {
+            box.classList.remove("staged-over");
+            if (event.dataTransfer.files.length) {
+                event.preventDefault();
+                event.stopPropagation();
+                sendCover(group.id, event.dataTransfer.files[0]);
+            }
+        });
+        return el("div", {class: "staged-cover-side"}, box, size);
+    }
+
+    function sendCover(groupId, file) {
+        // a refusal of the previous image no longer applies
+        notify("");
+        coverStamp = Date.now();
+        queued("setcover", {group: groupId, cover: file});
+    }
+
+    // after a reorder each disk counts its tracks from one again, otherwise a track keeps the number it has
+    function renumber(group) {
+        const counts = {};
+        group.items.forEach((item) => {
+            const disk = item.tags.disk || 0;
+            counts[disk] = (counts[disk] || 0) + 1;
+            item.track = counts[disk];
+        });
+    }
+
+    // the album is listed in track order, disk by disk
+    function sortTracks(group) {
+        group.items.sort((one, two) => ((one.tags.disk || 0) - (two.tags.disk || 0)) || (one.track - two.track));
+    }
+
+    function resetItem(item) {
+        item.title = item.tags.title;
+        item.artist = "";
+        item.albumartist = "";
+        item.year = item.tags.year;
+        item.genre = item.tags.genre;
+        item.track = item.tags.track;
+    }
+
+    // the album and its tracks go back to what their tags say
+    function resetGroup(group) {
+        group.items.forEach(resetItem);
+        sortTracks(group);
+        group.album = "";
+        group.artist = "";
+        if (group.items.length) {
+            const tags = group.items[0].tags;
+            group.album = tags.album;
+            group.artist = tags.albumartist || tags.artist;
+        }
+        save();
+        render();
+    }
+
+    // a dragged track lands before the row under the pointer, or at the end of the album it is dropped on
+    function moveTo(group, index) {
+        const id = dragged;
+        const from = groups.find((one) => one.items.some((item) => item.id === id));
+        dragged = null;
+        // published or deleted meanwhile
+        if (!from) {
+            return;
+        }
+        const item = from.items.find((one) => one.id === id);
+        // a new album starts with the artist the track's own tags name
+        if (group.items.length === 0 && group.artist === "") {
+            group.artist = item.artist || item.tags.albumartist || item.tags.artist;
+        }
+        let at = index;
+        const position = from.items.indexOf(item);
+        if (from === group && position < at) {
+            at--;
+        }
+        from.items.splice(position, 1);
+        group.items.splice(at, 0, item);
+        renumber(from);
+        renumber(group);
+        groups = groups.filter((one) => one.items.length > 0);
+        save();
+        render();
+    }
+
+    function dropTarget(node, onDrop) {
+        node.addEventListener("dragover", (event) => {
+            if (dragged !== null) {
+                event.preventDefault();
+                node.classList.add("staged-over");
+            }
+        });
+        node.addEventListener("dragleave", () => node.classList.remove("staged-over"));
+        node.addEventListener("drop", (event) => {
+            node.classList.remove("staged-over");
+            if (dragged !== null) {
+                event.preventDefault();
+                event.stopPropagation();
+                onDrop();
+            }
+        });
+    }
+
+    function trackRow(group, item, index) {
+        let rowClass = "";
+        if (selected.has(item.id)) {
+            rowClass = "staged-selected";
+        }
+        // why the file stayed behind at the last publish, under its title so a phone shows it too
+        let error = null;
+        if (item.error) {
+            error = el("div", {class: "staged-error"}, item.error);
+        }
+        const row = el("tr", {draggable: "true", class: rowClass},
+            el("td", {class: "staged-check"}, el("input", {type: "checkbox", "aria-label": item.title, checked: selected.has(item.id), onchange: (event) => {
+                if (event.target.checked) {
+                    selected.add(item.id);
+                } else {
+                    selected.delete(item.id);
+                }
+                render();
+            }})),
+            el("td", {class: "staged-handle", title: L.drag}, el("span", {class: "staged-grip"}, icon("grip")), number(item.track)),
+            el("td", {class: "staged-title"}, field(item.title, L.title, (value) => {
+                // an emptied title goes back to the one the tags give
+                item.title = value || item.tags.title;
+                save();
+                render();
+            }, false, L.title), error),
+            el("td", {class: "staged-muted staged-artist", title: item.artist || item.tags.artist}, item.artist || item.tags.artist),
+            el("td", {class: "staged-muted staged-num staged-year"}, number(item.year)),
+            el("td", {class: "staged-muted staged-num"}, duration(item.tags.time)),
+            el("td", {class: "staged-muted staged-quality", title: `${quality(item)} · ${item.filename}`}, quality(item)),
+            el("td", {class: "staged-row-actions"},
+                el("button", {type: "button", class: "staged-reset", title: L.reset, "aria-label": L.reset, onclick: () => {
+                    resetItem(item);
+                    sortTracks(group);
+                    save();
+                    render();
+                }}, icon("reset")),
+                el("button", {type: "button", class: "staged-delete", title: L.remove_file, "aria-label": L.remove_file, onclick: () => {
+                    if (confirm(L.remove_file_confirm)) {
+                        queued("remove", {items: [item.id]});
+                    }
+                }}, icon("trash"))));
+        // a click on the row opens the panel for this track alone; fields, box and grip keep their own use
+        row.addEventListener("click", (event) => {
+            if (event.target.closest("input, a, button, .staged-handle")) {
+                return;
+            }
+            selected.clear();
+            selected.add(item.id);
+            render();
+        });
+        row.addEventListener("dragstart", (event) => {
+            dragged = item.id;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", item.id);
+            row.classList.add("staged-dragging");
+        });
+        row.addEventListener("dragend", () => {
+            dragged = null;
+            row.classList.remove("staged-dragging");
+        });
+        dropTarget(row, () => moveTo(group, index));
+        return row;
+    }
+
+    // albums without a name are numbered in page order, so the card and the move list name the same one
+    // an empty field publishes what the tags say, so that is what it shows
+    function albumName(group) {
+        if (group.album !== "") {
+            return group.album;
+        }
+        const tagged = group.items.find((item) => item.tags.album !== "");
+        if (tagged) {
+            return tagged.tags.album;
+        }
+        const unnamed = groups.filter((one) => one.album === "" && !one.items.some((item) => item.tags.album !== ""));
+        if (unnamed.length === 1) {
+            return L.no_album;
+        }
+        return `${L.no_album} ${unnamed.indexOf(group) + 1}`;
+    }
+
+    function artistName(group) {
+        const tagged = group.items.find((item) => (item.tags.albumartist || item.tags.artist) !== "");
+        if (tagged) {
+            return tagged.tags.albumartist || tagged.tags.artist;
+        }
+        return L.no_artist;
+    }
+
+    function groupField(group, key, placeholder) {
+        return field(group[key], placeholder, (value) => {
+            // a track credited to the album artist follows it, a track of a compilation keeps its own
+            if (key === "artist") {
+                const old = group.artist.toLowerCase();
+                group.items.filter((item) => (item.artist || item.tags.artist).toLowerCase() === old).forEach((item) => {
+                    item.artist = value;
+                });
+            }
+            group[key] = value;
+            save();
+            render();
+        }, group[key] === "");
+    }
+
+    function groupCard(group) {
+        const bytes = group.items.reduce((sum, item) => sum + item.size, 0);
+        let total = L.tracks_size.replace("%d", group.items.length);
+        if (group.items.length === 1) {
+            total = L.track_size;
+        }
+        const blocked = LICENSING && group.license === "";
+        let need = null;
+        let required = null;
+        if (blocked) {
+            need = el("span", {class: "staged-muted"}, `${L.need_license} `);
+            required = el("span", {class: "staged-warning"}, icon("warning", L.need_license));
+        }
+        const card = el("section", {class: "staged-card"},
+            el("div", {class: "staged-card-head"},
+                el("button", {type: "button", class: "staged-reset", title: L.reset, "aria-label": L.reset, onclick: () => {
+                    if (confirm(L.reset_confirm)) {
+                        resetGroup(group);
+                    }
+                }}, icon("reset")),
+                el("button", {type: "button", class: "staged-delete", title: L.remove_album, "aria-label": L.remove_album, onclick: () => {
+                    if (confirm(L.remove_album_confirm.replace("%d", group.items.length))) {
+                        queued("remove", {items: group.items.map((item) => item.id)});
+                    }
+                }}, icon("trash")),
+                coverBox(group),
+                el("div", {class: "staged-card-fields"},
+                    el("label", {}, el("span", {}, L.album), suggest(groupField(group, "album", albumName(group)), "album"), badge(group.album_id, group.album, "album")),
+                    el("label", {}, el("span", {}, L.album_artist), suggest(groupField(group, "artist", artistName(group)), "artist"), badge(group.artist_id, group.artist, "artist")),
+                    el("label", {}, el("span", {}, L.license), licenseSelect(group), required)),
+                licenseNote(group)),
+            el("table", {class: "tabledata staged-tracks"},
+                el("thead", {}, el("tr", {}, el("th", {class: "staged-check"}), el("th", {class: "staged-handle"}, "#"), el("th", {class: "staged-title"}, L.title), el("th", {class: "staged-artist"}, L.artist),
+                    el("th", {class: "staged-num staged-year"}, L.year), el("th", {class: "staged-num"}, "⏱"), el("th", {class: "staged-quality"}, L.quality), el("th", {class: "staged-row-actions"}))),
+                el("tbody", {}, ...group.items.map((item, index) => trackRow(group, item, index)))),
+            el("div", {class: "staged-card-foot"},
+                el("span", {class: "staged-muted staged-total"}, total.replace("%s", size(bytes))),
+                need,
+                el("button", {type: "button", disabled: blocked, onclick: () => publish([group.id])}, L.publish_album)));
+        dropTarget(card, () => moveTo(group, group.items.length));
+        return card;
+    }
+
+    function renderPanel() {
+        const items = groups.flatMap((group) => group.items).filter((item) => selected.has(item.id));
+        panel.hidden = items.length === 0;
+        panel.replaceChildren();
+        if (items.length === 0) {
+            return;
+        }
+        // a field shows what will be published, so a value left to the tags counts as that value
+        const shown = {
+            artist: (item) => item.artist || item.tags.artist,
+            year: (item) => number(item.year),
+            genre: (item) => item.genre,
+            albumartist: (item) => item.albumartist,
+        };
+        const initial = {};
+        const hints = {artist: L.artist, year: L.year, genre: L.genre, albumartist: L.album_artist_of_album};
+        const inputs = {};
+        for (const key of Object.keys(shown)) {
+            const values = new Set(items.map(shown[key]));
+            initial[key] = "";
+            let hint = L.multiple;
+            if (values.size === 1) {
+                initial[key] = shown[key](items[0]);
+                hint = hints[key];
+            }
+            let type = "text";
+            if (key === "year") {
+                type = "number";
+            }
+            inputs[key] = el("input", {type, class: "staged-field", value: initial[key], placeholder: hint});
+        }
+        suggest(inputs.artist, "artist");
+        suggest(inputs.albumartist, "artist");
+        const ids = items.map((item) => item.id);
+        const move = el("select", {class: "staged-field"}, el("option", {value: ""}, "—"),
+            ...groups.map((group) => el("option", {value: group.id}, albumName(group))), el("option", {value: "new"}, L.new_album_option));
+        let heading = el("h3", {}, L.selected.replace("%d", items.length));
+        let read = null;
+        // several tracks never share a title or a number, so those fields only exist for one
+        let title = null;
+        let track = null;
+        if (items.length === 1) {
+            const tags = items[0].tags;
+            heading = el("h3", {}, items[0].title || items[0].filename);
+            read = el("div", {class: "staged-muted staged-read"}, `${L.file}: ${items[0].filename}`, el("br"), quality(items[0]), el("br"),
+                `${L.read_tags}: ${[tags.artist, tags.album, tags.track && `#${tags.track}`, tags.year, tags.genre, duration(tags.time)].filter(Boolean).join(" · ") || "—"}`);
+            title = el("input", {type: "text", class: "staged-field", value: items[0].title, placeholder: L.title});
+            track = el("input", {type: "number", min: "1", class: "staged-field", value: number(items[0].track), placeholder: L.track});
+        }
+        // a field left as it was changes nothing; one emptied goes back to what the tags say
+        function applyPanel() {
+            const current = items;
+            const value = (key) => inputs[key].value.trim();
+            current.forEach((item) => {
+                if (title !== null) {
+                    item.title = title.value.trim() || item.tags.title;
+                }
+                // the album is listed in track order, so a new number also moves the row there
+                if (track !== null && track.value.trim() !== number(item.track)) {
+                    item.track = parseInt(track.value, 10) || item.tags.track;
+                    sortTracks(groups.find((one) => one.items.includes(item)));
+                }
+                if (value("artist") !== initial.artist) {
+                    item.artist = value("artist");
+                }
+                if (value("year") !== initial.year) {
+                    item.year = parseInt(value("year"), 10) || item.tags.year;
+                }
+                if (value("genre") !== initial.genre) {
+                    item.genre = value("genre") || item.tags.genre;
+                }
+                if (value("albumartist") !== initial.albumartist) {
+                    item.albumartist = value("albumartist");
+                }
+            });
+            if (move.value !== "") {
+                let target = groupOf(move.value);
+                if (!target) {
+                    target = {id: newId(), album: "", artist: current[0].artist || current[0].tags.albumartist || current[0].tags.artist, license: "", cover: false, album_id: 0, artist_id: 0, items: []};
+                    groups.push(target);
+                }
+                groups.forEach((group) => {
+                    group.items = group.items.filter((item) => !current.includes(item));
+                });
+                target.items.push(...current);
+                renumber(target);
+                groups = groups.filter((group) => group.items.length > 0);
+            }
+            save();
+            render();
+        }
+        panel.append(...[
+            heading,
+            read,
+            title && el("label", {}, el("span", {}, L.title), title),
+            track && el("label", {}, el("span", {}, L.track), track),
+            el("label", {}, el("span", {}, L.artist), inputs.artist),
+            el("label", {}, el("span", {}, L.year), inputs.year),
+            el("label", {}, el("span", {}, L.genre), inputs.genre),
+            el("label", {}, el("span", {}, L.album_artist), inputs.albumartist),
+            el("label", {}, el("span", {}, L.move_to), move),
+            el("div", {class: "staged-panel-actions"},
+                el("button", {type: "button", onclick: () => {
+                    selected.clear();
+                    render();
+                }}, L.close),
+                el("button", {type: "button", onclick: applyPanel}, L.apply),
+                el("button", {type: "button", class: "staged-danger", onclick: () => {
+                    if (confirm(L.remove_confirm)) {
+                        queued("remove", {items: ids});
+                    }
+                }}, L.remove))].filter(Boolean));
+    }
+
+    function render() {
+        // a redraw would drop what is being typed: it waits for the field to be left, see settle()
+        if (editing() || pressing) {
+            stale = true;
+            return;
+        }
+        stale = false;
+        if (incoming !== null && incoming.sentAt >= edits) {
+            groups = incoming.state;
+            const ids = new Set(groups.flatMap((group) => group.items.map((item) => item.id)));
+            [...selected].forEach((id) => ids.has(id) || selected.delete(id));
+        }
+        incoming = null;
+        root.replaceChildren(...groups.map(groupCard));
+        if (groups.length === 0) {
+            root.append(el("p", {class: "staged-muted"}, L.nothing));
+        } else {
+            const fresh = el("div", {class: "staged-newalbum"}, L.new_album);
+            dropTarget(fresh, () => {
+                const group = {id: newId(), album: "", artist: "", license: "", cover: false, album_id: 0, artist_id: 0, items: []};
+                groups.push(group);
+                moveTo(group, 0);
+            });
+            root.append(fresh);
+        }
+        // the header icon was drawn with the page, so it follows what is published or deleted here
+        const waiting = groups.reduce((sum, group) => sum + group.items.length, 0);
+        const headerIcon = document.querySelector("#upload_pending_icon");
+        if (headerIcon && waiting === 0) {
+            headerIcon.remove();
+        } else if (headerIcon) {
+            headerIcon.querySelector(".upload-pending-count").textContent = String(waiting);
+        }
+        actions.replaceChildren();
+        if (waiting > 0) {
+            actions.append(el("button", {type: "button", class: "staged-discard", onclick: () => {
+                if (confirm(L.discard_confirm)) {
+                    queued("remove", {items: groups.flatMap((group) => group.items.map((item) => item.id))});
+                }
+            }}, icon("trash"), " ", L.discard));
+        }
+        const ready = groups.filter((group) => !LICENSING || group.license !== "");
+        if (groups.length > 1) {
+            const count = ready.reduce((sum, group) => sum + group.items.length, 0);
+            actions.append(el("button", {type: "button", disabled: ready.length === 0, onclick: () => publish(ready.map((group) => group.id))}, `${L.publish_all} (${count})`));
+        }
+        renderPanel();
+    }
+
+    // moving to another field of the page keeps typing going; anywhere else the waiting redraw is done
+    function settle(event) {
+        if (stale && !pressing && !root.contains(event.relatedTarget) && !panel.contains(event.relatedTarget)) {
+            setTimeout(render, 0);
+        }
+    }
+
+    function showDone(item, stored) {
+        const li = el("li", {}, `${L.published}: `);
+        if (stored.song) {
+            li.append(el("a", {href: stored.song.url, target: "_blank"}, stored.song.name));
+        } else {
+            li.append(item.filename);
+        }
+        if (stored.album) {
+            li.append(` · ${L.album}: `, el("a", {href: stored.album.url, target: "_blank"}, stored.album.name));
+        }
+        if (stored.artist) {
+            li.append(` · ${L.artist}: `, el("a", {href: stored.artist.url, target: "_blank"}, stored.artist.name));
+        }
+        if (stored.license) {
+            li.append(` · ${L.license}: ${stored.license}`);
+        }
+        document.querySelector("#staged_done").append(li);
+    }
+
+    // queued behind the last change, so what was typed last is published; a failed file keeps its reason
+    async function publish(groupIds) {
+        notify("");
+        for (const groupId of groupIds) {
+            const items = Object.fromEntries(groups.flatMap((group) => group.items).map((item) => [item.id, item]));
+            const json = await queued("publish", {group: groupId, folder: document.querySelector("#folder").value});
+            if (json === null) {
+                return;
+            }
+            Object.entries(json.stored || {}).forEach(([id, stored]) => showDone(items[id], stored));
+        }
+    }
+
+    // two at a time: each file is read for its tags on arrival, a whole album at once would queue up
+    const queue = [];
+    let running = 0;
+    function receive(files) {
+        // the refusals of an earlier drop are old news once new files come in
+        document.querySelectorAll("#staged_receiving li.staged-error").forEach((li) => li.remove());
+        [...files].forEach((file) => {
+            const bar = el("progress", {max: 100, value: 0});
+            const li = el("li", {}, `${L.receiving} ${file.name} (${size(file.size)}) `, bar);
+            document.querySelector("#staged_receiving").append(li);
+            queue.push({file, li, bar});
+        });
+        pump();
+    }
+
+    function pump() {
+        while (running < 2 && queue.length) {
+            const job = queue.shift();
+            running++;
+            const data = new FormData();
+            data.append("upl", job.file);
+            const xhr = new XMLHttpRequest();
+            xhr.open("POST", API + "stage");
+            xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+            xhr.upload.onprogress = (event) => {
+                if (event.lengthComputable) {
+                    job.bar.value = 100 * event.loaded / event.total;
+                }
+            };
+            xhr.onloadend = () => {
+                // a login page after the session ran out comes back as a 200 too, without the file kept
+                let json = null;
+                try {
+                    json = JSON.parse(xhr.responseText);
+                } catch (ignore) {
+                    // a login page or a crash, not json
+                }
+                let error = L.not_received;
+                if (json !== null && json.error) {
+                    error = json.error;
+                }
+                if (xhr.status === 200 && json !== null) {
+                    job.li.remove();
+                    // drawn from a state asked in turn, as the answers of two files sent side by side cross
+                    queued("state", {});
+                } else {
+                    job.li.classList.add("staged-error");
+                    job.li.textContent = `${L.refused}: ${job.file.name} (${error})`;
+                }
+                running--;
+                pump();
+            };
+            xhr.send(data);
+        }
+    }
+
+    const drop = document.querySelector("#staged_drop");
+    const input = document.querySelector("#staged_input");
+    input.addEventListener("change", () => {
+        receive(input.files);
+        input.value = "";
+    });
+    drop.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        drop.classList.add("staged-over");
+    });
+    drop.addEventListener("dragleave", () => drop.classList.remove("staged-over"));
+    drop.addEventListener("drop", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        drop.classList.remove("staged-over");
+        receive(event.dataTransfer.files);
+    });
+    // a file dropped beside a drop zone would open in the browser, leaving this page
+    document.addEventListener("dragover", (event) => event.dataTransfer.types.includes("Files") && event.preventDefault());
+    document.addEventListener("drop", (event) => event.dataTransfer.types.includes("Files") && event.preventDefault());
+    root.addEventListener("focusout", settle);
+    // a click that ends a field's editing lands on the page it was aimed at, not on a redrawn one
+    document.addEventListener("pointerdown", () => {
+        pressing = true;
+    }, true);
+    ["pointerup", "pointercancel"].forEach((type) => document.addEventListener(type, () => {
+        pressing = false;
+        if (stale) {
+            setTimeout(render, 0);
+        }
+    }, true));
+    panel.addEventListener("focusout", settle);
+
+    // the tree is also walked with the keyboard, which changes the folder without a click
+    ["click", "keyup"].forEach((type) => document.querySelector("#uploadtree")?.addEventListener(type, () => setTimeout(() => {
+        document.querySelector("#staged_folder_name").textContent = "/" + document.querySelector("#folder").value;
+    }, 0)));
+
+    document.querySelector("#staged_licenses").replaceChildren(...LICENSES.map((license) => el("option", {value: license.name})));
+    queued("state", {});
+})();
+</script>
+<?php Ui::show_box_bottom(); ?>

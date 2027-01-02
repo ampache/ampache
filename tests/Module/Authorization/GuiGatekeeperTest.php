@@ -56,6 +56,20 @@ class GuiGatekeeperTest extends MockeryTestCase
         yield 'owner 0, nobody signed in, upload_allow_edit on' => [false, null, 0, true, false];
     }
 
+    /**
+     * @return iterable<string, array{bool, int, AccessLevelEnum, bool, bool}>
+     */
+    public static function provideUploads(): iterable
+    {
+        // allow_upload, upload_access_level, level checked, user has it, may upload
+        yield 'a user at the user level' => [true, 25, AccessLevelEnum::USER, true, true];
+        yield 'below the content manager level' => [true, 50, AccessLevelEnum::CONTENT_MANAGER, false, false];
+        yield 'at the admin level' => [true, 100, AccessLevelEnum::ADMIN, true, true];
+        yield 'a level that does not exist falls back to user' => [true, 33, AccessLevelEnum::USER, true, true];
+        yield 'uploads off' => [false, 25, AccessLevelEnum::USER, true, false];
+        yield 'the level set to nobody' => [true, 0, AccessLevelEnum::DEFAULT, true, false];
+    }
+
     public function testIsDemoModeReadsTheConfigFlag(): void
     {
         $this->configContainer->shouldReceive('isDemoMode')
@@ -134,6 +148,27 @@ class GuiGatekeeperTest extends MockeryTestCase
             ->andReturn($uploadAllowEdit);
 
         $this->assertSame($expected, $this->subject->mayEditUpload($ownerId));
+    }
+
+    #[DataProvider('provideUploads')]
+    public function testMayUploadNeedsUploadsOnAndTheConfiguredLevel(
+        bool $allowUpload,
+        int $configured,
+        AccessLevelEnum $level,
+        bool $hasLevel,
+        bool $expected,
+    ): void {
+        $this->configContainer->shouldReceive('isFeatureEnabled')
+            ->with(ConfigurationKeyEnum::ALLOW_UPLOAD)
+            ->andReturn($allowUpload);
+        $this->configContainer->shouldReceive('getInt')
+            ->with(ConfigurationKeyEnum::UPLOAD_ACCESS_LEVEL)
+            ->andReturn($configured);
+        $this->privilegeChecker->shouldReceive('check')
+            ->with(AccessTypeEnum::INTERFACE, $level)
+            ->andReturn($hasLevel);
+
+        $this->assertSame($expected, $this->subject->mayUpload());
     }
 
     #[Override]

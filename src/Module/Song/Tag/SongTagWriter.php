@@ -230,20 +230,9 @@ final readonly class SongTagWriter implements SongTagWriterInterface
         $apic_typeid = ($fileformat == 'flac' || $fileformat == 'ogg')
             ? 'typeid'
             : 'picturetypeid';
-        $apic_mimetype = ($fileformat == 'flac' || $fileformat == 'ogg')
-            ? 'image_mime'
-            : 'mime';
         $file_has_pics = isset($apics) && is_array($apics);
-        if ($file_has_pics) {
-            foreach ($apics as $apic) {
-                $ndata['attached_picture'][] = [
-                    'data' => $apic['data'],
-                    'mime' => $apic[$apic_mimetype],
-                    'picturetypeid' => $apic[$apic_typeid],
-                    'description' => $apic['description'],
-                    'encodingid' => $apic['encodingid']
-                ];
-            }
+        foreach (VaInfo::existingPictures($result) as $picture) {
+            $ndata['attached_picture'][] = $picture;
         }
 
         $art = new Art($song->artist, 'artist');
@@ -385,20 +374,9 @@ final readonly class SongTagWriter implements SongTagWriterInterface
             $apic_typeid = ($fileformat == 'flac' || $fileformat == 'ogg')
                 ? 'typeid'
                 : 'picturetypeid';
-            $apic_mimetype = ($fileformat == 'flac' || $fileformat == 'ogg')
-                ? 'image_mime'
-                : 'mime';
             $file_has_pics = isset($apics) && is_array($apics);
-            if ($file_has_pics) {
-                foreach ($apics as $apic) {
-                    $ndata['attached_picture'][] = [
-                        'data' => $apic['data'],
-                        'picturetypeid' => $apic[$apic_typeid],
-                        'description' => $apic['description'] ?? '',
-                        'mime' => $apic[$apic_mimetype],
-                        'encodingid' => $apic['encodingid'] ?? 0
-                    ];
-                }
+            foreach (VaInfo::existingPictures($result) as $picture) {
+                $ndata['attached_picture'][] = $picture;
             }
 
             $art = new Art($song->artist, 'artist');

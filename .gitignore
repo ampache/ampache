@@ -19,6 +19,7 @@ config/ampache.cfg *.php
 config/ampache.cfg.php
 config/ampache.cfg.php.backup
 config/registration_agreement.php
+config/custom_upload_notice*.html
 docker/media/
 docs/api-responses
 locale/base/locale/

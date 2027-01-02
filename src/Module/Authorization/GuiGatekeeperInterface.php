@@ -61,4 +61,9 @@ interface GuiGatekeeperInterface
      * Whether the user may edit an upload: a content manager always, the owner while upload_allow_edit is on
      */
     public function mayEditUpload(?int $ownerId): bool;
+
+    /**
+     * Whether the user may upload: uploads allowed and the user at the upload access level or above
+     */
+    public function mayUpload(): bool;
 }

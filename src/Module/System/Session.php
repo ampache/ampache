@@ -36,6 +36,7 @@ use Ampache\Module\Playback\Stream_Playlist;
 use Ampache\Module\Playback\Tmp_Playlist;
 use Ampache\Module\QuickConnect\QuickConnectService;
 use Ampache\Module\Util\Horde_Browser;
+use Ampache\Module\Util\UploadStaging;
 use Ampache\Repository\Model\Song_Preview;
 use Ampache\Repository\Model\User;
 use Ampache\Repository\StreamControlIpActivityRepositoryInterface;
@@ -602,6 +603,7 @@ final readonly class Session implements SessionInterface
         Stream_Playlist::garbage_collection();
         Song_Preview::garbage_collection();
         QuickConnectService::garbageCollection();
+        UploadStaging::garbage_collection();
         self::getStreamControlIpActivityRepository()->collectGarbage();
     }
 

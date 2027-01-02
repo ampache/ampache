@@ -81,6 +81,16 @@ class VaInfoTagWritingTest extends TestCase
         $this->assertSame([], VaInfo::existingTags([]), 'an unreadable file reports no format either');
     }
 
+    public function testAFlacPictureIsHandedBackUnderTheId3v2Names(): void
+    {
+        $data = ['fileformat' => 'flac', 'flac' => ['PICTURE' => [['data' => 'raw', 'image_mime' => 'image/png', 'typeid' => 3, 'description' => 'Front']]]];
+
+        $this->assertSame(
+            [['data' => 'raw', 'mime' => 'image/png', 'picturetypeid' => 3, 'description' => 'Front', 'encodingid' => 0]],
+            VaInfo::existingPictures($data)
+        );
+    }
+
     #[DataProvider('unwritableFiles')]
     public function testAFormatTheWriterIgnoresIsRefused(string $filename): void
     {
@@ -91,6 +101,21 @@ class VaInfoTagWritingTest extends TestCase
     public function testAFormatTheWriterKnowsIsAccepted(string $filename): void
     {
         $this->assertTrue(VaInfo::canWriteTags($filename));
+    }
+
+    public function testAnMp3PictureIsHandedBackInAnEncodingId3v23Takes(): void
+    {
+        $utf8  = ['data' => 'raw', 'mime' => 'image/jpeg', 'picturetypeid' => 8, 'description' => 'Pochette', 'encodingid' => 3];
+        $utf16 = ['data' => 'raw', 'mime' => 'image/jpeg', 'picturetypeid' => 3, 'description' => "\xFF\xFEC\x00", 'encodingid' => 1];
+
+        $this->assertSame(
+            [
+                ['data' => 'raw', 'mime' => 'image/jpeg', 'picturetypeid' => 8, 'description' => '', 'encodingid' => 0],
+                ['data' => 'raw', 'mime' => 'image/jpeg', 'picturetypeid' => 3, 'description' => "\xFF\xFEC\x00", 'encodingid' => 1],
+            ],
+            VaInfo::existingPictures(['fileformat' => 'mp3', 'id3v2' => ['APIC' => [$utf8, $utf16]]])
+        );
+        $this->assertSame([], VaInfo::existingPictures(['fileformat' => 'mp3']));
     }
 
     public function testMergeId3v2TotalsCombinesTrackAndDiskIntoNOfTotal(): void

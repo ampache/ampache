@@ -49,6 +49,7 @@ class Upload
      * tells the caller to unlink it.
      *
      * @param array{license?: mixed, artist_id?: mixed, artist_name?: mixed, album_id?: mixed, album_name?: mixed} $request
+     * @param int|null $song_id set to the song made of the file, found even when upload_catalog_pattern moved it
      */
     public static function add_to_catalog(
         Catalog_local $catalog,
@@ -56,6 +57,7 @@ class Upload
         string $targetfile,
         array $request,
         int $user_id,
+        ?int &$song_id = null,
     ): bool {
         // an upload is attached to the account that sent it, so one from no account at all is refused
         if ($user_id < 1 || new User($user_id)->isNew()) {
@@ -149,15 +151,14 @@ class Upload
                 $options['move_match_pattern'] = true;
             }
 
-            if (!$catalog->add_file($targetfile, $options)) {
+            if (!$catalog->add_file($targetfile, $options, null, $song_id)) {
                 debug_event(self::class, 'Failed adding uploaded file to catalog.', 1);
 
                 return false;
             }
 
-            $file_id = Catalog::get_id_from_file($targetfile, 'song');
-            if ($file_id) {
-                $new_song = new Song($file_id);
+            if ($song_id) {
+                $new_song = new Song($song_id);
                 Album::update_album_count($new_song->album);
                 if ($new_song->artist) {
                     Artist::update_artist_count($new_song->artist);
@@ -272,12 +273,15 @@ class Upload
     }
 
     /**
-     * check_target_dir
+     * The folder under the catalog root a file goes into, or null when it is missing or outside the catalog.
      */
-    public static function check_target_dir(string $catalog_dir): ?string
+    public static function check_target_dir(string $catalog_dir, ?string $folder = null): ?string
     {
         $targetdir = $catalog_dir;
-        $folder    = (Core::get_post('folder') === '..') ? '' : Core::get_post('folder');
+        $folder ??= Core::get_post('folder');
+        if ($folder === '..') {
+            $folder = '';
+        }
 
         if ($folder !== '' && $folder !== '0') {
             $targetdir .= DIRECTORY_SEPARATOR . $folder;
@@ -370,6 +374,22 @@ class Upload
         }
 
         return $upload_max;
+    }
+
+    /**
+     * The admin's html for the upload pages, from config/custom_upload_notice.<lang>.html or its fallbacks.
+     */
+    public static function notice(): string
+    {
+        $dir  = __DIR__ . '/../../../config/';
+        $lang = (string) preg_replace('/[^A-Za-z_]/', '', (string) AmpConfig::get('lang', 'en_US'));
+        foreach (['custom_upload_notice.' . $lang . '.html', 'custom_upload_notice.' . substr($lang, 0, 2) . '.html', 'custom_upload_notice.html'] as $name) {
+            if (is_file($dir . $name)) {
+                return (string) file_get_contents($dir . $name);
+            }
+        }
+
+        return '';
     }
 
     /**

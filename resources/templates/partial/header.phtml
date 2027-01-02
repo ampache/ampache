@@ -91,6 +91,13 @@ if ($this->isSession()) {
                             <a href="<?php echo $this->e($this->getWebPath()); ?>/stats.php?action=show_user&user_id=<?php echo $this->getUserId(); ?>"><?php echo $this->e($this->getUserFullname()); ?></a>
                         <?php if ($this->isSociable()) { ?>
                             <a href="<?php echo $this->e($this->getWebPath()); ?>/browse.php?action=pvmsg" title="<?php echo $this->e(T_('New messages')); ?>">(<?php echo $this->getUnreadMessageCount(); ?>)</a>
+                        <?php }
+                        $pending = $this->getPendingUploads();
+    if ($pending !== null) {
+        $pendingTitle = sprintf(nT_('%d uploaded file waiting to be published', '%d uploaded files waiting to be published', $pending['files']), $pending['files']) . ' ' . sprintf(T_('(deleted from %s if left unpublished)'), $pending['expires']); ?>
+                            <a id="upload_pending_icon" class="upload-pending-icon" href="<?php echo $this->e($pending['url']); ?>" title="<?php echo $this->e($pendingTitle); ?>">
+                                <?php echo $this->raw(Ui::get_material_symbol('pending', $pendingTitle)); ?><span class="upload-pending-count"><?php echo $pending['files']; ?></span>
+                            </a>
                         <?php } ?>
                         </span>
                     <?php

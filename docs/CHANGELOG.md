@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## Ampache 8.6.1
+
+### Added (8.6.1)
+
+* Upload
+  * A new upload page (`upload.php?action=staged`), linked from the current one, which stays as it is
+  * Files are received at once and wait unpublished, grouped into albums from their tags, for 7 days at most
+  * Album, artist, title, year, genre, track order and cover can be fixed before publishing, album by album
+  * The changes are written into the file's tags before it enters the catalog (MP3, FLAC); other formats get them
+    in the database only
+  * The page needs `local_metadata_dir`: the waiting files are kept in its `upload-pending` folder
+  * An icon beside the user name shows files still waiting, and the debug page how many and their size
+  * `config/custom_upload_notice.html` (or `custom_upload_notice.<lang>.html`) adds the admin's own text to both
+    upload pages
+
+### Fixed (8.6.1)
+
+* Writing tags to an MP3 whose picture was saved as UTF-8 (ID3v2.4) failed, and nothing was written
+* With `upload_catalog_pattern`, the album and artist counts of an uploaded song were not updated
+
 ## Ampache 8.6.0
 
 **WARNING**: this update adds a column and indexes to `song`, which can take a while on a large library.

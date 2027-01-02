@@ -89,6 +89,21 @@ final readonly class LicenseRepository extends BaseRepository implements License
         return null;
     }
 
+    #[Override]
+    public function findOffered(): array
+    {
+        $result = $this->connection->query('SELECT * FROM `license` WHERE `order` != 0 ORDER BY `order`');
+        $result->setFetchMode(PDO::FETCH_CLASS, License::class, $this->getPrototypeParameters());
+
+        $licenses = [];
+        while ($license = $result->fetch()) {
+            /** @var License $license */
+            $licenses[] = $license;
+        }
+
+        return $licenses;
+    }
+
     /**
      * Returns a list of licenses accessible by the current user.
      *

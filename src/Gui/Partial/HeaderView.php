@@ -28,6 +28,7 @@ namespace Ampache\Gui\Partial;
 use Ampache\Config\AmpConfig;
 use Ampache\Gui\Sidebar\SidebarViewFactoryInterface;
 use Ampache\Gui\View\AbstractView;
+use Ampache\Module\Application\Upload\StagedAction;
 use Ampache\Module\Playback\Tmp_Playlist;
 use Ampache\Module\Playlist\PlaylistLoaderInterface;
 use Ampache\Module\System\AutoUpdate;
@@ -38,6 +39,7 @@ use Ampache\Module\Util\EnvironmentInterface;
 use Ampache\Module\Util\Mailer;
 use Ampache\Module\Util\Rss\Type\RssFeedTypeEnum;
 use Ampache\Module\Util\Ui;
+use Ampache\Module\Util\UploadStaging;
 use Ampache\Module\Util\ZipHandlerInterface;
 use Ampache\Repository\CollectionRepositoryInterface;
 use Ampache\Repository\Model\LibraryItemEnum;
@@ -175,6 +177,29 @@ final class HeaderView extends AbstractView
         return ($context === null)
             ? $site
             : $context . ' - ' . $site;
+    }
+
+    /**
+     * Files sent but not published yet, when the first goes and where to finish them; null when none.
+     *
+     * @return array{files: int, expires: string, url: string}|null
+     */
+    public function getPendingUploads(): ?array
+    {
+        if (!$this->allowUpload || !$this->currentUser instanceof User) {
+            return null;
+        }
+
+        $summary = UploadStaging::forUser($this->currentUser)?->summary();
+        if ($summary === null || $summary['expires'] === null) {
+            return null;
+        }
+
+        return [
+            'files' => $summary['files'],
+            'expires' => get_datetime($summary['expires'], 'short', 'none'),
+            'url' => $this->webPath . '/upload.php?action=' . StagedAction::REQUEST_KEY,
+        ];
     }
 
     /**

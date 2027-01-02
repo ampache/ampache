@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 use Ampache\Module\Application\ApplicationRunner;
 use Ampache\Module\Application\Upload\DefaultAction;
+use Ampache\Module\Application\Upload\StagedAction;
 use Nyholm\Psr7Server\ServerRequestCreatorInterface;
 use Psr\Container\ContainerInterface;
 
@@ -33,6 +34,9 @@ $dic = require __DIR__ . '/../src/Config/Init.php';
 
 $dic->get(ApplicationRunner::class)->run(
     $dic->get(ServerRequestCreatorInterface::class)->fromGlobals(),
-    [DefaultAction::REQUEST_KEY => DefaultAction::class],
+    [
+        DefaultAction::REQUEST_KEY => DefaultAction::class,
+        StagedAction::REQUEST_KEY => StagedAction::class,
+    ],
     DefaultAction::REQUEST_KEY
 );
