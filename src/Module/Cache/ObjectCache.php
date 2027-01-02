@@ -37,6 +37,20 @@ final class ObjectCache implements ObjectCacheInterface
     // a half-built table out from under the other run.
     private const string LOCK_NAME = 'ampache_object_cache_compute';
 
+    /** catalog and folder are left out: counted as songs, they rewrote the song rows with the same values */
+    private const array OBJECT_TYPES = [
+        'album',
+        'album_disk',
+        'artist',
+        'genre',
+        'live_stream',
+        'playlist',
+        'podcast_episode',
+        'podcast',
+        'song',
+        'video',
+    ];
+
     public function compute(): void
     {
         $lock = Dba::fetch_assoc(Dba::read('SELECT GET_LOCK(?, 0) AS locked', [self::LOCK_NAME]));
@@ -71,24 +85,9 @@ final class ObjectCache implements ObjectCacheInterface
         // Drop duplicate thresholds: same value = identical INSERT...SELECT run per type.
         $thresholds = array_unique($thresholds);
 
-        $object_types = [
-            'album',
-            'album_disk',
-            'artist',
-            'catalog',
-            'folder',
-            'genre',
-            'live_stream',
-            'playlist',
-            'podcast_episode',
-            'podcast',
-            'song',
-            'video',
-        ];
-
         foreach ($thresholds as $threshold) {
             foreach ($count_types as $count_type) {
-                foreach ($object_types as $object_type) {
+                foreach (self::OBJECT_TYPES as $object_type) {
                     $sql = "INSERT INTO `cache_object_count_run` (`object_id`, `count`, `object_type`, `count_type`, `threshold`) ";
                     $sql .= $this->topCountsSql($object_type, $threshold, $count_type);
                     $sql .= " ON DUPLICATE KEY UPDATE `count` = VALUES (`count`)";

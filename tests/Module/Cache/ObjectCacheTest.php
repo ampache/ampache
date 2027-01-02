@@ -25,7 +25,9 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Cache;
 
+use Ampache\Module\Statistics\Stats;
 use PHPUnit\Framework\TestCase;
+use ReflectionClassConstant;
 use ReflectionMethod;
 
 class ObjectCacheTest extends TestCase
@@ -51,6 +53,15 @@ class ObjectCacheTest extends TestCase
 
         self::assertStringContainsString("'podcast' AS `object_type`", $sql);
         self::assertStringContainsString('`podcast_episode`.`podcast` AS `id`', $sql);
+    }
+
+    /** a type counted as another one ran the same queries again and rewrote the same rows */
+    public function testEachTypeIsCountedOnce(): void
+    {
+        $types   = (array) new ReflectionClassConstant(ObjectCache::class, 'OBJECT_TYPES')->getValue();
+        $counted = array_map(Stats::validate_type(...), $types);
+
+        self::assertSame($counted, array_unique($counted));
     }
 
     public function testTheCacheIsWrittenForEveryUserWithoutAnyCondition(): void

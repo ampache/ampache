@@ -25,8 +25,14 @@ declare(strict_types=1);
 
 namespace Ampache\Module\Util;
 
+use Ampache\Config\ConfigContainerInterface;
+use Ampache\Repository\UserRepositoryInterface;
+use getID3;
+use getid3_lib;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Covers the formats tags can be written back into.
@@ -137,6 +143,42 @@ class VaInfoTagWritingTest extends TestCase
 
         $this->assertSame(['1'], $ndata['track_number']);
         $this->assertSame(['2'], $ndata['part_of_a_set']);
+    }
+
+    public function testTagsAreWrittenIntoAnOggFile(): void
+    {
+        foreach (['ffmpeg', 'metaflac', 'vorbiscomment'] as $tool) {
+            exec('command -v ' . $tool, $output, $status);
+            if ($status !== 0) {
+                $this->markTestSkipped($tool . ' is not installed');
+            }
+        }
+
+        $file = sys_get_temp_dir() . '/ampache-ogg-' . bin2hex(random_bytes(6)) . '.ogg';
+        exec('ffmpeg -loglevel error -f lavfi -i sine=d=1 -metadata title=Old -c:a libvorbis ' . escapeshellarg($file));
+        if (!is_file($file)) {
+            $this->markTestSkipped('ffmpeg could not encode vorbis');
+        }
+
+        $previousDic = $GLOBALS['dic'] ?? null;
+        $config      = $this->createStub(ConfigContainerInterface::class);
+        $dic         = $this->createStub(ContainerInterface::class);
+        $dic->method('get')->willReturn($config);
+        try {
+            $GLOBALS['dic'] = $dic;
+            // the tag writer refuses to load before getID3 itself, which the app always reads first
+            $reader = new getID3();
+            $vainfo = new VaInfo($this->createStub(UserRepositoryInterface::class), $config, $this->createStub(LoggerInterface::class), $file);
+            $vainfo->write_id3(['title' => ['New']]);
+
+            $info = $reader->analyze($file);
+            getid3_lib::CopyTagsToComments($info);
+        } finally {
+            $GLOBALS['dic'] = $previousDic;
+            unlink($file);
+        }
+
+        $this->assertSame('New', $info['comments']['title'][0] ?? null);
     }
 
     public function testTheExtensionIsReadWithoutRegardToCase(): void
