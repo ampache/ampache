@@ -200,11 +200,11 @@ class Catalog_local extends Catalog
     }
 
     /**
-     * add_file
      * @param array<string, bool|int|string> $options
+     * @param int|null $song_id set to the song inserted, whose file upload_catalog_pattern may have moved
      * @throws Exception
      */
-    public function add_file(string $full_file, array $options, ?Interactor $interactor = null): bool
+    public function add_file(string $full_file, array $options, ?Interactor $interactor = null, ?int &$song_id = null): bool
     {
         // Ensure that we've got our cache
         $this->_create_filecache();
@@ -340,7 +340,12 @@ class Catalog_local extends Catalog
                 $this->_playlists[] = $full_file;
             } else {
                 if ($this->get_gather_types('music') !== []) {
-                    if ($is_audio_file && $this->_insert_local_song($full_file, $options)) {
+                    $song_id = null;
+                    if ($is_audio_file) {
+                        $song_id = $this->_insert_local_song($full_file, $options);
+                    }
+
+                    if ($song_id) {
                         $interactor?->info(
                             T_('Added') . ' ' . $full_file,
                             true

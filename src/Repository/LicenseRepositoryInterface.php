@@ -39,6 +39,13 @@ interface LicenseRepositoryInterface extends BaseRepositoryInterface
     public function find(string $searchValue): ?int;
 
     /**
+     * The licenses an uploader may choose from, in the admin's order
+     *
+     * @return list<License>
+     */
+    public function findOffered(): array;
+
+    /**
      * Returns a list of licenses accessible by the current user.
      *
      * @return Traversable<int, string>

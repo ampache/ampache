@@ -262,6 +262,7 @@ use Ampache\Module\Application\Update\ClearAction;
 use Ampache\Module\Application\Update\UpdateAction;
 use Ampache\Module\Application\Update\UpdatePluginsAction;
 use Ampache\Module\Application\Upload\DefaultAction;
+use Ampache\Module\Application\Upload\StagedAction;
 use Ampache\Module\Application\Video\ShowVideoAction;
 use Ampache\Module\Application\WebPlayer\ShowEmbeddedAction;
 
@@ -397,6 +398,7 @@ return [
     PodcastEpisode\ConfirmDeleteAction::class => autowire(PodcastEpisode\ConfirmDeleteAction::class),
     PodcastEpisode\ShowAction::class => autowire(PodcastEpisode\ShowAction::class),
     DefaultAction::class => autowire(DefaultAction::class),
+    StagedAction::class => autowire(StagedAction::class),
     NowPlaying\ShowAction::class => autowire(NowPlaying\ShowAction::class),
     LostPassword\ShowAction::class => autowire(LostPassword\ShowAction::class),
     SendAction::class => autowire(SendAction::class),

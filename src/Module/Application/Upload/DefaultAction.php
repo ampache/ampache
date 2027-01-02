@@ -31,8 +31,6 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Gui\Upload\UploadView;
 use Ampache\Module\Application\ApplicationActionInterface;
 use Ampache\Module\Application\Exception\AccessDeniedException;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\System\Core;
 use Ampache\Module\Util\AjaxUriRetrieverInterface;
@@ -54,15 +52,7 @@ final readonly class DefaultAction implements ApplicationActionInterface
 
     public function run(ServerRequestInterface $request, GuiGatekeeperInterface $gatekeeper): ?ResponseInterface
     {
-        $access_level = AccessLevelEnum::tryFrom(
-            $this->configContainer->getInt(ConfigurationKeyEnum::UPLOAD_ACCESS_LEVEL)
-        ) ?? AccessLevelEnum::USER;
-
-        if (
-            $this->configContainer->isFeatureEnabled(ConfigurationKeyEnum::ALLOW_UPLOAD) === false
-            || $access_level === AccessLevelEnum::DEFAULT
-            || $gatekeeper->mayAccess(AccessTypeEnum::INTERFACE, $access_level) === false
-        ) {
+        if (!$gatekeeper->mayUpload()) {
             throw new AccessDeniedException();
         }
 

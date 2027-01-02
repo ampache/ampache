@@ -31,6 +31,8 @@ use Ampache\Module\Playback\Stream;
 use Ampache\Module\System\AutoUpdate;
 use Ampache\Module\System\Preference;
 use Ampache\Module\Util\EnvironmentInterface;
+use Ampache\Module\Util\Ui;
+use Ampache\Module\Util\UploadStaging;
 use Override;
 
 /**
@@ -194,6 +196,21 @@ final class DebugView extends AbstractView
     public function getOpenBasedir(): string
     {
         return (string) ini_get('open_basedir');
+    }
+
+    /**
+     * Where the new upload page keeps unpublished files, how many and their size; null without local_metadata_dir.
+     *
+     * @return array{path: string, files: int, size: string, days: int}|null
+     */
+    public function getPendingUploads(): ?array
+    {
+        $usage = UploadStaging::usage();
+        if ($usage === null) {
+            return null;
+        }
+
+        return ['path' => $usage['path'], 'files' => $usage['files'], 'size' => Ui::format_bytes($usage['bytes']), 'days' => UploadStaging::KEEP_DAYS];
     }
 
     public function getPhpVersion(): string

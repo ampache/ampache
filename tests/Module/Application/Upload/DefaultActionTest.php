@@ -28,12 +28,9 @@ namespace Ampache\Module\Application\Upload;
 use Ampache\Config\ConfigContainerInterface;
 use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Application\Exception\AccessDeniedException;
-use Ampache\Module\Authorization\AccessLevelEnum;
-use Ampache\Module\Authorization\AccessTypeEnum;
 use Ampache\Module\Authorization\GuiGatekeeperInterface;
 use Ampache\Module\Util\AjaxUriRetrieverInterface;
 use Ampache\Module\Util\UiInterface;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -46,17 +43,6 @@ class DefaultActionTest extends TestCase
     private DefaultAction $subject;
     private UiInterface&MockObject $ui;
 
-    /**
-     * @return iterable<string, array{int, AccessLevelEnum}>
-     */
-    public static function provideConfiguredLevels(): iterable
-    {
-        yield 'user' => [25, AccessLevelEnum::USER];
-        yield 'content manager' => [50, AccessLevelEnum::CONTENT_MANAGER];
-        yield 'admin' => [100, AccessLevelEnum::ADMIN];
-        yield 'a level that does not exist falls back to user' => [33, AccessLevelEnum::USER];
-    }
-
     #[RunInSeparateProcess]
     public function testABodyLargerThanPhpAcceptsAnswersWithTheUploadErrorAndNoPage(): void
     {
@@ -64,7 +50,7 @@ class DefaultActionTest extends TestCase
             self::markTestSkipped('post_max_size is unlimited');
         }
 
-        $this->arrange(true, 25, true);
+        $this->arrange(true);
         $this->ui->expects(self::never())->method('showHeader');
 
         $_SERVER['CONTENT_LENGTH']  = (string) PHP_INT_MAX;
@@ -78,7 +64,7 @@ class DefaultActionTest extends TestCase
 
     public function testAnUploadIsRefusedInDemoMode(): void
     {
-        $this->arrange(true, 25, true, true);
+        $this->arrange(true, true);
         $_REQUEST['upload_action'] = 'upload';
 
         $this->expectException(AccessDeniedException::class);
@@ -86,45 +72,9 @@ class DefaultActionTest extends TestCase
         $this->subject->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper);
     }
 
-    #[DataProvider('provideConfiguredLevels')]
-    public function testThePageAsksForTheConfiguredLevel(int $configured, AccessLevelEnum $expected): void
+    public function testThePageIsRefusedToWhoMayNotUpload(): void
     {
-        $this->configContainer->method('isFeatureEnabled')
-            ->willReturnCallback(static fn(string $key): bool => $key === ConfigurationKeyEnum::ALLOW_UPLOAD);
-        $this->configContainer->method('getInt')->with(ConfigurationKeyEnum::UPLOAD_ACCESS_LEVEL)->willReturn($configured);
-        $this->configContainer->method('get')->willReturn(0);
-
-        $this->gatekeeper->expects(self::once())
-            ->method('mayAccess')
-            ->with(AccessTypeEnum::INTERFACE, $expected)
-            ->willReturn(true);
-
-        $this->expectOutputRegex('/upload_catalog/');
-
-        $this->subject->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper);
-    }
-
-    public function testThePageIsRefusedBelowTheConfiguredLevel(): void
-    {
-        $this->arrange(true, 50, false);
-
-        $this->expectException(AccessDeniedException::class);
-
-        $this->subject->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper);
-    }
-
-    public function testThePageIsRefusedWhenTheLevelIsSetToNobody(): void
-    {
-        $this->arrange(true, 0, true);
-
-        $this->expectException(AccessDeniedException::class);
-
-        $this->subject->run($this->createStub(ServerRequestInterface::class), $this->gatekeeper);
-    }
-
-    public function testThePageIsRefusedWhenUploadsAreOff(): void
-    {
-        $this->arrange(false, 25, true);
+        $this->arrange(false);
 
         $this->expectException(AccessDeniedException::class);
 
@@ -133,7 +83,7 @@ class DefaultActionTest extends TestCase
 
     public function testThePageSaysSoWhenNoUploadCatalogIsSet(): void
     {
-        $this->arrange(true, 25, true);
+        $this->arrange(true);
 
         $this->ui->expects(self::once())->method('showHeader');
         $this->ui->expects(self::once())->method('showFooter');
@@ -162,15 +112,13 @@ class DefaultActionTest extends TestCase
         unset($_REQUEST['upload_action'], $_SERVER['CONTENT_LENGTH']);
     }
 
-    private function arrange(bool $allowUpload, int $level, bool $mayAccess, bool $demoMode = false): void
+    private function arrange(bool $mayUpload, bool $demoMode = false): void
     {
         $this->configContainer->method('isFeatureEnabled')->willReturnMap([
-            [ConfigurationKeyEnum::ALLOW_UPLOAD, $allowUpload],
             [ConfigurationKeyEnum::DEMO_MODE, $demoMode],
         ]);
-        $this->configContainer->method('getInt')->willReturn($level);
         // no upload catalog
         $this->configContainer->method('get')->willReturn(-1);
-        $this->gatekeeper->method('mayAccess')->willReturn($mayAccess);
+        $this->gatekeeper->method('mayUpload')->willReturn($mayUpload);
     }
 }

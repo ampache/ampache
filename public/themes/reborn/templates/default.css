@@ -5722,3 +5722,32 @@ span.query-count {
     background-image: linear-gradient(to top, var(--amp-accent-hover), var(--amp-accent));
     border-color: var(--amp-accent);
 }
+
+/* the reminder of uploads still waiting to be published, beside the user name */
+.upload-pending-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
+.upload-pending-icon svg {
+    width: 22px;
+    height: 22px;
+    fill: var(--amp-accent);
+}
+
+.upload-pending-count {
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--amp-accent-dark);
+    color: var(--amp-accent-ink);
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+}

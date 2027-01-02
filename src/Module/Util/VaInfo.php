@@ -487,6 +487,46 @@ final class VaInfo implements VaInfoInterface
     }
 
     /**
+     * The pictures a file already carries, as write_id3() takes them, so rewriting its tags keeps them.
+     *
+     * @param array<string, mixed> $data the result of read_id3()
+     * @return list<array{data: string, mime: string, picturetypeid: int, description: string, encodingid: int}>
+     */
+    public static function existingPictures(array $data): array
+    {
+        $fileformat = $data['fileformat'] ?? '';
+        $apics      = $data['id3v2']['APIC'] ?? [];
+        $mime       = 'mime';
+        $type       = 'picturetypeid';
+        if ($fileformat === 'flac' || $fileformat === 'ogg') {
+            $apics = $data['flac']['PICTURE'] ?? [];
+            $mime  = 'image_mime';
+            $type  = 'typeid';
+        }
+
+        $pictures = [];
+        foreach ($apics as $apic) {
+            $encoding    = (int) ($apic['encodingid'] ?? 0);
+            $description = $apic['description'] ?? '';
+            // id3v2.3 has no utf-8 or utf-16be, refused for the whole file: the picture stays, its caption goes
+            if ($encoding > 1) {
+                $encoding    = 0;
+                $description = '';
+            }
+
+            $pictures[] = [
+                'data' => $apic['data'],
+                'mime' => $apic[$mime],
+                'picturetypeid' => $apic[$type],
+                'description' => $description,
+                'encodingid' => $encoding,
+            ];
+        }
+
+        return $pictures;
+    }
+
+    /**
      * The tags a file already carries in the block it is written back to, empty when it carries none there.
      *
      * getID3 reports an untagged file, and one that keeps its tags in any other block, without the key at all.
@@ -1005,7 +1045,8 @@ final class VaInfo implements VaInfoInterface
 
                     break;
                 default:
-                    $ndata[$key][] = $text[0];
+                    // comments and lyrics are keyed by their description rather than by position
+                    $ndata[$key][] = reset($text);
                     break;
             }
         }

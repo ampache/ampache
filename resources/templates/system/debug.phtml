@@ -83,6 +83,15 @@ if ($this->showCron()) {
     <?php Ui::show_box_bottom();
 }
 
+$pendingUploads = $this->getPendingUploads();
+if ($pendingUploads !== null) {
+    Ui::show_box_top(T_('Unpublished uploads'), 'box'); ?>
+    <div><?php echo $this->e(sprintf(nT_('%d file waiting to be published uses %s, deleted after %d days', '%d files waiting to be published use %s, deleted after %d days', $pendingUploads['files']), $pendingUploads['files'], $pendingUploads['size'], $pendingUploads['days'])); ?></div>
+    <div><?php echo $this->e($pendingUploads['path']); ?></div>
+    <br />
+    <?php Ui::show_box_bottom();
+}
+
 $invalidSettings = $this->getInvalidSettings();
 if ($invalidSettings !== []) {
     Ui::show_box_top(T_('Invalid configuration settings'), 'box box_debug_invalid'); ?>

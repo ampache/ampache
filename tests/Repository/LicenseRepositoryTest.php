@@ -87,6 +87,26 @@ class LicenseRepositoryTest extends TestCase
         );
     }
 
+    public function testFindOfferedReturnsTheLicensesNotHiddenInTheAdminsOrder(): void
+    {
+        $license = $this->createStub(License::class);
+        $result  = $this->createMock(PDOStatement::class);
+
+        $this->connection->expects(static::once())
+            ->method('query')
+            ->with('SELECT * FROM `license` WHERE `order` != 0 ORDER BY `order`')
+            ->willReturn($result);
+
+        $result->expects(static::once())
+            ->method('setFetchMode')
+            ->with(PDO::FETCH_CLASS, License::class, [$this->subject]);
+        $result->expects(static::exactly(2))
+            ->method('fetch')
+            ->willReturn($license, false);
+
+        self::assertSame([$license], $this->subject->findOffered());
+    }
+
     public function testFindReturnsNullIfNothingWasFound(): void
     {
         $value = 'some-name';
