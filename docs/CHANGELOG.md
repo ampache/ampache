@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## Ampache 8.6.1
+
+### Changed (8.6.1)
+
+* Database 861001
+  * Dropped the `object_count` keys `userid` and `object_id`, covered by wider keys, so each play writes less
+  * Added a `user` key to `object_count_archive`, so the garbage collection of removed accounts no longer reads the archive
+
 ## Ampache 8.6.0
 
 **WARNING**: this update adds a column and indexes to `song`, which can take a while on a large library.
