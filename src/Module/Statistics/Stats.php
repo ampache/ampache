@@ -27,6 +27,8 @@ namespace Ampache\Module\Statistics;
 
 use Ampache\Config\AmpConfig;
 use Ampache\Module\Catalog\Catalog;
+use Ampache\Module\Database\DatabaseConnectionInterface;
+use Ampache\Module\Database\Exception\DatabaseException;
 use Ampache\Module\System\Core;
 use Ampache\Module\System\Dba;
 use Ampache\Module\System\LegacyLogger;
@@ -304,10 +306,20 @@ final class Stats
      */
     public static function garbage_collection(): void
     {
+        $connection = self::getDatabaseConnection();
+        // the orphans are named by a plain read first, so a play recorded meanwhile no longer waits on the whole sweep
         foreach (['album', 'album_disk', 'artist', 'song', 'playlist', 'tag', 'live_stream', 'video', 'podcast', 'podcast_episode'] as $object_type) {
-            Dba::write(sprintf("DELETE FROM `object_count` WHERE `object_type` = '%s' AND `object_count`.`object_id` NOT IN (SELECT `%s`.`id` FROM `%s`);", $object_type, $object_type, $object_type));
-            Dba::write(sprintf("DELETE FROM `object_count_summary` WHERE `object_type` = '%s' AND `object_count_summary`.`object_id` NOT IN (SELECT `%s`.`id` FROM `%s`);", $object_type, $object_type, $object_type));
-            Dba::write(sprintf("DELETE FROM `object_count_archive` WHERE `object_type` = '%s' AND `object_count_archive`.`object_id` NOT IN (SELECT `%s`.`id` FROM `%s`);", $object_type, $object_type, $object_type));
+            foreach (['object_count', 'object_count_summary', 'object_count_archive'] as $table) {
+                // a failed table is logged and skipped, or the rest of the catalog garbage collection never ran
+                try {
+                    $connection->deleteReadKeys(
+                        sprintf("SELECT DISTINCT `object_id` FROM `%s` WHERE `object_type` = '%s' AND `object_id` NOT IN (SELECT `%s`.`id` FROM `%s`);", $table, $object_type, $object_type, $object_type),
+                        sprintf("DELETE FROM `%s` WHERE `object_type` = '%s' AND `object_id` IN", $table, $object_type)
+                    );
+                } catch (DatabaseException) {
+                    debug_event(self::class, 'garbage_collection error: ' . $table . ' ' . $object_type, 1);
+                }
+            }
         }
 
         // if deletes are copmleted you can have left over stuff
@@ -849,6 +861,16 @@ final class Stats
                 Dba::write(sprintf('UPDATE `folder` SET `total_skip` = %s WHERE `id` IN (%s);', $decrement, implode(', ', $folder_ids)));
             }
         }
+    }
+
+    /**
+     * @deprecated inject dependency
+     */
+    private static function getDatabaseConnection(): DatabaseConnectionInterface
+    {
+        global $dic;
+
+        return $dic->get(DatabaseConnectionInterface::class);
     }
 
     /**

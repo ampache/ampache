@@ -26,7 +26,9 @@ declare(strict_types=1);
 namespace Ampache\Database;
 
 use Ampache\Module\Database\DbaDatabaseConnection;
+use Ampache\Module\Statistics\Stats;
 use Ampache\Repository\UserPlaylistRepository;
+use Ampache\Repository\UserRepository;
 use Psr\Log\NullLogger;
 
 /**
@@ -83,6 +85,46 @@ class DeletionLeftoversDatabaseTest extends SearchDatabaseTestCase
         (new UserPlaylistRepository(new DbaDatabaseConnection()))->collectGarbage();
 
         self::assertSame([$song], array_map(intval(...), self::$pdo->query('SELECT `object_id` FROM `user_playlist`')->fetchAll(\PDO::FETCH_COLUMN)));
+    }
+
+    /** A regression net for the history sweep: orphans go, in several DELETEs, and the plays of a live object stay */
+    public function testPlaysOfMissingObjectsGoAndPlaysOfExistingOnesStay(): void
+    {
+        $song  = self::insert('song', ['file' => '/gc1.mp3', 'catalog' => 1]);
+        $album = self::insert('album', ['name' => 'Kept', 'catalog' => 1]);
+        foreach ([['song', $song], ['song', 987654], ['album', $album], ['album', 987654]] as [$type, $id]) {
+            self::insert('object_count', ['object_type' => $type, 'object_id' => $id, 'date' => 100, 'user' => 1, 'count_type' => 'stream']);
+            self::insert('object_count_summary', ['object_type' => $type, 'object_id' => $id, 'user' => 1, 'count_type' => 'stream', 'count' => 3]);
+            self::insert('object_count_archive', ['object_type' => $type, 'object_id' => $id, 'date' => 100, 'user' => 1, 'count_type' => 'stream']);
+        }
+        // more orphans than one DELETE takes
+        $rows = array_map(static fn(int $id): string => "('song', " . $id . ", 100, 1, 'stream')", range(900001, 901200));
+        self::$pdo->exec('INSERT INTO `object_count_archive` (`object_type`, `object_id`, `date`, `user`, `count_type`) VALUES ' . implode(',', $rows));
+
+        Stats::garbage_collection();
+
+        foreach (['object_count', 'object_count_summary', 'object_count_archive'] as $table) {
+            $left = self::$pdo->query('SELECT `object_type`, `object_id` FROM `' . $table . '` ORDER BY `object_type`, `object_id`')->fetchAll(\PDO::FETCH_NUM);
+            self::assertSame([['album', $album], ['song', $song]], array_map(static fn(array $row): array => [$row[0], (int) $row[1]], $left), $table);
+        }
+    }
+
+    /** A regression net for the account sweep: rows of a removed user go, rows of a live user or of -1 and 0 stay */
+    public function testRowsOfRemovedUsersGoAndRowsOfLiveOrSystemUsersStay(): void
+    {
+        $live = self::insert('user', ['username' => 'gc-live', 'password' => 'x', 'access' => 25]);
+        foreach ([$live, 424242, -1, 0] as $user) {
+            self::insert('object_count', ['object_type' => 'song', 'object_id' => 1, 'date' => 200, 'user' => $user, 'count_type' => 'stream']);
+            self::insert('object_count_archive', ['object_type' => 'song', 'object_id' => 1, 'date' => 200, 'user' => $user, 'count_type' => 'stream']);
+            self::insert('ip_history', ['user' => $user, 'date' => 200]);
+        }
+
+        new UserRepository(new DbaDatabaseConnection(), new NullLogger())->collectGarbage();
+
+        foreach (['object_count', 'object_count_archive', 'ip_history'] as $table) {
+            $left = self::$pdo->query('SELECT `user` FROM `' . $table . '` WHERE `date` = 200 ORDER BY `user`')->fetchAll(\PDO::FETCH_COLUMN);
+            self::assertSame([-1, 0, $live], array_map(intval(...), $left), $table);
+        }
     }
 
     public function testShoutsOnDeletedPodcastsVideosAndPlaylistsAreDropped(): void

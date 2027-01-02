@@ -39,6 +39,28 @@ use PDOStatement;
  */
 final class DbaDatabaseConnection implements DatabaseConnectionInterface
 {
+    private const int DELETE_CHUNK = 500;
+
+    /**
+     * Deletes the rows a plain read names first, a slice of keys per DELETE, so each DELETE locks only those rows
+     *
+     * @param string $select reads integer keys in its first column
+     * @param string $delete ends with `IN`, the keys are appended to it
+     * @param list<mixed> $params
+     *
+     * @throws QueryFailedException
+     */
+    public function deleteReadKeys(
+        string $select,
+        string $delete,
+        array $params = [],
+    ): void {
+        $keys = array_map(intval(...), $this->query($select, $params)->fetchAll(PDO::FETCH_COLUMN));
+        foreach (array_chunk($keys, self::DELETE_CHUNK) as $chunk) {
+            $this->query($delete . ' (' . implode(',', $chunk) . ');');
+        }
+    }
+
     /**
      * Fetches a single column from the query result
      *

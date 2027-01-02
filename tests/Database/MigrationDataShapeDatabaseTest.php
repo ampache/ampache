@@ -27,6 +27,7 @@ namespace Ampache\Database;
 
 use Ampache\Module\Catalog\CatalogCounterInterface;
 use Ampache\Module\Database\DbaDatabaseConnection;
+use Ampache\Module\System\Dba;
 use Ampache\Module\System\Update\Migration\V6\Migration600052;
 use Ampache\Module\System\Update\Migration\V7\Migration750006;
 use Ampache\Module\System\Update\Migration\V8\Migration800023;
@@ -36,6 +37,7 @@ use Ampache\Module\System\Update\Migration\V8\Migration800049;
 use Ampache\Module\System\Update\Migration\V8\Migration801002;
 use Ampache\Module\System\Update\Migration\V8\Migration810007;
 use Ampache\Module\System\Update\Migration\V8\Migration851006;
+use Ampache\Module\System\Update\Migration\V8\Migration861001;
 use Ampache\Repository\PlaylistRepository;
 use Ampache\Repository\PlaylistRepositoryInterface;
 use Mockery;
@@ -184,6 +186,21 @@ class MigrationDataShapeDatabaseTest extends SearchDatabaseTestCase
         self::assertNull($played[$skipped]);
         // a value already newer than the history is never moved back
         self::assertSame(5000, (int) $played[$newer]);
+    }
+
+    public function testObjectCountKeysGoTheArchiveUserKeyComesAndASecondRunChangesNothing(): void
+    {
+        try {
+            $this->migrate(Migration861001::class);
+            $this->migrate(Migration861001::class);
+
+            self::assertFalse(Dba::has_index('object_count', 'userid'));
+            self::assertFalse(Dba::has_index('object_count', 'object_id'));
+            self::assertTrue(Dba::has_index('object_count_archive', 'object_count_archive_user_IDX'));
+        } finally {
+            self::$pdo->exec('ALTER TABLE `object_count` ADD KEY `userid` (`user`), ADD KEY `object_id` (`object_id`)');
+            self::$pdo->exec('ALTER TABLE `object_count_archive` DROP KEY `object_count_archive_user_IDX`');
+        }
     }
 
     public function testPlaylistTotalsAreRebuiltFromTheEntriesStillPresent(): void

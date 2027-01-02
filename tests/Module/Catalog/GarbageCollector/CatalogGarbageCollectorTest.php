@@ -27,6 +27,7 @@ use Ampache\Config\ConfigurationKeyEnum;
 use Ampache\Module\Art\ArtCleanupInterface;
 use Ampache\Module\Catalog\CatalogCounterInterface;
 use Ampache\Module\Catalog\CatalogMapTableEnum;
+use Ampache\Module\Database\DatabaseConnectionInterface;
 use Ampache\Module\Label\LabelGarbageCollectorInterface;
 use Ampache\Module\Metadata\MetadataManagerInterface;
 use Ampache\Repository\AlbumRepositoryInterface;
@@ -255,6 +256,7 @@ class CatalogGarbageCollectorTest extends TestCase
             SongRepositoryInterface::class => $this->songRepository,
             UserflagRepositoryInterface::class => $this->createMock(UserflagRepositoryInterface::class),
             CatalogCounterInterface::class => $this->catalogCounter,
+            DatabaseConnectionInterface::class => $this->createMock(DatabaseConnectionInterface::class),
             default => $this->createMock(LoggerInterface::class),
         });
 

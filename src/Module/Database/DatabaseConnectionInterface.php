@@ -33,6 +33,21 @@ use PDOStatement;
 interface DatabaseConnectionInterface
 {
     /**
+     * Deletes the rows a plain read names first, a slice of keys per DELETE, so each DELETE locks only those rows
+     *
+     * @param string $select reads integer keys in its first column
+     * @param string $delete ends with `IN`, the keys are appended to it
+     * @param list<mixed> $params
+     *
+     * @throws DatabaseException
+     */
+    public function deleteReadKeys(
+        string $select,
+        string $delete,
+        array $params = [],
+    ): void;
+
+    /**
      * Fetches a single column from the query result
      *
      * Useful e.g. for counting-queries
